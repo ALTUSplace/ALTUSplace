@@ -42,6 +42,9 @@ const MIME = {
 
 const ROOT = resolve(process.cwd(), "dist", "public");
 const indexPath = join(ROOT, "index.html");
+// Evaluated before the hook so a fresh checkout skips the whole browser setup
+// instead of launching Chromium only to skip every test.
+const hasBuild = existsSync(indexPath);
 
 async function resolveFile(urlPath) {
   const clean = new URL(urlPath, "http://localhost").pathname.replace(/^\//, "") || "/";
@@ -77,7 +80,7 @@ let server;
 let port;
 
 beforeAll(async () => {
-  if (!chromium) return;
+  if (!chromium || !hasBuild) return;
 
   server = createServer(async (req, res) => {
     const file = await resolveFile(req.url ?? "/");
@@ -101,14 +104,13 @@ beforeAll(async () => {
   await new Promise((resolveListen) => server.listen(0, resolveListen));
   port = server.address().port;
   browser = await chromium.launch();
-});
+  // Chromium launch + first paint can exceed Vitest's 10s default on Windows.
+}, 60_000);
 
 afterAll(async () => {
   await browser?.close();
   await new Promise((resolveClose) => server?.close(resolveClose));
 });
-
-const hasBuild = existsSync(indexPath);
 
 describe("mobile horizontal overflow at 375px (H2)", () => {
   it.skipIf(!hasBuild || !chromium)(
