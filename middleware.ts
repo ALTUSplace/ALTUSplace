@@ -36,6 +36,8 @@ const NOT_FOUND_HTML = `<!doctype html>
 <body>
 <h1>404</h1>
 <p>الصفحة غير موجودة.</p>
+<p>Page introuvable.</p>
+<p><a href="/">الرئيسية</a> · <a href="/search">البحث</a></p>
 </body>
 </html>`;
 

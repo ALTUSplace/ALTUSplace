@@ -42,6 +42,7 @@ export const SPA_STATIC_ROUTES: readonly string[] = [
   "/conditions-utilisation",
   "/politique-confidentialite",
   "/mentions-legales",
+  "/refunds-cancellations",
   "/register",
   "/login",
   "/owner-login",

@@ -84,6 +84,10 @@ const LEGAL_PAGES: Record<string, { title: string; description: string }> = {
     title: "الإعلان القانوني | ALTUSplace",
     description: "المعلومات القانونية لمنصة ALTUSplace: الناشر، النشاط، الاستضافة، الملكية الفكرية والقانون المغربي المطبق.",
   },
+  "/refunds-cancellations": {
+    title: "سياسة الإلغاء والاسترداد | ALTUSplace",
+    description: "يظهر مبلغ تأكيد الحجز باعتباره رسوماً للخدمة التقنية والربط. قبل الدفع، يجب على الزبون مراجعة شروط الإلغاء الخاصة بالحجز.",
+  },
 };
 
 function canonicalFor(pathname: string, origin: string): string {
@@ -143,6 +147,10 @@ async function listingMetadata(id: number, origin: string): Promise<RouteMetadat
         propertyType: listings.propertyType,
         rooms: listings.rooms,
         area: listings.area,
+        year: listings.year,
+        seats: listings.seats,
+        fuelType: listings.fuelType,
+        transmission: listings.transmission,
       })
       .from(listings)
       .where(and(eq(listings.id, id), inArray(listings.status, SEO_LISTING_STATUSES)))
@@ -169,16 +177,23 @@ async function listingMetadata(id: number, origin: string): Promise<RouteMetadat
     const ratings = await ratingSummary(db, id);
 
     const node: Record<string, unknown> = {
-      "@type": isCar ? "Product" : propertySchemaType(listing.propertyType),
+      "@type": isCar ? "Vehicle" : propertySchemaType(listing.propertyType),
       "@id": `${url}#listing`,
       name: listing.title,
       description,
       url,
       image: gallery.length ? gallery : [image],
       ...(isCar
-        ? { sku: `car-${id}`, category: "Vehicles > Cars > Car Rentals" }
+        ? {
+            sku: `car-${id}`,
+            category: "Vehicles > Cars > Car Rentals",
+            ...(listing.transmission ? { vehicleTransmission: listing.transmission } : {}),
+            ...(listing.fuelType ? { fuelType: listing.fuelType } : {}),
+            ...(listing.seats ? { vehicleSeatingCapacity: listing.seats } : {}),
+            ...(listing.year ? { vehicleModelDate: String(listing.year) } : {}),
+          }
         : {
-            ...(listing.propertyType ? { additionalType: listing.propertyType } : {}),
+            additionalType: "Residence",
             ...(listing.rooms ? { numberOfRooms: listing.rooms } : {}),
             ...(listing.area
               ? { floorSize: { "@type": "QuantitativeValue", value: listing.area, unitCode: "MTK" } }

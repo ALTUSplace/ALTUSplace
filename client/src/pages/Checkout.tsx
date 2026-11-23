@@ -22,6 +22,7 @@ import { LISTINGS, PARTNERS } from '@/data/altusplace';
 import { buildContactWhatsAppUrl } from '@/lib/whatsapp';
 import { isPropertyCategory } from '@/lib/categories';
 import { trackEvent } from '@/lib/analytics';
+import { MarketplaceDisclaimer } from '@/components/MarketplaceDisclaimer';
 
 function formatMAD(amount: number): string {
   return `${new Intl.NumberFormat('fr-MA').format(amount)} درهم`;
@@ -647,6 +648,7 @@ const result = await createBooking.mutateAsync({
                 <CardTitle className="text-lg">ملخص الطلب</CardTitle>
                 <p className="text-[11px] font-normal text-ink-secondary -mt-1">ملخص الفاتورة الشفافة — بدون رسوم خفية</p>
               </CardHeader>
+              <div className="px-6 pb-4"><MarketplaceDisclaimer /></div>
               <CardContent className="space-y-4 text-sm">
                 <div className="space-y-2">
                   <div className="flex justify-between">

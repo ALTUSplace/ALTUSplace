@@ -186,6 +186,12 @@ const STATIC_ROUTES = [
     description: "المعلومات القانونية لمنصة ALTUSplace: الناشر، النشاط، الاستضافة، الملكية الفكرية والقانون المغربي المطبق.",
   },
   {
+    path: "/refunds-cancellations",
+    file: "refunds-cancellations/index.html",
+    title: "سياسة الإلغاء والاسترداد | ALTUSplace",
+    description: "يظهر مبلغ تأكيد الحجز باعتباره رسوماً للخدمة التقنية والربط. قبل الدفع، يجب على الزبون مراجعة شروط الإلغاء الخاصة بالحجز.",
+  },
+  {
     path: "/blog",
     file: "blog/index.html",
     title: "مدونة ALTUSplace | دليل كراء السيارات والاستثمار العقاري في المغرب",

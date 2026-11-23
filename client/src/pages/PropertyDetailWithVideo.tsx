@@ -32,6 +32,7 @@ import { PartnerVerifiedBadge } from "@/components/ui/PartnerVerifiedBadge";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { PropertyGallery } from "@/components/PropertyGallery";
 import { PropertyLocationMap, buildPropertyDirectionsUrl } from "@/components/PropertyLocationMap";
+import { MarketplaceDisclaimer } from "@/components/MarketplaceDisclaimer";
 import type { LatLng } from "@/lib/mapbox";
 
 type PropertyDetailShape = {
@@ -718,6 +719,8 @@ export default function PropertyDetailWithVideo() {
                     : "هذا هو سعرك النهائي. لا رسوم إضافية."}
                 </p>
               </div>
+
+              <MarketplaceDisclaimer />
             </div>
           </aside>
         </div>

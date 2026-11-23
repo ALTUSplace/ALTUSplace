@@ -15,6 +15,7 @@ import { RENTAL_TERMS } from '@/lib/rentalTerms';
 import CommentSection from '@/components/CommentSection';
 import RatingBreakdownBar, { breakdownToScores, canShowBreakdown } from '@/components/RatingBreakdownBar';
 import { BookingWidget } from '@/components/ui/BookingWidget';
+import { MarketplaceDisclaimer } from '@/components/MarketplaceDisclaimer';
 import { PartnerVerifiedBadge } from '@/components/ui/PartnerVerifiedBadge';
 import { FavoriteButton } from '@/components/FavoriteButton';
 
@@ -501,6 +502,9 @@ export default function CarDetails() {
                 })
               }
             />
+
+            {/* Marketplace vs direct: legal disclosure (section 0 — nature of the service). */}
+            <MarketplaceDisclaimer />
 
             {/* Add-on options — flow through to the secure checkout */}
             <div className="bg-[#1C1C1E] border border-slate-800 rounded-3xl p-5 space-y-3">
