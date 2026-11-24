@@ -11,14 +11,17 @@ import { MOROCCO_CENTER, cityToCoords, resolveListingCoords } from '@/lib/mapbox
 import { OptimizedImage } from '@/components/OptimizedImage';
 import { ListingCard, ListingCardSkeleton } from '@/components/ui/ListingCard';
 import { PartnerVerifiedBadge } from '@/components/ui/PartnerVerifiedBadge';
-import { LeadCaptureCard } from '@/components/ui/LeadCaptureCard';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { isCarCategory, isPropertyCategory } from '@/lib/categories';
 import { CitySelect } from '@/components/CitySelect';
 import { SearchBar, type SearchBarValues } from '@/components/SearchBar';
-import { toListingItem } from '@/lib/listingMappers';
-import { resolveCitySlug } from '@/data/moroccoCities';
+import { toListingItem, type MappedListingItem } from '@/lib/listingMappers';
+import { cityLabelFr, matchListingCity, nearbyCitiesFor, resolveCitySlug } from '@/data/moroccoCities';
+import { buildSupportWhatsAppUrl } from '@/lib/whatsapp';
 import { useSEO } from '@/lib/seo';
+import { filterMarketplaceListings } from '@/lib/listingFilters';
+import { formatPriceAmount, PRICE_UNIT_LABEL_KEY } from '@/lib/pricing';
 
 // Loaded lazily, not statically: MapboxSearchMap renders the clustered map and,
 // on mount, pulls in the ~1.9 MB mapbox-gl module plus its stylesheet. It is
@@ -44,11 +47,27 @@ export default function Search() {
   const startDateParam = searchParams.get('startDate') || undefined;
   const endDateParam = searchParams.get('endDate') || undefined;
   const [cityFilter, setCityFilter] = useState(resolvedCity);
-  const [typeFilter, setTypeFilter] = useState(searchParams.get('type') || 'all');
+  // Filters initialize from validated URL params: unknown values fall back to
+  // the sane defaults instead of being trusted into state, and maxPrice is
+  // clamped to the slider's 200–5000 range in 100-step units.
+  const [typeFilter, setTypeFilter] = useState<'all' | 'car' | 'property' | 'office'>(() => {
+    const raw = searchParams.get('type');
+    return raw === 'car' || raw === 'property' || raw === 'office' ? raw : 'all';
+  });
   const [searchQuery, setSearchQuery] = useState(naturalQuery);
-  const [maxPrice, setMaxPrice] = useState(4000);
+  const [maxPrice, setMaxPrice] = useState<number>(() => {
+    const param = searchParams.get('maxPrice');
+    if (!param?.trim()) return 4000;
+    const raw = Number(param);
+    if (!Number.isFinite(raw)) return 4000;
+    return Math.min(5000, Math.max(200, Math.round(raw / 100) * 100));
+  });
+  const [debouncedMaxPrice, setDebouncedMaxPrice] = useState(maxPrice);
   const [excellenceOnly, setExcellenceOnly] = useState(false);
-  const [sortBy, setSortBy] = useState<'recommended' | 'price-asc' | 'price-desc'>('recommended');
+  const [sortBy, setSortBy] = useState<'recommended' | 'price-asc' | 'price-desc' | 'rating' | 'newest'>(() => {
+    const raw = searchParams.get('sort');
+    return raw === 'price-asc' || raw === 'price-desc' || raw === 'rating' || raw === 'newest' ? raw : 'recommended';
+  });
   // Mobile-only: below `lg` the filter panel is collapsed behind a toggle so it
   // cannot push the results a full screen down; from `lg` it is always open.
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -58,19 +77,37 @@ export default function Search() {
   });
   const listingInput = useMemo(() => ({ startDate: activeDates.startDate, endDate: activeDates.endDate }), [activeDates]);
   const listingsQuery = trpc.listings.list.useQuery(listingInput);
-  const serverListings = useMemo(() => (listingsQuery.data ?? []).map(toListingItem), [listingsQuery.data]);
+  const serverListings = useMemo(
+    () => filterMarketplaceListings((listingsQuery.data ?? []).map(toListingItem)),
+    [listingsQuery.data],
+  );
+
+  // Localized amount + unit, or "price on request" when the price is not
+  // publishable. Consumers render this instead of mixing priceUnit/unitLabel.
+  const priceText = (item: MappedListingItem) =>
+    item.priceOnRequest ? t('priceOnRequest') : `${formatPriceAmount(item.pricePerUnit)} ${t(PRICE_UNIT_LABEL_KEY[item.priceUnit])}`;
 
   // ميزة العرض السريع (Quick View Modal)
-  const [quickViewItem, setQuickViewItem] = useState<ListingItem | null>(null);
+  const [quickViewItem, setQuickViewItem] = useState<MappedListingItem | null>(null);
 
   // عرض الخريطة التفاعلية
-  const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
+  const [viewMode, setViewMode] = useState<'grid' | 'map'>(() =>
+    searchParams.get('view') === 'map' ? 'map' : 'grid',
+  );
   const [mapFullscreen, setMapFullscreen] = useState(false);
   const [mapRegion, setMapRegion] = useState(() => ({
     center: resolvedCity !== 'all' ? (cityToCoords(resolvedCity) ?? MOROCCO_CENTER) : MOROCCO_CENTER,
     zoom: 7,
   }));
   const [mapRadius, setMapRadius] = useState(25);
+
+  // The price slider drives a 350ms-debounced value used by the filter memo,
+  // the URL sync and hasActiveFilters, so intermediate drag positions never
+  // re-shuffle results or rewrite the address bar on every tick.
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedMaxPrice(maxPrice), 350);
+    return () => clearTimeout(timer);
+  }, [maxPrice]);
 
   const mapSearch = trpc.listings.search.useQuery(
     viewMode === 'map'
@@ -89,7 +126,7 @@ export default function Search() {
           // reach a real query — radius/price/q/paging behaviour is untested,
           // and pageSize 200 is likewise unexercised against real rows.
           type: typeFilter === 'all' ? undefined : (typeFilter as 'car' | 'property' | 'office'),
-          maxPrice,
+          maxPrice: debouncedMaxPrice,
           q: searchQuery.trim() || undefined,
           sort: 'distance',
           pageSize: 200,
@@ -115,10 +152,10 @@ export default function Search() {
   }), [mapSearch.data]);
 
   // ميزة المقارنة (Side-by-Side Comparison)
-  const [compareList, setCompareList] = useState<ListingItem[]>([]);
+  const [compareList, setCompareList] = useState<MappedListingItem[]>([]);
   const [showCompareModal, setShowCompareModal] = useState(false);
 
-  const toggleCompare = (item: ListingItem) => {
+  const toggleCompare = (item: MappedListingItem) => {
     if (compareList.find(c => c.id === item.id)) {
       setCompareList(compareList.filter(c => c.id !== item.id));
       toast.info('تمت إزالة العنصر من قائمة المقارنة');
@@ -135,8 +172,10 @@ export default function Search() {
   const filteredListings = useMemo(() => {
     return serverListings.filter((item: ListingItem) => {
       if (typeFilter !== 'all' && item.type !== typeFilter) return false;
-      if (cityFilter !== 'all' && item.city !== cityFilter) return false;
-      if (item.pricePerUnit > maxPrice) return false;
+      // City matching resolves aliases/French spellings to the canonical
+      // Arabic name instead of failing on literal equality.
+      if (cityFilter !== 'all' && !matchListingCity(item.city, cityFilter)) return false;
+      if (item.pricePerUnit > debouncedMaxPrice) return false;
       if (brandParam) {
         const b = brandParam.toLowerCase();
         if (!item.title.toLowerCase().includes(b) && !item.category.toLowerCase().includes(b)) return false;
@@ -158,9 +197,13 @@ export default function Search() {
     }).sort((a: ListingItem, b: ListingItem) => {
       if (sortBy === 'price-asc') return a.pricePerUnit - b.pricePerUnit;
       if (sortBy === 'price-desc') return b.pricePerUnit - a.pricePerUnit;
+      if (sortBy === 'rating') return (b.rating ?? 0) - (a.rating ?? 0);
+      // Newest first: ListingItem carries no createdAt, so the numeric
+      // auto-increment id is the closest reliable recency signal.
+      if (sortBy === 'newest') return Number.parseInt(String(b.id), 10) - Number.parseInt(String(a.id), 10);
       return 0;
     });
-  }, [serverListings, cityFilter, typeFilter, maxPrice, sortBy, searchQuery, brandParam, categoryParam, excellenceOnly]);
+  }, [serverListings, cityFilter, typeFilter, debouncedMaxPrice, sortBy, searchQuery, brandParam, categoryParam, excellenceOnly]);
 
   // Number of user-applied filters (view mode excluded — it is presentation,
   // not a filter). Drives the badge on the collapsed mobile panel, so a closed
@@ -169,7 +212,7 @@ export default function Search() {
     cityFilter !== 'all',
     typeFilter !== 'all',
     searchQuery.trim() !== '',
-    maxPrice !== 4000,
+    debouncedMaxPrice !== 4000,
     sortBy !== 'recommended',
   ].filter(Boolean).length;
 
@@ -180,7 +223,7 @@ export default function Search() {
     typeFilter !== 'all' ||
     searchQuery.trim() !== '' ||
     Boolean(brandParam || categoryParam) ||
-    maxPrice !== 4000 ||
+    debouncedMaxPrice !== 4000 ||
     sortBy !== 'recommended' ||
     viewMode === 'map';
   const resultsEmpty = !listingsQuery.isLoading && !listingsQuery.error && filteredListings.length === 0;
@@ -212,7 +255,7 @@ export default function Search() {
     if (cityFilter !== 'all') params.set('city', cityFilter);
     if (typeFilter !== 'all') params.set('type', typeFilter);
     if (searchQuery.trim()) params.set('q', searchQuery.trim());
-    if (maxPrice !== 4000) params.set('maxPrice', String(maxPrice));
+    if (debouncedMaxPrice !== 4000) params.set('maxPrice', String(debouncedMaxPrice));
     if (sortBy !== 'recommended') params.set('sort', sortBy);
     if (viewMode !== 'grid') params.set('view', viewMode);
     if (activeDates.startDate) params.set('startDate', activeDates.startDate);
@@ -221,7 +264,7 @@ export default function Search() {
     const next = searchString ? `/search?${searchString}` : '/search';
     const current = window.location.pathname + window.location.search;
     if (next !== current) setLocation(next, { replace: true });
-  }, [cityFilter, typeFilter, searchQuery, maxPrice, sortBy, viewMode, activeDates, setLocation]);
+  }, [cityFilter, typeFilter, searchQuery, debouncedMaxPrice, sortBy, viewMode, activeDates, setLocation]);
 
   const categoryPills = [
     { key: 'catAll', type: 'all', q: '' },
@@ -250,6 +293,7 @@ export default function Search() {
     setCityFilter('all');
     setTypeFilter('all');
     setMaxPrice(4000);
+    setDebouncedMaxPrice(4000);
     setExcellenceOnly(false);
     setSearchQuery('');
     setSortBy('recommended');
@@ -260,6 +304,52 @@ export default function Search() {
   // guide when no type filter is applied.
   const hubTitleKey = typeFilter === 'car' ? 'searchHubTitleCars' : typeFilter === 'property' ? 'searchHubTitleProperties' : 'searchHubTitle';
   const hubSubtitleKey = typeFilter === 'car' ? 'searchHubSubtitleCars' : typeFilter === 'property' ? 'searchHubSubtitleProperties' : 'searchHubSubtitle';
+
+  // Rich empty state. These are deliberately honest actions: there is no
+  // notification/alert backend, so "Set Alert" stores the city locally under
+  // altusplace_city_alerts (no phantom promise of real-time push), and the
+  // support CTA opens the concierge WhatsApp line with a pre-filled message.
+  const cityDisplay = language === 'fr' ? cityLabelFr(cityFilter) : cityFilter;
+  const nearbyCities = nearbyCitiesFor(cityFilter, 3);
+
+  const saveCityAlert = () => {
+    if (!cityFilter || cityFilter === 'all') {
+      toast.error(
+        language === 'fr'
+          ? "Choisissez d'abord une ville pour créer une alerte"
+          : language === 'en'
+            ? 'Choose a city first to create an alert'
+            : 'اختر مدينة أولاً لإنشاء تنبيه',
+      );
+      return;
+    }
+    try {
+      const key = 'altusplace_city_alerts';
+      const current: Array<{ city: string; createdAt: string }> = JSON.parse(localStorage.getItem(key) ?? '[]');
+      const alerts = Array.isArray(current) ? current : [];
+      if (!alerts.some((a) => a?.city === cityFilter)) {
+        alerts.push({ city: cityFilter, createdAt: new Date().toISOString() });
+        localStorage.setItem(key, JSON.stringify(alerts));
+      }
+      toast.success(t('alertSaved'));
+    } catch {
+      toast.error(
+        language === 'fr'
+          ? "Impossible d'enregistrer l'alerte"
+          : language === 'en'
+            ? 'Could not save the alert'
+            : 'تعذّر حفظ التنبيه',
+      );
+    }
+  };
+
+  const openSupportChat = () => {
+    window.open(
+      buildSupportWhatsAppUrl(t('waAlertSupportMessage').replace('{city}', cityFilter)),
+      '_blank',
+      'noopener,noreferrer',
+    );
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground pb-20" dir={direction}>
@@ -486,6 +576,8 @@ export default function Search() {
                   <option value="recommended">{t('sortRecommended')}</option>
                   <option value="price-asc">{t('lowestPrice')}</option>
                   <option value="price-desc">{t('highestPrice')}</option>
+                  <option value="rating">{t('sortRating')}</option>
+                  <option value="newest">{t('newest')}</option>
                 </select>
               </div>
             </div>
@@ -505,7 +597,45 @@ export default function Search() {
               />
             )}
             {!listingsQuery.isLoading && !listingsQuery.error && filteredListings.length === 0 && (
-              <LeadCaptureCard variant={typeFilter === 'car' ? 'car' : 'property'} />
+              <EmptyState
+                icon="search"
+                title={
+                  cityFilter !== 'all'
+                    ? `${t('noMatchesInCity')} ${cityDisplay}`
+                    : (t('noMatchingListings') || 'No listings found')
+                }
+                description={
+                  cityFilter === 'all'
+                    ? (t('noMatchingListingsDesc') || 'Try adjusting your filters or search in a different city.')
+                    : undefined
+                }
+                actions={
+                  cityFilter !== 'all'
+                    ? [
+                        { label: t('setAlert'), onClick: saveCityAlert },
+                        { label: t('waContactSupport'), onClick: openSupportChat },
+                      ]
+                    : [{ label: t('waContactSupport'), onClick: openSupportChat }]
+                }
+              >
+                {cityFilter !== 'all' && nearbyCities.length > 0 && (
+                  <div className="mt-4 space-y-2">
+                    <p className="text-xs font-semibold text-ink-secondary">{t('tryNearbyAreas')}</p>
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      {nearbyCities.map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => setCityFilter(c)}
+                          className="rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold text-accent-clay transition-colors hover:border-accent-clay hover:bg-accent-clay hover:text-[var(--primary-ink)]"
+                        >
+                          {language === 'fr' ? cityLabelFr(c) : c}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </EmptyState>
             )}
 
             {/* Grid View */}
@@ -520,7 +650,8 @@ export default function Search() {
                     providerVerified={item.providerVerified}
                     city={item.city}
                     pricePerDay={item.pricePerUnit}
-                    unitLabel={item.unitLabel}
+                    priceUnit={item.priceUnit}
+                    priceOnRequest={item.priceOnRequest}
                     images={item.images?.length ? item.images : item.image ? [item.image] : []}
                     type={item.type === 'car' ? 'car' : 'property'}
                     rating={item.rating}
@@ -618,8 +749,7 @@ export default function Search() {
                       <p className="text-xs text-ink-secondary leading-relaxed">{t('mapNoResults')}</p>
                     )}
                     <div className="space-y-3 max-h-[520px] overflow-y-auto ps-1">
-                      {(mapSearch.data?.items ?? []).map((item) => {
-                        const li = toListingItem(item);
+                      {filterMarketplaceListings((mapSearch.data?.items ?? []).map(toListingItem)).map((li) => {
                         return (
                           <div key={li.id} className="flex gap-3 bg-bg-muted border border-border-subtle rounded-xl p-3 items-center">
                             <img
@@ -636,7 +766,7 @@ export default function Search() {
                               <p className="text-[11px] text-ink-secondary flex items-center gap-1">
                                 <MapPin className="w-3 h-3" /> {li.city}
                               </p>
-                              <div className="text-xs font-extrabold text-accent-clay">{li.pricePerUnit} {li.unitLabel}</div>
+                              <div className="text-xs font-extrabold text-accent-clay">{priceText(li)}</div>
                             </div>
                             <button
                               onClick={() => setLocation(listingRoute(li))}
@@ -693,7 +823,7 @@ export default function Search() {
                   <h2 className="text-xl font-black text-ink-primary">{quickViewItem.title}</h2>
                 </div>
                 <div className="text-start">
-                  <div className="text-2xl font-black text-accent-clay">{quickViewItem.pricePerUnit} {quickViewItem.unitLabel}</div>
+                  <div className="text-2xl font-black text-accent-clay">{priceText(quickViewItem)}</div>
                   <div className="text-xs text-ink-tertiary">التقييمات الموثقة تظهر في صفحة الإعلان بعد توفرها</div>
                 </div>
               </div>
@@ -713,7 +843,7 @@ export default function Search() {
                   <span className="text-xs text-ink-tertiary">مشاركة:</span>
                   <button
                     onClick={() => {
-                      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(`شاهد هذا العرض الرائع: ${quickViewItem.title} - ${quickViewItem.pricePerUnit} ${quickViewItem.unitLabel} في ${quickViewItem.city} عبر منصة ALTUSplace: ${window.location.href}`)}`, '_blank');
+                      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(`شاهد هذا العرض الرائع: ${quickViewItem.title} - ${priceText(quickViewItem)} في ${quickViewItem.city} عبر منصة ALTUSplace: ${window.location.href}`)}`, '_blank');
                     }}
                     className="bg-accent-green-soft hover:bg-[var(--accent-green-s)] text-emerald-700 p-2 rounded-full text-xs flex items-center gap-1 transition-colors"
                     title="مشاركة عبر واتساب"
@@ -783,7 +913,7 @@ export default function Search() {
                   <div className="space-y-2 text-xs text-ink-secondary">
                     <div className="flex justify-between py-2 border-b border-border-subtle">
                       <span className="text-ink-tertiary">السعر:</span>
-                      <span className="font-extrabold text-accent-clay">{c.pricePerUnit} {c.unitLabel}</span>
+                      <span className="font-extrabold text-accent-clay">{priceText(c)}</span>
                     </div>
                     <div className="flex justify-between py-2 border-b border-border-subtle">
                       <span className="text-ink-tertiary">المدينة:</span>

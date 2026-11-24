@@ -355,3 +355,21 @@ export type PopularCitySlug = (typeof POPULAR_CITY_SLUGS)[number];
 export const POPULAR_MOROCCO_CITIES: readonly string[] = POPULAR_CITY_SLUGS.map(
   (slug) => SLUG_TO_CITY[slug]
 ).filter((city): city is string => Boolean(city));
+
+/**
+ * Same-region city suggestions for the search empty state ("No matches found
+ * in X. Try nearby areas:"). Returns up to `limit` cities from the listing
+ * city's administrative region, padded with the popular shortlist so small
+ * regions (e.g. Dakhla, a single city) still get suggestions. Uses the same
+ * canonical resolution as `matchListingCity`, so a French/alias city name
+ * resolves to the right region first.
+ */
+export function nearbyCitiesFor(city: string, limit = 3): string[] {
+  const canonical = resolveCitySlug(city);
+  if (canonical === "all") return [];
+  const region = MOROCCO_REGIONS.find((r) => (r.cities as readonly string[]).includes(canonical));
+  const sameRegion: readonly string[] = (region?.cities ?? []).filter((c) => c !== canonical);
+  if (sameRegion.length >= limit) return sameRegion.slice(0, limit);
+  const fallback = POPULAR_MOROCCO_CITIES.filter((c) => c !== canonical && !sameRegion.includes(c));
+  return [...sameRegion, ...fallback].slice(0, limit);
+}
