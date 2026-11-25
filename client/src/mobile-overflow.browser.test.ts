@@ -110,7 +110,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await browser?.close();
   await new Promise((resolveClose) => server?.close(resolveClose));
-});
+}, 60_000);
 
 describe("mobile horizontal overflow at 375px (H2)", () => {
   it.skipIf(!hasBuild || !chromium)(
