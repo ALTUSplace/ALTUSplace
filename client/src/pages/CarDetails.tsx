@@ -10,7 +10,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useSEO, SITE_URL, serializeJsonLd } from '@/lib/seo';
 import { trackEvent } from '@/lib/analytics';
 import { isRangeBlocked, normalizeBlockedRanges } from '@/lib/bookingAvailability';
-import { BABY_SEAT_FEE_PER_DAY, calculateRentalDays, calculateRentalSubtotal, INSURANCE_FEE_PER_DAY } from '@/lib/pricing';
+import { BABY_SEAT_FEE_PER_DAY, calculateRentalDays, calculateRentalSubtotal, formatPriceAmount, hasValidPrice, INSURANCE_FEE_PER_DAY } from '@/lib/pricing';
 import { RENTAL_TERMS } from '@/lib/rentalTerms';
 import CommentSection from '@/components/CommentSection';
 import RatingBreakdownBar, { breakdownToScores, canShowBreakdown } from '@/components/RatingBreakdownBar';
@@ -77,7 +77,9 @@ export default function CarDetails() {
     ? `${car.name} — كراء سيارات في ${car.cityName} | ALTUSplace`
     : 'ALTUSplace | كراء السيارات والعقارات في المغرب';
   const seoDescription = car
-    ? `استأجر ${car.name} في ${car.cityName} بسعر ${Number(car.pricePerDay).toLocaleString('fr-MA')} درهم لليوم عبر ALTUSplace مع دفع آمن وتأمين شامل.`
+    ? hasValidPrice(car.pricePerDay)
+      ? `استأجر ${car.name} في ${car.cityName} بسعر ${formatPriceAmount(Number(car.pricePerDay))} ${t("madPerDay")} عبر ALTUSplace مع دفع آمن وتأمين شامل.`
+      : `استأجر ${car.name} في ${car.cityName} عبر ALTUSplace مع دفع آمن وتأمين شامل.`
     : 'اكتشف عروض كراء السيارات والعقارات من شركاء محليين موثوقين في المغرب.';
   useSEO({
     title: seoTitle,
@@ -232,7 +234,11 @@ export default function CarDetails() {
     "@type": "Product",
     "name": `${car.brand} ${car.name}`,
     "image": galleryImages,
-    "description": car.features ? car.features.join(', ') : `سيارة ${car.name} للإيجار في ${car.cityName} بسعر ${car.pricePerDay} درهم يومياً.`,
+    "description": car.features
+      ? car.features.join(', ')
+      : hasValidPrice(car.pricePerDay)
+        ? `سيارة ${car.name} للإيجار في ${car.cityName} بسعر ${formatPriceAmount(Number(car.pricePerDay))} ${t("madPerDay")}.`
+        : `سيارة ${car.name} للإيجار في ${car.cityName}.`,
     "brand": {
       "@type": "Brand",
       "name": car.brand
@@ -522,10 +528,10 @@ export default function CarDetails() {
                   </div>
                   <div>
                     <p className="text-xs font-bold text-white">تأمين شامل كل يوم</p>
-                    <p className="text-[10px] text-[#98989E] flex items-center gap-1"><ShieldCheck className="w-3 h-3 text-amber-400" /> تغطية كاملة {INSURANCE_FEE_PER_DAY} درهم/يوم</p>
+                    <p className="text-[10px] text-[#98989E] flex items-center gap-1"><ShieldCheck className="w-3 h-3 text-amber-400" /> تغطية كاملة {INSURANCE_FEE_PER_DAY} {t("madPerDay")}</p>
                   </div>
                 </div>
-                <span className="text-xs font-black text-amber-400">{insurancePrice} درهم</span>
+                <span className="text-xs font-black text-amber-400">{insurancePrice > 0 ? `${formatPriceAmount(insurancePrice)} MAD` : ""}</span>
               </button>
               <button
                 type="button"
@@ -540,10 +546,10 @@ export default function CarDetails() {
                   </div>
                   <div>
                     <p className="text-xs font-bold text-white">كرسي أطفال</p>
-                    <p className="text-[10px] text-[#98989E]">{BABY_SEAT_FEE_PER_DAY} درهم/يوم</p>
+                    <p className="text-[10px] text-[#98989E]">{BABY_SEAT_FEE_PER_DAY} {t("madPerDay")}</p>
                   </div>
                 </div>
-                <span className="text-xs font-black text-amber-400">{babySeatPrice} درهم</span>
+                <span className="text-xs font-black text-amber-400">{babySeatPrice > 0 ? `${formatPriceAmount(babySeatPrice)} MAD` : ""}</span>
               </button>
               <p className="text-[10px] text-[#98989E] text-center pt-1 border-t border-slate-800/80">
                 تُضاف الاختيارات تلقائياً إلى ملخص الدفع الآمن

@@ -10,6 +10,7 @@ import {
   Layers,
   Lock,
   MapPin,
+  MessageCircle,
   Ruler,
   Share2,
   ShieldCheck,
@@ -19,7 +20,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
-import { calculateRentalDays, calculateRentalSubtotal } from "@/lib/pricing";
+import { calculateRentalDays, calculateRentalSubtotal, formatPriceAmount, hasValidPrice, PRICE_UNIT_LABEL_KEY, resolvePriceUnit } from "@/lib/pricing";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useSEO, SITE_URL, serializeJsonLd } from "@/lib/seo";
 import { trackEvent } from "@/lib/analytics";
@@ -33,6 +34,7 @@ import { FavoriteButton } from "@/components/FavoriteButton";
 import { PropertyGallery } from "@/components/PropertyGallery";
 import { PropertyLocationMap, buildPropertyDirectionsUrl } from "@/components/PropertyLocationMap";
 import { MarketplaceDisclaimer } from "@/components/MarketplaceDisclaimer";
+import { buildContactWhatsAppUrl } from "@/lib/whatsapp";
 import type { LatLng } from "@/lib/mapbox";
 
 type PropertyDetailShape = {
@@ -55,6 +57,7 @@ type PropertyDetailShape = {
   rooms: number | null;
   rentalPeriod: "daily" | "monthly" | "yearly" | null;
   agencyPhone?: string | null;
+  whatsappPhone?: string | null;
   /** Public WhatsApp number used for the wa.me click-to-chat CTA. */
   whatsappNumber?: string | null;
   /** Owner role drives the partner-verified badge; only `partner` accounts verify. */
@@ -170,22 +173,14 @@ export default function PropertyDetailWithVideo() {
   const rawPrice = Number(listing?.pricePerDay);
   const safePrice = Number.isFinite(rawPrice) ? rawPrice : 0;
   const exactCoords = toExactCoords(listing?.lat, listing?.lng);
-  const unitLabel = useMemo(() => {
-    if (staticItem?.unitLabel) return staticItem.unitLabel;
-    if (!listing) return language === "fr" ? "MAD / nuit" : "درهم / ليلة";
-    if (language === "fr") {
-      if (listing.officeType || listing.propertyType) {
-        const map: Record<string, string> = { daily: "MAD / jour", monthly: "MAD / mois", yearly: "MAD / an" };
-        return map[listing.rentalPeriod ?? "daily"] ?? "MAD / jour";
-      }
-      return "MAD / nuit";
-    }
-    if (listing.officeType || listing.propertyType) {
-      const map: Record<string, string> = { daily: "درهم / يوم", monthly: "درهم / شهر", yearly: "درهم / سنة" };
-      return map[listing.rentalPeriod ?? "daily"] ?? "درهم / يوم";
-    }
-    return "درهم / ليلة";
-  }, [listing, staticItem, language]);
+  // One cadence for every surface: `resolvePriceUnit` is the shared source of
+  // truth used by cards and search rows, so the detail header cannot drift.
+  const priceUnit = resolvePriceUnit({
+    type: "property",
+    category: listing?.category ?? null,
+    rentalPeriod: listing?.rentalPeriod ?? null,
+  });
+  const unitLabel = staticItem?.unitLabel ?? t(PRICE_UNIT_LABEL_KEY[priceUnit]);
 
   // SEO runs before the loading/not-found early returns so stale or invalid
   // listing ids still get a canonical + noindex instead of inheriting the hub's.
@@ -249,6 +244,27 @@ export default function PropertyDetailWithVideo() {
   }, [listing?.id]);
 
   const monthlyPrice = Number(listing?.pricePerMonth) || 0;
+
+  // Monthly booking mode — surfaced only when the partner published a monthly
+  // price. Defaults to monthly exactly when the listing's rental period is
+  // monthly (parity with monthly-priced car rows); daily mode keeps the classic
+  // date picker.
+  const supportsMonthly = monthlyPrice > 0;
+  const [periodMode, setPeriodMode] = useState<"daily" | "monthly">(() =>
+    listing?.rentalPeriod === "monthly" && monthlyPrice > 0 ? "monthly" : "daily",
+  );
+  const monthPresets = [1, 3, 6, 12] as const;
+  const [months, setMonths] = useState<number>(1);
+
+  // The listing arrives asynchronously, so the lazy initializer above sees
+  // `undefined` on the first render. Promote to monthly once the published
+  // rental period resolves; keyed by id so a manual daily choice survives
+  // refetches of the same listing.
+  useEffect(() => {
+    if (listing?.rentalPeriod === "monthly" && monthlyPrice > 0) {
+      setPeriodMode("monthly");
+    }
+  }, [listing?.id, listing?.rentalPeriod, monthlyPrice]);
 
   if (listingQuery.isLoading) {
     return <div className="min-h-screen bg-background flex items-center justify-center text-ink-secondary">{t("loading")}</div>;
@@ -324,8 +340,39 @@ export default function PropertyDetailWithVideo() {
   };
 
   const totalPrice = calculateRentalSubtotal(safePrice, daysCount) || safePrice * daysCount;
+  const monthlyTotal = supportsMonthly ? monthlyPrice * months : 0;
+  const whatsappUrl = buildContactWhatsAppUrl(
+    listing.whatsappNumber ?? listing.whatsappPhone ?? listing.agencyPhone ?? "",
+    t("waMessage").replace("{title}", listing.title).replace("{city}", listing.city),
+  );
 
   const handleProceedToCheckout = () => {
+    if (periodMode === "monthly") {
+      const now = new Date();
+      const checkIn = new Date(now);
+      checkIn.setDate(checkIn.getDate() + 1);
+      const checkOut = new Date(checkIn);
+      checkOut.setDate(checkOut.getDate() + 30 * months);
+      const monthlyParams = new URLSearchParams({
+        listingId: String(listing.id),
+        title: listing.title,
+        pricePerDay: String(safePrice),
+        startDate: checkIn.toISOString().slice(0, 10),
+        endDate: checkOut.toISOString().slice(0, 10),
+        period: "monthly",
+        months: String(months),
+      });
+      trackEvent("initiate_booking", {
+        listing_id: listingId ?? listing.id,
+        listing_type: "property",
+        value: monthlyTotal,
+        currency: "MAD",
+        check_in: checkIn.toISOString().slice(0, 10),
+        check_out: checkOut.toISOString().slice(0, 10),
+      });
+      setLocation(`/checkout?${monthlyParams.toString()}`);
+      return;
+    }
     if (!startDate || !endDate) {
       toast.error(language === "fr" ? "Veuillez sélectionner les dates" : "يرجى تحديد تاريخ البداية والنهاية");
       return;
@@ -627,18 +674,54 @@ export default function PropertyDetailWithVideo() {
             <div className="space-y-4 lg:sticky lg:top-28">
               <div className="rounded-3xl border border-border-subtle bg-bg-surface p-6 shadow-card">
                 <p className="text-2xl font-bold text-ink-primary">
-                  {safePrice.toLocaleString("fr-MA")}{" "}
-                  <span className="text-sm font-normal text-ink-secondary">{unitLabel}</span>
+                  {hasValidPrice(safePrice) ? formatPriceAmount(safePrice) : t("priceOnRequest")}{" "}
+                  {hasValidPrice(safePrice) && (
+                    <span className="text-sm font-normal text-ink-secondary">{unitLabel}</span>
+                  )}
                 </p>
-                {monthlyPrice > 0 && (
+                {supportsMonthly && (
                   <p className="mt-1 text-sm font-bold text-accent-clay">
-                    {language === "fr" ? "ou" : "أو"} {monthlyPrice.toLocaleString("fr-MA")}{" "}
-                    {language === "fr" ? "MAD / mois" : "درهم / شهر"}
+                    {language === "fr" ? "ou" : "أو"} {formatPriceAmount(monthlyPrice)} {t("madPerMonth")}
                   </p>
                 )}
               </div>
 
               <div className="space-y-4 rounded-3xl border border-border-subtle bg-bg-surface p-6 shadow-card">
+                {supportsMonthly && (
+                  <div
+                    role="group"
+                    aria-label={language === "fr" ? "Mode de réservation" : "نوع الحجز"}
+                    className="flex rounded-full border border-border-default p-1"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setPeriodMode("daily")}
+                      aria-pressed={periodMode === "daily"}
+                      className={`min-h-[36px] flex-1 rounded-full px-3 py-1.5 text-sm font-bold transition-colors ${
+                        periodMode === "daily"
+                          ? "bg-accent-clay text-[var(--primary-ink)]"
+                          : "text-ink-secondary hover:text-ink-primary"
+                      }`}
+                    >
+                      {language === "fr" ? RENTAL_LABEL_FR.daily : RENTAL_LABEL.daily}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPeriodMode("monthly")}
+                      aria-pressed={periodMode === "monthly"}
+                      className={`min-h-[36px] flex-1 rounded-full px-3 py-1.5 text-sm font-bold transition-colors ${
+                        periodMode === "monthly"
+                          ? "bg-accent-clay text-[var(--primary-ink)]"
+                          : "text-ink-secondary hover:text-ink-primary"
+                      }`}
+                    >
+                      {language === "fr" ? RENTAL_LABEL_FR.monthly : RENTAL_LABEL.monthly}
+                    </button>
+                  </div>
+                )}
+
+                {periodMode === "daily" ? (
+                <div className="space-y-4">
                 <div className="flex items-center gap-2 text-sm font-bold text-ink-primary">
                   <Calendar className="size-4 text-accent-clay" aria-hidden="true" />
                   {language === "fr" ? "Sélectionner les dates" : "اختر تواريخ الحجز"}
@@ -696,14 +779,69 @@ export default function PropertyDetailWithVideo() {
                     {language === "fr" ? "Période indisponible — déjà réservée." : "هذه الفترة محجوزة أو محجوبة — اختَر فترة أخرى."}
                   </p>
                 )}
+                </div>
+                ) : (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 text-sm font-bold text-ink-primary">
+                    <Calendar className="size-4 text-accent-clay" aria-hidden="true" />
+                    {language === "fr" ? "Durée de location" : "مدة الإيجار"}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {monthPresets.map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setMonths(m)}
+                        aria-pressed={months === m}
+                        className={`min-h-[40px] rounded-xl border px-3 py-2 text-sm font-bold transition-colors ${
+                          months === m
+                            ? "border-accent-clay bg-accent-clay text-[var(--primary-ink)]"
+                            : "border-border-default text-ink-secondary hover:border-accent-clay hover:text-ink-primary"
+                        }`}
+                      >
+                        {m === 1 ? t("duration1Month") : m === 3 ? t("duration3Months") : m === 6 ? t("duration6Months") : t("duration12Months")}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="rounded-2xl bg-bg-muted p-3 text-sm">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-ink-secondary">{t("madPerMonth")}</span>
+                      <span className="shrink-0 font-semibold text-ink-primary">{formatPriceAmount(monthlyPrice)} {language === "fr" ? "MAD" : "درهم"}</span>
+                    </div>
+                    <div className="mt-1 flex items-center justify-between gap-3">
+                      <span className="text-ink-secondary">× {months} {language === "fr" ? "mois" : months === 1 ? "شهر" : "شهور"}</span>
+                      <span className="shrink-0 font-bold text-accent-clay">{formatPriceAmount(monthlyTotal)} {language === "fr" ? "MAD" : "درهم"}</span>
+                    </div>
+                  </div>
+                  <p className="text-center text-xs text-ink-secondary">
+                    {language === "fr"
+                      ? `≈ ${formatPriceAmount(monthlyTotal)} MAD pour ${months} mois — ${t("estimatedTotal").toLowerCase()}`
+                      : `≈ ${formatPriceAmount(monthlyTotal)} درهم لـ ${months} شهر — ${t("estimatedTotal")}`}
+                  </p>
+                </div>
+                )}
                 <Button
                   onClick={handleProceedToCheckout}
-                  disabled={rangeBlocked}
+                  disabled={periodMode === "daily" && rangeBlocked}
                   className="min-h-[44px] w-full rounded-xl font-bold"
                 >
                   <ShieldCheck className="size-4" aria-hidden="true" />
                   {t("bookNow")}
                 </Button>
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-border-default text-sm font-bold text-ink-primary transition-colors hover:border-accent-clay hover:text-accent-clay"
+                >
+                  <MessageCircle className="size-4" aria-hidden="true" />
+                  {t("waContactAgency")}
+                </a>
+                <p className="text-center text-[11px] leading-relaxed text-ink-secondary">
+                  <Link to="/refunds-cancellations" className="font-semibold text-accent-clay hover:underline">
+                    {t("refundsCancellations")}
+                  </Link>
+                </p>
                 <p className="flex items-center justify-center gap-1.5 text-[11px] text-ink-secondary">
                   <Lock className="size-3 text-accent-green" aria-hidden="true" />
                   {language === "fr" ? "Paiement sécurisé via CMI" : "دفع آمن عبر CMI"}
