@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useIsMobile } from "@/hooks/useMobile";
 import { Link, useLocation, useParams, useSearch } from "wouter";
 import {
   ArrowLeft,
@@ -19,6 +20,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { trpc } from "@/lib/trpc";
 import { calculateRentalDays, calculateRentalSubtotal, formatPriceAmount, hasValidPrice, PRICE_UNIT_LABEL_KEY, resolvePriceUnit } from "@/lib/pricing";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -144,6 +146,7 @@ export default function PropertyDetailWithVideo() {
   const searchParams = new URLSearchParams(useSearch());
   const { language, direction, t } = useLanguage();
   const isRtl = direction === "rtl";
+  const isMobile = useIsMobile();
 
   // Safely parse listing ID — reject missing, non-numeric, or non-positive values
   const parsedId = Number(params.id);
@@ -423,6 +426,180 @@ export default function PropertyDetailWithVideo() {
     setEndDate(offset(daysToFriday + 2));
   };
 
+  const bookingPanel = (
+    <div className="space-y-4 rounded-3xl border border-border-subtle bg-bg-surface p-6 shadow-card">
+      {supportsMonthly && (
+        <div
+          role="group"
+          aria-label={language === "fr" ? "Mode de réservation" : "نوع الحجز"}
+          className="flex rounded-full border border-border-default p-1"
+        >
+          <button
+            type="button"
+            onClick={() => setPeriodMode("daily")}
+            aria-pressed={periodMode === "daily"}
+            className={`min-h-[36px] flex-1 rounded-full px-3 py-1.5 text-sm font-bold transition-colors ${
+              periodMode === "daily"
+                ? "bg-accent-clay text-[var(--primary-ink)]"
+                : "text-ink-secondary hover:text-ink-primary"
+            }`}
+          >
+            {language === "fr" ? RENTAL_LABEL_FR.daily : RENTAL_LABEL.daily}
+          </button>
+          <button
+            type="button"
+            onClick={() => setPeriodMode("monthly")}
+            aria-pressed={periodMode === "monthly"}
+            className={`min-h-[36px] flex-1 rounded-full px-3 py-1.5 text-sm font-bold transition-colors ${
+              periodMode === "monthly"
+                ? "bg-accent-clay text-[var(--primary-ink)]"
+                : "text-ink-secondary hover:text-ink-primary"
+            }`}
+          >
+            {language === "fr" ? RENTAL_LABEL_FR.monthly : RENTAL_LABEL.monthly}
+          </button>
+        </div>
+      )}
+
+      {periodMode === "daily" ? (
+      <div className="space-y-4">
+      <div className="flex items-center gap-2 text-sm font-bold text-ink-primary">
+        <Calendar className="size-4 text-accent-clay" aria-hidden="true" />
+        {language === "fr" ? "Sélectionner les dates" : "اختر تواريخ الحجز"}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => { trackEvent("click_quick_date", { listing_id: listingId ?? params.id, listing_type: "property", mode: "tomorrow" }); applyQuickDates("tomorrow"); }} className="rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent-clay hover:text-ink-primary">{language === "fr" ? "Demain" : "غداً"}</button>
+        <button type="button" onClick={() => { trackEvent("click_quick_date", { listing_id: listingId ?? params.id, listing_type: "property", mode: "weekend" }); applyQuickDates("weekend"); }} className="rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent-clay hover:text-ink-primary">{language === "fr" ? "Week-end prochain" : "عطلة نهاية الأسبوع"}</button>
+        <button type="button" onClick={() => document.getElementById("booking-start")?.focus()} className="rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent-clay hover:text-ink-primary">{language === "fr" ? "Période personnalisée" : "نطاق مخصص"}</button>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-1">
+          <label htmlFor="booking-start" className="text-xs font-semibold text-ink-secondary">
+            {language === "fr" ? "Début" : "البداية"}
+          </label>
+          <input
+            id="booking-start"
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            className="w-full rounded-xl border border-border-default bg-bg-muted px-3 py-2 text-sm text-ink-primary focus:border-accent-clay focus:outline-none"
+          />
+        </div>
+        <div className="space-y-1">
+          <label htmlFor="booking-end" className="text-xs font-semibold text-ink-secondary">
+            {language === "fr" ? "Fin" : "النهاية"}
+          </label>
+          <input
+            id="booking-end"
+            type="date"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+            className="w-full rounded-xl border border-border-default bg-bg-muted px-3 py-2 text-sm text-ink-primary focus:border-accent-clay focus:outline-none"
+          />
+        </div>
+      </div>
+      <div className="flex items-center justify-between text-sm">
+        <span className="text-ink-secondary">
+          {daysCount} {language === "fr" ? "jours" : "أيام"}
+        </span>
+        <span className="font-bold text-accent-clay">{totalPrice.toLocaleString("fr-MA")} {language === "fr" ? "MAD" : "درهم"}</span>
+      </div>
+      {!rangeBlocked && startDate && endDate && (
+        <p className="rounded-xl bg-bg-muted p-3 text-xs font-semibold text-ink-primary">
+          ✅ {language === "fr" ? "Disponible à vos dates." : "متاح في تواريخك."}
+        </p>
+      )}
+      {rangeBlocked && (
+        /* Red text sits on the neutral muted surface, not on a red
+           tint: --accent-red on a 10% red wash is only 4.14:1 in the
+           light theme, under the 4.5:1 AA floor for small text. */
+        <p
+          className="rounded-xl border border-destructive/30 bg-bg-muted p-3 text-xs font-bold text-destructive"
+          role="alert"
+        >
+          {language === "fr" ? "Période indisponible — déjà réservée." : "هذه الفترة محجوزة أو محجوبة — اختَر فترة أخرى."}
+        </p>
+      )}
+      </div>
+      ) : (
+      <div className="space-y-4">
+        <div className="flex items-center gap-2 text-sm font-bold text-ink-primary">
+          <Calendar className="size-4 text-accent-clay" aria-hidden="true" />
+          {language === "fr" ? "Durée de location" : "مدة الإيجار"}
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {monthPresets.map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => setMonths(m)}
+              aria-pressed={months === m}
+              className={`min-h-[40px] rounded-xl border px-3 py-2 text-sm font-bold transition-colors ${
+                months === m
+                  ? "border-accent-clay bg-accent-clay text-[var(--primary-ink)]"
+                  : "border-border-default text-ink-secondary hover:border-accent-clay hover:text-ink-primary"
+              }`}
+            >
+              {m === 1 ? t("duration1Month") : m === 3 ? t("duration3Months") : m === 6 ? t("duration6Months") : t("duration12Months")}
+            </button>
+          ))}
+        </div>
+        <div className="rounded-2xl bg-bg-muted p-3 text-sm">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-ink-secondary">{t("madPerMonth")}</span>
+            <span className="shrink-0 font-semibold text-ink-primary">{formatPriceAmount(monthlyPrice)} {language === "fr" ? "MAD" : "درهم"}</span>
+          </div>
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <span className="text-ink-secondary">× {months} {language === "fr" ? "mois" : months === 1 ? "شهر" : "شهور"}</span>
+            <span className="shrink-0 font-bold text-accent-clay">{formatPriceAmount(monthlyTotal)} {language === "fr" ? "MAD" : "درهم"}</span>
+          </div>
+        </div>
+        <p className="text-center text-xs text-ink-secondary">
+          {language === "fr"
+            ? `≈ ${formatPriceAmount(monthlyTotal)} MAD pour ${months} mois — ${t("estimatedTotal").toLowerCase()}`
+            : `≈ ${formatPriceAmount(monthlyTotal)} درهم لـ ${months} شهر — ${t("estimatedTotal")}`}
+        </p>
+      </div>
+      )}
+      <Button
+        onClick={handleProceedToCheckout}
+        disabled={periodMode === "daily" && rangeBlocked}
+        className="min-h-[44px] w-full rounded-xl font-bold"
+      >
+        <ShieldCheck className="size-4" aria-hidden="true" />
+        {t("bookNow")}
+      </Button>
+      <a
+        href={whatsappUrl}
+        target="_blank"
+        rel="noreferrer"
+        className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-border-default text-sm font-bold text-ink-primary transition-colors hover:border-accent-clay hover:text-accent-clay"
+      >
+        <MessageCircle className="size-4" aria-hidden="true" />
+        {t("waContactAgency")}
+      </a>
+      <p className="text-center text-[11px] leading-relaxed text-ink-secondary">
+        <Link to="/refunds-cancellations" className="font-semibold text-accent-clay hover:underline">
+          {t("refundsCancellations")}
+        </Link>
+      </p>
+      <p className="flex items-center justify-center gap-1.5 text-[11px] text-ink-secondary">
+        <Lock className="size-3 text-accent-green" aria-hidden="true" />
+        {language === "fr" ? "Paiement sécurisé via CMI" : "دفع آمن عبر CMI"}
+      </p>
+      <p className="text-center text-[11px] leading-relaxed text-ink-secondary">
+        {language === "fr"
+          ? "Identité et pièces obligatoires requises avant confirmation."
+          : "التحقق من الهوية وإرفاق الوثائق الإلزامية مطلوب قبل تأكيد الحجز."}
+      </p>
+      <p className="text-center text-[11px] text-ink-secondary">
+        {language === "fr"
+          ? "C'est votre prix final. Aucun frais supplémentaire."
+          : "هذا هو سعرك النهائي. لا رسوم إضافية."}
+      </p>
+    </div>
+  );
+
   const typeLabel = listing.officeType
     ? (language === "fr" ? OFFICE_TYPE_LABEL_FR[listing.officeType] : OFFICE_TYPE_LABEL[listing.officeType]) || listing.officeType
     : listing.propertyType || listing.category;
@@ -447,7 +624,7 @@ export default function PropertyDetailWithVideo() {
   const cityMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(listing.city)}`;
 
   return (
-    <div className="min-h-screen bg-background text-foreground pb-20" dir={direction}>
+    <div className="min-h-screen bg-background text-foreground pb-28 md:pb-20" dir={direction}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbSchema) }} />
       <div className="container mx-auto px-4 space-y-8">
@@ -669,7 +846,61 @@ export default function PropertyDetailWithVideo() {
             {listingId !== null && <CommentSection listingId={listingId} />}
           </div>
 
-          {/* 6 — Sticky booking panel: price, dates and CTA stay reachable. */}
+          {isMobile ? (
+            <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border-subtle bg-bg-surface px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
+              <div className="flex items-baseline gap-1.5">
+                <span className="price-figure text-lg text-ink-primary">
+                  {hasValidPrice(safePrice) ? formatPriceAmount(safePrice) : t("priceOnRequest")}
+                </span>
+                {hasValidPrice(safePrice) && (
+                  <span className="text-xs font-medium text-ink-secondary">{unitLabel}</span>
+                )}
+              </div>
+              {supportsMonthly && (
+                <p className="mt-0.5 text-[11px] font-bold text-accent-clay">
+                  {formatPriceAmount(monthlyPrice)} {t("madPerMonth")}
+                </p>
+              )}
+              {rangeBlocked && (
+                <p role="alert" className="mt-1 text-center text-[11px] font-bold text-destructive">
+                  {language === "fr" ? "Période indisponible — déjà réservée." : "هذه الفترة محجوزة أو محجوبة — اختَر فترة أخرى."}
+                </p>
+              )}
+              <div className="mt-2 flex gap-2">
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-border-default px-2 text-xs font-bold text-ink-primary transition-colors hover:border-accent-clay hover:text-accent-clay"
+                >
+                  <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{t("waContactAgency")}</span>
+                </a>
+                <Sheet>
+                  <SheetTrigger asChild>
+                    <Button className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent-clay px-3 text-sm font-bold text-[var(--primary-ink)] shadow-md transition-colors hover:bg-accent-clay-hover">
+                      <ShieldCheck className="size-4" aria-hidden="true" />
+                      {t("bookNow")}
+                    </Button>
+                  </SheetTrigger>
+                  <SheetContent
+                    side="bottom"
+                    dir={direction}
+                    className="max-h-[90vh] overflow-y-auto rounded-t-2xl px-4 pb-8 pt-4"
+                  >
+                    <SheetHeader className="mb-4">
+                      <SheetTitle className="text-lg font-bold text-ink-primary">
+                        {language === "fr" ? "Détails de la réservation" : language === "en" ? "Booking details" : "تفاصيل الحجز"}
+                      </SheetTitle>
+                    </SheetHeader>
+                    {bookingPanel}
+                    <MarketplaceDisclaimer />
+                  </SheetContent>
+                </Sheet>
+              </div>
+            </div>
+          ) : (
+            /* 6 — Sticky booking panel: price, dates and CTA stay reachable. */
           <aside className="lg:col-span-1">
             <div className="space-y-4 lg:sticky lg:top-28">
               <div className="rounded-3xl border border-border-subtle bg-bg-surface p-6 shadow-card">
@@ -686,181 +917,12 @@ export default function PropertyDetailWithVideo() {
                 )}
               </div>
 
-              <div className="space-y-4 rounded-3xl border border-border-subtle bg-bg-surface p-6 shadow-card">
-                {supportsMonthly && (
-                  <div
-                    role="group"
-                    aria-label={language === "fr" ? "Mode de réservation" : "نوع الحجز"}
-                    className="flex rounded-full border border-border-default p-1"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setPeriodMode("daily")}
-                      aria-pressed={periodMode === "daily"}
-                      className={`min-h-[36px] flex-1 rounded-full px-3 py-1.5 text-sm font-bold transition-colors ${
-                        periodMode === "daily"
-                          ? "bg-accent-clay text-[var(--primary-ink)]"
-                          : "text-ink-secondary hover:text-ink-primary"
-                      }`}
-                    >
-                      {language === "fr" ? RENTAL_LABEL_FR.daily : RENTAL_LABEL.daily}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPeriodMode("monthly")}
-                      aria-pressed={periodMode === "monthly"}
-                      className={`min-h-[36px] flex-1 rounded-full px-3 py-1.5 text-sm font-bold transition-colors ${
-                        periodMode === "monthly"
-                          ? "bg-accent-clay text-[var(--primary-ink)]"
-                          : "text-ink-secondary hover:text-ink-primary"
-                      }`}
-                    >
-                      {language === "fr" ? RENTAL_LABEL_FR.monthly : RENTAL_LABEL.monthly}
-                    </button>
-                  </div>
-                )}
-
-                {periodMode === "daily" ? (
-                <div className="space-y-4">
-                <div className="flex items-center gap-2 text-sm font-bold text-ink-primary">
-                  <Calendar className="size-4 text-accent-clay" aria-hidden="true" />
-                  {language === "fr" ? "Sélectionner les dates" : "اختر تواريخ الحجز"}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={() => { trackEvent("click_quick_date", { listing_id: listingId ?? params.id, listing_type: "property", mode: "tomorrow" }); applyQuickDates("tomorrow"); }} className="rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent-clay hover:text-ink-primary">{language === "fr" ? "Demain" : "غداً"}</button>
-                  <button type="button" onClick={() => { trackEvent("click_quick_date", { listing_id: listingId ?? params.id, listing_type: "property", mode: "weekend" }); applyQuickDates("weekend"); }} className="rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent-clay hover:text-ink-primary">{language === "fr" ? "Week-end prochain" : "عطلة نهاية الأسبوع"}</button>
-                  <button type="button" onClick={() => document.getElementById("booking-start")?.focus()} className="rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent-clay hover:text-ink-primary">{language === "fr" ? "Période personnalisée" : "نطاق مخصص"}</button>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label htmlFor="booking-start" className="text-xs font-semibold text-ink-secondary">
-                      {language === "fr" ? "Début" : "البداية"}
-                    </label>
-                    <input
-                      id="booking-start"
-                      type="date"
-                      value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
-                      className="w-full rounded-xl border border-border-default bg-bg-muted px-3 py-2 text-sm text-ink-primary focus:border-accent-clay focus:outline-none"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label htmlFor="booking-end" className="text-xs font-semibold text-ink-secondary">
-                      {language === "fr" ? "Fin" : "النهاية"}
-                    </label>
-                    <input
-                      id="booking-end"
-                      type="date"
-                      value={endDate}
-                      onChange={(e) => setEndDate(e.target.value)}
-                      className="w-full rounded-xl border border-border-default bg-bg-muted px-3 py-2 text-sm text-ink-primary focus:border-accent-clay focus:outline-none"
-                    />
-                  </div>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-ink-secondary">
-                    {daysCount} {language === "fr" ? "jours" : "أيام"}
-                  </span>
-                  <span className="font-bold text-accent-clay">{totalPrice.toLocaleString("fr-MA")} {language === "fr" ? "MAD" : "درهم"}</span>
-                </div>
-                {!rangeBlocked && startDate && endDate && (
-                  <p className="rounded-xl bg-bg-muted p-3 text-xs font-semibold text-ink-primary">
-                    ✅ {language === "fr" ? "Disponible à vos dates." : "متاح في تواريخك."}
-                  </p>
-                )}
-                {rangeBlocked && (
-                  /* Red text sits on the neutral muted surface, not on a red
-                     tint: --accent-red on a 10% red wash is only 4.14:1 in the
-                     light theme, under the 4.5:1 AA floor for small text. */
-                  <p
-                    className="rounded-xl border border-destructive/30 bg-bg-muted p-3 text-xs font-bold text-destructive"
-                    role="alert"
-                  >
-                    {language === "fr" ? "Période indisponible — déjà réservée." : "هذه الفترة محجوزة أو محجوبة — اختَر فترة أخرى."}
-                  </p>
-                )}
-                </div>
-                ) : (
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2 text-sm font-bold text-ink-primary">
-                    <Calendar className="size-4 text-accent-clay" aria-hidden="true" />
-                    {language === "fr" ? "Durée de location" : "مدة الإيجار"}
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    {monthPresets.map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => setMonths(m)}
-                        aria-pressed={months === m}
-                        className={`min-h-[40px] rounded-xl border px-3 py-2 text-sm font-bold transition-colors ${
-                          months === m
-                            ? "border-accent-clay bg-accent-clay text-[var(--primary-ink)]"
-                            : "border-border-default text-ink-secondary hover:border-accent-clay hover:text-ink-primary"
-                        }`}
-                      >
-                        {m === 1 ? t("duration1Month") : m === 3 ? t("duration3Months") : m === 6 ? t("duration6Months") : t("duration12Months")}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="rounded-2xl bg-bg-muted p-3 text-sm">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-ink-secondary">{t("madPerMonth")}</span>
-                      <span className="shrink-0 font-semibold text-ink-primary">{formatPriceAmount(monthlyPrice)} {language === "fr" ? "MAD" : "درهم"}</span>
-                    </div>
-                    <div className="mt-1 flex items-center justify-between gap-3">
-                      <span className="text-ink-secondary">× {months} {language === "fr" ? "mois" : months === 1 ? "شهر" : "شهور"}</span>
-                      <span className="shrink-0 font-bold text-accent-clay">{formatPriceAmount(monthlyTotal)} {language === "fr" ? "MAD" : "درهم"}</span>
-                    </div>
-                  </div>
-                  <p className="text-center text-xs text-ink-secondary">
-                    {language === "fr"
-                      ? `≈ ${formatPriceAmount(monthlyTotal)} MAD pour ${months} mois — ${t("estimatedTotal").toLowerCase()}`
-                      : `≈ ${formatPriceAmount(monthlyTotal)} درهم لـ ${months} شهر — ${t("estimatedTotal")}`}
-                  </p>
-                </div>
-                )}
-                <Button
-                  onClick={handleProceedToCheckout}
-                  disabled={periodMode === "daily" && rangeBlocked}
-                  className="min-h-[44px] w-full rounded-xl font-bold"
-                >
-                  <ShieldCheck className="size-4" aria-hidden="true" />
-                  {t("bookNow")}
-                </Button>
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-border-default text-sm font-bold text-ink-primary transition-colors hover:border-accent-clay hover:text-accent-clay"
-                >
-                  <MessageCircle className="size-4" aria-hidden="true" />
-                  {t("waContactAgency")}
-                </a>
-                <p className="text-center text-[11px] leading-relaxed text-ink-secondary">
-                  <Link to="/refunds-cancellations" className="font-semibold text-accent-clay hover:underline">
-                    {t("refundsCancellations")}
-                  </Link>
-                </p>
-                <p className="flex items-center justify-center gap-1.5 text-[11px] text-ink-secondary">
-                  <Lock className="size-3 text-accent-green" aria-hidden="true" />
-                  {language === "fr" ? "Paiement sécurisé via CMI" : "دفع آمن عبر CMI"}
-                </p>
-                <p className="text-center text-[11px] leading-relaxed text-ink-secondary">
-                  {language === "fr"
-                    ? "Identité et pièces obligatoires requises avant confirmation."
-                    : "التحقق من الهوية وإرفاق الوثائق الإلزامية مطلوب قبل تأكيد الحجز."}
-                </p>
-                <p className="text-center text-[11px] text-ink-secondary">
-                  {language === "fr"
-                    ? "C'est votre prix final. Aucun frais supplémentaire."
-                    : "هذا هو سعرك النهائي. لا رسوم إضافية."}
-                </p>
-              </div>
+              {bookingPanel}
 
               <MarketplaceDisclaimer />
             </div>
           </aside>
+          )}
         </div>
       </div>
     </div>
