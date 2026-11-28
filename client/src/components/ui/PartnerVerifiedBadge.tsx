@@ -3,8 +3,8 @@ import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 /**
- * Small gold "verified partner" badge (وكالة موثقة / Agence vérifiée /
- * Verified partner). Rendered only when the listing owner is an onboarded
+ * Small gold "verified agency" badge (وكالة موثقة / Agence vérifiée /
+ * Verified agency). Rendered only when the listing owner is an onboarded
  * ALTUSplace partner account. The localized label is exposed both as an
  * accessible name (aria-label) and as a hover tooltip (title).
  */
