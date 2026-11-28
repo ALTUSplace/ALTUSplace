@@ -34,6 +34,7 @@ export const STATIC_PAGES: ReadonlyArray<{ path: string; changefreq: string; pri
   { path: "/conditions-utilisation", changefreq: "yearly", priority: "0.3" },
   { path: "/politique-confidentialite", changefreq: "yearly", priority: "0.3" },
   { path: "/mentions-legales", changefreq: "yearly", priority: "0.3" },
+  { path: "/refunds-cancellations", changefreq: "yearly", priority: "0.3" },
 ];
 
 /** Hand-maintained landing pages with their own copy. */

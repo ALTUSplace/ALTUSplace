@@ -108,6 +108,26 @@
       "permanent": true
     },
     {
+      "source": "/privacy",
+      "destination": "/politique-confidentialite",
+      "permanent": true
+    },
+    {
+      "source": "/contact",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/voitures",
+      "destination": "/search",
+      "permanent": true
+    },
+    {
+      "source": "/immobilier",
+      "destination": "/properties/for-rent",
+      "permanent": true
+    },
+    {
       "source": "/(.*)",
       "has": [
         {

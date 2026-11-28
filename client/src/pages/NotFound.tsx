@@ -1,55 +1,155 @@
+import { FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { AlertCircle, Home } from "lucide-react";
-import { useLocation } from "wouter";
+import { AlertCircle, Building2, Car, Home, Search as SearchIcon } from "lucide-react";
+import { Link, useLocation } from "wouter";
 
+import { useLanguage, type Language } from "@/contexts/LanguageContext";
 import { useSEO } from "@/lib/seo";
-import { BRAND_NAME } from "@/config/brand";
+
+const COPY: Record<
+  Language,
+  {
+    title: string;
+    description: string;
+    heading: string;
+    body: string;
+    home: string;
+    browseCars: string;
+    browseProperties: string;
+    searchPlaceholder: string;
+    searchLabel: string;
+    search: string;
+  }
+> = {
+  ar: {
+    title: "الصفحة غير موجودة | ALTUSplace",
+    description: "الصفحة التي تبحث عنها غير موجودة.",
+    heading: "الصفحة غير موجودة",
+    body: "عذراً، الصفحة التي تبحث عنها غير موجودة أو تم نقلها.",
+    home: "العودة إلى الرئيسية",
+    browseCars: "تصفح السيارات",
+    browseProperties: "تصفح العقارات",
+    searchPlaceholder: "ابحث عن سيارة أو عقار...",
+    searchLabel: "البحث في الموقع",
+    search: "بحث",
+  },
+  fr: {
+    title: "Page introuvable | ALTUSplace",
+    description: "La page que vous recherchez est introuvable.",
+    heading: "Page introuvable",
+    body: "Désolé, la page que vous recherchez n'existe pas ou a été déplacée.",
+    home: "Retour à l'accueil",
+    browseCars: "Voir les voitures",
+    browseProperties: "Voir les biens",
+    searchPlaceholder: "Rechercher une voiture ou un bien...",
+    searchLabel: "Rechercher sur le site",
+    search: "Rechercher",
+  },
+  en: {
+    title: "Page not found | ALTUSplace",
+    description: "The page you are looking for could not be found.",
+    heading: "Page not found",
+    body: "Sorry, the page you are looking for does not exist or has been moved.",
+    home: "Back to home",
+    browseCars: "Browse cars",
+    browseProperties: "Browse properties",
+    searchPlaceholder: "Search cars or properties...",
+    searchLabel: "Search the site",
+    search: "Search",
+  },
+};
 
 export default function NotFound() {
-  useSEO({ title: "الصفحة غير موجودة | ALTUSplace", description: "الصفحة التي تبحث عنها غير موجودة.", path: "/", robots: "noindex, follow" });
+  const { language, direction } = useLanguage();
   const [, setLocation] = useLocation();
+  const [query, setQuery] = useState("");
+  const copy = COPY[language];
 
-  const handleGoHome = () => {
-    setLocation("/");
+  useSEO({
+    title: copy.title,
+    description: copy.description,
+    path: "/",
+    language,
+    robots: "noindex, follow",
+  });
+
+  const submitSearch = (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = query.trim();
+    setLocation(trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : "/search");
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-[#1C1C1E] text-[#E2E8F0] px-4">
+    <div
+      dir={direction}
+      className="min-h-screen w-full flex items-center justify-center bg-[#1C1C1E] text-[#E2E8F0] px-4"
+    >
       <Card className="w-full max-w-lg mx-4 shadow-2xl border border-border bg-[#1C1C1E]/90 backdrop-blur-sm">
         <CardContent className="pt-8 pb-8 text-center">
           <div className="flex justify-center mb-6">
             <img
               src="/assets/images/logo.png"
-              alt={BRAND_NAME}
+              alt="ALTUSplace"
               loading="lazy"
+              width={48}
+              height={48}
               className="brand-logo h-12 w-auto object-contain"
             />
           </div>
 
           <h1 className="text-5xl font-black text-accent-clay mb-2">404</h1>
 
-          <h2 className="text-xl font-semibold text-[#E2E8F0] mb-4">
-            الصفحة غير موجودة · Page introuvable
-          </h2>
+          <h2 className="text-xl font-semibold text-[#E2E8F0] mb-4">{copy.heading}</h2>
 
-          <p className="text-[#A7B2C1] mb-8 leading-relaxed">
-            عذراً، الصفحة التي تبحث عنها غير موجودة أو تم نقلها.
-            <br />
-            Désolé, la page que vous recherchez n'existe pas ou a été déplacée.
-          </p>
+          <p className="text-[#A7B2C1] mb-6 leading-relaxed">{copy.body}</p>
+
+          <form onSubmit={submitSearch} role="search" className="flex items-center justify-center gap-2 mb-6">
+            <label htmlFor="not-found-search" className="sr-only">
+              {copy.searchLabel}
+            </label>
+            <input
+              id="not-found-search"
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={copy.searchPlaceholder}
+              className="w-full max-w-xs bg-[#2C2C2E] border border-[#48484D] rounded-xl px-4 py-2.5 text-sm text-[#E2E8F0] placeholder:text-[#6B7686] focus:outline-none focus:border-accent-clay"
+            />
+            <Button
+              type="submit"
+              className="bg-accent-clay hover:bg-accent-clay-hover text-white px-4 py-2.5 rounded-xl transition-all duration-200 cursor-pointer"
+            >
+              <SearchIcon className="w-4 h-4 me-2" />
+              {copy.search}
+            </Button>
+          </form>
 
           <div
             id="not-found-button-group"
             className="flex flex-col sm:flex-row gap-3 justify-center"
           >
             <Button
-              onClick={handleGoHome}
-              className="bg-accent-clay hover:bg-accent-clay-hover text-[var(--primary-ink)] px-6 py-2.5 rounded-xl transition-all duration-200 shadow-[var(--shadow-clay)] cursor-pointer"
+              onClick={() => setLocation("/")}
+              className="bg-accent-clay hover:bg-accent-clay-hover text-white px-6 py-2.5 rounded-xl transition-all duration-200 shadow-[var(--shadow-clay)] cursor-pointer"
             >
               <Home className="w-4 h-4 me-2" />
-              العودة إلى الرئيسية · Accueil
+              {copy.home}
             </Button>
+            <Link
+              href="/search?type=car"
+              className="inline-flex items-center justify-center gap-2 border border-[#48484D] text-[#E2E8F0] hover:bg-[#2C2C2E] px-6 py-2.5 rounded-xl text-sm font-semibold transition-all"
+            >
+              <Car className="w-4 h-4" />
+              {copy.browseCars}
+            </Link>
+            <Link
+              href="/search?type=property"
+              className="inline-flex items-center justify-center gap-2 border border-[#48484D] text-[#E2E8F0] hover:bg-[#2C2C2E] px-6 py-2.5 rounded-xl text-sm font-semibold transition-all"
+            >
+              <Building2 className="w-4 h-4" />
+              {copy.browseProperties}
+            </Link>
           </div>
 
           <p className="mt-6 flex items-center justify-center gap-2 text-xs text-[#6B7686]">
@@ -61,4 +161,3 @@ export default function NotFound() {
     </div>
   );
 }
-

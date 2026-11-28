@@ -38,6 +38,7 @@ const PrivacyPage = lazy(() => import('./pages/PrivacyPolicy'));
 const ConditionsUtilisationPage = lazy(() => import('./pages/ConditionsUtilisation'));
 const PolitiqueConfidentialitePage = lazy(() => import('./pages/PolitiqueConfidentialite'));
 const MentionsLegalesPage = lazy(() => import('./pages/MentionsLegales'));
+const RefundsCancellationsPage = lazy(() => import('./pages/RefundsCancellations'));
 const AddCarPage = lazy(() => import("./pages/AddCar"));
 const MyBookingsPage = lazy(() => import("./pages/MyBookings"));
 const HelpPage = lazy(() => import("./pages/Help"));
@@ -205,6 +206,7 @@ function Router({ location }: { location: string }) {
       <Route path="/conditions-utilisation" component={ConditionsUtilisationPage} />
       <Route path="/politique-confidentialite" component={PolitiqueConfidentialitePage} />
       <Route path="/mentions-legales" component={MentionsLegalesPage} />
+      <Route path="/refunds-cancellations" component={RefundsCancellationsPage} />
       <Route path="/register">{() => <Suspense fallback={<PageLoader />}><RegisterPage /></Suspense>}</Route>
       <Route path="/login">{() => <Suspense fallback={<PageLoader />}><LoginPage /></Suspense>}</Route>
       <Route path="/owner-login">{() => <Suspense fallback={<PageLoader />}><AuthOnlyRoute><DirectLoginPage /></AuthOnlyRoute></Suspense>}</Route>
