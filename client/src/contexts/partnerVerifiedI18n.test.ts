@@ -6,7 +6,7 @@ describe("partner-verified badge i18n", () => {
     const expected: Record<Language, string> = {
       ar: "وكالة موثقة",
       fr: "Agence vérifiée",
-      en: "Verified partner",
+      en: "Verified agency",
     };
     for (const language of SUPPORTED_LANGUAGES) {
       expect(getTranslation(language, "partnerVerified")).toBe(expected[language]);

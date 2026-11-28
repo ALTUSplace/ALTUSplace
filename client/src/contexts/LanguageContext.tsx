@@ -1021,7 +1021,7 @@ const translations: Record<Language, Record<string, string>> = {
     searchHubSubtitleAll: "Browse verified offers across Morocco with professional filters and simplified booking.",
     searchHubSubtitleCars: "Browse verified cars available for rent across Moroccan cities, with transparent pricing and easy booking.",
     searchHubSubtitleProperties: "Browse verified apartments, villas and offices available for rent across Moroccan cities, with clear pricing.",
-    partnerVerified: "Verified partner",
+    partnerVerified: "Verified agency",
     viewGrid: "Grid",
     viewMap: "Map",
     browseCities: "Browse cities",

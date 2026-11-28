@@ -167,7 +167,7 @@ async function callApply(body: unknown): Promise<{ success: boolean; application
 }
 
 const inputClass =
-  "mt-2 w-full rounded-lg border p-3 font-normal focus:border-brand-panel focus:outline-none focus:ring-2 focus:ring-brand-panel/20";
+  "mt-2 w-full rounded-lg border border-border-default bg-bg-base p-3 font-normal text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25";
 const inputErrorClass = "border-red-400 bg-red-50/40 focus:border-red-500 focus:ring-red-500/20";
 
 /** Inline Arabic message rendered directly under the offending input. */
@@ -484,19 +484,19 @@ export default function PartnerApply() {
 
   if (submitted) {
     return (
-      <div dir="rtl" className="grid min-h-screen place-items-center bg-[#f4f7f6] px-4 py-16 text-slate-900">
-        <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-50 text-emerald-600">
+      <div dir="rtl" className="grid min-h-screen place-items-center bg-bg-base px-4 py-16 text-ink-primary">
+        <div className="w-full max-w-lg rounded-2xl border border-border-subtle bg-bg-surface p-8 text-center shadow-sm">
+          <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-brand-gold-light text-brand-gold-dark">
             <CheckCircle2 className="h-9 w-9" />
           </span>
-          <h1 className="mt-5 text-2xl font-black text-ink-primary">تم استلام طلبك بنجاح</h1>
-          <p className="mt-3 text-sm leading-relaxed text-slate-600">
+          <h1 className="mt-5 font-serif text-2xl text-ink-primary">تم استلام طلبك بنجاح</h1>
+          <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
             شكراً لاهتمامك بالانضمام إلى ALTUSplace. سيراجع فريقنا طلبك وسيصدر لك حساب شريك فور
             الموافقة، وسيمكنك بعدها من تسجيل الدخول بالبريد الإلكتروني وكلمة المرور اللذين أدخلتهما.
           </p>
           <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
             <Link href="/">
-              <Button className="w-full bg-brand-panel text-brand-panel-ink hover:bg-brand-panel-alt">العودة إلى الرئيسية</Button>
+              <Button className="b2-press w-full bg-brand-panel text-brand-panel-ink hover:bg-brand-panel-alt">العودة إلى الرئيسية</Button>
             </Link>
             <Link href="/partner">
               <Button variant="outline" className="w-full">فضاء الشركاء — تسجيل الدخول</Button>
@@ -522,19 +522,19 @@ export default function PartnerApply() {
   };
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[#f4f7f6] px-4 py-10 text-slate-900 sm:px-6 lg:px-10">
+    <div dir="rtl" className="min-h-screen bg-bg-base px-4 py-10 text-ink-primary sm:px-6 lg:px-10">
       <div className="mx-auto max-w-3xl">
-        <Link href="/become-partner" className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-ink-primary">
+        <Link href="/become-partner" className="inline-flex items-center gap-1 text-xs font-bold text-ink-tertiary hover:text-ink-primary">
           <ChevronRight className="h-4 w-4" />
           كل مسارات الانضمام
         </Link>
 
-        <section className="mt-4 rounded-2xl bg-brand-panel p-6 text-brand-panel-ink">
-          <span className="grid h-12 w-12 place-items-center rounded-xl bg-white/10 text-[#f5b85b]">
+        <section className="relative isolate overflow-hidden rounded-2xl bg-brand-panel p-6 text-brand-panel-ink">
+          <span className="grid h-12 w-12 place-items-center rounded-xl bg-white/10 text-brand-panel-accent">
             {isCar ? <Car className="h-6 w-6" /> : <Building2 className="h-6 w-6" />}
           </span>
-          <h1 className="mt-4 text-2xl font-black sm:text-3xl">{title}</h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/70">
+          <h1 className="mt-4 font-serif text-2xl sm:text-3xl">{title}</h1>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-brand-panel-ink-2">
             قدّم طلب انضمام مع بيانات وكالتك ومعلومات التواصل وصورها. سيُراجع فريقنا طلبك ويصدر حساب
             الشريك بعد الموافقة.
           </p>
@@ -573,9 +573,9 @@ export default function PartnerApply() {
         )}
 
         <form onSubmit={submit} noValidate className="mt-6 space-y-6">
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-sm font-black text-ink-primary">بيانات الوكالة</h2>
-            <p className="mt-1 text-xs text-slate-500">الحقول المعلَّمة بـ * إلزامية.</p>
+          <section className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-sm">
+            <h2 className="text-sm font-black uppercase tracking-[0.12em] text-brand-gold-dark">بيانات الوكالة</h2>
+            <p className="mt-1 text-xs text-ink-tertiary">الحقول المعلَّمة بـ * إلزامية.</p>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div className="text-sm font-semibold sm:col-span-2">
                 <label htmlFor={fieldId("agencyName")}>اسم الوكالة *</label>
@@ -640,7 +640,7 @@ export default function PartnerApply() {
                 </div>
               )}
               {isCar && Number(fleetSize) > 0 && vehicles.every(isBlankVehicleDraft) ? (
-                <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-700 sm:col-span-2">
+                <p className="rounded-lg bg-brand-gold-light p-2 text-xs text-brand-gold-dark sm:col-span-2">
                   أُدخل حجم الأسطول ({fleetSize}) دون تسجيل تفاصيل المركبات في قسم «مركبات الأسطول» أعلاه — لن تُنشر أي سيارات تلقائياً بعد الموافقة إلا إذا أدرجت مركباتك.
                 </p>
               ) : null}
@@ -671,11 +671,11 @@ export default function PartnerApply() {
           </section>
 
           {isCar && (
-            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <section className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-sm font-black text-ink-primary">مركبات الأسطول (اختياري)</h2>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                  <h2 className="text-sm font-black uppercase tracking-[0.12em] text-brand-gold-dark">مركبات الأسطول (اختياري)</h2>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-tertiary">
                     أدرج سياراتك التي ستُنشر تلقائياً في الموقع فور اعتماد طلب الشراكة — اسم المركبة،
                     السنة، المقاعد، والسعر اليومي بالدرهم.
                   </p>
@@ -693,15 +693,15 @@ export default function PartnerApply() {
               </div>
               <div className="mt-4 space-y-4">
                 {vehicles.length === 0 && (
-                  <p className="rounded-lg bg-slate-50 p-3 text-xs text-ink-secondary">
+                  <p className="rounded-lg bg-bg-muted p-3 text-xs text-ink-secondary">
                     لم تُضف أي مركبات بعد — يمكن للوكالة إضافة مركباتها لاحقاً من فضاء الشريك بعد
                     الموافقة.
                   </p>
                 )}
                 {vehicles.map((vehicle, index) => (
-                  <div key={index} className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                  <div key={index} className="rounded-xl border border-border-subtle bg-bg-muted p-4">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-black text-slate-500">مركبة {index + 1}</span>
+                      <span className="text-xs font-black text-ink-tertiary">مركبة {index + 1}</span>
                       <button
                         type="button"
                         onClick={() => removeVehicle(index)}
@@ -822,8 +822,8 @@ export default function PartnerApply() {
             </section>
           )}
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-sm font-black text-ink-primary">معلومات التواصل والحساب</h2>
+          <section className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-sm">
+            <h2 className="text-sm font-black uppercase tracking-[0.12em] text-brand-gold-dark">معلومات التواصل والحساب</h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div className="text-sm font-semibold">
                 <label htmlFor={fieldId("phone")}>رقم الهاتف (واتساب) *</label>
@@ -874,15 +874,15 @@ export default function PartnerApply() {
                 <FieldError fieldKey="confirmPassword" message={errors.confirmPassword} />
               </div>
             </div>
-            <p className="mt-4 flex items-start gap-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-500">
+            <p className="mt-4 flex items-start gap-2 rounded-lg bg-bg-muted p-3 text-xs text-ink-tertiary">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
               ستستخدم هذه البيانات لتسجيل الدخول إلى فضاء الشركاء فور موافقة فريقنا على طلبك.
             </p>
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-sm font-black text-ink-primary">صور الوكالة</h2>
-            <p className="mt-1 text-xs text-slate-500">
+          <section className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-sm">
+            <h2 className="text-sm font-black uppercase tracking-[0.12em] text-brand-gold-dark">صور الوكالة</h2>
+            <p className="mt-1 text-xs text-ink-tertiary">
               الشعار اختياري، ويمكن رفع حتى {MAX_GALLERY_IMAGES} صور إضافية للوكالة أو الأسطول (كل صورة حتى 6 ميجابايت).
             </p>
 
@@ -891,13 +891,13 @@ export default function PartnerApply() {
                   it, the message becomes part of the label's text and clicking it
                   would re-open the file dialog. */}
               <div className="flex flex-col">
-                <label className="relative flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 text-center transition-colors hover:border-brand-panel">
+                <label className="relative flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border-default bg-bg-muted p-6 text-center transition-colors hover:border-brand-panel-accent">
                   {logo ? (
                     <img src={logo.previewUrl} alt="شعار الوكالة" className="max-h-24 rounded-lg object-contain" />
                   ) : (
                     <ImagePlus className="h-6 w-6 text-ink-secondary" />
                   )}
-                  <span className="text-xs font-bold text-slate-600">{logo ? "تغيير الشعار" : "رفع شعار الوكالة (اختياري)"}</span>
+                  <span className="text-xs font-bold text-ink-secondary">{logo ? "تغيير الشعار" : "رفع شعار الوكالة (اختياري)"}</span>
                   <input type="file" accept="image/*" className="sr-only" onChange={pickLogo} {...fileFieldProps("logo", logoErrors.whole)} />
                   {logo && (
                     <button
@@ -906,7 +906,7 @@ export default function PartnerApply() {
                         setLogo(null);
                         clearImageErrors("logo");
                       }}
-                      className="absolute left-2 top-2 rounded-full bg-red-50 p-1.5 text-red-600 hover:bg-red-100"
+                      className="absolute start-2 top-2 rounded-full bg-red-50 p-1.5 text-red-600 hover:bg-red-100"
                       aria-label="إزالة الشعار"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -917,9 +917,9 @@ export default function PartnerApply() {
               </div>
 
               <div className="flex flex-col">
-                <label className="relative flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 text-center transition-colors hover:border-brand-panel">
+                <label className="relative flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border-default bg-bg-muted p-6 text-center transition-colors hover:border-brand-panel-accent">
                   <ImagePlus className="h-6 w-6 text-ink-secondary" />
-                  <span className="text-xs font-bold text-slate-600">رفع صور المعرض ({gallery.length}/{MAX_GALLERY_IMAGES})</span>
+                  <span className="text-xs font-bold text-ink-secondary">رفع صور المعرض ({gallery.length}/{MAX_GALLERY_IMAGES})</span>
                   <input type="file" accept="image/*" multiple className="sr-only" onChange={pickGallery} {...fileFieldProps("gallery", galleryErrors.whole)} />
                 </label>
                 <FieldError fieldKey="gallery" message={galleryErrors.whole} />
@@ -937,7 +937,7 @@ export default function PartnerApply() {
                         setGallery((current) => current.filter((_, itemIndex) => itemIndex !== index));
                         clearImageErrors("gallery");
                       }}
-                      className="absolute right-1 top-1 rounded-full bg-red-50 p-1 text-red-600 hover:bg-red-100"
+                      className="absolute end-1 top-1 rounded-full bg-red-50 p-1 text-red-600 hover:bg-red-100"
                       aria-label="إزالة الصورة"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -958,7 +958,7 @@ export default function PartnerApply() {
             </p>
           )}
 
-          <Button type="submit" disabled={submitting} className="w-full bg-brand-panel py-4 text-base font-black text-brand-panel-ink hover:bg-brand-panel-alt disabled:cursor-not-allowed disabled:opacity-60">
+          <Button type="submit" disabled={submitting} className="b2-press w-full bg-brand-panel py-4 text-base font-black text-brand-panel-ink hover:bg-brand-panel-alt disabled:cursor-not-allowed disabled:opacity-60">
             {submitting ? (
               <>
                 <Loader2 className="ms-2 h-5 w-5 animate-spin" />
@@ -968,7 +968,7 @@ export default function PartnerApply() {
               "إرسال طلب الانضمام"
             )}
           </Button>
-          <p className="text-center text-xs text-slate-500">
+          <p className="text-center text-xs text-ink-tertiary">
             بإرسالك الطلب فإنك توافق على مراجعة فريق ALTUSplace لبياناتك قبل إصدار حساب الشريك.
           </p>
         </form>

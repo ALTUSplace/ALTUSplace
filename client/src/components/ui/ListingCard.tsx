@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useState, useCallback, useEffect } from "react";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { Car, Home, MapPin, Star, Heart, Fuel, Settings, Users, Award, Zap, CheckCircle2, Calendar, Ruler, ArrowRight } from "lucide-react";
 
@@ -92,14 +92,16 @@ export function ListingCard(props: ListingCardProps) {
     return () => clearInterval(interval);
   }, [isHovered, totalSlides]);
 
-  const handleCardClick = () => {
+  const detailHref = (() => {
     const basePath = type === "property" ? `/property/${id}` : `/car/${id}`;
     const params = new URLSearchParams();
     if (startDate) params.set("startDate", startDate);
     if (endDate) params.set("endDate", endDate);
     const query = params.toString();
-    setLocation(query ? `${basePath}?${query}` : basePath);
-  };
+    return query ? `${basePath}?${query}` : basePath;
+  })();
+
+  const handleCardClick = () => setLocation(detailHref);
 
   return (
     <motion.article
@@ -220,14 +222,14 @@ export function ListingCard(props: ListingCardProps) {
               control makes the destination unambiguous and gives touch users one
               obvious 44px target instead of the photo or a 15px title. The
               arrow mirrors with the direction, like every other forward glyph. */}
-          <button
-            type="button"
-            onClick={(event) => { event.stopPropagation(); handleCardClick(); }}
+          <Link
+            href={detailHref}
+            onClick={(event) => event.stopPropagation()}
             className="b2-press inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-accent-clay px-4 text-xs font-extrabold text-[var(--primary-ink)] shadow-[var(--shadow-clay)] transition-colors hover:bg-accent-clay-hover"
           >
             {t("viewDetails")}
             <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
-          </button>
+          </Link>
         </div>
       </div>
     </motion.article>

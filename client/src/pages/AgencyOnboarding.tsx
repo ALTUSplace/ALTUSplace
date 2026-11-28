@@ -261,92 +261,93 @@ export default function AgencyOnboarding() {
     }
   };
 
-  const card = "mx-auto mt-6 max-w-md space-y-4 rounded-2xl border bg-card p-6 text-start shadow-sm";
+  const card =
+    "mx-auto mt-6 max-w-md space-y-4 rounded-2xl border border-border-subtle bg-bg-surface p-6 text-start shadow-sm";
 
   return (
     <div dir="rtl">
       {loading ? (
-        <p className="py-24 text-center text-sm font-semibold text-muted-foreground">جاري التحقق من الحساب...</p>
+        <p className="py-24 text-center text-sm font-semibold text-ink-secondary">جاري التحقق من الحساب...</p>
       ) : isPrivileged ? (
         <div className="container py-16">
           <div className="mx-auto max-w-2xl text-center">
-            <div className="mb-3 flex items-center justify-center gap-2 text-sm font-bold text-[var(--brand-amber)]">
+            <div className="mb-3 flex items-center justify-center gap-2 text-sm font-bold text-brand-gold-dark">
               <ShieldCheck className="h-5 w-5" />
               <span>ALTUSplace — التسجيل كوكالة</span>
             </div>
             <h1 className="text-3xl font-black sm:text-4xl">{t("partnerJoinTitle")}</h1>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">{t("partnerJoinSubtitle")}</p>
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-ink-secondary">{t("partnerJoinSubtitle")}</p>
             <div className={card}>
               <div className="flex items-start gap-3">
-                <CheckCircle2 className="mt-0.5 h-5 w-5 text-emerald-600" />
+                <CheckCircle2 className="mt-0.5 h-5 w-5 text-brand-gold-dark" />
                 <div>
                   <p className="font-bold">حسابك مسجل بالفعل كوكالة أو مشرف.</p>
-                  <p className="mt-1 text-sm text-muted-foreground">
+                  <p className="mt-1 text-sm text-ink-secondary">
                     {user?.agencyName ? `الوكالة: ${user.agencyName}` : "يمكنك إدارة عروضك وحجوزاتك من لوحة الوكالة."}
                   </p>
                 </div>
               </div>
               <Link href="/agency-dashboard">
-                <Button className="w-full bg-[var(--brand-amber)] text-[var(--primary-ink)]">{t("partnerGoToDashboard")}</Button>
+                <Button className="b2-press w-full bg-brand-panel-accent text-brand-panel">{t("partnerGoToDashboard")}</Button>
               </Link>
             </div>
           </div>
         </div>
       ) : (
         <div>
-          <div className="bg-brand-panel text-brand-panel-ink">
+          <div className="relative isolate overflow-hidden bg-brand-panel text-brand-panel-ink">
             <div className="relative overflow-hidden">
-              <div aria-hidden className="pointer-events-none absolute -top-24 right-1/4 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
-              <div aria-hidden className="pointer-events-none absolute -bottom-16 left-10 h-56 w-56 rounded-full bg-amber-400/10 blur-3xl" />
+              <div aria-hidden className="pointer-events-none absolute -top-24 end-1/4 h-72 w-72 rounded-full bg-brand-panel-accent/10 blur-3xl" />
+              <div aria-hidden className="pointer-events-none absolute -bottom-16 start-10 h-56 w-56 rounded-full bg-brand-panel-accent/10 blur-3xl" />
               <div className="container relative py-12 sm:py-16 lg:py-20">
                 <div className="mx-auto grid max-w-5xl items-center gap-12 lg:grid-cols-2">
                   <div>
-                    <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-sm font-black text-amber-300">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-brand-panel-line bg-white/5 px-4 py-1.5 text-sm font-black text-brand-panel-accent">
                       <Sparkles className="h-4 w-4" />
                       ALTUSplace — فضاء الشركاء
                     </span>
-                    <h1 className="mt-5 text-3xl font-black leading-tight sm:text-4xl lg:text-[2.75rem]">سجل عقارك مجاناً</h1>
-                    <p className="mt-3 max-w-md text-sm leading-relaxed text-white/85 sm:text-base">
+                    <h1 className="mt-5 font-serif text-3xl leading-[1.12] sm:text-4xl lg:text-[2.75rem]">سجل عقارك مجاناً</h1>
+                    <p className="mt-3 max-w-md text-sm leading-relaxed text-brand-panel-ink-2 sm:text-base">
                       انضم إلى ALTUSplace واعرض سياراتك وعقاراتك للكراء أمام آلاف الباحثين في المغرب — بدون رسوم إدراج.
                     </p>
                     <ul className="mt-6 space-y-3">
                       {heroBullets.map((item) => (
                         <li key={item} className="flex items-start gap-3">
-                          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
+                          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-brand-panel-accent" />
                           <span className="text-sm font-semibold text-white sm:text-base">{item}</span>
                         </li>
                       ))}
                     </ul>
                     <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
-                      <Button onClick={() => { setMode("register"); clearErrors(); setEmailStepDone(false); setEmailStepError(null); scrollToCard(); }} className="gap-2 bg-[var(--brand-amber)] text-[var(--primary-ink)]">
+                      <Button onClick={() => { setMode("register"); clearErrors(); setEmailStepDone(false); setEmailStepError(null); scrollToCard(); }} className="b2-press gap-2 bg-brand-panel-accent text-brand-panel">
                         ابدأ الآن
                         <ArrowLeft className="h-4 w-4" />
                       </Button>
-                      <button type="button" onClick={() => { setMode("login"); clearErrors(); scrollToCard(); }} className="text-sm font-bold text-white/90 underline decoration-white/40 underline-offset-4 transition hover:text-white">
+                      <button type="button" onClick={() => { setMode("login"); clearErrors(); scrollToCard(); }} className="text-sm font-bold text-brand-panel-ink underline decoration-brand-panel-line underline-offset-4 transition hover:text-brand-panel-accent">
                         قمت ببدء عملية التسجيل مسبقاً؟ تابع عملية تسجيلك
                       </button>
                     </div>
                   </div>
 
-                  <div id="partner-start" className="scroll-mt-24 rounded-2xl bg-card p-6 text-foreground shadow-2xl ring-1 ring-black/5 sm:p-8">
-                    <div className="mb-5 h-1.5 w-16 rounded-full bg-brand-panel" />
-                    <div role="tablist" aria-label={t("partnerJoinTitle")} className="mx-auto inline-flex rounded-full border bg-muted/60 p-1 shadow-sm">
-                      <button type="button" role="tab" aria-selected={mode === "register"} onClick={() => { setMode("register"); clearErrors(); setEmailStepDone(false); }} className={`rounded-full px-5 py-2 text-sm font-bold transition ${mode === "register" ? "bg-brand-panel text-brand-panel-ink shadow" : "text-muted-foreground hover:text-foreground"}`}>{t("partnerRegisterNew")}</button>
-                      <button type="button" role="tab" aria-selected={mode === "login"} onClick={() => { setMode("login"); clearErrors(); }} className={`rounded-full px-5 py-2 text-sm font-bold transition ${mode === "login" ? "bg-brand-panel text-brand-panel-ink shadow" : "text-muted-foreground hover:text-foreground"}`}>{t("partnerExistingLogin")}</button>
+                  <div id="partner-start" className="scroll-mt-24 rounded-2xl border border-border-default bg-bg-surface p-6 text-ink-primary shadow-2xl sm:p-8">
+                    <div className="mb-5 h-1.5 w-16 rounded-full bg-brand-panel-accent" />
+                    <div role="tablist" aria-label={t("partnerJoinTitle")} className="mx-auto inline-flex rounded-full border border-border-subtle bg-bg-muted p-1 shadow-sm">
+                      <button type="button" role="tab" aria-selected={mode === "register"} onClick={() => { setMode("register"); clearErrors(); setEmailStepDone(false); }} className={`rounded-full px-5 py-2 text-sm font-bold transition ${mode === "register" ? "bg-brand-panel text-brand-panel-ink shadow" : "text-ink-tertiary hover:text-ink-primary"}`}>{t("partnerRegisterNew")}</button>
+                      <button type="button" role="tab" aria-selected={mode === "login"} onClick={() => { setMode("login"); clearErrors(); }} className={`rounded-full px-5 py-2 text-sm font-bold transition ${mode === "login" ? "bg-brand-panel text-brand-panel-ink shadow" : "text-ink-tertiary hover:text-ink-primary"}`}>{t("partnerExistingLogin")}</button>
                     </div>
 
                     {mode === "register" ? (
                       emailStepDone ? (
                         <form className={card} onSubmit={submitRegister} noValidate>
                           <div className="flex items-center gap-2 font-bold">
-                            <Building2 className="h-4 w-4 text-[var(--brand-amber)]" />
+                            <Building2 className="h-4 w-4 text-brand-gold-dark" />
                             <span>بيانات الوكالة</span>
                           </div>
                           <div className="space-y-1.5">
-                            <label htmlFor="agency-name" className="block text-sm font-semibold">اسم الوكالة / الشركة</label>
+                            <label htmlFor="agency-name" className="block text-sm font-semibold text-ink-primary">اسم الوكالة / الشركة</label>
                             <input
                               id="agency-name"
-                              className="w-full rounded-xl border bg-background p-3 text-center"
+                              className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
                               placeholder="اسم الوكالة / الشركة"
                               value={agencyName}
                               minLength={AGENCY_NAME_MIN}
@@ -359,14 +360,14 @@ export default function AgencyOnboarding() {
                             {fieldError ? (
                               <p id="agency-name-error" role="alert" className="rounded-lg border border-red-200 bg-red-50 p-2 text-xs font-semibold text-red-700">{fieldError}</p>
                             ) : (
-                              <p className="text-xs text-muted-foreground">من {AGENCY_NAME_MIN} إلى {AGENCY_NAME_MAX} حرفاً.</p>
+                              <p className="text-xs text-ink-secondary">من {AGENCY_NAME_MIN} إلى {AGENCY_NAME_MAX} حرفاً.</p>
                             )}
                           </div>
                           <div className="space-y-1.5">
-                            <label htmlFor="agency-city" className="block text-sm font-semibold">المدينة</label>
+                            <label htmlFor="agency-city" className="block text-sm font-semibold text-ink-primary">المدينة</label>
                             <input
                               id="agency-city"
-                              className="w-full rounded-xl border bg-background p-3 text-center"
+                              className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
                               placeholder="مثال: الدار البيضاء"
                               value={city}
                               maxLength={120}
@@ -375,10 +376,10 @@ export default function AgencyOnboarding() {
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <label htmlFor="agency-phone" className="block text-sm font-semibold">رقم الهاتف <span className="font-normal text-muted-foreground">(بالصيغة الدولية)</span></label>
+                            <label htmlFor="agency-phone" className="block text-sm font-semibold text-ink-primary">رقم الهاتف <span className="font-normal text-ink-secondary">(بالصيغة الدولية)</span></label>
                             <input
                               id="agency-phone"
-                              className="w-full rounded-xl border bg-background p-3 text-center"
+                              className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
                               placeholder="مثال: +212612345678"
                               value={phone}
                               maxLength={32}
@@ -387,10 +388,10 @@ export default function AgencyOnboarding() {
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <label htmlFor="agency-whatsapp" className="block text-sm font-semibold">رقم الواتساب <span className="font-normal text-muted-foreground">(اختياري — للتواصل المباشر مع زبنائك)</span></label>
+                            <label htmlFor="agency-whatsapp" className="block text-sm font-semibold text-ink-primary">رقم الواتساب <span className="font-normal text-ink-secondary">(اختياري — للتواصل المباشر مع زبنائك)</span></label>
                             <input
                               id="agency-whatsapp"
-                              className="w-full rounded-xl border bg-background p-3 text-center"
+                              className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
                               placeholder="مثال: 06XXXXXXXX أو +2126XXXXXXXX"
                               value={whatsappNumber}
                               maxLength={32}
@@ -399,11 +400,11 @@ export default function AgencyOnboarding() {
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <label htmlFor="agency-email" className="block text-sm font-semibold">البريد الإلكتروني</label>
+                            <label htmlFor="agency-email" className="block text-sm font-semibold text-ink-primary">البريد الإلكتروني</label>
                             <input
                               id="agency-email"
                               type="email"
-                              className="w-full rounded-xl border bg-background p-3 text-center"
+                              className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
                               placeholder="agency@example.com"
                               value={email}
                               maxLength={320}
@@ -412,11 +413,11 @@ export default function AgencyOnboarding() {
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <label htmlFor="agency-password" className="block text-sm font-semibold">كلمة المرور</label>
+                            <label htmlFor="agency-password" className="block text-sm font-semibold text-ink-primary">كلمة المرور</label>
                             <input
                               id="agency-password"
                               type="password"
-                              className="w-full rounded-xl border bg-background p-3 text-center"
+                              className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
                               placeholder={`${PARTNER_PASSWORD_MIN} أحرف على الأقل`}
                               value={password}
                               minLength={PARTNER_PASSWORD_MIN}
@@ -425,11 +426,11 @@ export default function AgencyOnboarding() {
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <label htmlFor="agency-password-confirm" className="block text-sm font-semibold">تأكيد كلمة المرور</label>
+                            <label htmlFor="agency-password-confirm" className="block text-sm font-semibold text-ink-primary">تأكيد كلمة المرور</label>
                             <input
                               id="agency-password-confirm"
                               type="password"
-                              className="w-full rounded-xl border bg-background p-3 text-center"
+                              className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
                               placeholder="أعد كتابة كلمة المرور"
                               value={confirmPassword}
                               minLength={PARTNER_PASSWORD_MIN}
@@ -440,7 +441,7 @@ export default function AgencyOnboarding() {
                           {serverError ? (
                             <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{serverError}</p>
                           ) : null}
-                          <Button type="submit" className="w-full" disabled={submitting}>
+                          <Button type="submit" className="b2-press w-full bg-brand-panel text-brand-panel-ink hover:bg-brand-panel-alt" disabled={submitting}>
                             {submitting ? <><Loader2 className="ms-2 h-4 w-4 animate-spin" />جاري التسجيل...</> : "التسجيل كوكالة تأجير"}
                           </Button>
                         </form>
@@ -448,7 +449,7 @@ export default function AgencyOnboarding() {
                         <div className="space-y-4 pt-2">
                           <div className="text-start">
                             <h2 className="text-lg font-black text-foreground">أنشئ حساب الشريك الخاص بك</h2>
-                            <p className="mt-1 text-sm text-muted-foreground">أدخل عنوان بريدك الإلكتروني لاستكمال التسجيل مجاناً — لا حاجة لبطاقة ائتمانية.</p>
+                            <p className="mt-1 text-sm text-ink-secondary">أدخل عنوان بريدك الإلكتروني لاستكمال التسجيل مجاناً — لا حاجة لبطاقة ائتمانية.</p>
                           </div>
                           <form onSubmit={submitEmailStep} noValidate>
                             <div className="space-y-1.5">
@@ -457,7 +458,7 @@ export default function AgencyOnboarding() {
                                 id="partner-email-entry"
                                 type="email"
                                 autoComplete="email"
-                                className="w-full rounded-xl border bg-background p-3 text-center focus:border-brand-panel focus:outline-none focus:ring-2 focus:ring-brand-panel/20"
+                                className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
                                 placeholder="agency@example.com"
                                 value={email}
                                 maxLength={320}
@@ -470,12 +471,12 @@ export default function AgencyOnboarding() {
                                 <p id="partner-email-entry-error" role="alert" className="rounded-lg border border-red-200 bg-red-50 p-2 text-xs font-semibold text-red-700">{emailStepError}</p>
                               ) : null}
                             </div>
-                            <Button type="submit" className="mt-4 w-full bg-[var(--brand-amber)] text-[var(--primary-ink)]" disabled={submitting}>
+                            <Button type="submit" className="b2-press mt-4 w-full bg-brand-panel-accent text-brand-panel" disabled={submitting}>
                               متابعة
                             </Button>
                           </form>
                           <div className="border-t border-border pt-4 text-center">
-                            <span className="text-xs text-muted-foreground">هل لديك حساب شريك بالفعل؟ </span>
+                            <span className="text-xs text-ink-secondary">هل لديك حساب شريك بالفعل؟ </span>
                             <button type="button" onClick={() => setMode("login")} className="text-xs font-bold text-brand-panel hover:underline">
                               تسجيل الدخول
                             </button>
@@ -485,15 +486,15 @@ export default function AgencyOnboarding() {
                     ) : (
                       <form className={card} onSubmit={submitLogin} noValidate>
                         <div className="flex items-center gap-2 font-bold">
-                          <LogIn className="h-4 w-4 text-[var(--brand-amber)]" />
+                          <LogIn className="h-4 w-4 text-brand-gold-dark" />
                           <span>دخول الشريك</span>
                         </div>
                         <div className="space-y-1.5">
-                          <label htmlFor="partner-login-email" className="block text-sm font-semibold">البريد الإلكتروني</label>
+                          <label htmlFor="partner-login-email" className="block text-sm font-semibold text-ink-primary">البريد الإلكتروني</label>
                           <input
                             id="partner-login-email"
                             type="email"
-                            className="w-full rounded-xl border bg-background p-3 text-center"
+                            className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
                             placeholder="agency@example.com"
                             value={email}
                             maxLength={320}
@@ -502,11 +503,11 @@ export default function AgencyOnboarding() {
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <label htmlFor="partner-login-password" className="block text-sm font-semibold">كلمة المرور</label>
+                          <label htmlFor="partner-login-password" className="block text-sm font-semibold text-ink-primary">كلمة المرور</label>
                           <input
                             id="partner-login-password"
                             type="password"
-                            className="w-full rounded-xl border bg-background p-3 text-center"
+                            className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
                             placeholder="كلمة المرور"
                             value={password}
                             required
@@ -516,7 +517,7 @@ export default function AgencyOnboarding() {
                         {serverError ? (
                           <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{serverError}</p>
                         ) : null}
-                        <Button type="submit" className="w-full" disabled={submitting}>
+                        <Button type="submit" className="b2-press w-full bg-brand-panel text-brand-panel-ink hover:bg-brand-panel-alt" disabled={submitting}>
                           {submitting ? <><Loader2 className="ms-2 h-4 w-4 animate-spin" />جاري الدخول...</> : "دخول"}
                         </Button>
                         <button type="button" onClick={() => startLogin()} className="w-full text-center text-xs font-bold text-brand-panel hover:underline">
@@ -530,31 +531,31 @@ export default function AgencyOnboarding() {
             </div>
           </div>
 
-          <section className="bg-background">
+          <section className="bg-bg-base">
             <div className="container py-14 sm:py-16">
               <div className="text-center">
-                <h2 className="text-2xl font-black sm:text-3xl">لماذا تصبح شريكاً مع ALTUSplace؟</h2>
-                <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground">
+                <h2 className="font-serif text-2xl sm:text-3xl">لماذا تصبح شريكاً مع ALTUSplace؟</h2>
+                <p className="mx-auto mt-2 max-w-2xl text-sm text-ink-secondary">
                   بيئة متكاملة تحمي عروضك، تنظّم أموالك، وتُظهرك أمام أكبر عدد من الباحثين عن الكراء في المغرب.
                 </p>
               </div>
               <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {benefits.map((benefit) => (
-                  <div key={benefit.title} className="rounded-2xl border bg-card p-6 shadow-sm">
+                  <div key={benefit.title} className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-sm transition-[border-color,box-shadow] hover:border-border-default hover:shadow-gold">
                     <div className="flex items-start gap-3">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-panel/10 text-brand-panel">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-panel/10 text-brand-gold-dark">
                         <benefit.icon className="h-5 w-5" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-[11px] font-black tracking-wide text-brand-panel">{benefit.label}</p>
-                        <h3 className="font-black leading-snug text-foreground">{benefit.title}</h3>
-                        <p className="mt-1 text-xs text-muted-foreground">{benefit.description}</p>
+                        <p className="text-[11px] font-black uppercase tracking-[0.16em] text-brand-gold-dark">{benefit.label}</p>
+                        <h3 className="font-serif font-bold leading-snug text-ink-primary">{benefit.title}</h3>
+                        <p className="mt-1 text-xs text-ink-tertiary">{benefit.description}</p>
                       </div>
                     </div>
                     <ul className="mt-5 space-y-2.5">
                       {benefit.points.map((point) => (
-                        <li key={point} className="flex items-start gap-2 text-sm font-semibold">
-                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                        <li key={point} className="flex items-start gap-2 text-sm font-semibold text-ink-secondary">
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-gold-dark" />
                           <span>{point}</span>
                         </li>
                       ))}
