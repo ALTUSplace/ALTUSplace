@@ -34,6 +34,17 @@ function isoDate(year: number, monthIndex: number, day: number): string {
   return `${year}-${mm}-${dd}`;
 }
 
+/**
+ * Formats an ISO `YYYY-MM-DD` string as `DD/MM/YYYY` for display.
+ *
+ * Only the screen-reader range is reformatted; the link query parameters stay
+ * in ISO form because Search.tsx parses them that way.
+ */
+function formatDmy(iso: string): string {
+  const [y, m, d] = iso.split("-");
+  return `${d}/${m}/${y}`;
+}
+
 type Season = {
   /** Inclusive start month (0-indexed). */
   startMonth: number;
@@ -185,7 +196,7 @@ export function RegionalHighlights() {
                 {/* `t` is a plain key lookup with no interpolation support, so the
                     date range is exposed verbatim for screen readers instead. */}
                 <span className="sr-only" dir="ltr">
-                  {` (${item.start} – ${item.end})`}
+                  {` (${formatDmy(item.start)} – ${formatDmy(item.end)})`}
                 </span>
               </Link>
             </li>
