@@ -66,7 +66,7 @@ const translations: Record<Language, Record<string, string>> = {
     cityRabat: "تأجير في الرباط",
     footerNoticeText: "جميع الحقوق محفوظة للمنصة",
     footerAddress: "المغرب",
-    heroBadge: "المنصة الأولى لكراء السيارات والعقارات بالمغرب",
+    heroBadge: "كراء السيارات والعقارات بالمغرب",
     heroHeadline: "المنصة الرائدة لتأجير السيارات والعقارات في المغرب",
     heroEdition: "المغرب — إصدار ٢٠٢٦",
     heroImageAlt: "فيلا فاخرة بمسبح في المغرب",
