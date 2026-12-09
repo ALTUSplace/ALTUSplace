@@ -22,6 +22,7 @@ import { buildSupportWhatsAppUrl } from '@/lib/whatsapp';
 import { useSEO } from '@/lib/seo';
 import { filterMarketplaceListings } from '@/lib/listingFilters';
 import { formatPriceAmount, PRICE_UNIT_LABEL_KEY } from '@/lib/pricing';
+import { scrollToPageTop } from '@/lib/scroll';
 
 // Loaded lazily, not statically: MapboxSearchMap renders the clustered map and,
 // on mount, pulls in the ~1.9 MB mapbox-gl module plus its stylesheet. It is
@@ -266,6 +267,29 @@ export default function Search() {
     if (next !== current) setLocation(next, { replace: true });
   }, [cityFilter, typeFilter, searchQuery, debouncedMaxPrice, sortBy, viewMode, activeDates, setLocation]);
 
+  // Wouter reuses this component across /search navigations, so the city
+  // useState above only runs on a cold mount. The navbar pickers write
+  // ?city=<slug> straight to the URL; without this the URL changed but the grid
+  // kept showing the previous city. Push the URL's city into state when it
+  // actually changes, and bring the viewport back to the top of the new results.
+  // The prev-value guard keeps this from fighting the sidebar CitySelect, which
+  // calls applyCityFilter directly and lets the URL-sync effect echo it back.
+  const prevUrlCity = useRef(resolvedCity);
+  useEffect(() => {
+    if (prevUrlCity.current === resolvedCity) return;
+    prevUrlCity.current = resolvedCity;
+    setCityFilter(resolvedCity);
+    scrollToPageTop();
+  }, [resolvedCity]);
+
+  // Single entry point for city changes made on this page, so the sidebar
+  // filter and the nearby-city chips get the same scroll-to-top behaviour as
+  // the navbar pickers.
+  const applyCityFilter = (city: string) => {
+    setCityFilter(city);
+    scrollToPageTop();
+  };
+
   const categoryPills = [
     { key: 'catAll', type: 'all', q: '' },
     { key: 'catSuv', type: 'car', q: 'SUV' },
@@ -480,7 +504,7 @@ export default function Search() {
                 <label className="text-xs font-semibold text-ink-secondary">{t('city')}</label>
                 <CitySelect
                   value={cityFilter}
-                  onChange={setCityFilter}
+                  onChange={applyCityFilter}
                   includeAll
                   className="w-full min-h-11 bg-bg-muted border-border-default rounded-xl px-3 py-2 text-sm text-ink-primary focus:outline-none focus:border-accent-clay"
                 />
@@ -626,7 +650,7 @@ export default function Search() {
                         <button
                           key={c}
                           type="button"
-                          onClick={() => setCityFilter(c)}
+                          onClick={() => applyCityFilter(c)}
                           className="rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold text-accent-clay transition-colors hover:border-accent-clay hover:bg-accent-clay hover:text-[var(--primary-ink)]"
                         >
                           {language === 'fr' ? cityLabelFr(c) : c}
