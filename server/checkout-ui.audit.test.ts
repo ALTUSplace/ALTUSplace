@@ -10,23 +10,24 @@ const checkoutSource = readFileSync(
 describe("Checkout WhatsApp-handoff UI audit", () => {
   it("never collects real card data — booking is confirmed via WhatsApp", () => {
     expect(checkoutSource).not.toMatch(/name=["'](?:cardNumber|cvv|cardHolder)["']/i);
-    expect(checkoutSource).toContain("لا حاجة إلى بطاقة دفع");
-    expect(checkoutSource).toContain("تأكيد الحجز عبر الواتساب");
-    expect(checkoutSource).toContain("راجعها ثم أرسلها لتأكيد الحجز مباشرة");
+    expect(checkoutSource).not.toMatch(/payments\.(?:create|initiate)/);
+    expect(checkoutSource).toContain("t('checkoutConfirmViaWhatsapp')");
+    expect(checkoutSource).toContain("t('checkoutWhatsappIntro')");
+    expect(checkoutSource).toContain("window.open(handoffUrl, '_blank')");
   });
 
   it("keeps the mandatory document upload and residency choices visible in the booking flow", () => {
-    expect(checkoutSource).toContain("التحقق الإلزامي من الوثائق");
-    expect(checkoutSource).toContain("حالة الإقامة");
-    expect(checkoutSource).toContain("بطاقة التعريف الوطنية (CIN)");
-    expect(checkoutSource).toContain("رخصة السياقة (البيرمي)");
-    expect(checkoutSource).toContain("لن يُفتح زر تأكيد الحجز عبر الواتساب إلا بعد إرفاق كامل الوثائق المطلوبة");
+    expect(checkoutSource).toContain("t('checkoutDocumentsTitle')");
+    expect(checkoutSource).toContain("t('checkoutResidencyLabel')");
+    expect(checkoutSource).toContain("t('checkoutResidentDoc')");
+    expect(checkoutSource).toContain("t('checkoutDrivingLicenseDoc')");
+    expect(checkoutSource).toContain("t('checkoutMissingDocsGate')");
   });
 
   it("includes responsive trust and order-summary landmarks", () => {
-    expect(checkoutSource).toContain("ملخص الفاتورة الشفافة");
-    expect(checkoutSource).toContain("بدون رسوم خفية");
-    expect(checkoutSource).toContain("محمية ومشفّرة");
+    expect(checkoutSource).toContain("t('checkoutOrderSummary')");
+    expect(checkoutSource).toContain("t('checkoutSummaryTransparent')");
+    expect(checkoutSource).toContain("<MarketplaceDisclaimer />");
     expect(checkoutSource).toContain("md:sticky md:top-6");
   });
 });

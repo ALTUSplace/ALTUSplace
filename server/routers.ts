@@ -2501,6 +2501,10 @@ export const appRouter = router({
           // meet the renter at arrivals with the confirmed flight and time.
           flightNumber: z.string().trim().max(24).optional(),
           arrivalTime: z.string().optional(),
+          // Long-stay rentals. Optional for backwards compatibility: legacy
+          // clients omit these and keep the canonical daily calculation.
+          period: z.enum(["daily", "monthly"]).optional(),
+          months: z.number().int().positive().optional(),
         })
       )
       .mutation(async ({ ctx, input }) => {
@@ -2553,7 +2557,15 @@ export const appRouter = router({
 
         const durationDays = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
         if (!Number.isInteger(durationDays) || durationDays <= 0) throw new Error("مدة الحجز غير صالحة.");
-        const subtotal = listing[0].pricePerDay * durationDays;
+        // Long stays are priced from the published monthly rate so the stored
+        // total matches the checkout preview and the WhatsApp handoff. When the
+        // client omits the monthly period (or the listing has no monthly rate),
+        // the canonical daily calculation is preserved.
+        const monthlyRate = Number(listing[0].pricePerMonth ?? 0);
+        const monthlyMonths = input.period === "monthly" && input.months && monthlyRate > 0 ? input.months : 0;
+        const subtotal = monthlyMonths > 0
+          ? monthlyRate * monthlyMonths
+          : listing[0].pricePerDay * durationDays;
 
         // Identity gate — the platform only accepts renters whose identity has
         // been verified with the document required for the listing category.

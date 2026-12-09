@@ -60,7 +60,7 @@ describe("real-estate property management audit", () => {
     expect(checkout).toContain("isPropertyCategory(listingCategory)");
     expect(checkout).toContain("requireLicense: !isPropertyBooking");
     expect(checkout).toContain("drivingLicense: isPropertyBooking");
-    expect(checkout).toContain("العقار' : 'السيارة'");
+    expect(checkout).toContain("t('checkoutEntityProperty') : t('checkoutEntityCar')");
   });
 
   it("manages properties from the agency real-estate tab", () => {

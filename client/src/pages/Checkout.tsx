@@ -7,13 +7,15 @@ import { toast } from 'sonner';
 import { trpc } from '@/lib/trpc';
 import { LoadingAnimation } from '@/components/LoadingAnimation';
 import { useAuth } from '@/_core/hooks/useAuth';
-import { useLanguage } from '@/contexts/LanguageContext';
+import { getLocaleForLanguage, useLanguage } from '@/contexts/LanguageContext';
 import { isKycSatisfiedFor, KYC_STATUS_CONFIG, type KycStatus } from '@/lib/kyc';
 import {
   ADDON_CATALOG,
   CAR_ADDON_IDS,
+  calculateAddOnsTotal,
   calculateCheckoutTotal,
   calculateRentalDays,
+  calculateRentalSubtotal,
   isAddOnId,
   PROPERTY_ADDON_IDS,
   type AddOnId,
@@ -23,9 +25,25 @@ import { buildContactWhatsAppUrl } from '@/lib/whatsapp';
 import { isPropertyCategory } from '@/lib/categories';
 import { trackEvent } from '@/lib/analytics';
 import { MarketplaceDisclaimer } from '@/components/MarketplaceDisclaimer';
+import { useSEO } from '@/lib/seo';
 
-function formatMAD(amount: number): string {
-  return `${new Intl.NumberFormat('fr-MA').format(amount)} درهم`;
+interface WhatsAppMessageCopy {
+  greeting: string;
+  pickup: string;
+  returnDate: string;
+  duration: string;
+  addOn: string;
+  residency: string;
+  drivingLicense: string;
+  identityDocument: string;
+  attached: string;
+  notAttached: string;
+  total: string;
+  thanks: string;
+  daySingular: string;
+  dayPlural: string;
+  monthSingular: string;
+  monthPlural: string;
 }
 
 interface WhatsAppBookingDetails {
@@ -33,41 +51,59 @@ interface WhatsAppBookingDetails {
   entityLabel: string;
   startDate: string;
   endDate: string;
+  isMonthly: boolean;
   days: number;
+  months: number;
   totalMAD: number;
   addOns: AddOnId[];
+  addOnLabels: Record<AddOnId, string>;
   residencyLabel: string;
   identityLabel: string;
   requireLicense: boolean;
   licenseName: string;
   identityName: string;
+  copy: WhatsAppMessageCopy;
+  formatAmount: (amount: number) => string;
 }
 
 // Builds the pre-filled WhatsApp booking message with a polite greeting and a
-// clean one-line-per-item layout so agencies can confirm the booking at a glance.
+// clean one-line-per-item layout so agencies can confirm the booking at a
+// glance. Every label comes from the active locale, so FR/EN renters send a
+// message the agency can read in their language too.
 function buildWhatsAppBookingMessage(details: WhatsAppBookingDetails): string {
+  const { copy, formatAmount } = details;
+  const durationValue = details.isMonthly
+    ? `${details.months} ${details.months === 1 ? copy.monthSingular : copy.monthPlural}`
+    : `${details.days} ${details.days === 1 ? copy.daySingular : copy.dayPlural}`;
   const lines = [
-    'السلام عليكم، أرغب في تأكيد حجز عبر منصة ALTUSplace، وإليكم تفاصيل الحجز:',
+    copy.greeting,
     '',
     `- ${details.entityLabel}: ${details.entityTitle}`,
-    `- تاريخ الاستلام: ${details.startDate}`,
-    `- تاريخ الإرجاع: ${details.endDate}`,
-    `- المدة: ${details.days} ${details.days === 1 ? 'يوم' : 'أيام'}`,
+    `- ${copy.pickup}: ${details.startDate}`,
+    `- ${copy.returnDate}: ${details.endDate}`,
+    `- ${copy.duration}: ${durationValue}`,
   ];
   details.addOns.forEach((id) => {
     const def = ADDON_CATALOG[id];
-    const amount = def.perDay ? def.fee * details.days : def.fee;
-    lines.push(`- إضافة: ${def.labelAr} (${formatMAD(amount)})`);
+    const amount = def.perDay ? def.fee * (details.isMonthly ? details.months * 30 : details.days) : def.fee;
+    lines.push(`- ${copy.addOn}: ${details.addOnLabels[id]} (${formatAmount(amount)})`);
   });
-  lines.push(`- حالة الإقامة: ${details.residencyLabel}`);
+  lines.push(`- ${copy.residency}: ${details.residencyLabel}`);
   if (details.requireLicense) {
-    lines.push(`- رخصة السياقة (البيرمي): ${details.licenseName ? `${details.licenseName} — مرفقة` : 'غير مرفقة'} للفحص المسبق من الوكالة`);
+    lines.push(`- ${copy.drivingLicense}: ${details.licenseName ? `${details.licenseName} — ${copy.attached}` : copy.notAttached}`);
   }
-  lines.push(`- وثيقة الهوية (${details.identityLabel}): ${details.identityName ? `${details.identityName} — مرفقة` : 'غير مرفقة'} للفحص المسبق من الوكالة`);
-  lines.push(`- الإجمالي: ${formatMAD(details.totalMAD)}`);
+  lines.push(`- ${copy.identityDocument} (${details.identityLabel}): ${details.identityName ? `${details.identityName} — ${copy.attached}` : copy.notAttached}`);
+  lines.push(`- ${copy.total}: ${formatAmount(details.totalMAD)}`);
   lines.push('');
-  lines.push('شكراً لكم، بانتظار تأكيدكم. مع تحياتي.');
+  lines.push(copy.thanks);
   return lines.join('\n');
+}
+
+// Locale-aware money label: grouping and decimal separators follow the active
+// language while the currency unit itself comes from the translation table.
+function formatMoney(amount: number, locale: string, unit: string): string {
+  const safe = Number.isFinite(amount) ? amount : 0;
+  return `${new Intl.NumberFormat(locale).format(Math.round(safe))} ${unit}`;
 }
 
 // Guest (unauthenticated) visitors get an inquiry-only handoff: a short,
@@ -82,21 +118,18 @@ function buildGuestInquiryMessage(template: string, title: string, startDate: st
 
 type ResidencyStatus = 'resident' | 'foreigner';
 
-const RESIDENCY_OPTIONS: { value: ResidencyStatus; label: string; sublabel: string }[] = [
-  { value: 'resident', label: 'مقيم بالمغرب', sublabel: 'بطاقة التعريف الوطنية (CIN)' },
-  { value: 'foreigner', label: 'أجنبي', sublabel: 'جواز السفر (Passport)' },
-];
-
 function DocumentUploadField({
   label,
   hint,
   file,
   onFileChange,
+  t,
 }: {
   label: string;
   hint: string;
   file: File | null;
   onFileChange: (file: File | null) => void;
+  t: (key: string) => string;
 }) {
   return (
     <div className="space-y-2">
@@ -106,9 +139,9 @@ function DocumentUploadField({
           <div className="flex min-w-0 items-center gap-2.5">
             <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
             <div className="min-w-0">
-              <p className="text-[11px] font-bold text-emerald-700">تم إرفاقه بنجاح</p>
+              <p className="text-[11px] font-bold text-emerald-700">{t('checkoutDocAttached')}</p>
               <p className="truncate text-sm font-semibold text-emerald-800" dir="ltr">{file.name}</p>
-              <p className="text-[11px] text-emerald-700">{Math.max(1, Math.round(file.size / 1024))} KB — جاهز للفحص المسبق من الوكالة</p>
+              <p className="text-[11px] text-emerald-700">{Math.max(1, Math.round(file.size / 1024))} KB — {t('checkoutDocReady')}</p>
             </div>
           </div>
           <button
@@ -120,13 +153,13 @@ function DocumentUploadField({
             }}
             className="shrink-0 rounded-lg border border-emerald-300 bg-white/60 px-3 py-1.5 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 dark:bg-transparent"
           >
-            إزالة
+            {t('checkoutDocRemove')}
           </button>
         </div>
       ) : (
         <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-slate-300 p-4 text-sm font-medium text-slate-600 transition-all hover:border-amber-400 hover:bg-amber-50 active:scale-[0.99]">
           <Upload className="h-5 w-5 shrink-0 text-amber-600" />
-          <span className="flex-1">اضغط هنا لاختيار الملف</span>
+          <span className="flex-1">{t('checkoutDocChoose')}</span>
           <span className="shrink-0 rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-500">JPG / PNG / PDF</span>
           <input
             type="file"
@@ -154,20 +187,24 @@ function isDocumentMimeType(value: string): value is DocumentMimeType {
 
 // The server stores the documents server-side (Forge/S3) exactly like KYC
 // files, so the agency can review them before confirming the handover.
-function readFileAsBase64(file: File): Promise<string> {
+function readFileAsBase64(file: File, errorMessage: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result ?? '').split(',')[1] ?? '');
-    reader.onerror = () => reject(reader.error ?? new Error('تعذر قراءة الملف.'));
+    reader.onerror = () => reject(reader.error ?? new Error(errorMessage));
     reader.readAsDataURL(file);
   });
 }
 
-import { useSEO } from "@/lib/seo";
-
 export default function CheckoutPage() {
-  useSEO({ title: "إتمام الحجز والدفع | ALTUSplace", description: "خطوة الدفع الآمنة عبر CMI لإكمال حجزك على ALTUSplace.", path: "/checkout", robots: "noindex, follow" });
-  const { t, language } = useLanguage();
+  const { t, language, direction } = useLanguage();
+  const locale = getLocaleForLanguage(language);
+  useSEO({
+    title: t('checkoutSeoTitle'),
+    description: t('checkoutSeoDescription'),
+    path: "/checkout",
+    robots: "noindex, follow",
+  });
   const [, setLocation] = useLocation();
   const searchString = useSearch();
   const searchParams = new URLSearchParams(searchString);
@@ -176,6 +213,7 @@ export default function CheckoutPage() {
   const parsedListingId = Number(rawListingId);
   const startDateParam = searchParams.get('startDate') || '';
   const endDateParam = searchParams.get('endDate') || '';
+  const periodParam = searchParams.get('period');
   const addOnsFromUrl = (searchParams.get('addOns') || '')
     .split(',')
     .map((id) => id.trim())
@@ -203,6 +241,21 @@ export default function CheckoutPage() {
     ? ('pricePerDay' in resolvedListing ? resolvedListing.pricePerDay : resolvedListing.pricePerUnit)
     : Number(searchParams.get('pricePerDay') ?? 0);
 
+  // Monthly rentals are priced per month, never `daily × 30 × months`. The
+  // property page passes the published monthly rate explicitly; the listing
+  // payload is the fallback for direct links.
+  const resMonthlyPrice = (() => {
+    const fromListing = Number((resolvedListing as { pricePerMonth?: number | null } | undefined)?.pricePerMonth ?? 0);
+    if (Number.isFinite(fromListing) && fromListing > 0) return fromListing;
+    const fromUrl = Number(searchParams.get('pricePerMonth') ?? 0);
+    return Number.isFinite(fromUrl) && fromUrl > 0 ? fromUrl : 0;
+  })();
+
+  // Monthly mode requires a real published monthly rate. If the listing (or
+  // direct link) has no `pricePerMonth`, fall back to daily pricing rather than
+  // labeling the daily rate as monthly.
+  const isMonthlyBooking = periodParam === 'monthly' && resMonthlyPrice > 0;
+
   // WhatsApp recipient: the PUBLIC agency lines only — the public WhatsApp
   // number first, then the public agency phone, then the static demo partner
   // phone (and finally the platform concierge line) so a booking request is
@@ -211,7 +264,7 @@ export default function CheckoutPage() {
   // here even as a fallback.
   const staticPartner = staticListing ? PARTNERS.find((partner) => partner.id === staticListing.providerId) : undefined;
   const agencyPhone = listing?.whatsappNumber ?? listing?.agencyPhone ?? staticPartner?.phone ?? '';
-  const agencyName = listing?.agencyName ?? listing?.ownerName ?? staticPartner?.name ?? 'الوكالة المؤجِرة';
+  const agencyName = listing?.agencyName ?? listing?.ownerName ?? staticPartner?.name ?? t('checkoutAgencyFallback');
 
   // Mohammed V (Nouaceur) is the Casablanca airport: offer flight pickup
   // details only for Casablanca car pickups so the agency can meet the arrivals.
@@ -232,32 +285,89 @@ export default function CheckoutPage() {
   const bookingStart = startDateParam || new Date().toISOString().slice(0, 10);
   const bookingEnd = endDateParam || new Date().toISOString().slice(0, 10);
   const days = calculateRentalDays(bookingStart, bookingEnd);
+  const monthsFromUrl = Number(searchParams.get('months'));
+  const months = isMonthlyBooking
+    ? (Number.isFinite(monthsFromUrl) && monthsFromUrl > 0 ? Math.max(1, Math.round(monthsFromUrl)) : Math.max(1, Math.round(days / 30)))
+    : 0;
+  const chargeableDays = isMonthlyBooking ? months * 30 : days;
   const pricePerDay = resPricePerDay > 0 ? resPricePerDay : (listing?.pricePerDay || 0);
-  const totals = calculateCheckoutTotal(pricePerDay, days, activeAddOns);
+  const monthlyPrice = resMonthlyPrice;
+  const dailyTotals = calculateCheckoutTotal(pricePerDay, days, activeAddOns);
+  const monthlySubtotal = isMonthlyBooking
+    ? calculateRentalSubtotal(monthlyPrice, months) || (monthlyPrice > 0 ? monthlyPrice * months : 0)
+    : 0;
+  const monthlyAddOnsTotal = isMonthlyBooking ? calculateAddOnsTotal(activeAddOns, chargeableDays) : 0;
+  const totals = isMonthlyBooking
+    ? { subtotal: monthlySubtotal, addOnsTotal: monthlyAddOnsTotal, total: monthlySubtotal + monthlyAddOnsTotal }
+    : dailyTotals;
+  const formatMAD = (amount: number) => formatMoney(amount, locale, t('madUnit'));
   const showTotalDisplay = formatMAD(totals.total);
 
-  const residencyOption = RESIDENCY_OPTIONS.find((option) => option.value === residency) ?? RESIDENCY_OPTIONS[0];
+  // Add-on names follow the active locale; the shared catalogue carries all
+  // three labels so no surface falls back to Arabic for FR/EN renters.
+  const addOnLabel = (id: AddOnId) => {
+    const def = ADDON_CATALOG[id];
+    return language === 'fr' ? def.labelFr : language === 'en' ? def.labelEn : def.labelAr;
+  };
+  const addOnLabels = (Object.keys(ADDON_CATALOG) as AddOnId[]).reduce((acc, id) => {
+    acc[id] = addOnLabel(id);
+    return acc;
+  }, {} as Record<AddOnId, string>);
+
+  const residencyOptions: { value: ResidencyStatus; label: string; sublabel: string }[] = [
+    { value: 'resident', label: t('checkoutResidentOption'), sublabel: t('checkoutResidentDoc') },
+    { value: 'foreigner', label: t('checkoutForeignerOption'), sublabel: t('checkoutForeignerDoc') },
+  ];
+  const residencyOption = residencyOptions.find((option) => option.value === residency) ?? residencyOptions[0];
   const identityLabel = residencyOption.sublabel;
-  const identityShortLabel = residency === 'resident' ? 'البطاقة الوطنية CIN' : 'جواز السفر';
-  const residencyLabel = residency === 'resident' ? 'مقيم بالمغرب' : 'أجنبي';
+  const identityShortLabel = residency === 'resident' ? t('checkoutCniShort') : t('checkoutPassportShort');
+  const residencyLabel = residencyOption.label;
   const missingDocumentLabels: string[] = [];
-  if (!isPropertyBooking && !driverLicenseFile) missingDocumentLabels.push('رخصة السياقة (البيرمي)');
+  if (!isPropertyBooking && !driverLicenseFile) missingDocumentLabels.push(t('checkoutDrivingLicenseDoc'));
   if (!identityFile) missingDocumentLabels.push(identityLabel);
   const isFormValid = missingDocumentLabels.length === 0;
+  const missingDocumentReason = (label: string) => {
+    if (!isPropertyBooking && label === t('checkoutDrivingLicenseDoc')) return t('checkoutMissingDocsRequiredCar');
+    return residency === 'resident'
+      ? t('checkoutMissingDocsRequiredResident')
+      : t('checkoutMissingDocsRequiredForeigner');
+  };
 
   const whatsappMessage = buildWhatsAppBookingMessage({
     entityTitle: resTitle,
-    entityLabel: isPropertyBooking ? 'العقار' : 'السيارة',
+    entityLabel: isPropertyBooking ? t('checkoutEntityProperty') : t('checkoutEntityCar'),
     startDate: bookingStart,
     endDate: bookingEnd,
+    isMonthly: isMonthlyBooking,
     days,
+    months,
     totalMAD: totals.total,
     addOns: activeAddOns,
+    addOnLabels,
     residencyLabel,
     identityLabel: identityShortLabel,
     requireLicense: !isPropertyBooking,
     licenseName: driverLicenseFile?.name ?? '',
     identityName: identityFile?.name ?? '',
+    copy: {
+      greeting: t('checkoutWaGreeting'),
+      pickup: t('checkoutWaPickup'),
+      returnDate: t('checkoutWaReturn'),
+      duration: t('checkoutWaDuration'),
+      addOn: t('checkoutWaAddOn'),
+      residency: t('checkoutWaResidency'),
+      drivingLicense: t('checkoutWaDrivingLicense'),
+      identityDocument: t('checkoutWaIdentityDocument'),
+      attached: t('checkoutWaAttached'),
+      notAttached: t('checkoutWaNotAttached'),
+      total: t('checkoutWaTotal'),
+      thanks: t('checkoutWaThanks'),
+      daySingular: t('checkoutWaDaySingular'),
+      dayPlural: t('checkoutWaDayPlural'),
+      monthSingular: t('checkoutWaMonthSingular'),
+      monthPlural: t('checkoutWaMonthPlural'),
+    },
+    formatAmount: formatMAD,
   });
   const whatsappUrl = buildContactWhatsAppUrl(agencyPhone, whatsappMessage);
 
@@ -277,7 +387,7 @@ export default function CheckoutPage() {
       : false);
   const kycBlocked = isAuthenticated && kycStatusQuery.isSuccess && !kycVerified;
   const kycStatusLabel = kycStatusQuery.data
-    ? KYC_STATUS_CONFIG[kycStatusQuery.data.status as KycStatus]?.label.ar
+    ? KYC_STATUS_CONFIG[kycStatusQuery.data.status as KycStatus]?.label[language]
     : '';
 
   // Guests never need documents for the inquiry-only handoff; signed-in users
@@ -312,9 +422,11 @@ export default function CheckoutPage() {
     }
     // Guests submit an inquiry-only handoff, so documents are not required.
     if (!isGuest && !isFormValid) {
-      alert(t('checkoutDocumentsRequired').replace(
+      toast.error(t('checkoutDocumentsRequired').replace(
         '{documents}',
-        isPropertyBooking ? identityLabel : `رخصة السياقة (البيرمي) و${identityLabel}`,
+        isPropertyBooking
+          ? identityLabel
+          : t('checkoutBothDocsRequired').replace('{identity}', identityLabel),
       ));
       return;
     }
@@ -329,14 +441,14 @@ export default function CheckoutPage() {
       return;
     }
 
-    const openWhatsApp = () => {
+    const openWhatsApp = (notify = true) => {
       trackEvent("whatsapp_handoff", {
         listing_id: Number.isFinite(parsedListingId) ? parsedListingId : undefined,
         listing_type: isPropertyBooking ? "property" : "car",
         context: isGuest ? "checkout_guest" : "checkout",
       });
       window.open(handoffUrl, '_blank');
-      toast.success(t('bookingRequestSentWhatsapp'));
+      if (notify) toast.success(t('bookingRequestSentWhatsapp'));
     };
 
     // Static demo listings and guests have no server-side booking record yet —
@@ -360,30 +472,38 @@ export default function CheckoutPage() {
     setIsSubmitting(true);
     try {
       const [licenseBase64, identityBase64] = await Promise.all([
-        isPropertyBooking ? Promise.resolve('') : readFileAsBase64(licenseFile!),
-        readFileAsBase64(idFile),
+        isPropertyBooking ? Promise.resolve('') : readFileAsBase64(licenseFile!, t('checkoutFileReadFailed')),
+        readFileAsBase64(idFile, t('checkoutFileReadFailed')),
       ]);
-const result = await createBooking.mutateAsync({
-          listingId: parsedListingId,
-          startDate: bookingStart,
-          endDate: bookingEnd,
-          addOns: activeAddOns.length > 0 ? activeAddOns : undefined,
-          residency,
-          drivingLicense: isPropertyBooking
-            ? undefined
-            : {
-                fileName: licenseFile!.name,
-                mimeType: licenseFile!.type as DocumentMimeType,
-                contentBase64: licenseBase64,
-              },
-          identityDocument: {
-            fileName: idFile.name,
-            mimeType: idFile.type,
-            contentBase64: identityBase64,
-          },
-          flightNumber: isAirportPickupMohammedV ? (flightNumber.trim() || undefined) : undefined,
-          arrivalTime: isAirportPickupMohammedV ? (arrivalTime || undefined) : undefined,
-        });
+      const result = await createBooking.mutateAsync({
+        listingId: parsedListingId,
+        startDate: bookingStart,
+        endDate: bookingEnd,
+        addOns: activeAddOns.length > 0 ? activeAddOns : undefined,
+        residency,
+        drivingLicense: isPropertyBooking
+          ? undefined
+          : {
+              fileName: licenseFile!.name,
+              mimeType: licenseFile!.type as DocumentMimeType,
+              contentBase64: licenseBase64,
+            },
+        identityDocument: {
+          fileName: idFile.name,
+          mimeType: idFile.type,
+          contentBase64: identityBase64,
+        },
+        flightNumber: isAirportPickupMohammedV ? (flightNumber.trim() || undefined) : undefined,
+        arrivalTime: isAirportPickupMohammedV ? (arrivalTime || undefined) : undefined,
+        // Long stays send the monthly period so the server prices the booking
+        // from the published monthly rate instead of `daily × 30 × months`.
+        period: isMonthlyBooking ? 'monthly' : undefined,
+        months: isMonthlyBooking ? months : undefined,
+      });
+      // Hand the booking off to WhatsApp as well, so the agency can coordinate
+      // pickup and payment directly, then keep the persisted booking success
+      // page as the source of truth.
+      openWhatsApp(false);
       toast.success(t('bookingConfirmationPending').replace('{bookingId}', String(result.bookingId)));
       setLocation(`/success?bookingId=${result.bookingId}`);
     } catch (err) {
@@ -401,24 +521,28 @@ const result = await createBooking.mutateAsync({
   if (error || (!listing && !staticListing) || (!isNaN(parsedListingId) && parsedListingId <= 0)) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center">
-        <p className="text-lg text-slate-600 mb-4">تعذر تحميل العروض حالياً. يرجى المحاولة مرة أخرى بعد قليل.</p>
-        <Button onClick={() => setLocation('/')}>الرجوع</Button>
+        <p className="text-lg text-slate-600 mb-4">{t('checkoutLoadError')}</p>
+        <Button onClick={() => setLocation('/')}>{t('checkoutBack')}</Button>
       </div>
     );
   }
 
   return (
     <>
-      <div className="max-w-5xl mx-auto space-y-5 sm:space-y-7 p-4">
+      <div dir={direction} className="max-w-5xl mx-auto space-y-5 sm:space-y-7 p-4">
         <form onSubmit={handleWhatsAppConfirm} className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div className="md:col-span-2 space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle className="text-xl">تفاصيل الحجز</CardTitle>
+                <CardTitle className="text-xl">{t('checkoutBookingDetailsTitle')}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <p className="font-semibold">{resTitle}</p>
-                <p className="text-sm text-slate-500">المدة: {days} أيام × {formatMAD(pricePerDay)} / يوم</p>
+                <p className="text-sm text-slate-500">
+                  {isMonthlyBooking
+                    ? t('checkoutDurationMonths').replace('{months}', String(months)).replace('{price}', formatMAD(monthlyPrice))
+                    : t('checkoutDurationDays').replace('{days}', String(days)).replace('{price}', formatMAD(pricePerDay))}
+                </p>
               </CardContent>
             </Card>
 
@@ -427,30 +551,29 @@ const result = await createBooking.mutateAsync({
                 <CardHeader>
                   <CardTitle className="text-xl flex items-center gap-2">
                     <Plane className="w-5 h-5 text-sky-600" />
-                    استلام من مطار محمد الخامس (النواصر)
+                    {t('checkoutAirportTitle')}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <p className="text-sm text-slate-600 leading-relaxed">
-                    سيسلّمك ممثل {agencyName} عند بوابة الوصول بعد هبوط رحلتك. المرجو إدخال رقم الرحلة ووقت الوصول
-                    ليتمكنوا من الانتظار في الموعد المحدد.
+                    {t('checkoutAirportDescription').replace('{agency}', agencyName)}
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <label htmlFor="flight-number" className="text-sm font-bold text-slate-600">رقم الرحلة</label>
+                      <label htmlFor="flight-number" className="text-sm font-bold text-slate-600">{t('checkoutFlightNumberLabel')}</label>
                       <input
                         id="flight-number"
                         dir="ltr"
                         type="text"
                         maxLength={24}
-                        placeholder="مثال: AT752"
+                        placeholder={t('checkoutFlightNumberPlaceholder')}
                         value={flightNumber}
                         onChange={(e) => setFlightNumber(e.target.value)}
                         className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-start placeholder:text-start"
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor="arrival-time" className="text-sm font-bold text-slate-600">وقت الوصول</label>
+                      <label htmlFor="arrival-time" className="text-sm font-bold text-slate-600">{t('checkoutArrivalTimeLabel')}</label>
                       <input
                         id="arrival-time"
                         type="datetime-local"
@@ -468,20 +591,20 @@ const result = await createBooking.mutateAsync({
               <CardHeader>
                 <CardTitle className="text-xl flex items-center gap-2">
                   <Sparkles className="w-5 h-5 text-amber-500" />
-                  إضافات اختيارية لتجربة أعلى
+                  {t('checkoutAddOnsTitle')}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 {bookingAddOnIds.map((id) => {
                   const def = ADDON_CATALOG[id];
                   const selected = selectedAddOns.includes(id);
-                  const addOnPrice = def.perDay ? def.fee * days : def.fee;
+                  const addOnPrice = def.perDay ? def.fee * chargeableDays : def.fee;
                   return (
                     <button
                       key={id}
                       type="button"
                       onClick={() => toggleAddOn(id)}
-                      className={`w-full flex items-center gap-3 p-4 rounded-xl border-2 text-end transition-all ${
+                      className={`w-full flex items-center gap-3 p-4 rounded-xl border-2 text-start transition-all ${
                         selected
                           ? 'border-amber-500 bg-amber-50 shadow-sm'
                           : 'border-slate-200 hover:border-slate-300'
@@ -493,9 +616,13 @@ const result = await createBooking.mutateAsync({
                         {selected && <Check className="w-4 h-4 text-white" />}
                       </div>
                       <div className="flex-1">
-                        <p className="font-semibold">{def.labelAr}</p>
+                        <p className="font-semibold">{addOnLabel(id)}</p>
                         <p className="text-xs text-slate-500">
-                          {def.perDay ? `${formatMAD(def.fee)} / يوم (${formatMAD(def.fee * days)})` : `${formatMAD(def.fee)} (مرة واحدة)`}
+                          {def.perDay
+                            ? t('checkoutAddOnPerDay')
+                                .replace('{price}', formatMAD(def.fee))
+                                .replace('{total}', formatMAD(def.fee * chargeableDays))
+                            : t('checkoutAddOnOnce').replace('{price}', formatMAD(def.fee))}
                         </p>
                       </div>
                       <span className="font-bold text-slate-700">{formatMAD(addOnPrice)}</span>
@@ -510,14 +637,14 @@ const result = await createBooking.mutateAsync({
               <CardHeader>
                 <CardTitle className="text-xl flex items-center gap-2">
                   <ShieldAlert className="w-5 h-5 text-amber-500" />
-                  التحقق الإلزامي من الوثائق
+                  {t('checkoutDocumentsTitle')}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <p className="text-sm font-bold text-slate-600">حالة الإقامة</p>
+                  <p className="text-sm font-bold text-slate-600">{t('checkoutResidencyLabel')}</p>
                   <div className="grid grid-cols-2 gap-2">
-                    {RESIDENCY_OPTIONS.map((option) => {
+                    {residencyOptions.map((option) => {
                       const selected = residency === option.value;
                       return (
                         <button
@@ -542,26 +669,26 @@ const result = await createBooking.mutateAsync({
 
                 {!isPropertyBooking && (
                   <DocumentUploadField
-                    label="رخصة السياقة (البيرمي)"
-                    hint="مطلوبة لحجوزات السيارات — صورة واضحة أو PDF"
+                    label={t('checkoutDrivingLicenseDoc')}
+                    hint={t('checkoutDrivingLicenseHint')}
                     file={driverLicenseFile}
                     onFileChange={setDriverLicenseFile}
+                    t={t}
                   />
                 )}
 
                 <DocumentUploadField
                   label={identityLabel}
-                  hint={residency === 'resident' ? 'مطلوبة للمقيمين — بطاقة التعريف الوطنية' : 'مطلوب للأجانب — جواز السفر'}
+                  hint={residency === 'resident' ? t('checkoutResidentDocHint') : t('checkoutForeignerDocHint')}
                   file={identityFile}
                   onFileChange={setIdentityFile}
+                  t={t}
                 />
 
                 <div className="flex items-start gap-2.5 rounded-xl border border-sky-200 bg-sky-50 p-3 text-[11px] text-sky-800 leading-relaxed" role="note">
                   <Lock className="h-4 w-4 shrink-0 text-sky-600 mt-0.5" />
                   <p>
-                    {isPropertyBooking
-                      ? `وثيقة الهوية محمية ومشفّرة، ولا تُستخدم إلا لأغراض التحقق من الحجز لدى ${agencyName} — ولا نشارك بياناتك مع أي طرف ثالث.`
-                      : `وثائقك (البيرمي ووثيقة الهوية) محمية ومشفّرة، ولا تُستخدم إلا لأغراض التحقق من الحجز لدى ${agencyName} — ولا نشارك بياناتك مع أي طرف ثالث.`}
+                    {t(isPropertyBooking ? 'checkoutPrivacyProperty' : 'checkoutPrivacyCar').replace('{agency}', agencyName)}
                   </p>
                 </div>
 
@@ -569,16 +696,16 @@ const result = await createBooking.mutateAsync({
                   <div className="rounded-xl border border-amber-300/40 bg-amber-50 p-3 text-xs text-amber-700 leading-relaxed" role="alert">
                     <p className="flex items-center gap-1.5 font-bold">
                       <ShieldAlert className="h-4 w-4" />
-                      لم تُرفق بعد: {missingDocumentLabels.join('، ')}
+                      {t('checkoutMissingDocsPrefix').replace('{documents}', missingDocumentLabels.join(t('checkoutListSeparator')))}
                     </p>
                     <ul className="mt-1 list-disc pe-4 space-y-0.5">
                       {missingDocumentLabels.map((label) => (
                         <li key={label}>
-                          {label} — {!isPropertyBooking && label === 'رخصة السياقة (البيرمي)' ? 'مطلوبة لحجوزات السيارات' : residency === 'resident' ? 'مطلوبة للمقيمين' : 'مطلوب للأجانب'}
+                          {label} — {missingDocumentReason(label)}
                         </li>
                       ))}
                     </ul>
-                    <p className="mt-1">لن يُفتح زر تأكيد الحجز عبر الواتساب إلا بعد إرفاق كامل الوثائق المطلوبة.</p>
+                    <p className="mt-1">{t('checkoutMissingDocsGate')}</p>
                   </div>
                 )}
               </CardContent>
@@ -589,17 +716,16 @@ const result = await createBooking.mutateAsync({
               <CardHeader>
                 <CardTitle className="text-xl flex items-center gap-2">
                   <MessageCircle className="w-5 h-5 text-emerald-700" />
-                  تأكيد الحجز عبر الواتساب
+                  {t('checkoutConfirmViaWhatsapp')}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <p className="text-sm text-slate-600 leading-relaxed">
-                  لا حاجة إلى بطاقة دفع. سيتم فتح محادثة واتساب مع {agencyName} ورسالة جاهزة تحوي تفاصيل حجزك —
-                  راجعها ثم أرسلها لتأكيد الحجز مباشرة.
+                  {t('checkoutWhatsappIntro').replace('{agency}', agencyName)}
                 </p>
                 <div
                   className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700 whitespace-pre-line"
-                  dir={isGuest && language !== 'ar' ? 'ltr' : 'rtl'}
+                  dir={direction}
                 >
                   {isGuest ? guestInquiryMessage : whatsappMessage}
                 </div>
@@ -622,20 +748,22 @@ const result = await createBooking.mutateAsync({
                   <div className="rounded-lg border border-amber-300/40 bg-amber-50 p-2.5 text-[11px] text-amber-700 leading-relaxed" role="alert">
                     <p className="font-bold flex items-center gap-1">
                       <ShieldAlert className="h-3.5 w-3.5" />
-                      يرجى إرفاق: {missingDocumentLabels.join('، ')}
+                      {t('checkoutAttachPrefix').replace('{documents}', missingDocumentLabels.join(t('checkoutListSeparator')))}
                     </p>
                     <p className="mt-1">
-                      لتأكيد الحجز الفوري مع الوكالة وضمان توفر {isPropertyBooking ? 'العقار' : 'السيارة'}، يرجى إرفاق الوثائق المطلوبة في قسم «التحقق الإلزامي من الوثائق» أعلاه — وسيُفعَّل الزر تلقائياً عند اكتمالها.
+                      {t('checkoutAttachGateBody')
+                        .replace('{entity}', isPropertyBooking ? t('checkoutEntityProperty') : t('checkoutEntityCar'))
+                        .replace('{documents}', missingDocumentLabels.join(t('checkoutListJoin')))}
                     </p>
                   </div>
                 ) : (
                   <p className="rounded-lg bg-emerald-50 border border-emerald-200 p-2.5 text-[11px] text-emerald-700 leading-relaxed">
-                    وثائقك مكتملة — وستؤكد رسالة الحجز إرفاقها للفحص المسبق من {agencyName} لضمان سرعة التأكيد.
+                    {t('checkoutDocsReady').replace('{agency}', agencyName)}
                   </p>
                 ))}
                 {!agencyPhone && (
                   <p className="text-[11px] text-ink-secondary">
-                    لم تشارك الوكالة رقم واتساب بعد؛ ستُوجَّه رسالتك إلى خط دعم ALTUSplace الذي ينسّق معها.
+                    {t('checkoutAgencyPhoneMissing')}
                   </p>
                 )}
               </CardContent>
@@ -645,45 +773,49 @@ const result = await createBooking.mutateAsync({
           <div>
             <Card className="md:sticky md:top-6">
               <CardHeader>
-                <CardTitle className="text-lg">ملخص الطلب</CardTitle>
-                <p className="text-[11px] font-normal text-ink-secondary -mt-1">ملخص الفاتورة الشفافة — بدون رسوم خفية</p>
+                <CardTitle className="text-lg">{t('checkoutOrderSummary')}</CardTitle>
+                <p className="text-[11px] font-normal text-ink-secondary -mt-1">{t('checkoutSummaryTransparent')}</p>
               </CardHeader>
               <div className="px-6 pb-4"><MarketplaceDisclaimer /></div>
               <CardContent className="space-y-4 text-sm">
                 <div className="space-y-2">
                   <div className="flex justify-between">
-                    <span>قيمة الاشتراك ({days} أيام)</span>
+                    <span>
+                      {isMonthlyBooking
+                        ? t('checkoutSubtotalMonths').replace('{months}', String(months))
+                        : t('checkoutSubtotalDays').replace('{days}', String(days))}
+                    </span>
                     <span>{formatMAD(totals.subtotal)}</span>
                   </div>
                   {activeAddOns.map((id) => {
                     const def = ADDON_CATALOG[id];
-                    const amount = def.perDay ? def.fee * days : def.fee;
+                    const amount = def.perDay ? def.fee * chargeableDays : def.fee;
                     return (
                       <div key={id} className="flex justify-between text-slate-500">
-                        <span>{def.labelAr}</span>
+                        <span>{addOnLabel(id)}</span>
                         <span>+{formatMAD(amount)}</span>
                       </div>
                     );
                   })}
                   <div className="border-t border-slate-200 pt-2 flex justify-between font-bold text-base">
-                    <span>المجموع</span>
+                    <span>{t('checkoutTotal')}</span>
                     <span>{showTotalDisplay}</span>
                   </div>
                 </div>
                 {activeAddOns.length > 0 && (
                   <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-2 text-[11px] text-emerald-700">
-                    <span className="flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" />{isPropertyBooking ? 'الخدمات المختارة مشمولة في ملخص الحجز النهائي' : 'تأمين وحماية مشمولة في الإضافات المختارة'}</span>
+                    <span className="flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" />{t(isPropertyBooking ? 'checkoutIncludedProperty' : 'checkoutIncludedCar')}</span>
                   </div>
                 )}
                 {kycBlocked ? (
                   <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-700" role="alert">
                     <p className="flex items-center gap-1.5 font-bold">
                       <ShieldAlert className="h-3.5 w-3.5" />
-                      {`التحقق من الهوية مطلوب (${kycStatusLabel})`}
+                      {t('checkoutKycRequiredTitle').replace('{status}', kycStatusLabel)}
                     </p>
-                    <p className="mt-1">لا يمكن إتمام الحجز قبل الموافقة على وثيقة هويتك.</p>
+                    <p className="mt-1">{t('checkoutKycRequiredBody')}</p>
                     <Button type="button" onClick={() => setLocation('/kyc')} className="mt-2 w-full bg-amber-500 font-bold text-slate-950 hover:bg-amber-600">
-                      إكمال التحقق من الهوية
+                      {t('checkoutKycAction')}
                     </Button>
                   </div>
                 ) : (
@@ -692,15 +824,17 @@ const result = await createBooking.mutateAsync({
                       <div className="rounded-lg border border-amber-300/40 bg-amber-50 p-2.5 text-[11px] text-amber-700 leading-relaxed" role="alert">
                         <p className="font-bold flex items-center gap-1">
                           <ShieldAlert className="h-3.5 w-3.5" />
-                          يمكنك الحجز بعد إرفاق: {missingDocumentLabels.join('، ')}
+                          {t('checkoutAttachAfterPrefix').replace('{documents}', missingDocumentLabels.join(t('checkoutListSeparator')))}
                         </p>
                         <p className="mt-0.5">
-                          لتأكيد الحجز الفوري مع الوكالة وضمان توفر {isPropertyBooking ? 'العقار' : 'السيارة'}، أرفق {missingDocumentLabels.join(' و')} في قسم «التحقق الإلزامي من الوثائق» أعلاه — وسيُفعَّل الزر تلقائياً.
+                          {t('checkoutAttachGateBodyShort')
+                            .replace('{entity}', isPropertyBooking ? t('checkoutEntityProperty') : t('checkoutEntityCar'))
+                            .replace('{documents}', missingDocumentLabels.join(t('checkoutListJoin')))}
                         </p>
                       </div>
                     ) : (
                       <p className="rounded-lg bg-emerald-50 border border-emerald-200 p-2.5 text-[11px] text-emerald-700 leading-relaxed">
-                        الوثائق مكتملة — تُضمَّن في رسالة الحجز للفحص المسبق من الوكالة.
+                        {t('checkoutDocsReadyShort')}
                       </p>
                     ))}
                     <Button type="submit" size="lg" disabled={!canSubmit || isSubmitting} className="w-full bg-emerald-700 dark:bg-[#047857] text-white hover:bg-emerald-800 dark:hover:bg-[#065F46] disabled:pointer-events-auto disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:opacity-100 disabled:hover:bg-slate-300">

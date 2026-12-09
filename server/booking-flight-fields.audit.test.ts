@@ -43,7 +43,8 @@ describe("airport flight tracking audit", () => {
     expect(checkout).toContain("isAirportPickupMohammedV");
     expect(checkout).toContain("const pickupCity = (resolvedListing as { city?: string } | null)?.city?.trim() ?? ''");
     expect(checkout).toContain("pickupCity === 'الدار البيضاء'");
-    expect(checkout).toContain('مطار محمد الخامس (النواصر)');
+    expect(checkout).toContain("t('checkoutAirportTitle')");
+    expect(checkout).toContain("t('checkoutAirportDescription')");
     expect(checkout).toContain('flightNumber: isAirportPickupMohammedV ? (flightNumber.trim() || undefined) : undefined');
     expect(checkout).toContain('id="flight-number"');
     expect(checkout).toContain('id="arrival-time"');
