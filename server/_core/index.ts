@@ -39,9 +39,16 @@ async function startServer() {
 
   // Seed the demo catalog once when the database is empty so the marketplace
   // and bookings work end-to-end out of the box. Non-fatal when unavailable.
-  // Set DEMO_SEED=0 on production hosts to skip demo data entirely.
-  if (process.env.DEMO_SEED !== "0") {
+  // Production default is OFF: only seed when DEMO_SEED=1 is explicitly set.
+  // Non-production keeps the existing default (seed unless DEMO_SEED=0).
+  const shouldSeedDemoData =
+    process.env.NODE_ENV === "production"
+      ? process.env.DEMO_SEED === "1"
+      : process.env.DEMO_SEED !== "0";
+  if (shouldSeedDemoData) {
     await ensureDemoData();
+  } else {
+    logger.info("Demo seed skipped (DEMO_SEED disabled for this environment)");
   }
 
   const preferredPort = parseInt(process.env.PORT || "3000");
