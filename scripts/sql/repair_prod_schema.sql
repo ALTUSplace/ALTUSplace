@@ -1,4 +1,4 @@
--- ALTUSplace production schema parity repair (idempotent)
+﻿-- ALTUSplace production schema parity repair (idempotent)
 -- Source of truth: drizzle/schema.ts + drizzle migrations 0001-0023
 -- SAFE: additive only (no DROP, no destructive ALTER, no data deletes)
 -- Run only against the confirmed production DB after backup/restore point.
@@ -177,12 +177,12 @@ CREATE TABLE IF NOT EXISTS public.listings (
   "status" public.listing_status DEFAULT 'Published' NOT NULL,
   "is_featured" boolean DEFAULT false NOT NULL,
   "watermark_applied" boolean DEFAULT false NOT NULL,
-  "city" varchar(64) DEFAULT 'الدار البيضاء' NOT NULL,
+  "city" varchar(64) DEFAULT 'Ø§Ù„Ø¯Ø§Ø± Ø§Ù„Ø¨ÙŠØ¶Ø§Ø¡' NOT NULL,
   "city_slug" varchar(64),
   "latitude" double precision,
   "longitude" double precision,
-  "fuel_type" varchar(32) DEFAULT 'ديزل',
-  "transmission" varchar(32) DEFAULT 'أوتوماتيك',
+  "fuel_type" varchar(32) DEFAULT 'Ø¯ÙŠØ²Ù„',
+  "transmission" varchar(32) DEFAULT 'Ø£ÙˆØªÙˆÙ…Ø§ØªÙŠÙƒ',
   "rooms" integer DEFAULT 0,
   "property_type" varchar(32),
   "office_type" varchar(64),
@@ -529,6 +529,16 @@ CREATE TABLE IF NOT EXISTS public.translations (
   "updated_at" timestamp DEFAULT now() NOT NULL
 );
 
+-- ensure listings has listing_id (older DBs may differ; additive/skip-safe)
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='listings')
+     AND NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listings' AND column_name='listing_id')
+  THEN
+    -- Add missing listing_id. If an older schema used "id", we do NOT rename it automatically.
+    ALTER TABLE public.listings ADD COLUMN "listing_id" integer GENERATED ALWAYS AS IDENTITY;
+  END IF;
+END $$;
+
 -- ---------------------------------------------------------------------------
 -- 3) COLUMNS for existing tables (idempotent)
 -- ---------------------------------------------------------------------------
@@ -571,8 +581,8 @@ ALTER TABLE public.listings ADD COLUMN IF NOT EXISTS "watermark_applied" boolean
 ALTER TABLE public.listings ADD COLUMN IF NOT EXISTS "city_slug" varchar(64);
 ALTER TABLE public.listings ADD COLUMN IF NOT EXISTS "latitude" double precision;
 ALTER TABLE public.listings ADD COLUMN IF NOT EXISTS "longitude" double precision;
-ALTER TABLE public.listings ADD COLUMN IF NOT EXISTS "fuel_type" varchar(32) DEFAULT 'ديزل';
-ALTER TABLE public.listings ADD COLUMN IF NOT EXISTS "transmission" varchar(32) DEFAULT 'أوتوماتيك';
+ALTER TABLE public.listings ADD COLUMN IF NOT EXISTS "fuel_type" varchar(32) DEFAULT 'Ø¯ÙŠØ²Ù„';
+ALTER TABLE public.listings ADD COLUMN IF NOT EXISTS "transmission" varchar(32) DEFAULT 'Ø£ÙˆØªÙˆÙ…Ø§ØªÙŠÙƒ';
 ALTER TABLE public.listings ADD COLUMN IF NOT EXISTS "rooms" integer DEFAULT 0;
 ALTER TABLE public.listings ADD COLUMN IF NOT EXISTS "property_type" varchar(32);
 ALTER TABLE public.listings ADD COLUMN IF NOT EXISTS "office_type" varchar(64);
@@ -648,62 +658,289 @@ ALTER TABLE public.notifications ADD COLUMN IF NOT EXISTS "dedupe_key" varchar(1
 -- ---------------------------------------------------------------------------
 -- 4) INDEXES / UNIQUE CONSTRAINTS (idempotent)
 -- ---------------------------------------------------------------------------
-CREATE INDEX IF NOT EXISTS "listings_city_idx" ON public.listings ("city");
-CREATE INDEX IF NOT EXISTS "listings_category_idx" ON public.listings ("category");
-CREATE INDEX IF NOT EXISTS "listings_price_per_day_idx" ON public.listings ("price_per_day");
-CREATE INDEX IF NOT EXISTS "listings_status_idx" ON public.listings ("status");
-CREATE INDEX IF NOT EXISTS "listings_owner_id_idx" ON public.listings ("owner_id");
-CREATE INDEX IF NOT EXISTS "listings_search_composite_idx" ON public.listings ("city", "category", "status");
-CREATE INDEX IF NOT EXISTS "listings_owner_status_category_idx" ON public.listings ("owner_id", "status", "category");
-CREATE INDEX IF NOT EXISTS "listings_lat_lng_idx" ON public.listings ("latitude", "longitude");
 DO $$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'listings_ical_export_token_unique') THEN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listings' AND column_name='city') THEN
+    CREATE INDEX IF NOT EXISTS "listings_city_idx" ON public.listings ("city");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listings' AND column_name='category') THEN
+    CREATE INDEX IF NOT EXISTS "listings_category_idx" ON public.listings ("category");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listings' AND column_name='price_per_day') THEN
+    CREATE INDEX IF NOT EXISTS "listings_price_per_day_idx" ON public.listings ("price_per_day");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listings' AND column_name='status') THEN
+    CREATE INDEX IF NOT EXISTS "listings_status_idx" ON public.listings ("status");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listings' AND column_name='owner_id') THEN
+    CREATE INDEX IF NOT EXISTS "listings_owner_id_idx" ON public.listings ("owner_id");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listings' AND column_name='city')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listings' AND column_name='category')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listings' AND column_name='status') THEN
+    CREATE INDEX IF NOT EXISTS "listings_search_composite_idx" ON public.listings ("city", "category", "status");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listings' AND column_name='owner_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listings' AND column_name='status')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listings' AND column_name='category') THEN
+    CREATE INDEX IF NOT EXISTS "listings_owner_status_category_idx" ON public.listings ("owner_id", "status", "category");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listings' AND column_name='latitude')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listings' AND column_name='longitude') THEN
+    CREATE INDEX IF NOT EXISTS "listings_lat_lng_idx" ON public.listings ("latitude", "longitude");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listings' AND column_name='ical_export_token')
+     AND NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'listings_ical_export_token_unique') THEN
     ALTER TABLE public.listings ADD CONSTRAINT "listings_ical_export_token_unique" UNIQUE ("ical_export_token");
   END IF;
 END $$;
 
-CREATE INDEX IF NOT EXISTS "listing_analytics_listing_event_idx" ON public.listing_analytics_events ("listing_id", "event_type");
-CREATE INDEX IF NOT EXISTS "listing_analytics_listing_created_idx" ON public.listing_analytics_events ("listing_id", "created_at");
-CREATE INDEX IF NOT EXISTS "bookings_listing_status_dates_idx" ON public.bookings ("listing_id", "status", "start_date", "end_date");
-CREATE INDEX IF NOT EXISTS "bookings_renter_id_idx" ON public.bookings ("renter_id");
-CREATE INDEX IF NOT EXISTS "bookings_status_idx" ON public.bookings ("status");
-CREATE INDEX IF NOT EXISTS "reviews_listing_idx" ON public.reviews ("listing_id");
-CREATE INDEX IF NOT EXISTS "favorites_user_idx" ON public.favorites ("user_id");
-CREATE INDEX IF NOT EXISTS "favorites_listing_idx" ON public.favorites ("listing_id");
-CREATE UNIQUE INDEX IF NOT EXISTS "favorites_user_listing_unique_idx" ON public.favorites ("user_id", "listing_id");
-CREATE INDEX IF NOT EXISTS "kyc_submissions_provider_session_idx" ON public.kyc_submissions ("provider_session_id");
-CREATE INDEX IF NOT EXISTS "kyc_submissions_user_id_idx" ON public.kyc_submissions ("user_id");
-CREATE INDEX IF NOT EXISTS "kyc_submissions_pending_status_idx" ON public.kyc_submissions ("status") WHERE status = 'Pending';
-CREATE INDEX IF NOT EXISTS "payments_booking_id_idx" ON public.payments ("booking_id");
-CREATE INDEX IF NOT EXISTS "payments_payer_id_idx" ON public.payments ("payer_id");
-CREATE INDEX IF NOT EXISTS "transactions_booking_id_idx" ON public.transactions ("booking_id");
-CREATE INDEX IF NOT EXISTS "transactions_gateway_status_idx" ON public.transactions ("gateway", "status");
-CREATE UNIQUE INDEX IF NOT EXISTS "transactions_external_reference_unique" ON public.transactions ("external_reference");
-CREATE INDEX IF NOT EXISTS "notifications_user_created_idx" ON public.notifications ("user_id", "created_at");
-CREATE INDEX IF NOT EXISTS "notifications_user_unread_idx" ON public.notifications ("user_id", "read_at");
-CREATE UNIQUE INDEX IF NOT EXISTS "notifications_dedupe_idx" ON public.notifications ("user_id", "dedupe_key");
-CREATE INDEX IF NOT EXISTS "booking_messages_booking_created_idx" ON public.booking_messages ("booking_id", "created_at");
-CREATE INDEX IF NOT EXISTS "booking_messages_recipient_unread_idx" ON public.booking_messages ("recipient_id", "read_at");
-CREATE INDEX IF NOT EXISTS "listing_comments_listing_created_idx" ON public.listing_comments ("listing_id", "created_at");
-CREATE INDEX IF NOT EXISTS "listing_comments_author_idx" ON public.listing_comments ("author_id");
-CREATE INDEX IF NOT EXISTS "audit_logs_entity_idx" ON public.audit_logs ("entity_type", "entity_id");
-CREATE INDEX IF NOT EXISTS "audit_logs_actor_created_idx" ON public.audit_logs ("actor_id", "created_at");
-CREATE INDEX IF NOT EXISTS "refund_requests_booking_idx" ON public.refund_requests ("booking_id", "created_at");
-CREATE INDEX IF NOT EXISTS "refund_requests_requester_idx" ON public.refund_requests ("requested_by", "status");
-CREATE INDEX IF NOT EXISTS "refund_requests_pending_status_idx" ON public.refund_requests ("status") WHERE status = 'Pending';
-CREATE INDEX IF NOT EXISTS "escrow_ledger_booking_idx" ON public.escrow_ledger ("booking_id");
-CREATE INDEX IF NOT EXISTS "escrow_ledger_vendor_status_idx" ON public.escrow_ledger ("vendor_id", "status");
-CREATE INDEX IF NOT EXISTS "payout_requests_owner_id_idx" ON public.payout_requests ("owner_id");
-CREATE INDEX IF NOT EXISTS "payout_requests_status_idx" ON public.payout_requests ("status");
-CREATE INDEX IF NOT EXISTS "invoices_booking_id_idx" ON public.invoices ("booking_id");
-CREATE INDEX IF NOT EXISTS "disputes_booking_id_idx" ON public.disputes ("booking_id");
-CREATE INDEX IF NOT EXISTS "disputes_opened_by_idx" ON public.disputes ("opened_by");
-CREATE INDEX IF NOT EXISTS "support_tickets_user_id_idx" ON public.support_tickets ("user_id");
-CREATE INDEX IF NOT EXISTS "support_tickets_status_idx" ON public.support_tickets ("status");
-CREATE UNIQUE INDEX IF NOT EXISTS "translation_listing_language_field_idx" ON public.translations ("listing_id", "language", "field");
-CREATE INDEX IF NOT EXISTS "translation_listing_language_idx" ON public.translations ("listing_id", "language");
-CREATE UNIQUE INDEX IF NOT EXISTS "vendor_profiles_user_id_unique_idx" ON public.vendor_profiles ("user_id");
-CREATE INDEX IF NOT EXISTS "partner_applications_pending_status_idx" ON public.partner_applications ("status") WHERE status = 'pending';
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listing_analytics_events' AND column_name='listing_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listing_analytics_events' AND column_name='event_type') THEN
+    CREATE INDEX IF NOT EXISTS "listing_analytics_listing_event_idx" ON public.listing_analytics_events ("listing_id", "event_type");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listing_analytics_events' AND column_name='listing_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listing_analytics_events' AND column_name='created_at') THEN
+    CREATE INDEX IF NOT EXISTS "listing_analytics_listing_created_idx" ON public.listing_analytics_events ("listing_id", "created_at");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='bookings' AND column_name='listing_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='bookings' AND column_name='status')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='bookings' AND column_name='start_date')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='bookings' AND column_name='end_date') THEN
+    CREATE INDEX IF NOT EXISTS "bookings_listing_status_dates_idx" ON public.bookings ("listing_id", "status", "start_date", "end_date");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='bookings' AND column_name='renter_id') THEN
+    CREATE INDEX IF NOT EXISTS "bookings_renter_id_idx" ON public.bookings ("renter_id");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='bookings' AND column_name='status') THEN
+    CREATE INDEX IF NOT EXISTS "bookings_status_idx" ON public.bookings ("status");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='reviews' AND column_name='listing_id') THEN
+    CREATE INDEX IF NOT EXISTS "reviews_listing_idx" ON public.reviews ("listing_id");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='favorites' AND column_name='user_id') THEN
+    CREATE INDEX IF NOT EXISTS "favorites_user_idx" ON public.favorites ("user_id");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='favorites' AND column_name='listing_id') THEN
+    CREATE INDEX IF NOT EXISTS "favorites_listing_idx" ON public.favorites ("listing_id");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='favorites' AND column_name='user_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='favorites' AND column_name='listing_id') THEN
+    CREATE UNIQUE INDEX IF NOT EXISTS "favorites_user_listing_unique_idx" ON public.favorites ("user_id", "listing_id");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='kyc_submissions' AND column_name='provider_session_id') THEN
+    CREATE INDEX IF NOT EXISTS "kyc_submissions_provider_session_idx" ON public.kyc_submissions ("provider_session_id");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='kyc_submissions' AND column_name='user_id') THEN
+    CREATE INDEX IF NOT EXISTS "kyc_submissions_user_id_idx" ON public.kyc_submissions ("user_id");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='kyc_submissions' AND column_name='status') THEN
+    CREATE INDEX IF NOT EXISTS "kyc_submissions_pending_status_idx" ON public.kyc_submissions ("status") WHERE status = 'Pending';
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='payments' AND column_name='booking_id') THEN
+    CREATE INDEX IF NOT EXISTS "payments_booking_id_idx" ON public.payments ("booking_id");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='payments' AND column_name='payer_id') THEN
+    CREATE INDEX IF NOT EXISTS "payments_payer_id_idx" ON public.payments ("payer_id");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='transactions' AND column_name='booking_id') THEN
+    CREATE INDEX IF NOT EXISTS "transactions_booking_id_idx" ON public.transactions ("booking_id");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='transactions' AND column_name='gateway')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='transactions' AND column_name='status') THEN
+    CREATE INDEX IF NOT EXISTS "transactions_gateway_status_idx" ON public.transactions ("gateway", "status");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='transactions' AND column_name='external_reference') THEN
+    CREATE UNIQUE INDEX IF NOT EXISTS "transactions_external_reference_unique" ON public.transactions ("external_reference");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='notifications' AND column_name='user_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='notifications' AND column_name='created_at') THEN
+    CREATE INDEX IF NOT EXISTS "notifications_user_created_idx" ON public.notifications ("user_id", "created_at");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='notifications' AND column_name='user_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='notifications' AND column_name='read_at') THEN
+    CREATE INDEX IF NOT EXISTS "notifications_user_unread_idx" ON public.notifications ("user_id", "read_at");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='notifications' AND column_name='user_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='notifications' AND column_name='dedupe_key') THEN
+    CREATE UNIQUE INDEX IF NOT EXISTS "notifications_dedupe_idx" ON public.notifications ("user_id", "dedupe_key");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='booking_messages' AND column_name='booking_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='booking_messages' AND column_name='created_at') THEN
+    CREATE INDEX IF NOT EXISTS "booking_messages_booking_created_idx" ON public.booking_messages ("booking_id", "created_at");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='booking_messages' AND column_name='recipient_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='booking_messages' AND column_name='read_at') THEN
+    CREATE INDEX IF NOT EXISTS "booking_messages_recipient_unread_idx" ON public.booking_messages ("recipient_id", "read_at");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listing_comments' AND column_name='listing_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listing_comments' AND column_name='created_at') THEN
+    CREATE INDEX IF NOT EXISTS "listing_comments_listing_created_idx" ON public.listing_comments ("listing_id", "created_at");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listing_comments' AND column_name='author_id') THEN
+    CREATE INDEX IF NOT EXISTS "listing_comments_author_idx" ON public.listing_comments ("author_id");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='entity_type')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='entity_id') THEN
+    CREATE INDEX IF NOT EXISTS "audit_logs_entity_idx" ON public.audit_logs ("entity_type", "entity_id");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='actor_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='created_at') THEN
+    CREATE INDEX IF NOT EXISTS "audit_logs_actor_created_idx" ON public.audit_logs ("actor_id", "created_at");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='refund_requests' AND column_name='booking_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='refund_requests' AND column_name='created_at') THEN
+    CREATE INDEX IF NOT EXISTS "refund_requests_booking_idx" ON public.refund_requests ("booking_id", "created_at");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='refund_requests' AND column_name='requested_by')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='refund_requests' AND column_name='status') THEN
+    CREATE INDEX IF NOT EXISTS "refund_requests_requester_idx" ON public.refund_requests ("requested_by", "status");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='refund_requests' AND column_name='status') THEN
+    CREATE INDEX IF NOT EXISTS "refund_requests_pending_status_idx" ON public.refund_requests ("status") WHERE status = 'Pending';
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='escrow_ledger' AND column_name='booking_id') THEN
+    CREATE INDEX IF NOT EXISTS "escrow_ledger_booking_idx" ON public.escrow_ledger ("booking_id");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='escrow_ledger' AND column_name='vendor_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='escrow_ledger' AND column_name='status') THEN
+    CREATE INDEX IF NOT EXISTS "escrow_ledger_vendor_status_idx" ON public.escrow_ledger ("vendor_id", "status");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='payout_requests' AND column_name='owner_id') THEN
+    CREATE INDEX IF NOT EXISTS "payout_requests_owner_id_idx" ON public.payout_requests ("owner_id");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='payout_requests' AND column_name='status') THEN
+    CREATE INDEX IF NOT EXISTS "payout_requests_status_idx" ON public.payout_requests ("status");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='invoices' AND column_name='booking_id') THEN
+    CREATE INDEX IF NOT EXISTS "invoices_booking_id_idx" ON public.invoices ("booking_id");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='disputes' AND column_name='booking_id') THEN
+    CREATE INDEX IF NOT EXISTS "disputes_booking_id_idx" ON public.disputes ("booking_id");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='disputes' AND column_name='opened_by') THEN
+    CREATE INDEX IF NOT EXISTS "disputes_opened_by_idx" ON public.disputes ("opened_by");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='support_tickets' AND column_name='user_id') THEN
+    CREATE INDEX IF NOT EXISTS "support_tickets_user_id_idx" ON public.support_tickets ("user_id");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='support_tickets' AND column_name='status') THEN
+    CREATE INDEX IF NOT EXISTS "support_tickets_status_idx" ON public.support_tickets ("status");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='translations' AND column_name='listing_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='translations' AND column_name='language')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='translations' AND column_name='field') THEN
+    CREATE UNIQUE INDEX IF NOT EXISTS "translation_listing_language_field_idx" ON public.translations ("listing_id", "language", "field");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='translations' AND column_name='listing_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='translations' AND column_name='language') THEN
+    CREATE INDEX IF NOT EXISTS "translation_listing_language_idx" ON public.translations ("listing_id", "language");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='vendor_profiles' AND column_name='user_id') THEN
+    CREATE UNIQUE INDEX IF NOT EXISTS "vendor_profiles_user_id_unique_idx" ON public.vendor_profiles ("user_id");
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='partner_applications' AND column_name='status') THEN
+    CREATE INDEX IF NOT EXISTS "partner_applications_pending_status_idx" ON public.partner_applications ("status") WHERE status = 'pending';
+  END IF;
+END $$;
 
 -- ---------------------------------------------------------------------------
 -- 5) CHECK / FK CONSTRAINTS (guarded; VALIDATE only after orphan preflight = 0)
@@ -728,7 +965,9 @@ END $$;
 
 -- Vendor profile -> users (safe if table is new/empty or already consistent)
 DO $$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'vendor_profiles_user_id_users_id_fk') THEN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='vendor_profiles' AND column_name='user_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='users' AND column_name='id')
+     AND NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'vendor_profiles_user_id_users_id_fk') THEN
     ALTER TABLE public.vendor_profiles
       ADD CONSTRAINT "vendor_profiles_user_id_users_id_fk"
       FOREIGN KEY ("user_id") REFERENCES public.users("id") ON DELETE cascade ON UPDATE cascade;
@@ -738,28 +977,36 @@ END $$;
 -- Core FKs from migration 0022. Added as NOT VALID so this script never fails on existing rows.
 -- After running orphan preflight checks (must all be 0), VALIDATE manually in a separate step.
 DO $$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'listings_owner_id_users_id_fk') THEN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listings' AND column_name='owner_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='users' AND column_name='id')
+     AND NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'listings_owner_id_users_id_fk') THEN
     ALTER TABLE public.listings
       ADD CONSTRAINT "listings_owner_id_users_id_fk"
       FOREIGN KEY ("owner_id") REFERENCES public.users("id") ON DELETE restrict ON UPDATE no action NOT VALID;
   END IF;
 END $$;
 DO $$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'favorites_user_id_users_id_fk') THEN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='favorites' AND column_name='user_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='users' AND column_name='id')
+     AND NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'favorites_user_id_users_id_fk') THEN
     ALTER TABLE public.favorites
       ADD CONSTRAINT "favorites_user_id_users_id_fk"
       FOREIGN KEY ("user_id") REFERENCES public.users("id") ON DELETE cascade ON UPDATE no action NOT VALID;
   END IF;
 END $$;
 DO $$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'favorites_listing_id_listings_listing_id_fk') THEN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='favorites' AND column_name='listing_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='listings' AND column_name='listing_id')
+     AND NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'favorites_listing_id_listings_listing_id_fk') THEN
     ALTER TABLE public.favorites
       ADD CONSTRAINT "favorites_listing_id_listings_listing_id_fk"
       FOREIGN KEY ("listing_id") REFERENCES public.listings("listing_id") ON DELETE cascade ON UPDATE no action NOT VALID;
   END IF;
 END $$;
 DO $$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'reviews_booking_id_bookings_booking_id_fk') THEN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='reviews' AND column_name='booking_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='bookings' AND column_name='booking_id')
+     AND NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'reviews_booking_id_bookings_booking_id_fk') THEN
     ALTER TABLE public.reviews
       ADD CONSTRAINT "reviews_booking_id_bookings_booking_id_fk"
       FOREIGN KEY ("booking_id") REFERENCES public.bookings("booking_id") ON DELETE cascade ON UPDATE no action NOT VALID;
@@ -781,3 +1028,4 @@ COMMIT;
 -- 2) Reconcile Drizzle migration ledger/baseline for this DB so future
 --    `drizzle-kit migrate` does not replay conflicting migrations.
 -- 3) Do NOT run this script against an unconfirmed DB.
+
