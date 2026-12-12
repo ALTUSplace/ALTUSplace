@@ -10,18 +10,20 @@
  *  - Executes ONLY when DEMO_SEED=1 — production never sets it, so nothing
  *    here can ever run on a live deployment.
  *  - Idempotent: on a fresh database the agency (openId `demo-owner-id`) and
- *    its 10 listings are inserted once. On re-run the seed never duplicates
- *    rows; instead it refreshes the verified image URLs on the existing demo
- *    listings IN PLACE. Note the schema's owner marker is the `users.openId`
+ *    its 12 listings are inserted once. On re-run the seed never duplicates
+ *    rows; it re-syncs the existing demo rows in place from this file, inserts
+ *    catalogue rows that are missing, and removes demo cars that the catalogue
+ *    no longer lists. Note the schema's owner marker is the `users.openId`
  *    string — `listings.owner_id` is an integer FK to `users.id`, so the
  *    marker is the agency identity, not a literal owner_id value.
- *  - The agency is created if missing; on re-runs only image URLs are ever
- *    touched — every other field of an existing row is left unchanged.
+ *  - The agency is created if missing; on re-runs only demo-owned rows are
+ *    touched and no other table is written.
  *
- * Images are verified, license-safe Wikimedia Commons thumbnails whose
- * filenames match the exact car model (e.g. "2023 Dacia Duster", "Hyundai
- * Tucson", "Renault Clio", "Dacia Logan III", "Toyota Corolla", "Kia
- * Sportage") — see server/seed/demo-listings.images.test.ts.
+ * Car photos are real, license-safe Wikimedia Commons photographs downloaded
+ * into `client/public/assets/cars/<model>-<n>.jpg` and served from our own
+ * origin (no hotlinking, no broken remote links). Each car has three photos of
+ * the exact make/model in its title — see
+ * server/seed/demo-listings.images.test.ts.
  *
  * Category values use the modern app-wide convention ("car" / "real_estate"),
  * and `city` uses the canonical Arabic names ("الدار البيضاء", "مراكش",
@@ -70,146 +72,161 @@ const AGENCY_USER = {
 type DemoListingRow = Omit<typeof listings.$inferInsert, "ownerId" | "status">;
 
 /** Deterministic number of days in the past (kept < 30 for demoCleanup). */
-const DAYS_AGO = [3, 6, 9, 12, 15, 18, 21, 24, 27];
+const DAYS_AGO = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24];
 
 /** Verified Unsplash photo (apartment interiors/buildings — all return 200). */
 const IMG = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=80`;
 
-/** Verified Wikimedia Commons thumbnail path (stable, license-safe URL). */
-const WIKI = (path: string) => `https://upload.wikimedia.org/${path}`;
+/**
+ * Local car photo shipped in `client/public/assets/cars/` (see the folder).
+ * `<slug>-<n>.jpg`, n = 1..3, all three showing the same exact model.
+ */
+const CAR = (slug: string, n: 1 | 2 | 3) => `/assets/cars/${slug}-${n}.jpg`;
 
 const CARS: DemoListingRow[] = [
   {
-    title: "Dacia Duster 2023 — Location voiture à Casablanca",
+    title: "Dacia Logan 2023 — Location voiture à Casablanca",
     description:
-      "Location journalière d'un Dacia Duster 2023 à Casablanca — SUV robuste et économique, parfait pour la ville comme pour les voyages. 62 000 km, diesel, boîte manuelle, 5 places, climatisation, Bluetooth, coffre spacieux. Livraison aéroport Mohammed V possible sur demande. / كراء يومي لداسيا داستر 2023 بالدار البيضاء — سيارة دفع رباعي متينة واقتصادية، 62,000 كم، ديزل، علبة يدوية، 5 مقاعد، مكيّفة، إمكانية توصيل من مطار محمد الخامس.",
+      "Location journalière d'une Dacia Logan 2023 à Casablanca — berline fiable et spacieuse, parfaite pour la ville comme pour les longs trajets. 42 000 km, diesel, boîte manuelle, 5 places, climatisation, Bluetooth, coffre de 528 L. Livraison aéroport Mohammed V possible sur demande. / كراء يومي لداسيا لوغان 2023 بالدار البيضاء — سيارة سيدان موثوقة وواسعة، 42,000 كم، ديزل، علبة يدوية، 5 مقاعد، مكيّفة، صندوق 528 لتر، إمكانية التوصيل من مطار محمد الخامس.",
     category: "car",
-    pricePerDay: 400,
+    pricePerDay: 200,
     city: "الدار البيضاء",
-    lat: 33.6018,
-    lng: -7.6506,
+    lat: 33.5731,
+    lng: -7.5898,
     seats: 5,
     year: 2023,
     fuelType: "ديزل",
     transmission: "يدوي",
     isFeatured: false,
-    imageUrl: WIKI("wikipedia/commons/thumb/7/7b/2023_Dacia_Duster_1X7A6452.jpg/1280px-2023_Dacia_Duster_1X7A6452.jpg"),
-    images: [
-      WIKI("wikipedia/commons/thumb/7/7b/2023_Dacia_Duster_1X7A6452.jpg/1280px-2023_Dacia_Duster_1X7A6452.jpg"),
-      WIKI("wikipedia/commons/thumb/1/15/2023_Dacia_Duster_1X7A6974.jpg/1280px-2023_Dacia_Duster_1X7A6974.jpg"),
-      WIKI("wikipedia/commons/thumb/4/42/2023_Dacia_Duster_1X7A6302.jpg/1280px-2023_Dacia_Duster_1X7A6302.jpg"),
-    ],
+    imageUrl: CAR("dacia-logan", 1),
+    images: [CAR("dacia-logan", 1), CAR("dacia-logan", 2), CAR("dacia-logan", 3)],
     createdAt: daysAgo(DAYS_AGO[0]),
   },
   {
-    title: "Hyundai Tucson 2022 — Location SUV à Marrakech",
+    title: "Renault Clio 4 2018 — Location voiture à Casablanca",
     description:
-      "Hyundai Tucson 2022 en location à Marrakech — SUV familial confortable, 48 000 km, diesel, boîte automatique, 5 places, caméra de recul, Apple CarPlay. Idéal pour explorer la médina et les environs. / كراء هيونداي توسان 2022 بمراكش — سيارة عائلية مريحة، 48,000 كم، ديزل، علبة أوتوماتيكية، 5 مقاعد، كاميرا خلفية.",
+      "Renault Clio 4 de 2018 en location à Casablanca — la citadine économique par excellence. 88 000 km, essence, boîte manuelle, 5 places, climatisation, direction assistée, faible consommation (5,2 L/100 km). Facile à garer et idéale pour les déplacements quotidiens. / كراء رينو كليو 4 موديل 2018 بالدار البيضاء — سيارة مدينة اقتصادية، 88,000 كم، بنزين، علبة يدوية، 5 مقاعد، مكيّفة، استهلاك منخفض.",
     category: "car",
-    pricePerDay: 550,
-    city: "مراكش",
-    lat: 31.6295,
-    lng: -8.0167,
+    pricePerDay: 250,
+    city: "الدار البيضاء",
+    lat: 33.5892,
+    lng: -7.6039,
     seats: 5,
-    year: 2022,
-    fuelType: "ديزل",
-    transmission: "أوتوماتيك",
-    isFeatured: true,
-    imageUrl: WIKI("wikipedia/commons/thumb/8/87/2022_Hyundai_Tucson_Hybrid.jpg/1280px-2022_Hyundai_Tucson_Hybrid.jpg"),
-    images: [
-      WIKI("wikipedia/commons/thumb/8/87/2022_Hyundai_Tucson_Hybrid.jpg/1280px-2022_Hyundai_Tucson_Hybrid.jpg"),
-      WIKI("wikipedia/commons/thumb/0/00/2022_Hyundai_Tucson_SEL_with_HTRAC_All_Wheel_Drive.jpg/1280px-2022_Hyundai_Tucson_SEL_with_HTRAC_All_Wheel_Drive.jpg"),
-      WIKI("wikipedia/commons/thumb/f/f1/Hyundai_Tucson_%28NX4%29_1X7A0424.jpg/1280px-Hyundai_Tucson_%28NX4%29_1X7A0424.jpg"),
-    ],
+    year: 2018,
+    fuelType: "بنزين",
+    transmission: "يدوي",
+    isFeatured: false,
+    imageUrl: CAR("renault-clio-4", 1),
+    images: [CAR("renault-clio-4", 1), CAR("renault-clio-4", 2), CAR("renault-clio-4", 3)],
     createdAt: daysAgo(DAYS_AGO[1]),
   },
   {
-    title: "Renault Clio 2021 — Location voiture à Casablanca",
+    title: "Renault Clio 5 2022 — Location voiture à Casablanca",
     description:
-      "Renault Clio 2021, la citadine parfaite pour Casablanca — 75 000 km, essence, boîte manuelle, 5 places, climatisation, direction assistée, faible consommation. Économique et facile à garer. / كراء رينو كليو 2021 بالدار البيضاء — سيارة مدينة أنيقة واقتصادية، 75,000 كم، بنزين، علبة يدوية، 5 مقاعد، مكيّفة.",
+      "Renault Clio 5 de 2022 à Casablanca — citadine moderne et confortable, 46 000 km, essence, boîte manuelle, 5 places, écran tactile, Apple CarPlay / Android Auto, caméra de recul, climatisation automatique. Parfaite pour un séjour urbain. / كراء رينو كليو 5 موديل 2022 بالدار البيضاء — سيارة مدينة عصرية ومريحة، 46,000 كم، بنزين، علبة يدوية، 5 مقاعد، شاشة لمس، كاميرا خلفية، تكييف أوتوماتيكي.",
     category: "car",
     pricePerDay: 300,
     city: "الدار البيضاء",
     lat: 33.5821,
     lng: -7.6316,
     seats: 5,
-    year: 2021,
+    year: 2022,
     fuelType: "بنزين",
     transmission: "يدوي",
     isFeatured: false,
-    imageUrl: WIKI("wikipedia/commons/thumb/5/5a/Renault_Clio_R.S._Line_%28V%29_%E2%80%93_h_17102021.jpg/1280px-Renault_Clio_R.S._Line_%28V%29_%E2%80%93_h_17102021.jpg"),
-    images: [
-      WIKI("wikipedia/commons/thumb/5/5a/Renault_Clio_R.S._Line_%28V%29_%E2%80%93_h_17102021.jpg/1280px-Renault_Clio_R.S._Line_%28V%29_%E2%80%93_h_17102021.jpg"),
-      WIKI("wikipedia/commons/thumb/a/a4/Renault_Clio_R.S._Line_%28V%29_%E2%80%93_f_17102021.jpg/1280px-Renault_Clio_R.S._Line_%28V%29_%E2%80%93_f_17102021.jpg"),
-      WIKI("wikipedia/commons/thumb/1/1c/Renault_Clio_V_1X7A0392.jpg/1280px-Renault_Clio_V_1X7A0392.jpg"),
-    ],
+    imageUrl: CAR("renault-clio-5", 1),
+    images: [CAR("renault-clio-5", 1), CAR("renault-clio-5", 2), CAR("renault-clio-5", 3)],
     createdAt: daysAgo(DAYS_AGO[2]),
   },
   {
-    title: "Dacia Logan 2022 — Location voiture à Tanger",
+    title: "Renault Clio 6 2025 — Location voiture à Casablanca",
     description:
-      "Dacia Logan 2022 en location à Tanger — berline fiable et spacieuse, 88 000 km, diesel, boîte manuelle, 5 places, coffre 510 L, idéale pour les trajets vers les plages du nord. / كراء داسيا لوغان 2022 بطنجة — سيارة موثوقة وواسعة، 88,000 كم، ديزل، علبة يدوية، 5 مقاعد.",
+      "Renault Clio 6 de 2025 en location à Casablanca — la toute dernière génération, quasi neuve (8 500 km), essence, boîte automatique EDC, 5 places, écran multimédia 10 pouces, régulateur adaptatif, caméra 360°. Le meilleur choix pour rouler dans une voiture récente. / كراء رينو كليو 6 موديل 2025 بالدار البيضاء — أحدث جيل، 8,500 كم فقط، بنزين، علبة أوتوماتيكية، 5 مقاعد، شاشة 10 بوصات، كاميرا 360 درجة.",
     category: "car",
-    pricePerDay: 320,
-    city: "طنجة",
-    lat: 35.77,
-    lng: -5.7995,
+    pricePerDay: 300,
+    city: "الدار البيضاء",
+    lat: 33.5950,
+    lng: -7.6189,
     seats: 5,
-    year: 2022,
-    fuelType: "ديزل",
-    transmission: "يدوي",
-    isFeatured: false,
-    imageUrl: WIKI("wikipedia/commons/thumb/5/52/2021_Dacia_Logan_III_%28front%29.jpg/1280px-2021_Dacia_Logan_III_%28front%29.jpg"),
-    images: [
-      WIKI("wikipedia/commons/thumb/5/52/2021_Dacia_Logan_III_%28front%29.jpg/1280px-2021_Dacia_Logan_III_%28front%29.jpg"),
-      WIKI("wikipedia/commons/thumb/0/02/2021_Dacia_Logan_III_%28rear%29.jpg/1280px-2021_Dacia_Logan_III_%28rear%29.jpg"),
-      WIKI("wikipedia/commons/thumb/b/b1/2021_Dacia_Logan_III_%28rear_angle_view%29.jpg/1280px-2021_Dacia_Logan_III_%28rear_angle_view%29.jpg"),
-    ],
+    year: 2025,
+    fuelType: "بنزين",
+    transmission: "أوتوماتيك",
+    isFeatured: true,
+    imageUrl: CAR("renault-clio-6", 1),
+    images: [CAR("renault-clio-6", 1), CAR("renault-clio-6", 2), CAR("renault-clio-6", 3)],
     createdAt: daysAgo(DAYS_AGO[3]),
   },
   {
-    title: "Toyota Corolla 2021 — Location voiture à Tanger",
+    title: "Dacia Duster 2023 — Location SUV à Marrakech",
     description:
-      "Toyota Corolla 2021 à Tanger — la référence de la fiabilité au Maroc, 95 000 km, essence, boîte automatique, 5 places, climatisation, écran tactile. Disponible en location journalière ou hebdomadaire. / كراء تويوتا كورولا 2021 بطنجة — سيارة موثوقة، 95,000 كم، بنزين، علبة أوتوماتيكية، 5 مقاعد.",
+      "Dacia Duster 2023 en location à Marrakech — SUV robuste et économique, parfait pour la ville comme pour les excursions dans l'Atlas. 62 000 km, diesel, boîte manuelle, 5 places, climatisation, Bluetooth, coffre spacieux, garde au sol surélevée. / كراء داسيا داستر 2023 بمراكش — سيارة دفع رباعي متينة واقتصادية، 62,000 كم، ديزل، علبة يدوية، 5 مقاعد، مكيّفة، مناسبة للرحلات نحو جبال الأطلس.",
     category: "car",
-    pricePerDay: 450,
-    city: "طنجة",
-    lat: 35.7595,
-    lng: -5.834,
+    pricePerDay: 350,
+    city: "مراكش",
+    lat: 31.6295,
+    lng: -8.0167,
     seats: 5,
-    year: 2021,
-    fuelType: "بنزين",
-    transmission: "أوتوماتيك",
+    year: 2023,
+    fuelType: "ديزل",
+    transmission: "يدوي",
     isFeatured: false,
-    imageUrl: WIKI("wikipedia/commons/thumb/b/b3/2021_Toyota_Corolla_LE%2C_front_right%2C_07-13-2024.jpg/1280px-2021_Toyota_Corolla_LE%2C_front_right%2C_07-13-2024.jpg"),
-    images: [
-      WIKI("wikipedia/commons/thumb/b/b3/2021_Toyota_Corolla_LE%2C_front_right%2C_07-13-2024.jpg/1280px-2021_Toyota_Corolla_LE%2C_front_right%2C_07-13-2024.jpg"),
-      WIKI("wikipedia/commons/thumb/6/60/Toyota_Corolla_Altis_Front_27082022.jpg/1280px-Toyota_Corolla_Altis_Front_27082022.jpg"),
-      WIKI("wikipedia/commons/thumb/d/d7/TOYOTA_COROLLA_SEDAN_%28E210%29_China_%287%29.jpg/1280px-TOYOTA_COROLLA_SEDAN_%28E210%29_China_%287%29.jpg"),
-    ],
+    imageUrl: CAR("dacia-duster", 1),
+    images: [CAR("dacia-duster", 1), CAR("dacia-duster", 2), CAR("dacia-duster", 3)],
     createdAt: daysAgo(DAYS_AGO[4]),
   },
   {
-    title: "Kia Sportage 2023 — Location SUV à Marrakech",
+    title: "Hyundai Tucson 2022 — Location SUV à Marrakech",
     description:
-      "Kia Sportage 2023, SUV premium en location à Marrakech — 35 000 km, diesel, boîte automatique, 5 places, toit panoramique, aides à la conduite. Le choix idéal pour un séjour élégant à Marrakech. / كراء كيا سبورتاج 2023 بمراكش — سيارة دفع رباعي فاخرة، 35,000 كم، ديزل، علبة أوتوماتيكية، سقف بانورامي.",
+      "Hyundai Tucson 2022 en location à Marrakech — SUV familial confortable, 48 000 km, diesel, boîte automatique, 5 places, caméra de recul, Apple CarPlay, sièges chauffants. Idéal pour explorer la médina et les environs. / كراء هيونداي توسان 2022 بمراكش — سيارة عائلية مريحة، 48,000 كم، ديزل، علبة أوتوماتيكية، 5 مقاعد، كاميرا خلفية، مقاعد مُدفأة.",
     category: "car",
-    pricePerDay: 600,
+    pricePerDay: 500,
     city: "مراكش",
     lat: 31.6211,
     lng: -8.0123,
     seats: 5,
+    year: 2022,
+    fuelType: "ديزل",
+    transmission: "أوتوماتيك",
+    isFeatured: true,
+    imageUrl: CAR("hyundai-tucson", 1),
+    images: [CAR("hyundai-tucson", 1), CAR("hyundai-tucson", 2), CAR("hyundai-tucson", 3)],
+    createdAt: daysAgo(DAYS_AGO[5]),
+  },
+  {
+    title: "Volkswagen Tiguan 2023 — Location SUV à Casablanca",
+    description:
+      "Volkswagen Tiguan 2023 à Casablanca — SUV premium et silencieux, 39 000 km, diesel, boîte automatique DSG, 5 places, toit ouvrant panoramique, sièges cuir, aide au stationnement, CarPlay. Confort haut de gamme pour les voyages d'affaires. / كراء فولكسفاغن تيغوان 2023 بالدار البيضاء — سيارة دفع رباعي فاخرة وهادئة، 39,000 كم، ديزل، علبة أوتوماتيكية، 5 مقاعد، سقف بانورامي، مقاعد جلدية.",
+    category: "car",
+    pricePerDay: 700,
+    city: "الدار البيضاء",
+    lat: 33.6018,
+    lng: -7.6506,
+    seats: 5,
     year: 2023,
     fuelType: "ديزل",
     transmission: "أوتوماتيك",
+    isFeatured: true,
+    imageUrl: CAR("volkswagen-tiguan", 1),
+    images: [CAR("volkswagen-tiguan", 1), CAR("volkswagen-tiguan", 2), CAR("volkswagen-tiguan", 3)],
+    createdAt: daysAgo(DAYS_AGO[6]),
+  },
+  {
+    title: "Volkswagen T-Roc 2021 — Location SUV à Tanger",
+    description:
+      "Volkswagen T-Roc 2021 en location à Tanger — SUV compact au style dynamique, 54 000 km, essence TSI, boîte automatique DSG, 5 places, écran tactile, caméra de recul, régulateur de vitesse. Agréable sur la corniche comme sur l'autoroute. / كراء فولكسفاغن تي-روك 2021 بطنجة — سيارة دفع رباعي مدمجة وأنيقة، 54,000 كم، بنزين، علبة أوتوماتيكية، 5 مقاعد، شاشة لمس، كاميرا خلفية.",
+    category: "car",
+    pricePerDay: 800,
+    city: "طنجة",
+    lat: 35.77,
+    lng: -5.7995,
+    seats: 5,
+    year: 2021,
+    fuelType: "بنزين",
+    transmission: "أوتوماتيك",
     isFeatured: false,
-    imageUrl: WIKI("wikipedia/commons/thumb/9/97/2023_Kia_Sportage_%28NQ5%29_in_White%2C_front_left.jpg/1280px-2023_Kia_Sportage_%28NQ5%29_in_White%2C_front_left.jpg"),
-    images: [
-      WIKI("wikipedia/commons/thumb/9/97/2023_Kia_Sportage_%28NQ5%29_in_White%2C_front_left.jpg/1280px-2023_Kia_Sportage_%28NQ5%29_in_White%2C_front_left.jpg"),
-      WIKI("wikipedia/commons/thumb/d/db/2023_Kia_Sportage_%28NQ5%29_in_White%2C_rear_right.jpg/1280px-2023_Kia_Sportage_%28NQ5%29_in_White%2C_rear_right.jpg"),
-      WIKI("wikipedia/commons/thumb/5/5f/2023_Kia_Sportage_X-Line_AWD%2C_front_right%2C_12-08-2022.jpg/1280px-2023_Kia_Sportage_X-Line_AWD%2C_front_right%2C_12-08-2022.jpg"),
-    ],
-    createdAt: daysAgo(DAYS_AGO[5]),
+    imageUrl: CAR("volkswagen-t-roc", 1),
+    images: [CAR("volkswagen-t-roc", 1), CAR("volkswagen-t-roc", 2), CAR("volkswagen-t-roc", 3)],
+    createdAt: daysAgo(DAYS_AGO[7]),
   },
 ];
 
@@ -237,7 +254,7 @@ const PROPERTIES: DemoListingRow[] = [
       IMG("photo-1512917774080-9991f1c4c750"),
       IMG("photo-1560448204-e02f11c3d0e2"),
     ],
-    createdAt: daysAgo(DAYS_AGO[6]),
+    createdAt: daysAgo(DAYS_AGO[8]),
   },
   {
     title: "Appartement meublé 2 chambres, 70 m² — Gauthier, Casablanca",
@@ -262,7 +279,7 @@ const PROPERTIES: DemoListingRow[] = [
       IMG("photo-1556909114-f6e7ad7d3136"),
       IMG("photo-1584622650111-993a426fbf0a"),
     ],
-    createdAt: daysAgo(DAYS_AGO[7]),
+    createdAt: daysAgo(DAYS_AGO[9]),
   },
   {
     title: "Studio meublé 2 chambres, 62 m² — Hivernage, Marrakech",
@@ -287,7 +304,7 @@ const PROPERTIES: DemoListingRow[] = [
       IMG("photo-1523217582562-09d0def993a6"),
       IMG("photo-1502005229762-cf1b2da7c5d6"),
     ],
-    createdAt: daysAgo(DAYS_AGO[8]),
+    createdAt: daysAgo(DAYS_AGO[10]),
   },
   {
     title: "Appartement meublé 3 chambres, 112 m² — Maârif, Casablanca",
@@ -312,7 +329,7 @@ const PROPERTIES: DemoListingRow[] = [
       IMG("photo-1560185893-a55cbc8c57e8"),
       IMG("photo-1513694203232-719a280e022f"),
     ],
-    createdAt: daysAgo(DAYS_AGO[8] - 3),
+    createdAt: daysAgo(DAYS_AGO[11]),
   },
 ];
 
@@ -328,24 +345,29 @@ export type SeedResult = {
   cars: number;
   properties: number;
   listings: number;
-  /** Demo listings whose image URLs were refreshed in place on a re-run. */
+  /** Existing demo listings re-synced in place on a re-run. */
   updated: number;
+  /** Catalogue listings that were missing and got inserted on a re-run. */
+  inserted: number;
+  /** Stale demo cars removed because this catalogue no longer lists them. */
+  removed: number;
 };
 
 /**
- * Re-run path: the demo agency already owns listings, so no rows are
- * inserted. Instead the verified image URLs (imageUrl + gallery) of the
- * existing demo listings are refreshed IN PLACE, matched by title (unique per
- * demo row), so re-seeding never duplicates rows and stale photos are
- * replaced with the current verified set.
+ * Re-run path: the demo agency already owns listings, so nothing is duplicated.
+ * The existing demo rows are re-synced from DEMO_LISTING_ROWS (matched by title,
+ * unique per demo row) so price / copy / photo changes land; catalogue rows
+ * that are missing are inserted; demo cars no longer in the catalogue are
+ * removed so the demo fleet matches this file exactly.
  */
-async function refreshDemoListingImages(db: SeedDb): Promise<number> {
+async function syncDemoListings(db: SeedDb): Promise<{ updated: number; inserted: number; removed: number }> {
+  const none = { updated: 0, inserted: 0, removed: 0 };
   const agency = await db
     .select({ id: users.id })
     .from(users)
     .where(eq(users.openId, DEMO_AGENCY_OPENID))
     .limit(1);
-  if (!agency[0]) return 0;
+  if (!agency[0]) return none;
 
   // Keep the demo agency's click-to-chat number in sync on every re-run so
   // the wa.me button stays visible in demos even when the agency was seeded
@@ -356,28 +378,58 @@ async function refreshDemoListingImages(db: SeedDb): Promise<number> {
     .where(eq(users.id, agency[0].id));
 
   const existing = await db
-    .select({ id: listings.id, title: listings.title })
+    .select({ id: listings.id, title: listings.title, category: listings.category })
     .from(listings)
     .where(eq(listings.ownerId, agency[0].id));
-  if (existing.length === 0) return 0;
+  if (existing.length === 0) return none;
 
   const idByTitle = new Map(existing.map((row) => [row.title, row.id]));
+  const catalogueTitles = new Set(DEMO_LISTING_ROWS.map((row) => row.title));
+
+  // Retire demo cars that this catalogue no longer lists (e.g. a model dropped
+  // from the demo fleet) so a re-seed leaves exactly the catalogue's rows.
+  let removed = 0;
+  for (const row of existing) {
+    if (row.category !== "car" || catalogueTitles.has(row.title ?? "")) continue;
+    await db.delete(listings).where(eq(listings.id, row.id));
+    removed += 1;
+  }
+
   let updated = 0;
+  const missing: DemoListingRow[] = [];
   for (const row of DEMO_LISTING_ROWS) {
     const id = idByTitle.get(row.title);
-    if (id === undefined) continue;
-    await db.update(listings).set({ imageUrl: row.imageUrl, images: row.images }).where(eq(listings.id, id));
+    if (id === undefined) {
+      missing.push(row);
+      continue;
+    }
+    await db.update(listings).set(row).where(eq(listings.id, id));
     updated += 1;
   }
-  return updated;
+
+  if (missing.length > 0) {
+    await db
+      .insert(listings)
+      .values(missing.map((row) => ({ ...row, ownerId: agency[0].id, status: "Published" as const })));
+  }
+  return { updated, inserted: missing.length, removed };
 }
 
 /** Seeds the demo catalog through any drizzle db (real or test fake). */
 export async function seedDemoListings(db: SeedDb): Promise<SeedResult> {
-  const empty: SeedResult = { skipped: null, agencyId: null, cars: 0, properties: 0, listings: 0, updated: 0 };
+  const empty: SeedResult = {
+    skipped: null,
+    agencyId: null,
+    cars: 0,
+    properties: 0,
+    listings: 0,
+    updated: 0,
+    inserted: 0,
+    removed: 0,
+  };
 
-  // Idempotency marker: the demo agency already owns listings → refresh the
-  // verified image URLs in place instead of duplicating rows.
+  // Idempotency marker: the demo agency already owns listings → re-sync the
+  // catalogue rows in place instead of duplicating them.
   const marker = await db
     .select({ id: listings.id })
     .from(listings)
@@ -385,8 +437,8 @@ export async function seedDemoListings(db: SeedDb): Promise<SeedResult> {
     .where(eq(users.openId, DEMO_AGENCY_OPENID))
     .limit(1);
   if (marker.length > 0) {
-    const updated = await refreshDemoListingImages(db);
-    return { ...empty, skipped: "already-seeded", updated };
+    const synced = await syncDemoListings(db);
+    return { ...empty, skipped: "already-seeded", ...synced };
   }
 
   // Create the demo agency user when missing (never modify existing rows).
@@ -409,6 +461,8 @@ export async function seedDemoListings(db: SeedDb): Promise<SeedResult> {
     properties: PROPERTIES.length,
     listings: DEMO_LISTING_ROWS.length,
     updated: 0,
+    inserted: 0,
+    removed: 0,
   };
 }
 
@@ -434,10 +488,15 @@ async function main(): Promise<void> {
   try {
     const result = await seedDemoListings(db);
     if (result.skipped === "already-seeded") {
+      const changes = [
+        result.updated > 0 ? `re-synced ${result.updated}` : null,
+        result.inserted > 0 ? `inserted ${result.inserted} missing` : null,
+        result.removed > 0 ? `removed ${result.removed} retired` : null,
+      ].filter(Boolean);
       console.log(
-        result.updated > 0
-          ? `[demo-listings] demo agency already seeded — refreshed verified image URLs on ${result.updated} listing(s) in place (no rows added).`
-          : "[demo-listings] demo agency already seeded — no demo listings to refresh.",
+        changes.length > 0
+          ? `[demo-listings] demo agency already seeded — ${changes.join(", ")} listing(s); no duplicates added.`
+          : "[demo-listings] demo agency already seeded — demo catalogue already up to date.",
       );
       return;
     }

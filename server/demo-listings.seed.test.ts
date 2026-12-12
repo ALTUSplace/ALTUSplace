@@ -13,8 +13,9 @@ import { listings as listingsTable, users as usersTable } from "../drizzle/schem
  *  - agency lookup: select({id}).from(users).where(eq(openId, ...)).limit(1)
  *  - insert(users).values(...).returning({id})
  *  - insert(listings).values([...])
- *  - refresh path: select({id,title}).from(listings).where(eq(ownerId, ...))
- *    then update(listings).set({imageUrl, images}).where(eq(id, ...))
+ *  - sync path: select({id,title,category}).from(listings).where(eq(ownerId, ...))
+ *    then delete(listings).where(eq(id, ...)) for retired demo cars and
+ *    update(listings).set(row).where(eq(id, ...)) for the rest
  */
 function makeSeedFakeDb() {
   const thenable = (value: unknown) => ({ then: (resolve: (v: unknown) => void) => resolve(value) });
@@ -26,6 +27,7 @@ function makeSeedFakeDb() {
       status?: unknown;
       category?: string;
       title?: string;
+      pricePerDay?: number;
       imageUrl?: string;
       images?: string[];
     }>;
@@ -69,7 +71,7 @@ function makeSeedFakeDb() {
               thenable(
                 store.listings
                   .filter((l) => l.ownerId === agencyUserId())
-                  .map((l) => ({ id: l.id, title: l.title })),
+                  .map((l) => ({ id: l.id, title: l.title, category: l.category })),
               ),
           };
         }
@@ -119,22 +121,33 @@ function makeSeedFakeDb() {
         },
       }),
     }),
+    delete: (table: unknown) => ({
+      where: (predicate: unknown) => {
+        if (table !== listingsTable) throw new Error("seed test fake: unhandled delete table");
+        const id = extractParamValue(predicate);
+        const index = store.listings.findIndex((r) => r.id === id);
+        if (index >= 0) store.listings.splice(index, 1);
+        return thenable(undefined);
+      },
+    }),
   };
 }
 
 describe("demo listings seed", () => {
   beforeEach(() => {});
 
-  it("seeds 6 cars + 4 apartments under the demo agency on a fresh db", async () => {
+  it("seeds 8 cars + 4 apartments under the demo agency on a fresh db", async () => {
     const db = makeSeedFakeDb();
     const result = await seedDemoListings(db as never);
 
     expect(result.skipped).toBeNull();
-    expect(result.cars).toBe(6);
+    expect(result.cars).toBe(8);
     expect(result.properties).toBe(4);
-    expect(result.listings).toBe(10);
+    expect(result.listings).toBe(12);
     expect(result.updated).toBe(0);
-    expect(db.store.listings).toHaveLength(10);
+    expect(result.inserted).toBe(0);
+    expect(result.removed).toBe(0);
+    expect(db.store.listings).toHaveLength(12);
 
     const agency = db.store.users.find((u) => u.openId === DEMO_AGENCY_OPENID);
     expect(agency).toBeDefined();
@@ -146,46 +159,96 @@ describe("demo listings seed", () => {
     expect(db.store.listings.every((l) => l.status === "Published")).toBe(true);
   });
 
-  it("is idempotent — a second run refreshes image URLs in place without adding rows", async () => {
+  it("is idempotent — a second run re-syncs rows in place without adding duplicates", async () => {
     const db = makeSeedFakeDb();
     await seedDemoListings(db as never);
 
-    // Simulate stale photos in the existing demo rows.
+    // Simulate stale photos and an outdated price in the existing demo rows.
     db.store.listings.forEach((l) => {
       l.imageUrl = "https://stale.example/old.jpg";
       l.images = ["https://stale.example/old-gallery.jpg"];
+      l.pricePerDay = 9999;
     });
 
     const result = await seedDemoListings(db as never);
 
     expect(result.skipped).toBe("already-seeded");
-    expect(result.updated).toBe(10);
-    expect(db.store.listings).toHaveLength(10); // no duplicate rows
+    expect(result.updated).toBe(12);
+    expect(result.inserted).toBe(0);
+    expect(result.removed).toBe(0);
+    expect(db.store.listings).toHaveLength(12); // no duplicate rows
     expect(db.store.users).toHaveLength(1); // agency not duplicated
 
-    // Image URLs were refreshed in place — each row now carries the verified
-    // images of the demo row it matches by title.
-    const imagesByTitle = new Map(DEMO_LISTING_ROWS.map((row) => [row.title, { imageUrl: row.imageUrl, images: row.images }]));
+    // Rows were re-synced in place — each now carries the catalogue row it
+    // matches by title, photos and price included.
+    const rowsByTitle = new Map(DEMO_LISTING_ROWS.map((row) => [row.title, row]));
     for (const l of db.store.listings) {
-      const expected = imagesByTitle.get(l.title ?? "");
+      const expected = rowsByTitle.get(l.title ?? "");
       expect(expected).toBeDefined();
       expect(l.imageUrl).toBe(expected?.imageUrl);
       expect(l.images).toEqual(expected?.images);
+      expect(l.pricePerDay).toBe(expected?.pricePerDay);
     }
+  });
+
+  it("retires demo cars the catalogue no longer lists and inserts missing ones", async () => {
+    const db = makeSeedFakeDb();
+    await seedDemoListings(db as never);
+    const agencyId = db.store.users[0].id;
+
+    db.store.listings.push({
+      id: 9000,
+      ownerId: agencyId,
+      status: "Published",
+      category: "car",
+      title: "Kia Sportage 2023 — Location SUV à Marrakech",
+    });
+    db.store.listings.splice(
+      db.store.listings.findIndex((l) => l.title === "Volkswagen T-Roc 2021 — Location SUV à Tanger"),
+      1,
+    );
+
+    const result = await seedDemoListings(db as never);
+
+    expect(result.removed).toBe(1);
+    expect(result.inserted).toBe(1);
+    expect(db.store.listings).toHaveLength(12);
+    expect(db.store.listings.some((l) => l.title === "Kia Sportage 2023 — Location SUV à Marrakech")).toBe(false);
+    expect(db.store.listings.some((l) => l.title === "Volkswagen T-Roc 2021 — Location SUV à Tanger")).toBe(true);
   });
 
   it("dataset invariants hold (categories, prices, cities, images, retention window)", () => {
     const cars = DEMO_LISTING_ROWS.filter((r) => r.category === "car");
     const props = DEMO_LISTING_ROWS.filter((r) => r.category === "real_estate");
 
-    expect(cars).toHaveLength(6);
+    expect(cars).toHaveLength(8);
     expect(props).toHaveLength(4);
 
+    // Exactly the demo fleet the product asked for, at the listed day rates.
+    const expectedPrices: Record<string, number> = {
+      "Dacia Logan 2023": 200,
+      "Renault Clio 4 2018": 250,
+      "Renault Clio 5 2022": 300,
+      "Renault Clio 6 2025": 300,
+      "Dacia Duster 2023": 350,
+      "Hyundai Tucson 2022": 500,
+      "Volkswagen Tiguan 2023": 700,
+      "Volkswagen T-Roc 2021": 800,
+    };
+    expect(cars.map((c) => c.pricePerDay).sort((a, b) => a - b)).toEqual(
+      Object.values(expectedPrices).sort((a, b) => a - b),
+    );
+    for (const [model, price] of Object.entries(expectedPrices)) {
+      const car = cars.find((c) => c.title.startsWith(model));
+      expect(car, `missing demo car ${model}`).toBeDefined();
+      expect(car?.pricePerDay, `${model} day rate`).toBe(price);
+    }
+
     for (const car of cars) {
-      expect(car.pricePerDay).toBeGreaterThanOrEqual(300);
-      expect(car.pricePerDay).toBeLessThanOrEqual(600);
+      expect(car.pricePerDay).toBeGreaterThanOrEqual(200);
+      expect(car.pricePerDay).toBeLessThanOrEqual(800);
       expect(car.seats).toBe(5);
-      expect(car.year).toBeGreaterThanOrEqual(2021);
+      expect(car.year).toBeGreaterThanOrEqual(2018);
       expect(["الدار البيضاء", "مراكش", "طنجة"]).toContain(car.city);
       expect(car.images?.length).toBeGreaterThanOrEqual(3);
       expect(typeof car.fuelType).toBe("string");
