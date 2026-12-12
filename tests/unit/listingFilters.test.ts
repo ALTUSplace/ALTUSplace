@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEMO_PROVIDER_IDS,
   DEMO_PROVIDER_NAMES,
+  SEEDED_CATALOG_PROVIDER_NAME,
   filterMarketplaceListings,
   filterMarketplaceReviews,
   hasDisplayableContent,
@@ -97,7 +98,6 @@ describe("resolvePriceUnit — one cadence per listing type", () => {
 describe("filterMarketplaceListings — demo/test/seed rows never reach the marketplace", () => {
   const demoVariants = [
     { ...GOOD_LISTING, providerName: "ALTUSplace Team" },
-    { ...GOOD_LISTING, providerName: "ALTUSplace Demo Partner" },
     { ...GOOD_LISTING, providerName: "Platform Owner" },
     // Raw DB rows carry ownerName (no providerName): the filter falls back to it.
     { ...GOOD_LISTING, providerId: undefined, providerName: undefined, ownerId: "19", ownerName: "ALTUSplace Team" },
@@ -129,9 +129,32 @@ describe("filterMarketplaceListings — demo/test/seed rows never reach the mark
     expect(filterMarketplaceListings([GOOD_LISTING, truncated])).toEqual([GOOD_LISTING]);
   });
 
+  it("keeps the seeded showcase catalog visible (cars + apartments, every category)", () => {
+    // Mapped shape (providerName) and raw DB-row shape (ownerName, numeric
+    // provider id) — the seeded partner must survive the filter either way.
+    const seededCar = { ...GOOD_LISTING, id: "101", providerName: "ALTUSplace Demo Partner" };
+    const seededProperty = {
+      ...GOOD_LISTING,
+      id: "102",
+      providerId: undefined,
+      providerName: undefined,
+      ownerId: "2",
+      ownerName: "ALTUSplace Demo Partner",
+      title: "Appartement meublé 3 chambres, 105 m² — Guéliz, Marrakech",
+    };
+    expect(isDemoListing(seededCar)).toBe(false);
+    expect(isDemoListing(seededProperty)).toBe(false);
+    expect(filterMarketplaceListings([seededCar, seededProperty, GOOD_LISTING])).toEqual([
+      seededCar,
+      seededProperty,
+      GOOD_LISTING,
+    ]);
+  });
+
   it("pins the seed owner names the filter depends on", () => {
     expect(DEMO_PROVIDER_NAMES).toContain("altusplace team");
-    expect(DEMO_PROVIDER_NAMES).toContain("altusplace demo partner");
+    expect(DEMO_PROVIDER_NAMES).not.toContain("altusplace demo partner");
+    expect(SEEDED_CATALOG_PROVIDER_NAME).toBe("altusplace demo partner");
   });
 });
 

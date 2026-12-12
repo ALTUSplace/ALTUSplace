@@ -3,6 +3,10 @@
  * out of every marketplace surface. The server seed stays intact — its tests
  * assert the dataset exists — so this only gates what customers can see, it
  * never deletes server data.
+ *
+ * Exception: the seeded showcase catalog (`ALTUSplace Demo Partner`, cars +
+ * apartments from `server/seed/demo-listings.ts`) is intentionally
+ * customer-visible — see `SEEDED_CATALOG_PROVIDER_NAME` below.
  */
 
 /** Provider ids minted by the demo seeds (users.openId markers). */
@@ -13,14 +17,18 @@ export const DEMO_PROVIDER_IDS: readonly string[] = [
 ];
 
 /**
- * Display names of the demo/seed owners that do not carry a Latin "demo"
- * token: `server/demoSeed.ts` ("ALTUSplace Team") and
- * `server/seed/demo-listings.ts` ("ALTUSplace Demo Partner").
+ * Display names of demo/seed owners hidden from the marketplace, e.g.
+ * `server/demoSeed.ts` ("ALTUSplace Team").
  */
-export const DEMO_PROVIDER_NAMES: readonly string[] = [
-  "altusplace team",
-  "altusplace demo partner",
-];
+export const DEMO_PROVIDER_NAMES: readonly string[] = ["altusplace team"];
+
+/**
+ * Seeded demo-catalog partner (`server/seed/demo-listings.ts`,
+ * "ALTUSplace Demo Partner") whose listings are intentionally
+ * customer-visible on the marketplace. Exempted in `isDemoListing` below
+ * despite its "demo" token — keep in sync with the seed's agency name.
+ */
+export const SEEDED_CATALOG_PROVIDER_NAME = "altusplace demo partner";
 
 /** Human/machine markers that flag a row as demo, test, or the platform owner. */
 const DEMO_MARKER = /\b(demo|test|platform\s*owner)\b/i;
@@ -73,7 +81,10 @@ export function isDemoListing(item: DemoFilterable): boolean {
   if (SEED_ID.test(id)) return true;
   const providerName = (asText(item.providerName) || asText(item.ownerName)).trim();
   if (!providerName) return false;
-  if (DEMO_NAME_SET.has(providerName.toLowerCase())) return true;
+  const normalizedProviderName = providerName.toLowerCase();
+  // Seeded showcase catalog (cars + apartments, every category) stays visible.
+  if (normalizedProviderName === SEEDED_CATALOG_PROVIDER_NAME) return false;
+  if (DEMO_NAME_SET.has(normalizedProviderName)) return true;
   return DEMO_MARKER.test(providerName) || AR_DEMO_MARKER.test(providerName);
 }
 
