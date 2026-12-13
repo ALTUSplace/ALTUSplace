@@ -27,37 +27,30 @@ export function buildWhatsAppUrl(phone: string | null | undefined, message: stri
 }
 
 /**
- * Optional ALTUSplace concierge line for WhatsApp CTAs when a partner has not
- * shared their own number. There is deliberately NO hardcoded fallback: a
- * placeholder number published to visitors is worse than no button at all.
- * Set VITE_WHATSAPP_SUPPORT_PHONE (international digits) to enable it.
+ * There is deliberately no platform concierge number any more. It used to be
+ * read from VITE_WHATSAPP_SUPPORT_PHONE, which inlined a real phone number into
+ * the public JS bundle on every build. Nothing reads that variable now, so no
+ * number can reach the client again; contact happens through the site itself
+ * and through the agency's own published number.
  */
-export const SUPPORT_WHATSAPP_NUMBER: string = (() => {
-  try {
-    const configured = (import.meta.env.VITE_WHATSAPP_SUPPORT_PHONE as string | undefined)?.trim();
-    return configured ? normalizeWhatsAppNumber(configured) : "";
-  } catch {
-    return "";
-  }
-})();
+export const SUPPORT_WHATSAPP_NUMBER = "";
 
-/** Builds a wa.me deep link to the ALTUSplace concierge (support) line. */
+/** Kept for existing callers: with no concierge line there is no support link. */
 export function buildSupportWhatsAppUrl(message: string): string {
-  return buildWhatsAppUrl(SUPPORT_WHATSAPP_NUMBER, message);
+  void message;
+  return "";
 }
 
 /**
- * Preferred contact deep link for a listing: uses the agency's own WhatsApp
- * number when available, otherwise falls back to the platform concierge line.
- * Returns '' only when neither number can be used.
+ * Contact deep link for a listing: the agency's own WhatsApp number when it
+ * publishes one. Returns '' when it does not, so callers hide the action
+ * instead of dialling somebody else's number.
  */
 export function buildContactWhatsAppUrl(
   preferredPhone: string | null | undefined,
   message: string,
 ): string {
-  const direct = buildWhatsAppUrl(preferredPhone, message);
-  if (direct) return direct;
-  return buildSupportWhatsAppUrl(message);
+  return buildWhatsAppUrl(preferredPhone, message);
 }
 
 /**
