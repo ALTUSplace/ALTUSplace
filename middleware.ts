@@ -24,7 +24,8 @@ export const config = {
 };
 
 // Bare, dependency-free 404 document. No inline styles/scripts: the edge
-// `/(.*)` CSP in vercel.json still applies to this response.
+// `/(.*)` CSP in vercel.json still applies to this response. Used only as the
+// fallback when the app shell cannot be fetched (see notFoundResponse).
 const NOT_FOUND_HTML = `<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -47,6 +48,32 @@ const NOT_FOUND_HEADERS: Record<string, string> = {
   "x-robots-tag": "noindex",
 };
 
+/**
+ * 404 that still looks like the site.
+ *
+ * The status stays a real 404 (the reason the bare document existed was to stop
+ * Google flagging a soft-404), but the body is the app shell, so the router
+ * renders `pages/NotFound` — Arabic copy, search box, links to cars, properties
+ * and home — inside the normal header/footer instead of three lines of
+ * unstyled HTML. The bare document remains the fallback if the shell fetch
+ * fails, so a 404 never turns into a 500.
+ */
+async function notFoundResponse(origin: string): Promise<Response> {
+  try {
+    // `/index.html` carries a dot, so the matcher above never re-enters this
+    // middleware for it.
+    const shell = await fetch(new URL("/index.html", origin), {
+      headers: { "user-agent": "ALTUSplace-NotFoundShell" },
+    });
+    if (shell.ok) {
+      return new Response(await shell.text(), { status: 404, headers: NOT_FOUND_HEADERS });
+    }
+  } catch {
+    // fall through to the bare document
+  }
+  return new Response(NOT_FOUND_HTML, { status: 404, headers: NOT_FOUND_HEADERS });
+}
+
 export default async function middleware(request: Request): Promise<Response | undefined> {
   const userAgent = request.headers.get("user-agent") || "";
   const isBot = BOT_USER_AGENT.test(userAgent);
@@ -55,9 +82,10 @@ export default async function middleware(request: Request): Promise<Response | u
 
   if (!isBot) {
     // Real users: let known SPA routes fall through to the catch-all rewrite.
-    // Undeclared paths are hard 404s (no SPA shell, no inline JS).
+    // Undeclared paths keep a hard 404 status but render the app's own
+    // not-found page, so the visitor is not dropped on a bare document.
     if (classifySpaPath(url.pathname) === "known") return undefined;
-    return new Response(NOT_FOUND_HTML, { status: 404, headers: NOT_FOUND_HEADERS });
+    return notFoundResponse(url.origin);
   }
 
   const prerenderUrl = new URL("/api/prerender", url.origin);

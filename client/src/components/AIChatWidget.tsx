@@ -61,7 +61,12 @@ export default function AIChatWidget() {
   };
 
   return (
-    <div className="fixed bottom-6 left-6 z-30">
+    // On mobile the bottom navigation (z-index 45, ~4.25rem tall plus the
+    // safe-area inset) sat on top of this button: at `bottom-6 z-30` the button
+    // was inside the nav's box, invisible and untappable. Sit above it and above
+    // it in the stack; from `md` up the nav is hidden and the old position is
+    // restored.
+    <div className="fixed left-6 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[46] md:bottom-6">
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
@@ -83,7 +88,7 @@ export default function AIChatWidget() {
         // and `max-w-[350px]` restores the intended width once there is room.
         // `max-h` also replaces the fixed `h-[500px]` so the panel cannot
         // exceed a short landscape viewport.
-        <div className="bg-white w-[calc(100vw-3rem)] max-w-[350px] sm:max-w-[380px] h-[500px] max-h-[calc(100dvh-5rem)] rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">
+        <div className="bg-white w-[calc(100vw-3rem)] max-w-[350px] sm:max-w-[380px] h-[500px] max-h-[calc(100dvh-11rem)] md:max-h-[calc(100dvh-5rem)] rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">
           
           {/* Chat Header */}
           <div className="bg-[#1C1C1E] text-white p-4 flex items-center justify-between border-b border-amber-500/30">

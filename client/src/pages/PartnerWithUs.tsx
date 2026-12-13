@@ -41,7 +41,7 @@ export default function PartnerWithUs() {
             <Handshake className="h-3.5 w-3.5" />
             شريك ALTUSplace
           </span>
-          <h1 className="mx-auto mt-6 max-w-2xl font-serif text-3xl leading-[1.15] tracking-[-0.01em] sm:text-5xl">
+          <h1 className="mx-auto mt-6 max-w-2xl font-serif text-3xl leading-[1.15] tracking-[-0.01em] text-brand-panel-ink sm:text-5xl">
             كن شريكاً واعرض أسعارك للكراء
             <span className="block text-brand-panel-accent">مع ALTUSplace</span>
           </h1>
