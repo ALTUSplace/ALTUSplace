@@ -48,6 +48,7 @@ const SupportTicketsPage = lazy(() => import("./pages/SupportTickets"));
 const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
 const BlogPage = lazy(() => import("./pages/BlogPage"));
 const CarDetailsPage = lazy(() => import("./pages/CarDetails"));
+const AgencyProfilePage = lazy(() => import("./pages/AgencyProfile"));
 const SuccessPage = lazy(() => import("./pages/Success"));
 const AdminDashboardPage = lazy(() => import("./pages/AdminDashboard"));
 const AdminModerationPage = lazy(() => import("./pages/AdminModeration"));
@@ -179,6 +180,15 @@ function Router({ location }: { location: string }) {
         {params => (
           <Suspense fallback={<PageLoader />}>
             <CarDetailsPage />
+          </Suspense>
+        )}
+      </Route>
+      {/* One public page per partner agency: its offers and the rating earned
+          from real completed bookings. */}
+      <Route path="/agency/:id">
+        {() => (
+          <Suspense fallback={<PageLoader />}>
+            <AgencyProfilePage />
           </Suspense>
         )}
       </Route>
