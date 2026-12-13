@@ -25,6 +25,7 @@ import RatingBreakdownBar, { breakdownToScores, canShowBreakdown } from '@/compo
 import { BookingWidget } from '@/components/ui/BookingWidget';
 import { MarketplaceDisclaimer } from '@/components/MarketplaceDisclaimer';
 import { PartnerVerifiedBadge } from '@/components/ui/PartnerVerifiedBadge';
+import { DemoListingBadge } from '@/components/ui/DemoListingBadge';
 import { FavoriteButton } from '@/components/FavoriteButton';
 import { buildContactWhatsAppUrl } from '@/lib/whatsapp';
 
@@ -309,8 +310,11 @@ export default function CarDetails() {
       ? copy.termsCancellationModerate
       : copy.termsCancellationFlexible;
 
-  // Partner-verified badge: only onboarded `partner` accounts get the gold badge.
-  const providerVerified = listing?.ownerRole === "partner" || Boolean(staticCar?.providerVerified);
+  // The server decides both flags (server/listingOwnerFlags.ts): the gold badge
+  // needs a partner that actually passed KYC, and seeded demo data is labelled
+  // as demo instead of borrowing that claim.
+  const providerVerified = listing?.providerVerified === true || Boolean(staticCar?.providerVerified);
+  const isDemo = listing?.isDemo === true;
 
   // SEO must be computed before the loading/not-found early returns so crawlers
   // always receive a canonical + robots directive, even for stale listing ids.
@@ -614,6 +618,7 @@ export default function CarDetails() {
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="text-xs text-accent-clay font-bold uppercase tracking-wider">{car.brand}</div>
                     {providerVerified && <PartnerVerifiedBadge />}
+                    {isDemo && <DemoListingBadge />}
                   </div>
                   <h1 className="text-3xl font-black text-ink-primary">{car.name}</h1>
                   <p className="text-ink-secondary text-sm leading-relaxed">{copy.carSummary}</p>
