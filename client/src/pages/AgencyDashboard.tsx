@@ -333,7 +333,7 @@ function FinancialAnalytics({ bookings }: { bookings: OwnerBookingRow[] }) {
               </div>
             ))}
             <div className="rounded-2xl border border-dashed p-4 text-xs leading-relaxed text-muted-foreground">
-              يؤكد فحص وثائق البيرمي وCIN قبل القبول، فيتقرر انتقال الحجز من «قيد الانتظار» إلى «مؤكد» وخضوعه لعمولة المنصة.
+              بعد التحقق من وثائق البيرمي وCIN ينتقل الحجز من «قيد الانتظار» إلى «مؤكد». لا توجد عمولة على المنصة، والأداء يتم مباشرة بين الوكالة والزبون.
             </div>
           </div>
         </div>
