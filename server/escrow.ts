@@ -25,13 +25,29 @@ export type EffectiveCommission = CommissionSettings & {
   fee: number;
   vendorTier: VendorTier;
   source: "global" | VendorTier;
+  /** False while the platform charges no commission at all (see PLATFORM_COMMISSION_ENABLED). */
+  enabled: boolean;
 };
 
 const DEFAULT_GLOBAL_SETTINGS: CommissionSettings = {
   mode: "percent",
-  percentBasisPoints: 1_000,
+  // Fallback used when no platform_settings row exists. Commission is off, so
+  // the fallback charges nothing: a missing row must never resurrect a fee.
+  percentBasisPoints: 0,
   flatAmount: 0,
 };
+
+/**
+ * Platform commission is switched off: the platform charges 0 on every
+ * booking, whatever the global settings row or the commission_tiers rows say
+ * (Terms: «لا عمولة على الحجوزات، ولا رسوم اشتراك»). Those rows stay in the
+ * database, dormant: flip this flag to charge commission again, with no
+ * migration and no data change.
+ */
+export const PLATFORM_COMMISSION_ENABLED = false;
+
+/** Policy applied while commission is off: no percent and no flat amount. */
+export const NO_COMMISSION: CommissionSettings = { mode: "percent", percentBasisPoints: 0, flatAmount: 0 };
 
 export function isVendorTier(value: unknown): value is VendorTier {
   return typeof value === "string" && (VENDOR_TIERS as readonly string[]).includes(value);
@@ -78,7 +94,7 @@ export async function getGlobalCommission(db: EscrowDb): Promise<CommissionSetti
   if (!row) return DEFAULT_GLOBAL_SETTINGS;
   return {
     mode: row.commissionMode === "flat" ? "flat" : "percent",
-    percentBasisPoints: Number(row.commissionRateBasisPoints ?? 1_000),
+    percentBasisPoints: Number(row.commissionRateBasisPoints ?? 0),
     flatAmount: Number(row.flatCommissionAmount ?? 0),
   };
 }
@@ -92,7 +108,7 @@ export async function getTierCommission(db: EscrowDb, tier: VendorTier): Promise
   if (!rows[0]) return null;
   return {
     mode: rows[0].mode === "flat" ? "flat" : "percent",
-    percentBasisPoints: Number(rows[0].percentBasisPoints ?? 1_000),
+    percentBasisPoints: Number(rows[0].percentBasisPoints ?? 0),
     flatAmount: Number(rows[0].flatAmount ?? 0),
   };
 }
@@ -111,20 +127,25 @@ export async function resolveEffectiveCommission(
   const [vendor] = await db.select({ vendorTier: users.vendorTier }).from(users).where(eq(users.id, vendorId)).limit(1);
   const vendorTier: VendorTier = isVendorTier(vendor?.vendorTier) ? vendor.vendorTier : "bronze";
   const tierOverride = await getTierCommission(db, vendorTier);
-  if (tierOverride) {
-    return {
-      ...tierOverride,
-      vendorTier,
-      source: vendorTier,
-      fee: calculateCommission(subtotal, tierOverride),
-    };
-  }
-  return {
-    ...global,
-    vendorTier,
-    source: "global",
-    fee: calculateCommission(subtotal, global),
-  };
+  const resolved: EffectiveCommission = tierOverride
+    ? {
+        ...tierOverride,
+        vendorTier,
+        source: vendorTier,
+        enabled: true,
+        fee: calculateCommission(subtotal, tierOverride),
+      }
+    : {
+        ...global,
+        vendorTier,
+        source: "global",
+        enabled: true,
+        fee: calculateCommission(subtotal, global),
+      };
+  if (PLATFORM_COMMISSION_ENABLED) return resolved;
+  // Commission is off: keep the resolved tier and source for traceability,
+  // charge nothing, and let every caller (booking, escrow, payout) use 0.
+  return { ...resolved, ...NO_COMMISSION, enabled: false, fee: 0 };
 }
 
 export async function upsertGlobalCommission(

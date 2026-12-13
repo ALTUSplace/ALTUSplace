@@ -63,7 +63,9 @@ export type PlatformSettingsSnapshot = {
 export function defaultPlatformSettings(): PlatformSettingsSnapshot {
   return {
     id: 0,
-    commissionRateBasisPoints: 1000,
+    // Commission is off (see PLATFORM_COMMISSION_ENABLED in server/escrow.ts):
+    // the no-database fallback must not resurrect the old 10%.
+    commissionRateBasisPoints: 0,
     commissionMode: "percent",
     flatCommissionAmount: 0,
     vatRateBasisPoints: 2000,

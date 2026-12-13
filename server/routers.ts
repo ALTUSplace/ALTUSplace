@@ -1358,7 +1358,7 @@ export const appRouter = router({
       return sanitizePlatformSettingsSnapshot(rows[0]) ?? defaultPlatformSettings();
     }),
     updateCommission: adminProcedure
-      .input(z.object({ commissionRateBasisPoints: z.number().int().min(0).max(3000) }))
+      .input(z.object({ commissionRateBasisPoints: z.number().int().min(0).max(0) })) // commission is off: only 0 is accepted
       .mutation(async ({ ctx, input }) => {
         const db = await getDb();
         if (!db) throw new Error('Database unavailable');
