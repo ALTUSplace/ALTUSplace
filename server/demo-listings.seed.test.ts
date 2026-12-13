@@ -204,7 +204,7 @@ describe("demo listings seed", () => {
       title: "Kia Sportage 2023 — Location SUV à Marrakech",
     });
     db.store.listings.splice(
-      db.store.listings.findIndex((l) => l.title === "Volkswagen T-Roc 2021 — Location SUV à Tanger"),
+      db.store.listings.findIndex((l) => l.title === "Volkswagen T-Roc 2021 — كراء سيارة SUV بطنجة"),
       1,
     );
 
@@ -214,7 +214,7 @@ describe("demo listings seed", () => {
     expect(result.inserted).toBe(1);
     expect(db.store.listings).toHaveLength(12);
     expect(db.store.listings.some((l) => l.title === "Kia Sportage 2023 — Location SUV à Marrakech")).toBe(false);
-    expect(db.store.listings.some((l) => l.title === "Volkswagen T-Roc 2021 — Location SUV à Tanger")).toBe(true);
+    expect(db.store.listings.some((l) => l.title === "Volkswagen T-Roc 2021 — كراء سيارة SUV بطنجة")).toBe(true);
   });
 
   it("dataset invariants hold (categories, prices, cities, images, retention window)", () => {

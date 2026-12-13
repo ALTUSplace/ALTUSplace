@@ -98,7 +98,10 @@ export default function NotFound() {
             />
           </div>
 
-          <h1 className="text-5xl font-black text-accent-clay mb-2">404</h1>
+          {/* The card is a fixed dark panel (its own headings are #E2E8F0 / #A7B2C1), so the
+              numeral needs an explicit light colour: the ink token is dark in the light
+              theme and left "404" almost invisible on it. */}
+          <h1 className="text-5xl font-black text-[#D8BE93] mb-2">404</h1>
 
           <h2 className="text-xl font-semibold text-[#E2E8F0] mb-4">{copy.heading}</h2>
 
