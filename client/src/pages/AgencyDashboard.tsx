@@ -5,7 +5,9 @@ import {
   ArrowRight,
   BarChart3,
   Building2,
+  CalendarCheck,
   CalendarDays,
+  CalendarOff,
   CalendarRange,
   Car,
   Check,
@@ -19,6 +21,7 @@ import {
   Home,
   BedDouble,
   Loader2,
+  MessageCircle,
   Pencil,
   Plane,
   Plus,
@@ -50,6 +53,8 @@ import { isPropertyCategory } from "@/lib/categories";
 import { CitySelect } from "@/components/CitySelect";
 import { cityFromSlug } from "@/data/moroccoCities";
 import { useDocumentTitle } from "@/lib/seo";
+import { AgencyAvailabilityDialog, type AvailabilityCar } from "@/components/AgencyAvailabilityDialog";
+import { blockedDays, parseStoredRanges } from "@/lib/agencyAvailability";
 
 const money = (value: number | string) => `${Number(value).toLocaleString("fr-MA")} درهم`;
 
@@ -154,6 +159,10 @@ type FleetCar = {
   minLicenceYears?: number | null;
   cancellationPolicy?: string | null;
   confirmationMode?: string | null;
+  /** JSON ranges the agency blocked by hand; read by the availability panel. */
+  availability?: string | null;
+  /** JSON ranges pulled from the car's external iCal calendar. */
+  icalImportedRanges?: string | null;
   createdAt: string | Date | null;
 };
 
@@ -382,10 +391,22 @@ function FinancialAnalytics({ bookings }: { bookings: OwnerBookingRow[] }) {
 }
 
 const dayKey = (date: Date) => `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+/** Zero-padded key, so calendar cells can be matched against stored `YYYY-MM-DD` days. */
+const isoDay = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 const midnight = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 const WEEKDAY_SHORT = ["أح", "اث", "ثل", "أر", "خم", "جم", "سب"];
 
-function ScheduleCalendar({ bookings, cars }: { bookings: OwnerBookingRow[]; cars: FleetCar[] }) {
+function ScheduleCalendar({
+  bookings,
+  cars,
+  blockedByListing,
+}: {
+  bookings: OwnerBookingRow[];
+  cars: FleetCar[];
+  /** Agency-blocked days per car, as `YYYY-MM-DD`, so a block is visible here too. */
+  blockedByListing: Map<number, Set<string>>;
+}) {
   const [cursor, setCursor] = useState(() => new Date());
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
@@ -393,6 +414,8 @@ function ScheduleCalendar({ bookings, cars }: { bookings: OwnerBookingRow[]; car
   const monthEnd = new Date(year, month + 1, 1);
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const days: Date[] = Array.from({ length: daysInMonth }, (_, index) => new Date(year, month, index + 1));
+  const isoMonthStart = isoDay(monthStart);
+  const isoMonthEnd = isoDay(monthEnd);
 
   const carTitleById = useMemo(() => {
     const map = new Map<number, string>();
@@ -435,10 +458,18 @@ function ScheduleCalendar({ bookings, cars }: { bookings: OwnerBookingRow[]; car
   const rows = useMemo(() => {
     const ids = new Set<number>(coverage.keys());
     maintenanceIds.forEach((id) => ids.add(id));
+    // A car with days blocked by the agency belongs on the calendar even when
+    // it has no booking this month; otherwise its block would be invisible.
+    cars.forEach((car) => {
+      const blocked = blockedByListing.get(car.id);
+      if (!blocked) return;
+      const blockedInMonth = Array.from(blocked).some((day) => day >= isoMonthStart && day < isoMonthEnd);
+      if (blockedInMonth) ids.add(car.id);
+    });
     return Array.from(ids)
       .map((id) => ({ id, title: carTitleById.get(id) ?? `سيارة #${id}` }))
       .sort((a, b) => a.title.localeCompare(b.title, "ar"));
-  }, [coverage, carTitleById, maintenanceIds]);
+  }, [coverage, carTitleById, maintenanceIds, cars, blockedByListing, isoMonthStart, isoMonthEnd]);
 
   const today = midnight(new Date());
   const monthLabel = cursor.toLocaleDateString("ar-MA", { month: "long", year: "numeric" });
@@ -451,7 +482,7 @@ function ScheduleCalendar({ bookings, cars }: { bookings: OwnerBookingRow[]; car
           <CalendarRange className="h-5 w-5 text-[#0e5b52]" />
           <div>
             <h3 className="font-bold">جدول الحجوزات التفاعلي</h3>
-            <p className="text-xs text-muted-foreground">مؤكد (أخضر) · قيد الانتظار (كهرماني) · تعارض محتمل (أحمر) · صيانة محجوبة (بنفسجي)</p>
+            <p className="text-xs text-muted-foreground">مؤكد (أخضر) · قيد الانتظار (كهرماني) · تعارض محتمل (أحمر) · صيانة محجوبة (بنفسجي) · محجوب من الوكالة (كهرماني فاتح)</p>
           </div>
         </div>
         <div className="flex items-center gap-1.5">
@@ -507,6 +538,7 @@ function ScheduleCalendar({ bookings, cars }: { bookings: OwnerBookingRow[]; car
                       let cellClass = "bg-slate-50 text-slate-500";
                       let titleText = "";
                       const isMaintenance = maintenanceIds.has(row.id);
+                      const isAgencyBlocked = blockedByListing.get(row.id)?.has(isoDay(date)) ?? false;
                       if (isMaintenance) {
                         cellClass = "bg-violet-200/80 text-violet-800";
                         titleText = "في الصيانة — الفترة محجوبة تلقائياً";
@@ -528,7 +560,11 @@ function ScheduleCalendar({ bookings, cars }: { bookings: OwnerBookingRow[]; car
                           cellClass = "bg-amber-400 text-white";
                         }
                       }
-                      if (isWeekend && !slot && !isMaintenance) cellClass = "bg-slate-100/60 text-slate-300";
+                      if (isAgencyBlocked && !slot && !isMaintenance) {
+                        cellClass = "bg-amber-100 text-amber-800 ring-1 ring-inset ring-amber-300";
+                        titleText = "محجوب من الوكالة — ما كاين حتى حجز، التاريخ محجوب بيد الوكالة";
+                      }
+                      if (isWeekend && !slot && !isMaintenance && !isAgencyBlocked) cellClass = "bg-slate-100/60 text-slate-300";
                       if (isToday) cellClass += " ring-2 ring-inset ring-[#0e5b52]/60";
                       return (
                         <div
@@ -553,6 +589,7 @@ function ScheduleCalendar({ bookings, cars }: { bookings: OwnerBookingRow[]; car
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-amber-400" /> قيد الانتظار</span>
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-rose-500" /> تعارض (تداخل)</span>
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-violet-400" /> في الصيانة (محجوب)</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-amber-100 ring-1 ring-amber-300" /> محجوب من الوكالة</span>
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded border-2 border-[#0e5b52]/50" /> اليوم</span>
       </div>
     </div>
@@ -781,6 +818,38 @@ export default function AgencyDashboard() {
     () => (cars.length ? Math.round(cars.reduce((sum, car) => sum + Number(car.pricePerDay ?? 0), 0) / cars.length) : 0),
     [cars],
   );
+
+  // Per-car performance comes from what the API already records: views and
+  // contact clicks from `listing_analytics_events` (served by agency.listings)
+  // and bookings from the owner's booking list. A car with no activity yet
+  // reads zero — no estimate is invented for it.
+  const agencyListings = trpc.agency.listings.useQuery(undefined, { enabled: !!user });
+  const analyticsByListing = useMemo(() => {
+    const map = new Map<number, { views: number; whatsappClicks: number; contactClicks: number }>();
+    for (const listing of agencyListings.data ?? []) {
+      if (listing.analytics) map.set(listing.id, listing.analytics);
+    }
+    return map;
+  }, [agencyListings.data]);
+  const bookingsByListing = useMemo(() => {
+    const map = new Map<number, { total: number; confirmed: number }>();
+    for (const booking of rows) {
+      const current = map.get(booking.listingId) ?? { total: 0, confirmed: 0 };
+      current.total += 1;
+      if (booking.status === "Confirmed") current.confirmed += 1;
+      map.set(booking.listingId, current);
+    }
+    return map;
+  }, [rows]);
+  const blockedDaysByListing = useMemo(() => {
+    const map = new Map<number, Set<string>>();
+    for (const car of cars) {
+      const days = blockedDays([...parseStoredRanges(car.availability), ...parseStoredRanges(car.icalImportedRanges)]);
+      if (days.size) map.set(car.id, days);
+    }
+    return map;
+  }, [cars]);
+  const [availabilityCar, setAvailabilityCar] = useState<AvailabilityCar | null>(null);
 
   const isOwner = user?.role === "owner" || user?.role === "admin" || user?.role === "partner" || user?.role === "SUPER_ADMIN";
   if (user && !isOwner) {
@@ -1265,7 +1334,7 @@ export default function AgencyDashboard() {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[820px] text-end text-sm">
+                <table className="w-full min-w-[1040px] text-end text-sm">
                   <thead>
                     <tr className="border-b text-xs font-bold uppercase tracking-wide text-muted-foreground">
                       <th className="px-3 py-2.5">السيارة</th>
@@ -1275,12 +1344,15 @@ export default function AgencyDashboard() {
                       <th className="px-3 py-2.5">الوقود</th>
                       <th className="px-3 py-2.5">السعر / يوم</th>
                       <th className="px-3 py-2.5">الحالة</th>
+                      <th className="px-3 py-2.5">الإحصائيات</th>
                       <th className="px-3 py-2.5">إجراءات</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
                     {cars.map((car) => {
                       const status = toFleetStatus(car.status);
+                      const carStats = analyticsByListing.get(car.id) ?? { views: 0, whatsappClicks: 0, contactClicks: 0 };
+                      const carBookings = bookingsByListing.get(car.id) ?? { total: 0, confirmed: 0 };
                       return (
                         <tr key={car.id} className="align-middle hover:bg-slate-50">
                           <td className="px-3 py-3">
@@ -1322,6 +1394,22 @@ export default function AgencyDashboard() {
                               <Badge className="bg-emerald-600">{fleetStatusLabel[status]}</Badge>
                             )}
                           </td>
+                          <td className="px-3 py-3 text-xs">
+                            <div className="flex flex-col gap-0.5 whitespace-nowrap">
+                              <span className="inline-flex items-center gap-1 text-muted-foreground" title="مشاهدات صفحة السيارة">
+                                <Eye className="h-3.5 w-3.5" aria-hidden="true" /> {carStats.views} مشاهدة
+                              </span>
+                              <span className="inline-flex items-center gap-1 text-muted-foreground" title="نقرات واتساب والتواصل">
+                                <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" /> {carStats.whatsappClicks + carStats.contactClicks} نقرة
+                              </span>
+                              <span
+                                className="inline-flex items-center gap-1 text-muted-foreground"
+                                title={`${carBookings.confirmed} مؤكد من ${carBookings.total}`}
+                              >
+                                <CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" /> {carBookings.total} حجز
+                              </span>
+                            </div>
+                          </td>
                           <td className="px-3 py-3">
                             <div className="flex flex-wrap items-center gap-2">
                               <select
@@ -1338,6 +1426,10 @@ export default function AgencyDashboard() {
                                 ))}
                               </select>
                               {busyStatusId === car.id && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
+                              <Button size="sm" variant="outline" onClick={() => setAvailabilityCar(car)}>
+                                <CalendarOff className="ms-1 h-3.5 w-3.5" />
+                                التوفر والتقويم
+                              </Button>
                               <Button size="sm" variant="outline" onClick={() => openEditCar(car)}>
                                 <Pencil className="ms-1 h-3.5 w-3.5" />
                                 تعديل
@@ -1484,10 +1576,22 @@ export default function AgencyDashboard() {
 
         {isOwnerTier && <TabsContent value="insights" className="space-y-6">
           <FinancialAnalytics bookings={rows} />
-          <ScheduleCalendar bookings={rows} cars={cars} />
+          <ScheduleCalendar bookings={rows} cars={cars} blockedByListing={blockedDaysByListing} />
           <ActivityLog items={activity.data ?? []} />
         </TabsContent>}
       </Tabs>
+
+      <AgencyAvailabilityDialog
+        car={availabilityCar}
+        open={!!availabilityCar}
+        onOpenChange={(open) => {
+          if (!open) setAvailabilityCar(null);
+        }}
+        onSaved={() => {
+          fleet.refetch();
+          agencyListings.refetch();
+        }}
+      />
 
       <Dialog open={!!docBooking} onOpenChange={(open) => !open && setDocBooking(null)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">

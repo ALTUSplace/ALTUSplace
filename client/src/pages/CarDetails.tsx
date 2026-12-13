@@ -59,6 +59,7 @@ const CAR_DETAILS_COPY = {
     copyLink: 'نسخ الرابط',
     copied: 'تم النسخ',
     imageLabel: 'صورة',
+    noPhoto: 'ما كاين حتى صورة لهاد الإعلان',
     imageAria: (index: number) => `صورة ${index}`,
     carSummary: 'سيارة مجهزة بالكامل لتلبية كافة احتياجاتك في السفر والتنقل داخل المدن والمطارات المغربية بأعلى معايير الأمان والرفاهية.',
     transmissionLabel: 'ناقل الحركة',
@@ -125,6 +126,7 @@ const CAR_DETAILS_COPY = {
     copyLink: 'Copier le lien',
     copied: 'Copié',
     imageLabel: 'Photo',
+    noPhoto: 'Aucune photo pour cette annonce',
     imageAria: (index: number) => `Photo ${index}`,
     carSummary: 'Une voiture entièrement équipée pour tous vos besoins de déplacement en ville et vers les aéroports marocains, avec sécurité et confort.',
     transmissionLabel: 'Boîte de vitesses',
@@ -191,6 +193,7 @@ const CAR_DETAILS_COPY = {
     copyLink: 'Copy link',
     copied: 'Copied',
     imageLabel: 'Photo',
+    noPhoto: 'No photo for this listing yet',
     imageAria: (index: number) => `Photo ${index}`,
     carSummary: 'A fully equipped car for every trip around Moroccan cities and airports, with the highest safety and comfort standards.',
     transmissionLabel: 'Transmission',
@@ -577,7 +580,14 @@ export default function CarDetails() {
           <div className="lg:col-span-2 space-y-8">
             <div className="bg-bg-surface border border-border-subtle rounded-3xl overflow-hidden shadow-card">
               <div className="relative h-96">
-                <OptimizedImage src={galleryImages[safeActive] ?? car.image} alt={car.name} width={1200} height={675} widthHint={1200} sizes="(max-width: 1024px) 100vw, 66vw" className="w-full h-full object-cover" />
+                {galleryImages.length > 0 ? (
+                  <OptimizedImage src={galleryImages[safeActive] ?? car.image} alt={car.name} width={1200} height={675} widthHint={1200} sizes="(max-width: 1024px) 100vw, 66vw" className="w-full h-full object-cover" />
+                ) : (
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-bg-muted text-ink-tertiary">
+                    <CarIcon className="h-10 w-10" aria-hidden="true" />
+                    <span className="text-xs font-semibold">{copy.noPhoto}</span>
+                  </div>
+                )}
                 <div className="absolute top-4 right-4 rtl:right-auto rtl:left-4 bg-bg-surface/90 backdrop-blur-md text-accent-amber font-bold px-4 py-1.5 rounded-2xl text-xs border border-border-default">
                   {car.cityName}
                 </div>
@@ -817,6 +827,7 @@ export default function CarDetails() {
               initialCheckIn={startDate}
               initialCheckOut={endDate}
               selectedAddOns={selectedAddOns}
+              blockedRanges={blockedRanges}
               onDatesChange={({ checkIn, checkOut }) => {
                 setStartDate(checkIn);
                 setEndDate(checkOut);

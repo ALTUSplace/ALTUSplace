@@ -113,6 +113,16 @@ const routeNames: Record<string, Record<string, string>> = {
     fr: "Blog",
     en: "Blog"
   },
+  "/agency": {
+    ar: "الوكالات",
+    fr: "Agences",
+    en: "Agencies"
+  },
+  "/car": {
+    ar: "السيارات",
+    fr: "Voitures",
+    en: "Cars"
+  },
   "/about": {
     ar: "من نحن",
     fr: "À propos",
@@ -126,6 +136,12 @@ function dynamicLabel(path: string, segment: string, language: string) {
   }
   if (path.startsWith("/car/")) {
     return language === "ar" ? "تفاصيل السيارة" : language === "fr" ? "Détails du véhicule" : "Car details";
+  }
+  // `/agency/:id` is a partner's public page, not a numbered listing: the old
+  // numeric fallback labelled it "Listing number 1", which read as the wrong
+  // kind of page in the trail.
+  if (path.startsWith("/agency/")) {
+    return language === "ar" ? "صفحة الوكالة" : language === "fr" ? "Page de l'agence" : "Agency page";
   }
   if (/^\d+$/.test(segment)) {
     return language === "ar" ? `الإعلان رقم ${segment}` : language === "fr" ? `Annonce numéro ${segment}` : `Listing number ${segment}`;

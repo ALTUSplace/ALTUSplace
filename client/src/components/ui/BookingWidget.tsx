@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { ShieldCheck, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -6,6 +6,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { useIsMobile } from "@/hooks/useMobile";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { calculateCheckoutTotal, calculateRentalDays, type AddOnId } from "@/lib/pricing";
+import { isRangeBlocked } from "@/lib/bookingAvailability";
+import DateInputDMY from "@/components/ui/DateInputDMY";
 
 interface BookingWidgetProps {
   pricePerDay: number;
@@ -23,6 +25,12 @@ interface BookingWidgetProps {
   onReserve?: (data: { checkIn: string; checkOut: string }) => void;
   /** Fired when a quick-date chip is chosen, for conversion tracking. */
   onQuickDate?: (mode: "tomorrow" | "weekend") => void;
+  /**
+   * Days the agency blocked (holidays, maintenance, an off-platform rental).
+   * A selection that touches one of them can no longer be reserved here — the
+   * server rejects it anyway, so the widget must not promise otherwise.
+   */
+  blockedRanges?: readonly { start: string; end: string }[];
   className?: string;
 }
 
@@ -44,6 +52,7 @@ const COPY = {
     tomorrow: "غداً",
     nextWeekend: "عطلة نهاية الأسبوع",
     customRange: "نطاق مخصص",
+    datesBlocked: "الفترة اللي اختريتي فيها أيام محجوبة عند الوكالة. بدل التاريخ أو تواصل معاها مباشرة.",
   },
   fr: {
     perDay: "/ jour",
@@ -62,6 +71,7 @@ const COPY = {
     tomorrow: "Demain",
     nextWeekend: "Week-end prochain",
     customRange: "Période personnalisée",
+    datesBlocked: "La période choisie comprend des jours bloqués par l'agence. Choisissez d'autres dates.",
   },
   en: {
     perDay: "/ day",
@@ -80,17 +90,17 @@ const COPY = {
     tomorrow: "Tomorrow",
     nextWeekend: "Next weekend",
     customRange: "Custom range",
+    datesBlocked: "The dates you picked include days the agency has blocked. Choose different dates.",
   },
 } as const;
 
 export function BookingWidget(props: BookingWidgetProps) {
-  const { pricePerDay, currency = "MAD", minNights = 1, rating, reviewCount, initialCheckIn, initialCheckOut, selectedAddOns = [], onDatesChange, onReserve, onQuickDate, className } = props;
+  const { pricePerDay, currency = "MAD", minNights = 1, rating, reviewCount, initialCheckIn, initialCheckOut, selectedAddOns = [], onDatesChange, onReserve, onQuickDate, blockedRanges = [], className } = props;
   const isMobile = useIsMobile();
   const { language, direction } = useLanguage();
   const copy = COPY[language] ?? COPY.en;
   const [checkIn, setCheckIn] = useState(initialCheckIn ?? "");
   const [checkOut, setCheckOut] = useState(initialCheckOut ?? "");
-  const checkInRef = useRef<HTMLInputElement>(null);
   const updateDates = (next: { checkIn: string; checkOut: string }) => {
     setCheckIn(next.checkIn);
     setCheckOut(next.checkOut);
@@ -118,7 +128,9 @@ export function BookingWidget(props: BookingWidgetProps) {
   // total, including any add-ons already chosen on the detail page.
   const { subtotal, addOnsTotal, total } = calculateCheckoutTotal(pricePerDay, nights, selectedAddOns);
   const dayLabel = nights > 1 ? copy.dayPlural : copy.daySingular;
-  const handleReserve = () => { if (onReserve && checkIn && checkOut) onReserve({ checkIn, checkOut }); };
+  const datesBlocked = isRangeBlocked(checkIn, checkOut, blockedRanges);
+  const canReserve = Boolean(checkIn && checkOut) && !datesBlocked;
+  const handleReserve = () => { if (canReserve && onReserve) onReserve({ checkIn, checkOut }); };
 
   const widgetContent = (
     <div className="flex flex-col gap-4">
@@ -141,15 +153,20 @@ export function BookingWidget(props: BookingWidgetProps) {
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => setQuickDates("tomorrow")} className="rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent-clay hover:text-ink-primary">{copy.tomorrow}</button>
         <button type="button" onClick={() => setQuickDates("weekend")} className="rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent-clay hover:text-ink-primary">{copy.nextWeekend}</button>
-        <button type="button" onClick={() => { checkInRef.current?.focus(); try { (checkInRef.current as HTMLInputElement & { showPicker?: () => void })?.showPicker?.(); } catch { /* focus is enough */ } }} className="rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent-clay hover:text-ink-primary">{copy.customRange}</button>
+        <button type="button" onClick={() => { document.getElementById("booking-checkin")?.focus(); }} className="rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent-clay hover:text-ink-primary">{copy.customRange}</button>
       </div>
       <div className="rounded-xl border border-border-default overflow-hidden">
         <div className="grid grid-cols-2 divide-x divide-x-reverse divide-border-default">
-          <div className="px-3 py-2.5"><label className="block text-[10px] font-bold uppercase tracking-wider text-ink-tertiary">{copy.checkIn}</label><input ref={checkInRef} type="date" value={checkIn} onChange={(e) => updateDates({ checkIn: e.target.value, checkOut })} className="mt-1 w-full bg-transparent text-sm font-medium text-ink-primary outline-none" /></div>
-          <div className="px-3 py-2.5"><label className="block text-[10px] font-bold uppercase tracking-wider text-ink-tertiary">{copy.checkOut}</label><input type="date" value={checkOut} onChange={(e) => updateDates({ checkIn, checkOut: e.target.value })} className="mt-1 w-full bg-transparent text-sm font-medium text-ink-primary outline-none" /></div>
+          <div className="px-3 py-2.5"><label className="block text-[10px] font-bold uppercase tracking-wider text-ink-tertiary">{copy.checkIn}</label><DateInputDMY id="booking-checkin" ariaLabel={copy.checkIn} value={checkIn} onChange={(iso) => updateDates({ checkIn: iso, checkOut })} className="mt-1 w-full bg-transparent text-sm font-medium text-ink-primary outline-none" /></div>
+          <div className="px-3 py-2.5"><label className="block text-[10px] font-bold uppercase tracking-wider text-ink-tertiary">{copy.checkOut}</label><DateInputDMY ariaLabel={copy.checkOut} value={checkOut} min={checkIn} onChange={(iso) => updateDates({ checkIn, checkOut: iso })} className="mt-1 w-full bg-transparent text-sm font-medium text-ink-primary outline-none" /></div>
         </div>
       </div>
-      <Button onClick={handleReserve} disabled={!checkIn || !checkOut} className="w-full rounded-xl bg-accent-clay py-3.5 text-sm font-bold text-[var(--primary-ink)] shadow-md transition-all duration-200 hover:bg-accent-clay-hover hover:shadow-lg disabled:opacity-50">{copy.reserve}</Button>
+      {datesBlocked && (
+        <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold leading-relaxed text-amber-900">
+          {copy.datesBlocked}
+        </p>
+      )}
+      <Button onClick={handleReserve} disabled={!canReserve} className="w-full rounded-xl bg-accent-clay py-3.5 text-sm font-bold text-[var(--primary-ink)] shadow-md transition-all duration-200 hover:bg-accent-clay-hover hover:shadow-lg disabled:opacity-50">{copy.reserve}</Button>
       <p className="text-center text-xs text-ink-tertiary">{copy.notCharged}</p>
       <div className="flex flex-col gap-3 border-t border-border-subtle pt-4">
         <div className="flex justify-between text-sm"><span className="text-ink-secondary underline decoration-dotted">{pricePerDay.toLocaleString()} × {nights} {dayLabel}</span><span className="font-medium text-ink-primary">{subtotal.toLocaleString()} {currency}</span></div>
