@@ -78,6 +78,7 @@ export const SPA_STATIC_ROUTES: readonly string[] = [
  *                                        and NotFound handles non-integers)
  *   /locations/:slug, /city/:slug      -> two patterns (distinct URL spaces)
  *   /voucher/:code, /messages/:bookingId -> one each
+ *   /agency/:id                        -> one (the public agency page)
  * A parameterised route is only "known" when the URL actually carries the
  * parameter segment.
  */
@@ -87,6 +88,7 @@ export const SPA_DYNAMIC_ROUTE_PATTERNS: readonly RegExp[] = [
   /^\/city\/[^/?#]+$/,
   /^\/voucher\/[^/?#]+$/,
   /^\/messages\/[^/?#]+$/,
+  /^\/agency\/[^/?#]+$/,
 ];
 
 /** Strip query/fragment and any trailing slash (mirrors React Router matching). */
