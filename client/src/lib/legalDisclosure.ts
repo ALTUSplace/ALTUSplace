@@ -41,7 +41,7 @@ export const legalDisclosure = {
       },
       {
         title: "النزاعات والتعويضات",
-        body: "إذا تخلف الشريك عن تقديم الخدمة المتفق عليها رغم أداء الزبون للعمولة، تراجع المنصة الحالة عبر مركز النزاعات، وقد تعيد مبلغ العمولة وفق سياسة الاسترداد المعمول بها، مع إمكانية تعليق أو حظر حساب الشريك المخالف.",
+        body: "إذا تخلف الشريك عن تقديم الخدمة المتفق عليها رغم أداء الزبون للمبلغ المتفق عليه، تراجع المنصة الحالة عبر مركز النزاعات لتسهيل الحل، ويمكنها تعليق أو حظر حساب الشريك المخالف، دون أن تكون طرفاً في الأداء المالي بين الطرفين.",
       },
     ],
   },
@@ -63,7 +63,7 @@ export const legalDisclosure = {
       },
       {
         title: "Litiges et remboursements",
-        body: "Si le Partenaire ne fournit pas le service convenu malgré le paiement de la commission par le Client, la plateforme examine le dossier via le centre des litiges et peut rembourser la commission selon la politique applicable, avec suspension ou bannissement possible du Partenaire fautif.",
+        body: "Si le Partenaire ne fournit pas le service convenu malgré le paiement du montant convenu par le Client, la plateforme examine le dossier via le centre des litiges pour faciliter une solution et peut suspendre ou bannir le Partenaire fautif, sans être partie au règlement financier entre les deux.",
       },
     ],
   },
@@ -85,7 +85,7 @@ export const legalDisclosure = {
       },
       {
         title: "Disputes and refunds",
-        body: "If the Partner fails to provide the agreed service despite the Client paying the commission, the platform reviews the case through the dispute center and may refund the service fee according to the applicable policy, with possible suspension or banning of the breaching Partner.",
+        body: "If the Partner fails to provide the agreed service despite the Client paying the agreed amount, the platform reviews the case through the dispute center to help reach a solution and may suspend or ban the breaching Partner, without being party to the payment between them.",
       },
     ],
   },
