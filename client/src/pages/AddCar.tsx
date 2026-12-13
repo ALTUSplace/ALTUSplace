@@ -36,6 +36,17 @@ export default function AddCar() {
   const [city, setCity] = useState('مراكش');
   const [transmission, setTransmission] = useState('أوتوماتيك');
   const [seats, setSeats] = useState('5 مقاعد');
+  // Rental terms. Defaults match the column defaults, so a partner who never
+  // touches this section still publishes a complete, honest terms block.
+  const [deposit, setDeposit] = useState('5000');
+  const [franchise, setFranchise] = useState('5000');
+  const [mileagePolicy, setMileagePolicy] = useState<'limited' | 'unlimited'>('limited');
+  const [mileageKmPerDay, setMileageKmPerDay] = useState('200');
+  const [fuelPolicy, setFuelPolicy] = useState<'full_to_full' | 'same_level'>('full_to_full');
+  const [minDriverAge, setMinDriverAge] = useState('21');
+  const [minLicenceYears, setMinLicenceYears] = useState('1');
+  const [cancellationPolicy, setCancellationPolicy] = useState<'flexible' | 'moderate' | 'strict'>('flexible');
+  const [confirmationMode, setConfirmationMode] = useState<'request' | 'instant'>('request');
   const [acceptedLegal, setAcceptedLegal] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -69,6 +80,17 @@ export default function AddCar() {
       description: `الفئة: ${category} — ناقل الحركة: ${transmission} — ${seats}.`,
       imageUrl,
       imageVerificationProof,
+      depositAmount: Number(deposit) >= 0 && Number.isFinite(Number(deposit)) ? Number(deposit) : undefined,
+      franchiseAmount: Number(franchise) >= 0 && Number.isFinite(Number(franchise)) ? Number(franchise) : undefined,
+      mileagePolicy,
+      mileageKmPerDay: mileagePolicy === 'unlimited'
+        ? undefined
+        : (Number(mileageKmPerDay) > 0 && Number.isFinite(Number(mileageKmPerDay)) ? Number(mileageKmPerDay) : undefined),
+      fuelPolicy,
+      minDriverAge: Number(minDriverAge) >= 18 && Number.isFinite(Number(minDriverAge)) ? Number(minDriverAge) : undefined,
+      minLicenceYears: Number(minLicenceYears) >= 0 && Number.isFinite(Number(minLicenceYears)) ? Number(minLicenceYears) : undefined,
+      cancellationPolicy,
+      confirmationMode,
     });
   };
 
@@ -175,6 +197,127 @@ export default function AddCar() {
                     <option value="أوتوماتيك">أوتوماتيك</option>
                     <option value="عادي">عادي</option>
                   </select>
+                </div>
+              </div>
+
+              {/* Rental terms: the numbers the customer sees on the car page
+                  and the agency hands over against at the counter. */}
+              <div className="space-y-4 rounded-2xl border border-slate-800 dark:border-[#2C2C2E] bg-slate-950/60 dark:bg-[#111113]/60 p-4">
+                <div className="space-y-1 text-end">
+                  <h2 className="text-sm font-black text-white">شروط الكراء</h2>
+                  <p className="text-[11px] leading-relaxed text-ink-secondary dark:text-[#B0B0B8]">
+                    هاد الشروط كتبان للزبون فصفحة السيارة قبل ما يحجز. الدفع والضمان كيتمو مباشرة بيناتكم.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2 text-end">
+                    <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">الضمان (درهم)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={deposit}
+                      onChange={(e) => setDeposit(e.target.value)}
+                      className="w-full bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                    />
+                    <p className="text-[10px] text-ink-secondary dark:text-[#B0B0B8]">مبلغ مسترد كيتخلص عند الوكالة.</p>
+                  </div>
+                  <div className="space-y-2 text-end">
+                    <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">الفرانشيز (درهم)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={franchise}
+                      onChange={(e) => setFranchise(e.target.value)}
+                      className="w-full bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                    />
+                    <p className="text-[10px] text-ink-secondary dark:text-[#B0B0B8]">أقصى مبلغ كيبقى على الزبون فحالة حادث.</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-2 text-end">
+                    <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">الكيلومتراج</label>
+                    <select
+                      value={mileagePolicy}
+                      onChange={(e) => setMileagePolicy(e.target.value === 'unlimited' ? 'unlimited' : 'limited')}
+                      className="w-full bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                    >
+                      <option value="limited">محدود بالكيلومتر فالنهار</option>
+                      <option value="unlimited">بلا حدود</option>
+                    </select>
+                  </div>
+                  <div className="space-y-2 text-end">
+                    <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">كلم فالنهار</label>
+                    <input
+                      type="number"
+                      min={0}
+                      disabled={mileagePolicy === 'unlimited'}
+                      value={mileageKmPerDay}
+                      onChange={(e) => setMileageKmPerDay(e.target.value)}
+                      className="w-full bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500 disabled:opacity-50"
+                    />
+                  </div>
+                  <div className="space-y-2 text-end">
+                    <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">سياسة الوقود</label>
+                    <select
+                      value={fuelPolicy}
+                      onChange={(e) => setFuelPolicy(e.target.value === 'same_level' ? 'same_level' : 'full_to_full')}
+                      className="w-full bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                    >
+                      <option value="full_to_full">مليان / مليان</option>
+                      <option value="same_level">نفس المستوى</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2 text-end">
+                    <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">السن الأدنى للسائق</label>
+                    <input
+                      type="number"
+                      min={18}
+                      value={minDriverAge}
+                      onChange={(e) => setMinDriverAge(e.target.value)}
+                      className="w-full bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                  <div className="space-y-2 text-end">
+                    <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">أقدمية رخصة السياقة (سنين)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={minLicenceYears}
+                      onChange={(e) => setMinLicenceYears(e.target.value)}
+                      className="w-full bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2 text-end">
+                    <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">سياسة الإلغاء</label>
+                    <select
+                      value={cancellationPolicy}
+                      onChange={(e) => setCancellationPolicy(e.target.value === 'strict' ? 'strict' : e.target.value === 'moderate' ? 'moderate' : 'flexible')}
+                      className="w-full bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                    >
+                      <option value="flexible">مرنة — إلغاء مجاني حتى 48 ساعة</option>
+                      <option value="moderate">متوسطة — إلغاء مجاني حتى 7 أيام</option>
+                      <option value="strict">صارمة — بلا إلغاء من بعد التأكيد</option>
+                    </select>
+                  </div>
+                  <div className="space-y-2 text-end">
+                    <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">طريقة التأكيد</label>
+                    <select
+                      value={confirmationMode}
+                      onChange={(e) => setConfirmationMode(e.target.value === 'instant' ? 'instant' : 'request')}
+                      className="w-full bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                    >
+                      <option value="request">طلب حجز — أنا كنأكد</option>
+                      <option value="instant">تأكيد فوري</option>
+                    </select>
+                  </div>
                 </div>
               </div>
 
