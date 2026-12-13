@@ -77,7 +77,7 @@ export async function generateInvoicePdf(input: InvoicePdfInput): Promise<Blob> 
   doc.setDrawColor(220, 225, 232);
   doc.line(margin, y - 7, width - margin, y - 7);
   row("Subtotal / base rent", input.subtotal);
-  row("Platform commission (included in settlement)", input.commissionFee);
+  if (input.commissionFee > 0) row("Platform commission (included in settlement)", input.commissionFee);
   row(`TVA (${vatRate}%)`, input.vatAmount);
   doc.line(margin, y - 5, width - margin, y - 5);
   y += 5;
