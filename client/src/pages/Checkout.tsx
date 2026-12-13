@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useSearch } from 'wouter';
 import { Button } from '@/components/ui/button';
+import DateInputDMY from "@/components/ui/DateInputDMY";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Check, CheckCircle2, Loader2, Lock, MessageCircle, Plane, ShieldAlert, ShieldCheck, Sparkles, Upload } from 'lucide-react';
 import { toast } from 'sonner';
@@ -271,7 +272,11 @@ export default function CheckoutPage() {
   const [driverLicenseFile, setDriverLicenseFile] = useState<File | null>(null);
   const [identityFile, setIdentityFile] = useState<File | null>(null);
   const [flightNumber, setFlightNumber] = useState('');
-  const [arrivalTime, setArrivalTime] = useState('');
+  // Kept as two fields so the date reads dd/mm/yyyy: a native
+  // <input type="datetime-local"> renders in the browser locale (mm/dd/yyyy
+  // on an en-US browser) and cannot be reformatted.
+  const [arrivalDate, setArrivalDate] = useState('');
+  const [arrivalClock, setArrivalClock] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const createBooking = trpc.bookings.create.useMutation();
 
@@ -566,7 +571,7 @@ export default function CheckoutPage() {
           contentBase64: identityBase64,
         },
         flightNumber: isAirportPickupMohammedV ? (flightNumber.trim() || undefined) : undefined,
-        arrivalTime: isAirportPickupMohammedV ? (arrivalTime || undefined) : undefined,
+        arrivalTime: isAirportPickupMohammedV && arrivalDate ? `${arrivalDate}T${arrivalClock || '12:00'}` : undefined,
         // Long stays send the monthly period so the server prices the booking
         // from the published monthly rate instead of `daily × 30 × months`.
         period: isMonthlyBooking ? 'monthly' : undefined,
@@ -650,13 +655,22 @@ export default function CheckoutPage() {
                     </div>
                     <div className="space-y-1.5">
                       <label htmlFor="arrival-time" className="text-sm font-bold text-slate-600">{t('checkoutArrivalTimeLabel')}</label>
-                      <input
-                        id="arrival-time"
-                        type="datetime-local"
-                        value={arrivalTime}
-                        onChange={(e) => setArrivalTime(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"
-                      />
+                      <div className="flex gap-2">
+                        <DateInputDMY
+                          id="arrival-time"
+                          ariaLabel={t('checkoutArrivalTimeLabel')}
+                          value={arrivalDate}
+                          onChange={setArrivalDate}
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"
+                        />
+                        <input
+                          type="time"
+                          aria-label={t('checkoutArrivalTimeLabel')}
+                          value={arrivalClock}
+                          onChange={(e) => setArrivalClock(e.target.value)}
+                          className="w-32 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"
+                        />
+                      </div>
                     </div>
                   </div>
                 </CardContent>

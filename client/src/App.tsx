@@ -183,6 +183,10 @@ function Router({ location }: { location: string }) {
           </Suspense>
         )}
       </Route>
+      {/* Declared before `/agency/:id`: wouter matches in order, so the
+          wildcard used to swallow this path and render the public agency page
+          with "agency not found" instead of the partner register/login form. */}
+      <Route path="/agency/register">{() => <Suspense fallback={<PageLoader />}><AgencyOnboardingPage /></Suspense>}</Route>
       {/* One public page per partner agency: its offers and the rating earned
           from real completed bookings. */}
       <Route path="/agency/:id">
@@ -224,7 +228,6 @@ function Router({ location }: { location: string }) {
       <Route path="/become-partner/car-rental">{() => <Suspense fallback={<PageLoader />}><PartnerApplyPage /></Suspense>}</Route>
       <Route path="/become-partner/real-estate">{() => <Suspense fallback={<PageLoader />}><PartnerApplyPage /></Suspense>}</Route>
       <Route path="/become-agency">{() => <Suspense fallback={<PageLoader />}><AgencyOnboardingPage /></Suspense>}</Route>
-      <Route path="/agency/register">{() => <Suspense fallback={<PageLoader />}><AgencyOnboardingPage /></Suspense>}</Route>
       <Route path="/privacy" component={PrivacyPage} />
       <Route path="/host">{() => <AccessGuard area="host"><HostDashboard /></AccessGuard>}</Route>
       <Route path="/host-dashboard">{() => <AccessGuard area="host"><HostDashboard /></AccessGuard>}</Route>
