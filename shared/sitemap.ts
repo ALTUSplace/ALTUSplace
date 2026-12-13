@@ -24,6 +24,11 @@ export const STATIC_PAGES: ReadonlyArray<{ path: string; changefreq: string; pri
   { path: "/properties/for-rent", changefreq: "weekly", priority: "0.8" },
   { path: "/locations", changefreq: "weekly", priority: "0.8" },
   { path: "/blog", changefreq: "weekly", priority: "0.6" },
+  {
+    path: "/blog/conditions-location-voiture-maroc",
+    changefreq: "monthly",
+    priority: "0.6",
+  },
   { path: "/become-partner", changefreq: "monthly", priority: "0.6" },
   { path: "/become-partner/car-rental", changefreq: "monthly", priority: "0.6" },
   { path: "/become-partner/real-estate", changefreq: "monthly", priority: "0.6" },
@@ -97,6 +102,48 @@ export function buildCitiesSitemap(siteUrl: string, citySlugs: string[], lastmod
       priority: "0.7",
     })),
   );
+}
+
+/**
+ * `robots.txt` is a build artifact for the same reason the sitemaps are: its
+ * `Sitemap:` line has to name the origin that actually answers. It used to be
+ * a tracked static file hard-coded to https://altusplace.ma, a domain that is
+ * not registered, so every crawler was sent to a host that does not resolve.
+ * Generating it here keeps it in step with VITE_SITE_URL and with the sitemap
+ * index it points at.
+ */
+export function buildRobotsTxt(siteUrl: string): string {
+  const base = normalizeSiteUrl(siteUrl);
+  const disallow = [
+    "/api/",
+    "/admin",
+    "/super",
+    "/dashboard",
+    "/favorites",
+    "/checkout",
+    "/success",
+    "/voucher",
+    "/messages",
+    "/my-bookings",
+    "/notifications",
+    "/kyc",
+    "/profile",
+    "/add-car",
+    "/agency/register",
+    "/partner",
+    "/host/",
+    "/owner-login",
+    "/register",
+    "/terms",
+  ];
+  return [
+    "User-agent: *",
+    "Allow: /",
+    "Allow: /api/sitemap",
+    ...disallow.map((path) => `Disallow: ${path}`),
+    `Sitemap: ${base}/sitemap.xml`,
+    "",
+  ].join("\n");
 }
 
 export function buildSitemapIndexXml(siteUrl: string): string {
