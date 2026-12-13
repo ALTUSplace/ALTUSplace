@@ -48,6 +48,8 @@ describe("trpcErrorFormatter", () => {
       const out = trpcErrorFormatter(internalOpts(drizzleError.message, error));
 
       expect(out.message).toBe(INTERNAL_ERROR_MESSAGE);
+ // The wording main already ships stays Arabic; only the masking changed.
+ expect(INTERNAL_ERROR_MESSAGE).toBe("حدث خطأ غير متوقع. حاول مرة أخرى بعد قليل.");
       expect(JSON.stringify(out)).not.toContain("Failed query");
       expect(JSON.stringify(out)).not.toContain("listing_id");
       expect(JSON.stringify(out)).not.toContain("secret stack");
