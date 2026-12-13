@@ -21,7 +21,7 @@ export default function TermsOfService() {
               <span>{lang === 'ar' ? 'النظام القانوني وحقوق الوساطة' : 'Cadre Juridique et Médiation'}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
-              {lang === 'ar' ? 'شروط الاستخدام وسياسة الضمان' : "Conditions d'Utilisation & Politique d'Escrow"}
+              {lang === 'ar' ? 'شروط الاستخدام' : "Conditions d'Utilisation"}
             </h1>
           </div>
 
@@ -64,20 +64,20 @@ export default function TermsOfService() {
             <section className="space-y-3">
               <h2 className="text-xl font-bold text-foreground flex items-center gap-2 border-b pb-2">
                 <FileText className="w-5 h-5 text-accent-clay" />
-                2. عمولة المنصة ورسوم الوساطة
+                2. التسجيل والنشر مجاني
               </h2>
               <p>
-                تتقاضى منصة ALTUSplace عمولة ثابتة قدرها <strong>10%</strong> من إجمالي قيمة مبلغ الحجز المؤكد مقابل خدمات الوساطة التقنية وتوفير العقود الرقمية ونظام الضمان. يتم اقتطاع هذه العمولة تلقائياً عند إتمام الدفع، وتظهر بوضوح في الفاتورة الرسمية الصادرة عبر النظام بصيغة PDF.
+                التسجيل ونشر العروض على منصة ALTUSplace مجاني تماماً لشركات كراء السيارات وأصحاب العقارات: <strong>لا عمولة على الحجوزات، ولا رسوم اشتراك</strong>، ولا اقتطاع من قيمة الكراء. المنصة وسيط تقني للعرض والتواصل فقط، والاتفاق المالي يتم مباشرة بين الشريك والزبون.
               </p>
             </section>
 
             <section className="space-y-3">
               <h2 className="text-xl font-bold text-foreground flex items-center gap-2 border-b pb-2">
                 <Lock className="w-5 h-5 text-amber-600" />
-                3. نظام الضمان المالي والحجز
+                3. الحجز والدفع بين الشريك والزبون
               </h2>
               <p>
-                تُحفظ أموال الحجوزات في حساب الضمان الآمن للمنصة ولا يتم تحويلها إلى حساب الشريك (الوكالة أو صاحب العقار) إلا بعد مرور 24 ساعة على بدء فترة الإيجار بنجاح ودون تسجيل أي نزاع رسمي عبر مركز حل النزاعات.
+                لا تستقبل المنصة أموال الحجوزات ولا تحتفظ بها ولا تدير أي حساب ضمان. يتم الاتفاق على الثمن وطريقة الأداء والضمان وشروط الإلغاء مباشرة بين الشريك والزبون، ويتحمل الطرفان مسؤولية تدوين ذلك في العقد المكتوب بينهما.
               </p>
             </section>
 
@@ -109,20 +109,20 @@ export default function TermsOfService() {
             <section className="space-y-3">
               <h2 className="text-xl font-bold text-foreground flex items-center gap-2 border-b pb-2">
                 <FileText className="w-5 h-5 text-accent-clay" />
-                2. Commission de la Plateforme
+                2. Inscription et publication gratuites
               </h2>
               <p>
-                ALTUSplace perçoit une commission fixe de <strong>10%</strong> sur le montant total de chaque réservation confirmée pour couvrir les services technologiques, contrats numériques et la garantie sécurisée.
+                L'inscription et la publication des annonces sur ALTUSplace sont entièrement gratuites pour les agences de location et les propriétaires : <strong>aucune commission sur les réservations, aucun abonnement</strong>. La plateforme met seulement en relation, et le règlement se fait directement entre le partenaire et le client.
               </p>
             </section>
 
             <section className="space-y-3">
               <h2 className="text-xl font-bold text-foreground flex items-center gap-2 border-b pb-2">
                 <Lock className="w-5 h-5 text-amber-600" />
-                3. Système de Séquestre (Escrow)
+                3. Réservation et paiement entre partenaire et client
               </h2>
               <p>
-                Les fonds des réservations sont conservés dans le compte séquestre sécurisé de la plateforme et ne sont versés au partenaire qu'après 24 heures du début effectif de la location sans réclamation ni litige.
+                La plateforme n'encaisse ni ne conserve les fonds des réservations et ne gère aucun compte séquestre. Le prix, les modalités de paiement et la caution sont convenus directement entre le partenaire et le client, qui documentent l'accord dans leur contrat écrit.
               </p>
             </section>
 

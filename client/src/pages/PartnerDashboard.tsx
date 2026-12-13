@@ -171,7 +171,7 @@ export default function PartnerDashboard() {
                   <h2 className="text-lg font-bold flex items-center gap-2">
                     <TrendingUp className="w-5 h-5 text-primary" /> تطور الأرباح الشهرية (د.م)
                   </h2>
-                  <span className="text-xs text-muted-foreground bg-primary/10 px-2.5 py-1 rounded-full font-semibold">عمولة مخفضة 6% للشريك الذهبي</span>
+                  <span className="text-xs text-muted-foreground bg-primary/10 px-2.5 py-1 rounded-full font-semibold">بدون رسوم اشتراك ولا عمولة</span>
                 </div>
                 <div className="h-64">
                   <ResponsiveContainer width="100%" height="100%">

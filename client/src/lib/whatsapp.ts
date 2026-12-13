@@ -27,18 +27,17 @@ export function buildWhatsAppUrl(phone: string | null | undefined, message: stri
 }
 
 /**
- * ALTUSplace concierge line used for WhatsApp CTAs on car/property pages and
- * listing cards whenever a partner has not shared their own phone number.
- * Configurable via VITE_WHATSAPP_SUPPORT_PHONE (international digits only);
- * the fallback is a clearly-placeholder Moroccan range that agencies replace.
+ * Optional ALTUSplace concierge line for WhatsApp CTAs when a partner has not
+ * shared their own number. There is deliberately NO hardcoded fallback: a
+ * placeholder number published to visitors is worse than no button at all.
+ * Set VITE_WHATSAPP_SUPPORT_PHONE (international digits) to enable it.
  */
 export const SUPPORT_WHATSAPP_NUMBER: string = (() => {
-  const fallback = "212754382654";
   try {
     const configured = (import.meta.env.VITE_WHATSAPP_SUPPORT_PHONE as string | undefined)?.trim();
-    return configured ? (normalizeWhatsAppNumber(configured) || fallback) : fallback;
+    return configured ? normalizeWhatsAppNumber(configured) : "";
   } catch {
-    return fallback;
+    return "";
   }
 })();
 

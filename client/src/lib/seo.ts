@@ -22,7 +22,10 @@ function readEnvSiteUrl(): string | undefined {
   }
 }
 
-export const SITE_URL = (readEnvSiteUrl() || "https://altusplace.ma").replace(/\/+$/, "");
+// The custom domain (altusplace.ma) is not registered yet, so every canonical,
+// og:url and og:image has to point at the origin that actually answers.
+// VITE_SITE_URL overrides this the day the domain goes live.
+export const SITE_URL = (readEnvSiteUrl() || "https://altusplace.vercel.app").replace(/\/+$/, "");
 
 /** @deprecated Use `SITE_URL`. Kept for existing imports. */
 export const BASE_URL = SITE_URL;

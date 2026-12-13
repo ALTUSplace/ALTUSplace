@@ -368,11 +368,10 @@ export default function Search() {
   };
 
   const openSupportChat = () => {
-    window.open(
-      buildSupportWhatsAppUrl(t('waAlertSupportMessage').replace('{city}', cityFilter)),
-      '_blank',
-      'noopener,noreferrer',
-    );
+    const url = buildSupportWhatsAppUrl(t('waAlertSupportMessage').replace('{city}', cityFilter));
+    // No concierge number configured: do nothing rather than open a blank tab.
+    if (!url) return;
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   return (

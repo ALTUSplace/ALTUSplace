@@ -153,7 +153,7 @@ describe("demo listings seed", () => {
     expect(agency).toBeDefined();
     expect(agency?.name).toBe("ALTUSplace Demo Partner");
     expect(agency?.role).toBe("partner");
-    expect(agency?.whatsappNumber).toBe("212754382654");
+    expect(agency?.whatsappNumber).toBe("");
 
     expect(db.store.listings.every((l) => l.ownerId === result.agencyId)).toBe(true);
     expect(db.store.listings.every((l) => l.status === "Published")).toBe(true);
