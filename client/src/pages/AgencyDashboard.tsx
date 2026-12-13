@@ -145,6 +145,15 @@ type FleetCar = {
   propertyType?: string | null;
   pricePerMonth?: number | null;
   rooms?: number | null;
+  depositAmount?: number | null;
+  franchiseAmount?: number | null;
+  mileagePolicy?: string | null;
+  mileageKmPerDay?: number | null;
+  fuelPolicy?: string | null;
+  minDriverAge?: number | null;
+  minLicenceYears?: number | null;
+  cancellationPolicy?: string | null;
+  confirmationMode?: string | null;
   createdAt: string | Date | null;
 };
 
@@ -155,6 +164,17 @@ type CarForm = {
   transmission: string;
   fuelType: string;
   description: string;
+  // Rental terms shown on the public car page. Kept as strings because they
+  // come from number inputs; the submit path converts and drops empty values.
+  deposit: string;
+  franchise: string;
+  mileagePolicy: "limited" | "unlimited";
+  mileageKmPerDay: string;
+  fuelPolicy: "full_to_full" | "same_level";
+  minDriverAge: string;
+  minLicenceYears: string;
+  cancellationPolicy: "flexible" | "moderate" | "strict";
+  confirmationMode: "request" | "instant";
 };
 
 const emptyCarForm: CarForm = {
@@ -164,6 +184,25 @@ const emptyCarForm: CarForm = {
   transmission: "أوتوماتيك",
   fuelType: "ديزل",
   description: "",
+  // Same defaults the database columns carry, so a partner who never opens the
+  // terms block still publishes complete values instead of blanks.
+  deposit: "5000",
+  franchise: "5000",
+  mileagePolicy: "limited",
+  mileageKmPerDay: "200",
+  fuelPolicy: "full_to_full",
+  minDriverAge: "21",
+  minLicenceYears: "1",
+  cancellationPolicy: "flexible",
+  confirmationMode: "request",
+};
+
+/** Number inputs post strings; an empty box must not become 0 or NaN. */
+const optionalNumber = (value: string): number | undefined => {
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
 };
 
 const PROPERTY_TYPE_OPTIONS = ["شقة", "فيلا", "منزل", "مكتب", "محل تجاري", "أرض"] as const;
@@ -812,6 +851,17 @@ export default function AgencyDashboard() {
       transmission: car.transmission ?? "أوتوماتيك",
       fuelType: car.fuelType ?? "ديزل",
       description: car.description ?? "",
+      deposit: String(car.depositAmount ?? 5000),
+      franchise: String(car.franchiseAmount ?? 5000),
+      mileagePolicy: car.mileagePolicy === "unlimited" ? "unlimited" : "limited",
+      mileageKmPerDay: String(car.mileageKmPerDay ?? 200),
+      fuelPolicy: car.fuelPolicy === "same_level" ? "same_level" : "full_to_full",
+      minDriverAge: String(car.minDriverAge ?? 21),
+      minLicenceYears: String(car.minLicenceYears ?? 1),
+      cancellationPolicy: car.cancellationPolicy === "moderate" || car.cancellationPolicy === "strict"
+        ? car.cancellationPolicy
+        : "flexible",
+      confirmationMode: car.confirmationMode === "instant" ? "instant" : "request",
     });
     setCarImageUrl("");
     setCarImageProof("");
@@ -841,6 +891,15 @@ export default function AgencyDashboard() {
           description: carForm.description.trim() || undefined,
           transmission: carForm.transmission,
           fuelType: carForm.fuelType,
+          depositAmount: optionalNumber(carForm.deposit),
+          franchiseAmount: optionalNumber(carForm.franchise),
+          mileagePolicy: carForm.mileagePolicy,
+          mileageKmPerDay: carForm.mileagePolicy === "unlimited" ? undefined : optionalNumber(carForm.mileageKmPerDay),
+          fuelPolicy: carForm.fuelPolicy,
+          minDriverAge: optionalNumber(carForm.minDriverAge),
+          minLicenceYears: optionalNumber(carForm.minLicenceYears),
+          cancellationPolicy: carForm.cancellationPolicy,
+          confirmationMode: carForm.confirmationMode,
           ...(carImageUrl && carImageProof ? { imageUrl: carImageUrl, imageVerificationProof: carImageProof } : {}),
         }));
         return;
@@ -857,6 +916,15 @@ export default function AgencyDashboard() {
         description: carForm.description.trim() || undefined,
         fuelType: carForm.fuelType,
         transmission: carForm.transmission,
+        depositAmount: optionalNumber(carForm.deposit),
+        franchiseAmount: optionalNumber(carForm.franchise),
+        mileagePolicy: carForm.mileagePolicy,
+        mileageKmPerDay: carForm.mileagePolicy === "unlimited" ? undefined : optionalNumber(carForm.mileageKmPerDay),
+        fuelPolicy: carForm.fuelPolicy,
+        minDriverAge: optionalNumber(carForm.minDriverAge),
+        minLicenceYears: optionalNumber(carForm.minLicenceYears),
+        cancellationPolicy: carForm.cancellationPolicy,
+        confirmationMode: carForm.confirmationMode,
         imageUrl: carImageUrl,
         imageVerificationProof: carImageProof,
       }));
@@ -1588,6 +1656,124 @@ export default function AgencyDashboard() {
                 className="w-full rounded-xl border bg-background p-3 text-sm"
               />
             </label>
+
+            {/* Rental terms: the numbers the customer reads on the car page and
+                the agency hands over against at the counter. */}
+            <div className="space-y-3 rounded-xl border bg-muted/40 p-4">
+              <div className="space-y-1">
+                <h3 className="text-sm font-black">شروط الكراء</h3>
+                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                  كتبان للزبون فصفحة السيارة قبل ما يحجز. الدفع والضمان كيتمو مباشرة بيناتكم.
+                </p>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="space-y-1.5">
+                  <span className="text-xs font-bold">الضمان (درهم)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    value={carForm.deposit}
+                    onChange={(event) => setCarForm({ ...carForm, deposit: event.target.value })}
+                    className="w-full rounded-xl border bg-background p-3 text-sm"
+                  />
+                </label>
+                <label className="space-y-1.5">
+                  <span className="text-xs font-bold">الفرانشيز (درهم)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    value={carForm.franchise}
+                    onChange={(event) => setCarForm({ ...carForm, franchise: event.target.value })}
+                    className="w-full rounded-xl border bg-background p-3 text-sm"
+                  />
+                </label>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <label className="space-y-1.5">
+                  <span className="text-xs font-bold">الكيلومتراج</span>
+                  <select
+                    value={carForm.mileagePolicy}
+                    onChange={(event) => setCarForm({ ...carForm, mileagePolicy: event.target.value === "unlimited" ? "unlimited" : "limited" })}
+                    className="w-full rounded-xl border bg-background p-3 text-sm"
+                  >
+                    <option value="limited">محدود</option>
+                    <option value="unlimited">بلا حدود</option>
+                  </select>
+                </label>
+                <label className="space-y-1.5">
+                  <span className="text-xs font-bold">كلم فالنهار</span>
+                  <input
+                    type="number"
+                    min="0"
+                    disabled={carForm.mileagePolicy === "unlimited"}
+                    value={carForm.mileageKmPerDay}
+                    onChange={(event) => setCarForm({ ...carForm, mileageKmPerDay: event.target.value })}
+                    className="w-full rounded-xl border bg-background p-3 text-sm disabled:opacity-50"
+                  />
+                </label>
+                <label className="space-y-1.5">
+                  <span className="text-xs font-bold">سياسة الوقود</span>
+                  <select
+                    value={carForm.fuelPolicy}
+                    onChange={(event) => setCarForm({ ...carForm, fuelPolicy: event.target.value === "same_level" ? "same_level" : "full_to_full" })}
+                    className="w-full rounded-xl border bg-background p-3 text-sm"
+                  >
+                    <option value="full_to_full">مليان / مليان</option>
+                    <option value="same_level">نفس المستوى</option>
+                  </select>
+                </label>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="space-y-1.5">
+                  <span className="text-xs font-bold">السن الأدنى للسائق</span>
+                  <input
+                    type="number"
+                    min="18"
+                    value={carForm.minDriverAge}
+                    onChange={(event) => setCarForm({ ...carForm, minDriverAge: event.target.value })}
+                    className="w-full rounded-xl border bg-background p-3 text-sm"
+                  />
+                </label>
+                <label className="space-y-1.5">
+                  <span className="text-xs font-bold">أقدمية الرخصة (سنين)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    value={carForm.minLicenceYears}
+                    onChange={(event) => setCarForm({ ...carForm, minLicenceYears: event.target.value })}
+                    className="w-full rounded-xl border bg-background p-3 text-sm"
+                  />
+                </label>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="space-y-1.5">
+                  <span className="text-xs font-bold">سياسة الإلغاء</span>
+                  <select
+                    value={carForm.cancellationPolicy}
+                    onChange={(event) => setCarForm({
+                      ...carForm,
+                      cancellationPolicy: event.target.value === "strict" ? "strict" : event.target.value === "moderate" ? "moderate" : "flexible",
+                    })}
+                    className="w-full rounded-xl border bg-background p-3 text-sm"
+                  >
+                    <option value="flexible">مرنة — إلغاء مجاني حتى 48 ساعة</option>
+                    <option value="moderate">متوسطة — إلغاء مجاني حتى 7 أيام</option>
+                    <option value="strict">صارمة — بلا إلغاء من بعد التأكيد</option>
+                  </select>
+                </label>
+                <label className="space-y-1.5">
+                  <span className="text-xs font-bold">طريقة التأكيد</span>
+                  <select
+                    value={carForm.confirmationMode}
+                    onChange={(event) => setCarForm({ ...carForm, confirmationMode: event.target.value === "instant" ? "instant" : "request" })}
+                    className="w-full rounded-xl border bg-background p-3 text-sm"
+                  >
+                    <option value="request">طلب حجز — أنا كنأكد</option>
+                    <option value="instant">تأكيد فوري</option>
+                  </select>
+                </label>
+              </div>
+            </div>
 
             {editingCar ? (
               <div className="space-y-3">
