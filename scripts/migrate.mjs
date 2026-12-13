@@ -78,14 +78,57 @@ export function inspectConnectionString(url, { allowTransactionPooler = false } 
  * which is correct for serving queries and wrong for schema changes, so
  * migrations need their own URL on the session pooler or the direct connection.
  */
+const CONNECTION_STRING_KEYS = ["MIGRATION_DATABASE_URL", "DATABASE_URL", "SUPABASE_DB_URL"];
+
+const unquote = (value) => value.trim().replace(/^["']|["']$/g, "");
+
+/**
+ * Reads a connection string out of a `.env`-style file body. Pure, so the
+ * accepted formats can be tested without touching the filesystem.
+ *
+ * Two shapes are accepted, because both exist in the wild and only one of them
+ * used to work here:
+ *
+ *   1. `KEY=value`, in precedence order MIGRATION_DATABASE_URL > DATABASE_URL >
+ *      SUPABASE_DB_URL. This is the documented form.
+ *   2. A bare `postgres://...` line with no key at all. This is what this
+ *      project's own `.env` actually contains (it is gitignored and owned by
+ *      whoever runs the migration locally), and the old matcher required a
+ *      `KEY=` prefix, so the fallback could never fire -- see #15. Reading it
+ *      as a dead branch was worse than not having the fallback at all.
+ *
+ * Blank lines and `#` comments are skipped. Returns null when the file holds
+ * neither shape, so the caller can raise one clear error instead of a
+ * misleading "not found" from a value that was read as an empty string.
+ */
+export function parseEnvFileConnectionString(text) {
+  const body = String(text ?? "");
+
+  for (const key of CONNECTION_STRING_KEYS) {
+    const keyed = body.match(new RegExp(`^\\s*${key}\\s*=\\s*(.+)$`, "m"));
+    if (keyed) {
+      const value = unquote(keyed[1]);
+      if (value) return value;
+    }
+  }
+
+  for (const rawLine of body.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const value = unquote(line);
+    if (/^postgres(ql)?:\/\//.test(value)) return value;
+  }
+
+  return null;
+}
+
 function loadConnectionString() {
   if (process.env.MIGRATION_DATABASE_URL) return process.env.MIGRATION_DATABASE_URL;
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
   if (process.env.SUPABASE_DB_URL) return process.env.SUPABASE_DB_URL;
   if (existsSync(resolve(root, ".env"))) {
-    const text = readFileSync(resolve(root, ".env"), "utf8");
-    const match = text.match(/^(?:MIGRATION_DATABASE_URL|DATABASE_URL|SUPABASE_DB_URL)=(.*)$/m);
-    if (match) return match[1].trim().replace(/^["']|["']$/g, "");
+    const fromFile = parseEnvFileConnectionString(readFileSync(resolve(root, ".env"), "utf8"));
+    if (fromFile) return fromFile;
   }
   throw new Error(
     "MIGRATION_DATABASE_URL (or DATABASE_URL / SUPABASE_DB_URL) is required to run migrations"
@@ -130,11 +173,57 @@ async function ensureJournalTable(sql) {
  * All statements are existence-checked first, so a re-run is a no-op rather
  * than an error, and a rolled-back migration leaves nothing behind to clean up.
  */
+/**
+ * Parses one `ALTER TYPE ... ADD VALUE` statement.
+ *
+ * The optional `BEFORE 'x'` / `AFTER 'x'` clause is captured rather than
+ * discarded. Dropping it (the previous behaviour, see #16) silently moved the
+ * new label to the end of the enum, so the label ORDER in a real database came
+ * from the order migrations happened to run in instead of from the file that
+ * documents the intent. Postgres enum order is observable to anything that
+ * sorts or iterates the type, so the divergence was real even when it was
+ * harmless to the current code.
+ *
+ * Returns null for anything that is not a plain ADD VALUE, so unusual DDL still
+ * falls through to the raw statement path untouched.
+ */
+export function parseEnumAddValue(statement) {
+  const match = String(statement).match(
+    /^ALTER TYPE\s+"?(?:public"?\.)?"?([a-z_][a-z0-9_]*)"?\s+ADD VALUE\s+(IF NOT EXISTS\s+)?'([^']+)'(?:\s+(BEFORE|AFTER)\s+'([^']+)')?\s*$/i
+  );
+  if (!match) return null;
+  return {
+    typeName: match[1],
+    label: match[3],
+    position: match[4] ? match[4].toUpperCase() : null,
+    anchor: match[5] ?? null,
+  };
+}
+
+const escapeSqlLiteral = (value) => String(value).replace(/'/g, "''");
+
+/**
+ * Reissues an ADD VALUE, preserving `BEFORE`/`AFTER` when the anchor label is
+ * actually present. If the anchor is absent (a hand-edited migration against a
+ * database that never had it), appending is the only thing Postgres will
+ * accept, so the caller is told about it instead of the run failing on a
+ * cosmetic ordering detail.
+ */
+export function buildEnumAddValue({ typeName, label, position = null, anchor = null }, existingLabels = []) {
+  const anchorPresent = Boolean(position && anchor && existingLabels.includes(anchor));
+  const ordering = anchorPresent ? ` ${position} '${escapeSqlLiteral(anchor)}'` : "";
+  return {
+    sql: `ALTER TYPE "public"."${typeName}" ADD VALUE IF NOT EXISTS '${escapeSqlLiteral(label)}'${ordering}`,
+    orderingApplied: anchorPresent,
+    orderingDropped: Boolean(position && anchor && !anchorPresent),
+  };
+}
+
 async function applyMigration(tx, entry) {
   const content = readMigrationFile(entry);
   for (const statement of splitStatements(content)) {
     const createEnum = statement.match(/^CREATE TYPE "?(?:public"?\.)?"?([a-z_]+)"? AS ENUM\(/);
-    const alterEnum = statement.match(/^ALTER TYPE "?(?:public"?\.)?"?([a-z_]+)"? ADD VALUE(?: IF NOT EXISTS)? '([a-z_]+)'/);
+    const alterEnum = parseEnumAddValue(statement);
     const createTable = statement.match(/^CREATE TABLE "?(?:public\.)?"?([a-z_]+)"? \(/);
     const addColumn = statement.match(/^ALTER TABLE "?(?:public\.)?"?([a-z_]+)"? ADD COLUMN "?([a-z_]+)"? /);
     const createIndex = statement.match(/^CREATE (UNIQUE )?INDEX "?([a-z_]+)"? ON /);
@@ -167,14 +256,18 @@ async function applyMigration(tx, entry) {
       continue;
     }
     if (alterEnum) {
-      const [typeName, newLabel] = [alterEnum[1], alterEnum[2]];
+      const { typeName, label } = alterEnum;
       const existing = (await enumLabels(tx, typeName)).map((r) => r.enumlabel);
-      if (existing.includes(newLabel)) { console.log(`  - enum ${typeName} label '${newLabel}' present -> skip`); continue; }
-      // Note: the rewrite drops any `BEFORE`/`AFTER` ordering clause, so enum
-      // label ORDER comes from the order these run in, not from the migration
-      // file. Pre-existing behaviour, deliberately unchanged here.
-      await tx.unsafe(`ALTER TYPE "public"."${typeName}" ADD VALUE IF NOT EXISTS '${newLabel}'`);
-      console.log(`  - enum ${typeName} label '${newLabel}' added`);
+      if (existing.includes(label)) { console.log(`  - enum ${typeName} label '${label}' present -> skip`); continue; }
+      const rebuilt = buildEnumAddValue(alterEnum, existing);
+      if (rebuilt.orderingDropped) {
+        console.warn(
+          `  ! enum ${typeName}: anchor label '${alterEnum.anchor}' is absent, so '${label}' is ` +
+            `appended instead of inserted ${alterEnum.position}. Order follows this run, not the file.`
+        );
+      }
+      await tx.unsafe(rebuilt.sql);
+      console.log(`  - enum ${typeName} label '${label}' added${rebuilt.orderingApplied ? ` ${alterEnum.position} '${alterEnum.anchor}'` : ""}`);
       continue;
     }
     if (createTable) {
@@ -205,7 +298,45 @@ async function applyMigration(tx, entry) {
   console.log(`  -> recorded ${entry.tag}.sql`);
 }
 
-async function run(connectionString) {
+/**
+ * Decides whether a run may proceed against a database that has no migration
+ * ledger yet.
+ *
+ * Production is in exactly that state: `drizzle.__drizzle_migrations` does not
+ * exist, while the public schema is fully populated. Without this guard a plain
+ * `db:migrate` would treat all 23 migrations as unapplied and replay them. Most
+ * statements are existence-checked, so the run would be mostly no-ops -- but
+ * "mostly" is not a property to bet a live database on, and the operator would
+ * never see that a decision was being made.
+ *
+ * So: a database with tables but no ledger is a deliberate bootstrap, not a
+ * default. `MIGRATION_BOOTSTRAP=1` says so out loud, and the run logs that it is
+ * bootstrapping. An empty database (CI, a fresh local one) is unaffected.
+ */
+export function firstRunDecision({ ledgerExists, publicTableCount, bootstrap = false }) {
+  if (ledgerExists) return { proceed: true, bootstrap: false, reason: "ledger present" };
+  if (publicTableCount === 0) {
+    return { proceed: true, bootstrap: false, reason: "empty database, so every migration applies cleanly" };
+  }
+  if (bootstrap) {
+    return {
+      proceed: true,
+      bootstrap: true,
+      reason: `no ledger but ${publicTableCount} table(s) present: bootstrapping deliberately`,
+    };
+  }
+  return {
+    proceed: false,
+    reason:
+      `this database has ${publicTableCount} public table(s) but no drizzle.__drizzle_migrations ledger, ` +
+      `so every migration would be treated as unapplied and replayed. That is a bootstrap decision, ` +
+      `not a default: re-run with MIGRATION_BOOTSTRAP=1 to apply the migrations against the existing ` +
+      `schema (each statement is existence-checked and each migration is one transaction), or point ` +
+      `MIGRATION_DATABASE_URL at the right database.`,
+  };
+}
+
+async function run(connectionString, { audit = false } = {}) {
   const sql = postgres(connectionString, { max: 1, onnotice: () => {} });
   let holdsLock = false;
   try {
@@ -227,6 +358,53 @@ async function run(connectionString) {
         "[migrate] WARNING: MIGRATION_ALLOW_TRANSACTION_POOLER=1 overrides the transaction-pooler guard. " +
           "Concurrent runs will NOT be serialised."
       );
+    }
+
+    // Ledger state, read before anything else: an audit reports it and a normal
+    // run refuses to guess when it is absent (see firstRunDecision).
+    const [ledger] = await sql`select to_regclass('drizzle.__drizzle_migrations') is not null as present`;
+    const [{ count: publicTableCount }] = await sql`select count(*)::int4 as count from information_schema.tables where table_schema='public' and table_type='BASE TABLE'`;
+
+    if (audit) {
+      const recorded = ledger.present
+        ? new Set((await sql`select hash from "drizzle"."__drizzle_migrations"`).map((row) => normalizeHash(row.hash)))
+        : new Set();
+      const ledgerRows = ledger.present
+        ? (await sql`select id, hash from "drizzle"."__drizzle_migrations" order by id`)
+        : [];
+      const known = new Set(journal.entries.map((entry) => hashOf(readMigrationFile(entry))));
+      const unknown = ledgerRows.filter((row) => !known.has(normalizeHash(row.hash)));
+      const unrecorded = journal.entries.filter((entry) => !recorded.has(hashOf(readMigrationFile(entry))));
+
+      console.log(`ledger table:      ${ledger.present ? "present" : "MISSING"}`);
+      console.log(`public tables:     ${publicTableCount}`);
+      console.log(`ledger rows:       ${ledgerRows.length}`);
+      console.log(`journal entries:   ${journal.entries.length}`);
+      console.log(`unrecorded:        ${unrecorded.length}`);
+      console.log(`unrecognised rows: ${unknown.length}${unknown.length ? " (hashes that match no file -- usually drizzle-kit's format)" : ""}`);
+      for (const entry of unrecorded) console.log(`  unrecorded  ${entry.tag}`);
+      for (const row of unknown) console.log(`  unknown row id=${row.id} hash=${normalizeHash(row.hash).slice(0, 12)}...`);
+
+      if (!ledger.present || unrecorded.length > 0) {
+        console.error(
+          "\nLEDGER INCOMPLETE -- a db:migrate here would replay the migrations listed above. " +
+            "Reconcile deliberately (MIGRATION_BOOTSTRAP=1) rather than letting a deploy do it."
+        );
+        process.exitCode = 1;
+      } else {
+        console.log("\nLEDGER OK -- every journal entry is recorded.");
+      }
+      return;
+    }
+
+    const decision = firstRunDecision({
+      ledgerExists: ledger.present,
+      publicTableCount,
+      bootstrap: process.env.MIGRATION_BOOTSTRAP === "1",
+    });
+    if (!decision.proceed) throw new Error(`refusing to migrate: ${decision.reason}`);
+    if (decision.bootstrap) {
+      console.warn(`[migrate] BOOTSTRAP: ${decision.reason}`);
     }
 
     const [version] = await sql`select current_setting('server_version_num') as num`;
@@ -282,7 +460,7 @@ async function run(connectionString) {
 }
 
 function main() {
-  return run(loadConnectionString());
+  return run(loadConnectionString(), { audit: process.argv.includes("--audit") });
 }
 
 // Only executed when run directly. Without this guard, importing the module for
