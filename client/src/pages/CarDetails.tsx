@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useRoute, useLocation, useSearch } from 'wouter';
+import { Link, useRoute, useLocation, useSearch } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Star, ShieldCheck, Users, Car as CarIcon, Fuel, MapPin, MessageCircle, CheckCircle2, Calendar, ChevronRight, Share2, Copy, Check } from 'lucide-react';
 import { toast } from 'sonner';
@@ -73,6 +73,29 @@ const CAR_DETAILS_COPY = {
     babySeat: 'كرسي أطفال',
     addOnsNote: 'تُضاف الاختيارات تلقائياً إلى ملخص الدفع الآمن',
     agencyNote: 'تفتح محادثة واتساب للاستفسار، بينما يتم تأكيد الحجز وإرفاق الوثائق عبر صفحة الدفع الآمنة.',
+    termsTitle: 'شروط الكراء',
+    termsDeposit: 'الضمان',
+    termsDepositNote: 'مبلغ مسترد، كيتخلص عند الوكالة وكيرجع ليك من بعد إرجاع السيارة.',
+    termsFranchise: 'الفرانشيز',
+    termsFranchiseNote: 'أقصى مبلغ كيبقى على عاتقك فحالة حادث.',
+    termsMileage: 'الكيلومتراج',
+    termsMileageUnlimited: 'بلا حدود',
+    termsMileageLimited: (km: number) => `${km} كلم فالنهار`,
+    termsFuel: 'سياسة الوقود',
+    termsFuelFullToFull: 'مليان / مليان — كترجعها بنفس المستوى',
+    termsFuelSameLevel: 'نفس المستوى ديال الوقود',
+    termsAge: 'السن الأدنى للسائق',
+    termsAgeValue: (age: number) => `${age} عام`,
+    termsLicence: 'أقدمية رخصة السياقة',
+    termsLicenceValue: (years: number) => (years === 1 ? 'عام واحد على الأقل' : `${years} سنين على الأقل`),
+    termsCancellation: 'إلغاء الحجز',
+    termsCancellationFlexible: 'إلغاء مجاني حتى 48 ساعة قبل الاستلام',
+    termsCancellationModerate: 'إلغاء مجاني حتى 7 أيام قبل الاستلام',
+    termsCancellationStrict: 'الحجز غير قابل للإلغاء من بعد التأكيد',
+    termsConfirmationInstant: 'تأكيد فوري — الحجز كيتأكد دغيا',
+    termsConfirmationRequest: 'طلب حجز — الوكالة كتأكد قبل التسليم',
+    termsNote: 'هاد الشروط كتلتزم بيها الوكالة اللي كتكري ليك. الدفع والضمان كيتمو مباشرة مع الوكالة: ALTUSplace مجانية للوكالات — 0 درهم، بلا كوميسيون وبلا اشتراك، وما كتحتافظش بالفلوس.',
+    termsAgencyLink: 'شوف صفحة الوكالة',
   },
   fr: {
     loadingDetails: 'Chargement des détails de l’annonce...',
@@ -116,6 +139,29 @@ const CAR_DETAILS_COPY = {
     babySeat: 'Siège bébé',
     addOnsNote: 'Les options sélectionnées sont ajoutées automatiquement au récapitulatif du paiement sécurisé.',
     agencyNote: 'WhatsApp ouvre une conversation pour vous renseigner ; la réservation est confirmée via la page de paiement sécurisé.',
+    termsTitle: 'Conditions de location',
+    termsDeposit: 'Caution',
+    termsDepositNote: 'Montant remboursable, réglé à l’agence et restitué après le retour du véhicule.',
+    termsFranchise: 'Franchise',
+    termsFranchiseNote: 'Montant maximal qui reste à votre charge en cas de sinistre.',
+    termsMileage: 'Kilométrage',
+    termsMileageUnlimited: 'Illimité',
+    termsMileageLimited: (km: number) => `${km} km par jour`,
+    termsFuel: 'Carburant',
+    termsFuelFullToFull: 'Plein / plein — retour au même niveau',
+    termsFuelSameLevel: 'Retour au même niveau',
+    termsAge: 'Âge minimum du conducteur',
+    termsAgeValue: (age: number) => `${age} ans`,
+    termsLicence: 'Ancienneté du permis',
+    termsLicenceValue: (years: number) => (years === 1 ? '1 an minimum' : `${years} ans minimum`),
+    termsCancellation: 'Annulation',
+    termsCancellationFlexible: 'Annulation gratuite jusqu’à 48 h avant la prise en charge',
+    termsCancellationModerate: 'Annulation gratuite jusqu’à 7 jours avant la prise en charge',
+    termsCancellationStrict: 'Non annulable après confirmation',
+    termsConfirmationInstant: 'Confirmation immédiate — la réservation est validée tout de suite',
+    termsConfirmationRequest: 'Demande de réservation — l’agence confirme avant la remise',
+    termsNote: 'Ces conditions sont celles de l’agence qui loue le véhicule. Le paiement et la caution se règlent directement avec elle : ALTUSplace est gratuit pour les agences — 0 dirham, aucune commission, aucun abonnement, et la plateforme ne détient pas l’argent.',
+    termsAgencyLink: 'Voir la page de l’agence',
   },
   en: {
     loadingDetails: 'Loading listing details...',
@@ -159,6 +205,29 @@ const CAR_DETAILS_COPY = {
     babySeat: 'Baby seat',
     addOnsNote: 'Selected add-ons are added automatically to the secure checkout summary.',
     agencyNote: 'WhatsApp opens a chat for questions; booking confirmation and document upload happen on the secure checkout page.',
+    termsTitle: 'Rental terms',
+    termsDeposit: 'Deposit',
+    termsDepositNote: 'Refundable amount, paid at the agency and returned after the car comes back.',
+    termsFranchise: 'Excess',
+    termsFranchiseNote: 'The most you pay towards damage in case of an incident.',
+    termsMileage: 'Mileage',
+    termsMileageUnlimited: 'Unlimited',
+    termsMileageLimited: (km: number) => `${km} km per day`,
+    termsFuel: 'Fuel policy',
+    termsFuelFullToFull: 'Full to full — return it at the same level',
+    termsFuelSameLevel: 'Return at the same level',
+    termsAge: 'Minimum driver age',
+    termsAgeValue: (age: number) => `${age} years`,
+    termsLicence: 'Licence held for',
+    termsLicenceValue: (years: number) => (years === 1 ? 'At least 1 year' : `At least ${years} years`),
+    termsCancellation: 'Cancellation',
+    termsCancellationFlexible: 'Free cancellation up to 48 hours before pickup',
+    termsCancellationModerate: 'Free cancellation up to 7 days before pickup',
+    termsCancellationStrict: 'Not cancellable once confirmed',
+    termsConfirmationInstant: 'Instant confirmation — the booking is confirmed straight away',
+    termsConfirmationRequest: 'Request to book — the agency confirms before handover',
+    termsNote: 'These terms are the renting agency’s. Payment and the deposit are settled directly with the agency: ALTUSplace is free for agencies — 0 dirham, no commission, no subscription, and the platform never holds the money.',
+    termsAgencyLink: 'See the agency page',
   },
 } as const;
 
@@ -214,6 +283,28 @@ export default function CarDetails() {
     features: staticCar.features || [],
     agency: { name: staticCar.providerName || copy.rentalAgency, address: staticCar.city, whatsapp: '' },
   } : null;
+
+  // Rental terms. The API returns them on every listing (NOT NULL columns with
+  // defaults), but a stale cached payload or a static demo listing can omit
+  // them, so each value falls back to the same default the database uses.
+  const terms = {
+    deposit: Number(listing?.depositAmount ?? 5000),
+    franchise: Number(listing?.franchiseAmount ?? 5000),
+    mileagePolicy: listing?.mileagePolicy === 'unlimited' ? 'unlimited' : 'limited',
+    mileageKm: Number(listing?.mileageKmPerDay ?? 200),
+    fuelPolicy: listing?.fuelPolicy === 'same_level' ? 'same_level' : 'full_to_full',
+    minAge: Number(listing?.minDriverAge ?? 21),
+    licenceYears: Number(listing?.minLicenceYears ?? 1),
+    cancellation: (listing?.cancellationPolicy === 'moderate' || listing?.cancellationPolicy === 'strict'
+      ? listing.cancellationPolicy
+      : 'flexible') as 'flexible' | 'moderate' | 'strict',
+    confirmation: (listing?.confirmationMode === 'instant' ? 'instant' : 'request') as 'instant' | 'request',
+  };
+  const cancellationText = terms.cancellation === 'strict'
+    ? copy.termsCancellationStrict
+    : terms.cancellation === 'moderate'
+      ? copy.termsCancellationModerate
+      : copy.termsCancellationFlexible;
 
   // Partner-verified badge: only onboarded `partner` accounts get the gold badge.
   const providerVerified = listing?.ownerRole === "partner" || Boolean(staticCar?.providerVerified);
@@ -547,6 +638,50 @@ export default function CarDetails() {
                   </div>
                 </div>
 
+                {/* Rental terms. Deposit, excess, mileage, fuel and the driver
+                    requirements used to be discoverable only at the counter;
+                    they belong on the page where the customer decides. */}
+                <div className="space-y-4">
+                  <h2 className="text-base font-bold text-ink-primary">{copy.termsTitle}</h2>
+                  <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="bg-bg-muted border border-border-subtle px-4 py-3 rounded-2xl">
+                      <dt className="text-[10px] text-ink-tertiary">{copy.termsDeposit}</dt>
+                      <dd className="text-xs font-bold text-ink-primary">{formatPriceAmount(terms.deposit)} MAD</dd>
+                      <dd className="mt-0.5 text-[10px] leading-relaxed text-ink-secondary">{copy.termsDepositNote}</dd>
+                    </div>
+                    <div className="bg-bg-muted border border-border-subtle px-4 py-3 rounded-2xl">
+                      <dt className="text-[10px] text-ink-tertiary">{copy.termsFranchise}</dt>
+                      <dd className="text-xs font-bold text-ink-primary">{formatPriceAmount(terms.franchise)} MAD</dd>
+                      <dd className="mt-0.5 text-[10px] leading-relaxed text-ink-secondary">{copy.termsFranchiseNote}</dd>
+                    </div>
+                    <div className="bg-bg-muted border border-border-subtle px-4 py-3 rounded-2xl">
+                      <dt className="text-[10px] text-ink-tertiary">{copy.termsMileage}</dt>
+                      <dd className="text-xs font-bold text-ink-primary">
+                        {terms.mileagePolicy === 'unlimited' ? copy.termsMileageUnlimited : copy.termsMileageLimited(terms.mileageKm)}
+                      </dd>
+                    </div>
+                    <div className="bg-bg-muted border border-border-subtle px-4 py-3 rounded-2xl">
+                      <dt className="text-[10px] text-ink-tertiary">{copy.termsFuel}</dt>
+                      <dd className="text-xs font-bold text-ink-primary">
+                        {terms.fuelPolicy === 'same_level' ? copy.termsFuelSameLevel : copy.termsFuelFullToFull}
+                      </dd>
+                    </div>
+                    <div className="bg-bg-muted border border-border-subtle px-4 py-3 rounded-2xl">
+                      <dt className="text-[10px] text-ink-tertiary">{copy.termsAge}</dt>
+                      <dd className="text-xs font-bold text-ink-primary">{copy.termsAgeValue(terms.minAge)}</dd>
+                    </div>
+                    <div className="bg-bg-muted border border-border-subtle px-4 py-3 rounded-2xl">
+                      <dt className="text-[10px] text-ink-tertiary">{copy.termsLicence}</dt>
+                      <dd className="text-xs font-bold text-ink-primary">{copy.termsLicenceValue(terms.licenceYears)}</dd>
+                    </div>
+                    <div className="bg-bg-muted border border-border-subtle px-4 py-3 rounded-2xl sm:col-span-2">
+                      <dt className="text-[10px] text-ink-tertiary">{copy.termsCancellation}</dt>
+                      <dd className="text-xs font-bold text-ink-primary">{cancellationText}</dd>
+                    </div>
+                  </dl>
+                  <p className="text-[10px] leading-relaxed text-ink-secondary">{copy.termsNote}</p>
+                </div>
+
                 {/* Features. Car listings without an amenities list used to
                     render this heading over an empty grid, which reads as a
                     broken page; with no features there is nothing to show. */}
@@ -576,6 +711,11 @@ export default function CarDetails() {
 
                       </div>
                       <p className="text-xs text-ink-secondary">{car.agency.address}</p>
+                      {listing && (
+                        <Link href={`/agency/${listing.ownerId}`} className="inline-block text-[11px] font-bold text-accent-clay hover:underline">
+                          {copy.termsAgencyLink}
+                        </Link>
+                      )}
                     </div>
                   </div>
                   <div className="w-full sm:w-auto flex flex-col items-center gap-2">
@@ -657,6 +797,18 @@ export default function CarDetails() {
                 تعذر تحميل تواريخ الحجز لهذا العرض دابا. التأكيد النهائي كيتم مع الوكالة قبل التسليم.
               </p>
             )}
+            {/* How this listing confirms. Shown before the customer picks dates
+                so the promise on the page matches what happens after it. */}
+            <div
+              role="status"
+              className={`rounded-2xl border p-3 text-[11px] font-bold leading-relaxed ${
+                terms.confirmation === 'instant'
+                  ? 'border-accent-green bg-accent-green-soft text-accent-green'
+                  : 'border-border-default bg-bg-muted text-ink-secondary'
+              }`}
+            >
+              {terms.confirmation === 'instant' ? copy.termsConfirmationInstant : copy.termsConfirmationRequest}
+            </div>
             <BookingWidget
               pricePerDay={car.pricePerDay}
               currency="MAD"
