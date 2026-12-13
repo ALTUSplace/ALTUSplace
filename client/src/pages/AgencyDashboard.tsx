@@ -277,7 +277,6 @@ function FinancialAnalytics({ bookings }: { bookings: OwnerBookingRow[] }) {
   const pending = bookings.filter((booking) => booking.status === "Pending");
   const grossRevenue = confirmed.reduce((sum, booking) => sum + Number(booking.totalPrice ?? 0), 0);
   const netRevenue = confirmed.reduce((sum, booking) => sum + Number(booking.netProfit ?? 0), 0);
-  const platformFees = Math.max(0, grossRevenue - netRevenue);
   const pendingEstimate = pending.reduce((sum, booking) => sum + Number(booking.totalPrice ?? 0), 0);
   const activeRentals = confirmed.filter((booking) => {
     const now = Date.now();
@@ -317,7 +316,7 @@ function FinancialAnalytics({ bookings }: { bookings: OwnerBookingRow[] }) {
         {[
           { label: "إيرادات مؤكدة (إجمالي)", value: money(grossRevenue), icon: WalletCards, tone: "text-emerald-600" },
           { label: "صافي الإيرادات", value: money(netRevenue), icon: TrendingUp, tone: "text-ink-primary" },
-          { label: "عمولات المنصة", value: money(platformFees), icon: BarChart3, tone: "text-sky-600" },
+          { label: "حجوزات مؤكدة", value: String(confirmed.length), icon: BarChart3, tone: "text-sky-600" },
           { label: "حجوزات نشطة (جارية)", value: String(activeRentals), icon: Car, tone: "text-violet-600" },
           { label: "تقديرات قيد الانتظار", value: money(pendingEstimate), icon: CalendarDays, tone: "text-amber-600" },
         ].map(({ label, value, icon: Icon, tone }) => (
@@ -2170,4 +2169,4 @@ export default function AgencyDashboard() {
       </Dialog>
     </div>
   );
-}
+    }
