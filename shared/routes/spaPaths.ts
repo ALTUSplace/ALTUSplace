@@ -69,6 +69,7 @@ export const SPA_STATIC_ROUTES: readonly string[] = [
   "/favorites",
   "/about",
   "/blog",
+  "/blog/conditions-location-voiture-maroc",
 ];
 
 /**
