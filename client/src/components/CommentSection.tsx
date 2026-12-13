@@ -57,9 +57,12 @@ export default function CommentSection({ listingId }: { listingId?: number }) {
   const locale = getLocaleForLanguage(language);
   const enabled = typeof listingId === "number" && listingId > 0;
 
+  // `retry: 1`: the default three retries re-ran the failing batch and the
+  // section sat on "loading comments" instead of reaching the error state that
+  // is already rendered below. One retry, then the message and its retry button.
   const commentsQuery = trpc.comments.listByListing.useQuery(
     { listingId: listingId ?? 0, limit: PAGE_SIZE, cursor: cursor ?? undefined },
-    { enabled },
+    { enabled, retry: 1 },
   );
 
   // Stable accumulated list: first (newest) page replaces, later pages append.

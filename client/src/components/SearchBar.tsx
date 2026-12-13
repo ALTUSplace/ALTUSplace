@@ -4,6 +4,7 @@ import { Car, Building2, MapPin, CalendarDays, Search, ShieldCheck, AlertCircle 
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { CitySelect } from "@/components/CitySelect";
+import DateInputDMY from "@/components/ui/DateInputDMY";
 
 export type SearchBarValues = {
   type: "car" | "property";
@@ -194,12 +195,12 @@ export function SearchBar({
             <CalendarDays className={fieldIconClass} strokeWidth={1.5} />
             <span className="flex min-w-0 flex-1 flex-col items-start text-start">
               <span className={fieldCaptionClass}>{t("searchPickupDate")}</span>
-              <input
-                type="date"
+              <DateInputDMY
                 value={pickupDate}
                 min={new Date().toISOString().split("T")[0]}
-                onChange={(e) => {
-                  setPickupDate(e.target.value);
+                ariaLabel={t("searchPickupDate")}
+                onChange={(iso) => {
+                  setPickupDate(iso);
                   clearError();
                 }}
                 className={fieldControlClass}
@@ -211,12 +212,12 @@ export function SearchBar({
             <CalendarDays className={fieldIconClass} strokeWidth={1.5} />
             <span className="flex min-w-0 flex-1 flex-col items-start text-start">
               <span className={fieldCaptionClass}>{t("searchDropoffDate")}</span>
-              <input
-                type="date"
+              <DateInputDMY
                 value={dropoffDate}
                 min={pickupDate || new Date().toISOString().split("T")[0]}
-                onChange={(e) => {
-                  setDropoffDate(e.target.value);
+                ariaLabel={t("searchDropoffDate")}
+                onChange={(iso) => {
+                  setDropoffDate(iso);
                   clearError();
                 }}
                 className={fieldControlClass}
