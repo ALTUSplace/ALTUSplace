@@ -27,6 +27,53 @@ import { trackEvent } from '@/lib/analytics';
 import { MarketplaceDisclaimer } from '@/components/MarketplaceDisclaimer';
 import { useSEO } from '@/lib/seo';
 
+/**
+ * Terms + breakdown copy for checkout. Kept beside the numbers it explains so
+ * the three locales move together, and so the wording can state plainly that
+ * ALTUSplace takes no commission and never holds the renter's money.
+ */
+const CHECKOUT_TERMS_COPY = {
+  ar: {
+    depositLabel: 'الضمان (كيتخلص عند الوكالة)',
+    depositNote: 'مبلغ مسترد كيرجع ليك من بعد إرجاع السيارة فحالة ما كان حتى ضرر.',
+    atAgencyLabel: 'المجموع اللي غادي تخلصو عند الوكالة',
+    atAgencyNote: 'ALTUSplace ما كتاخدش فلوسك: الحجز كيتأكد مع الوكالة، والدفع والضمان كيتمو مباشرة معاها. المنصة مجانية للوكالات — 0 درهم، بلا كوميسيون وبلا اشتراك.',
+    cancellationLabel: 'إلغاء الحجز',
+    cancellationFlexible: 'إلغاء مجاني حتى 48 ساعة قبل الاستلام',
+    cancellationModerate: 'إلغاء مجاني حتى 7 أيام قبل الاستلام',
+    cancellationStrict: 'الحجز غير قابل للإلغاء من بعد التأكيد',
+    confirmationInstant: 'تأكيد فوري — الحجز كيتأكد دغيا من بعد ما تصيفط',
+    confirmationRequest: 'طلب حجز — الوكالة كتأكد الحجز قبل التسليم',
+    instantConfirmed: (id: string) => `تم تأكيد الحجز فوراً (#${id}).`,
+  },
+  fr: {
+    depositLabel: 'Caution (réglée à l’agence)',
+    depositNote: 'Montant remboursable, restitué après le retour du véhicule si aucun dommage n’est constaté.',
+    atAgencyLabel: 'Total à régler à l’agence',
+    atAgencyNote: 'ALTUSplace n’encaisse pas votre argent : la réservation est confirmée avec l’agence, le paiement et la caution se règlent directement avec elle. La plateforme est gratuite pour les agences — 0 dirham, aucune commission, aucun abonnement.',
+    cancellationLabel: 'Annulation',
+    cancellationFlexible: 'Annulation gratuite jusqu’à 48 h avant la prise en charge',
+    cancellationModerate: 'Annulation gratuite jusqu’à 7 jours avant la prise en charge',
+    cancellationStrict: 'Non annulable après confirmation',
+    confirmationInstant: 'Confirmation immédiate — la réservation est validée dès l’envoi',
+    confirmationRequest: 'Demande de réservation — l’agence confirme avant la remise',
+    instantConfirmed: (id: string) => `Réservation confirmée immédiatement (#${id}).`,
+  },
+  en: {
+    depositLabel: 'Deposit (paid at the agency)',
+    depositNote: 'Refundable, returned after the car comes back with no damage.',
+    atAgencyLabel: 'Total to pay at the agency',
+    atAgencyNote: 'ALTUSplace does not take your money: the booking is confirmed with the agency and both payment and deposit are settled directly with it. The platform is free for agencies — 0 dirham, no commission, no subscription.',
+    cancellationLabel: 'Cancellation',
+    cancellationFlexible: 'Free cancellation up to 48 hours before pickup',
+    cancellationModerate: 'Free cancellation up to 7 days before pickup',
+    cancellationStrict: 'Not cancellable once confirmed',
+    confirmationInstant: 'Instant confirmation — the booking is confirmed as soon as you send it',
+    confirmationRequest: 'Request to book — the agency confirms before handover',
+    instantConfirmed: (id: string) => `Booking confirmed immediately (#${id}).`,
+  },
+} as const;
+
 interface WhatsAppMessageCopy {
   greeting: string;
   pickup: string;
@@ -302,6 +349,22 @@ export default function CheckoutPage() {
     : dailyTotals;
   const formatMAD = (amount: number) => formatMoney(amount, locale, t('madUnit'));
   const showTotalDisplay = formatMAD(totals.total);
+  const termsCopy = CHECKOUT_TERMS_COPY[language] ?? CHECKOUT_TERMS_COPY.en;
+  const listingTerms = listing as
+    | { depositAmount?: number | null; cancellationPolicy?: string | null; confirmationMode?: string | null }
+    | undefined;
+  // The deposit is the agency's money, not the platform's: it is quoted here so
+  // the total is unambiguous, and labelled as payable at the agency.
+  const depositAmount = isPropertyBooking ? 0 : Math.max(0, Number(listingTerms?.depositAmount ?? 0));
+  const cancellationKey = listingTerms?.cancellationPolicy === 'moderate' || listingTerms?.cancellationPolicy === 'strict'
+    ? listingTerms.cancellationPolicy
+    : 'flexible';
+  const cancellationLabel = cancellationKey === 'strict'
+    ? termsCopy.cancellationStrict
+    : cancellationKey === 'moderate'
+      ? termsCopy.cancellationModerate
+      : termsCopy.cancellationFlexible;
+  const instantConfirmation = listingTerms?.confirmationMode === 'instant';
 
   // Add-on names follow the active locale; the shared catalogue carries all
   // three labels so no surface falls back to Arabic for FR/EN renters.
@@ -513,7 +576,11 @@ export default function CheckoutPage() {
       // pickup and payment directly, then keep the persisted booking success
       // page as the source of truth.
       openWhatsApp(false);
-      toast.success(t('bookingConfirmationPending').replace('{bookingId}', String(result.bookingId)));
+      toast.success(
+        result.status === 'Confirmed'
+          ? termsCopy.instantConfirmed(String(result.bookingId))
+          : t('bookingConfirmationPending').replace('{bookingId}', String(result.bookingId)),
+      );
       setLocation(`/success?bookingId=${result.bookingId}`);
     } catch (err) {
       const message = err instanceof Error ? err.message : t('checkoutBookingFailed');
@@ -810,6 +877,31 @@ export default function CheckoutPage() {
                     <span>{t('checkoutTotal')}</span>
                     <span>{showTotalDisplay}</span>
                   </div>
+                  {depositAmount > 0 && (
+                    <>
+                      <div className="flex justify-between text-slate-600">
+                        <span>{termsCopy.depositLabel}</span>
+                        <span>{formatMAD(depositAmount)}</span>
+                      </div>
+                      <div className="flex justify-between border-t border-dashed border-slate-300 pt-2 font-bold text-sm">
+                        <span>{termsCopy.atAgencyLabel}</span>
+                        <span>{formatMAD(totals.total + depositAmount)}</span>
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-ink-secondary">{termsCopy.depositNote}</p>
+                    </>
+                  )}
+                </div>
+                {/* What the customer is committing to, in the same card as the
+                    total: how the booking confirms, what cancelling costs and
+                    who actually receives the money. */}
+                <div className="space-y-1.5 rounded-lg border border-border-subtle bg-bg-muted p-3 text-[11px] leading-relaxed text-ink-secondary">
+                  <p className="font-bold text-ink-primary">
+                    {instantConfirmation ? termsCopy.confirmationInstant : termsCopy.confirmationRequest}
+                  </p>
+                  <p>
+                    <span className="font-bold">{termsCopy.cancellationLabel}:</span> {cancellationLabel}
+                  </p>
+                  <p>{termsCopy.atAgencyNote}</p>
                 </div>
                 {activeAddOns.length > 0 && (
                   <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-2 text-[11px] text-emerald-700">

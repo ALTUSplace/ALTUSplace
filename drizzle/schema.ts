@@ -190,6 +190,27 @@ export const listings = pgTable("listings", {
   icalLastSyncedAt: timestamp("ical_last_synced_at"),
   icalSyncStatus: icalSyncStatusEnum("ical_sync_status").default("never").notNull(),
   icalSyncError: varchar("ical_sync_error", { length: 500 }),
+  /**
+   * Rental terms. These are the numbers the customer sees before committing and
+   * the ones the agency hands over against at the counter, so they live on the
+   * listing rather than in free text. Every column is NOT NULL with a default:
+   * the demo catalogue and every pre-existing row keep rendering a complete
+   * terms block instead of a half-empty one, and an agency that never opens the
+   * terms form still publishes honest defaults rather than blanks.
+   *
+   * `depositAmount` and `franchiseAmount` are paid/settled between the renter
+   * and the agency — the platform is free for agencies, takes no commission and
+   * never holds this money.
+   */
+  depositAmount: integer("deposit_amount").default(5000).notNull(), // الضمان المسترد — يُدفع عند الوكالة
+  franchiseAmount: integer("franchise_amount").default(5000).notNull(), // الفرانشيز (المبلغ المتبقي على الكرائي)
+  mileagePolicy: varchar("mileage_policy", { length: 24 }).default("limited").notNull(), // limited | unlimited
+  mileageKmPerDay: integer("mileage_km_per_day").default(200).notNull(),
+  fuelPolicy: varchar("fuel_policy", { length: 24 }).default("full_to_full").notNull(), // full_to_full | same_level
+  minDriverAge: integer("min_driver_age").default(21).notNull(),
+  minLicenceYears: integer("min_licence_years").default(1).notNull(),
+  cancellationPolicy: varchar("cancellation_policy", { length: 24 }).default("flexible").notNull(), // flexible | moderate | strict
+  confirmationMode: varchar("confirmation_mode", { length: 16 }).default("request").notNull(), // request | instant
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 }, (table) => ({
   cityIdx: index("listings_city_idx").on(table.city),

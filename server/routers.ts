@@ -223,6 +223,73 @@ export const appRouter = router({
   }),
 
   agency: router({
+    /**
+     * Public agency page. The business face, the published offers, and only the
+     * trust numbers that can be computed from real rows: completed bookings
+     * (confirmed, end date in the past) and customer reviews. Both are 0 until
+     * the first booking completes, and the page renders an honest empty state
+     * rather than a placeholder score.
+     */
+    publicProfile: publicProcedure
+      .input(z.object({ id: z.number().int().positive() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return null;
+        const ownerRows = await db
+          .select({
+            id: users.id,
+            agencyName: users.agencyName,
+            name: users.name,
+            city: users.agencyCity,
+            logoUrl: users.agencyLogoUrl,
+            address: users.agencyAddress,
+            website: users.agencyWebsite,
+            hours: users.agencyHours,
+          })
+          .from(users)
+          .where(eq(users.id, input.id))
+          .limit(1);
+        const owner = ownerRows[0];
+        if (!owner) return null;
+
+        const rows = await db
+          .select({ listing: listings })
+          .from(listings)
+          .where(and(eq(listings.ownerId, owner.id), inArray(listings.status, PUBLIC_LISTING_STATUSES)))
+          .orderBy(desc(listings.createdAt))
+          .limit(MAX_LISTING_ROWS);
+
+        const completedRows = await db
+          .select({ count: sql<number>`count(*)::int4` })
+          .from(bookings)
+          .innerJoin(listings, eq(bookings.listingId, listings.id))
+          .where(and(
+            eq(listings.ownerId, owner.id),
+            eq(bookings.status, "Confirmed"),
+            lt(bookings.endDate, new Date()),
+          ));
+
+        const reviewRows = await db
+          .select({
+            average: sql<number>`coalesce(round(avg(${reviews.rating})::numeric, 1)::float8, 0)`,
+            count: sql<number>`count(*)::int4`,
+          })
+          .from(reviews)
+          .innerJoin(listings, eq(reviews.listingId, listings.id))
+          .where(eq(listings.ownerId, owner.id));
+
+        return {
+          agency: owner,
+          listings: rows.map(({ listing }) => toPublicListing({ ...listing })),
+          stats: {
+            publishedListings: rows.length,
+            completedBookings: Number(completedRows[0]?.count ?? 0),
+            reviewCount: Number(reviewRows[0]?.count ?? 0),
+            averageRating: Number(reviewRows[0]?.average ?? 0),
+          },
+        };
+      }),
+
     settings: partnerProcedure.query(async ({ ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
@@ -2228,6 +2295,18 @@ export const appRouter = router({
           pricePerMonth: z.number().int().nonnegative().optional(),
           fuelType: z.string().trim().max(32).optional(),
           transmission: z.string().trim().max(32).optional(),
+          // Rental terms (cars). Optional on the wire so an older client keeps
+          // publishing; the column defaults then supply honest values instead
+          // of an empty terms block on the public page.
+          depositAmount: z.number().int().nonnegative().max(200000).optional(),
+          franchiseAmount: z.number().int().nonnegative().max(200000).optional(),
+          mileagePolicy: z.enum(["limited", "unlimited"]).optional(),
+          mileageKmPerDay: z.number().int().nonnegative().max(2000).optional(),
+          fuelPolicy: z.enum(["full_to_full", "same_level"]).optional(),
+          minDriverAge: z.number().int().min(18).max(90).optional(),
+          minLicenceYears: z.number().int().min(0).max(40).optional(),
+          cancellationPolicy: z.enum(["flexible", "moderate", "strict"]).optional(),
+          confirmationMode: z.enum(["request", "instant"]).optional(),
         })
       )
       .mutation(async ({ ctx, input }) => {
@@ -2266,6 +2345,15 @@ export const appRouter = router({
           pricePerMonth: input.pricePerMonth,
           fuelType: input.fuelType ?? undefined,
           transmission: input.transmission ?? undefined,
+          depositAmount: input.depositAmount,
+          franchiseAmount: input.franchiseAmount,
+          mileagePolicy: input.mileagePolicy,
+          mileageKmPerDay: input.mileageKmPerDay,
+          fuelPolicy: input.fuelPolicy,
+          minDriverAge: input.minDriverAge,
+          minLicenceYears: input.minLicenceYears,
+          cancellationPolicy: input.cancellationPolicy,
+          confirmationMode: input.confirmationMode,
           status: "Pending",
         }).returning({ insertId: listings.id });
         const listingId = Number(inserted.insertId);
@@ -2314,6 +2402,17 @@ export const appRouter = router({
         pricePerMonth: z.number().int().nonnegative().nullable().optional(),
         fuelType: z.string().trim().max(32).nullable().optional(),
         transmission: z.string().trim().max(32).nullable().optional(),
+        // Rental terms. Deliberately not nullable: the columns are NOT NULL, and
+        // "clear the deposit" is not a state the public page can render.
+        depositAmount: z.number().int().nonnegative().max(200000).optional(),
+        franchiseAmount: z.number().int().nonnegative().max(200000).optional(),
+        mileagePolicy: z.enum(["limited", "unlimited"]).optional(),
+        mileageKmPerDay: z.number().int().nonnegative().max(2000).optional(),
+        fuelPolicy: z.enum(["full_to_full", "same_level"]).optional(),
+        minDriverAge: z.number().int().min(18).max(90).optional(),
+        minLicenceYears: z.number().int().min(0).max(40).optional(),
+        cancellationPolicy: z.enum(["flexible", "moderate", "strict"]).optional(),
+        confirmationMode: z.enum(["request", "instant"]).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         const db = await getDb();
@@ -2611,6 +2710,11 @@ export const appRouter = router({
 
         // Pending requests may overlap while awaiting approval. The owner/admin confirmation path below
         // takes the same row lock and performs the authoritative confirmed-overlap check.
+        // Instant-confirmation listings confirm on the spot; every other listing
+        // stays a request the agency answers. The overlap check above has
+        // already run against confirmed bookings, so an instant confirmation
+        // cannot double-book the same dates.
+        const instantConfirmation = listing[0].confirmationMode === "instant";
         const policyAcceptedAt = new Date();
         const [inserted] = await db.insert(bookings).values({
           renterId: ctx.user!.id,
@@ -2630,7 +2734,7 @@ export const appRouter = router({
           identityDocumentMimeType: input.identityDocument?.mimeType ?? null,
           flightNumber: input.flightNumber?.trim() || null,
           arrivalTime: arrivalParsed,
-          status: "Pending",
+          status: instantConfirmation ? "Confirmed" : "Pending",
           cancellationPolicyVersion: CANCELLATION_POLICY_VERSION,
           cancellationPolicySnapshot: CANCELLATION_POLICY_TEXT,
           cancellationPolicyFingerprint: CANCELLATION_POLICY_FINGERPRINT,
@@ -2639,7 +2743,9 @@ export const appRouter = router({
         }).returning({ insertId: bookings.id });
         const bookingId = Number(inserted.insertId);
         const dateLabel = `${start.toLocaleDateString("fr-MA")} → ${end.toLocaleDateString("fr-MA")}`;
-        const ownerTitle = "حجز جديد / Nouvelle réservation";
+        const ownerTitle = instantConfirmation
+          ? "حجز مؤكد فوراً / Réservation confirmée immédiatement"
+          : "حجز جديد / Nouvelle réservation";
         const ownerMessage = `توصلت بحجز جديد للإعلان «${listing[0].title}» من ${dateLabel}.\nVous avez reçu une nouvelle réservation pour «${listing[0].title}».`;
         await safeNotifyUser({
           userId: listing[0].ownerId,
@@ -2665,7 +2771,7 @@ export const appRouter = router({
           "الوثائق مرفوعة والهوية محققة / Documents soumis, identité vérifiée",
         ].join("\n"));
 
-        return { success: true, bookingId, subtotal, addOnsTotal, durationDays, commissionFee, netProfit };
+        return { success: true, bookingId, subtotal, addOnsTotal, durationDays, commissionFee, netProfit, status: instantConfirmation ? "Confirmed" as const : "Pending" as const };
       }),
 
     // L-1: platform-only status override. The admin tier is expressed by the
