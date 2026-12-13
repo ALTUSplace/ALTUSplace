@@ -38,8 +38,10 @@ const UNIT_LABEL_FALLBACK: Record<PriceUnit, string> = {
 
 /**
  * Maps a raw listing row (listings.list / listings.search / getById payload)
- * into the shared client ListingItem shape. The `ownerRole` field drives the
- * partner-verified badge: only onboarded `partner` accounts are verified.
+ * into the shared client ListingItem shape. The server decides whether the
+ * owner is a verified agency and whether the row is demo catalog data
+ * (server/listingOwnerFlags.ts); the client only renders those two flags, so
+ * the rule cannot drift between surfaces.
  *
  * Pricing is normalized through `resolvePriceUnit`/`hasValidPrice` so the
  * cadence (day/night/month/year) never diverges between cards, search rows
@@ -49,6 +51,10 @@ export const toListingItem = (item: {
   id: number;
   ownerId: number;
   ownerRole?: string | null;
+  /** Decided server-side: partner + passed KYC + not the demo agency. */
+  providerVerified?: boolean | null;
+  /** Decided server-side: this row belongs to the seeded demo catalog. */
+  isDemo?: boolean | null;
   title: string;
   titleFr?: string | null;
   description: string | null;
@@ -103,7 +109,8 @@ export const toListingItem = (item: {
       area: item.area && item.area > 0 ? `${item.area} m²` : undefined,
       year: item.year ?? undefined,
     },
-    providerVerified: item.ownerRole === "partner",
+    providerVerified: item.providerVerified === true,
+    isDemo: item.isDemo === true,
     priceUnit,
     priceOnRequest,
   };
