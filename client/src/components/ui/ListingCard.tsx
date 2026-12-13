@@ -63,7 +63,7 @@ export function ListingCard(props: ListingCardProps) {
   const { language, direction, t } = useLanguage();
   const [activeSlide, setActiveSlide] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
-  const { currency: activeCurrency, formatAmount, showTotal } = useCurrency();
+  const { currency: activeCurrency, formatAmount } = useCurrency();
   const [imgError, setImgError] = useState<Record<number, boolean>>({});
   const hasImages = images.length > 0;
   const displayImages = hasImages ? images : [""];
@@ -215,7 +215,7 @@ export function ListingCard(props: ListingCardProps) {
         <div className="mt-auto flex flex-col gap-3 pt-2">
           <div className="flex items-end justify-between gap-2">
             <div className="flex items-baseline gap-1">
-              <span key={`${activeCurrency}-${showTotal ? "total" : "day"}`} className="price-figure text-xl font-extrabold text-brand-primary animate-fade-in">{priceOnRequestMode ? t("priceOnRequest") : formatAmount(safePrice, { total: showTotal })}</span>
+              <span key={activeCurrency} className="price-figure text-xl font-extrabold text-brand-primary animate-fade-in">{priceOnRequestMode ? t("priceOnRequest") : formatAmount(safePrice)}</span>
               {!priceOnRequestMode && <span className="rounded-md bg-accent-clay/12 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-accent-clay dark:text-accent-clay-hover" aria-label={displayCurrency}>{displayCurrency}</span>}
               {!priceOnRequestMode && <span className="text-xs font-normal text-ink-tertiary">{unitText}</span>}
             </div>
