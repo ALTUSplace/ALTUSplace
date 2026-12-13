@@ -118,6 +118,11 @@ const routeNames: Record<string, Record<string, string>> = {
     fr: "Agences",
     en: "Agencies"
   },
+  "/car": {
+    ar: "السيارات",
+    fr: "Voitures",
+    en: "Cars"
+  },
   "/about": {
     ar: "من نحن",
     fr: "À propos",
