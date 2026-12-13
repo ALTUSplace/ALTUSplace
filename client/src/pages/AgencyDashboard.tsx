@@ -2161,4 +2161,7 @@ export default function AgencyDashboard() {
             </DialogFooter>
           </form>
         </DialogContent>
-      </Di}
+      </Dialog>
+    </div>
+  );
+                  }
