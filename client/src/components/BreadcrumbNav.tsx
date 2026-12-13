@@ -130,6 +130,17 @@ const routeNames: Record<string, Record<string, string>> = {
   },
 };
 
+/**
+ * Intermediate crumbs whose path segment is not a real route. `/car`, `/property`
+ * and `/agency` only exist as `/:id` detail pages, so linking to the bare
+ * segment sent every visitor on a car, property or agency page to a 404.
+ */
+const CRUMB_LINK_OVERRIDES: Record<string, string> = {
+  "/car": "/search?type=car",
+  "/property": "/search?type=property",
+  "/agency": "/search",
+};
+
 function dynamicLabel(path: string, segment: string, language: string) {
   if (path.startsWith("/property/")) {
     return language === "ar" ? "تفاصيل العقار" : language === "fr" ? "Détails du bien" : "Property details";
@@ -185,7 +196,7 @@ export default function BreadcrumbNav() {
                   {item.label}
                 </span>
               ) : (
-                <Link href={item.path} className="hover:text-primary transition-colors flex items-center gap-1">
+                <Link href={CRUMB_LINK_OVERRIDES[item.path] ?? item.path} className="hover:text-primary transition-colors flex items-center gap-1">
                   {index === 0 && <Home className="w-3.5 h-3.5" />}
                   {item.label}
                 </Link>
