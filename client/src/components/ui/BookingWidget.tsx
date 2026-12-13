@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { ShieldCheck, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { useIsMobile } from "@/hooks/useMobile";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { calculateCheckoutTotal, calculateRentalDays, type AddOnId } from "@/lib/pricing";
 import { isRangeBlocked } from "@/lib/bookingAvailability";
+import DateInputDMY from "@/components/ui/DateInputDMY";
 
 interface BookingWidgetProps {
   pricePerDay: number;
@@ -100,7 +101,6 @@ export function BookingWidget(props: BookingWidgetProps) {
   const copy = COPY[language] ?? COPY.en;
   const [checkIn, setCheckIn] = useState(initialCheckIn ?? "");
   const [checkOut, setCheckOut] = useState(initialCheckOut ?? "");
-  const checkInRef = useRef<HTMLInputElement>(null);
   const updateDates = (next: { checkIn: string; checkOut: string }) => {
     setCheckIn(next.checkIn);
     setCheckOut(next.checkOut);
@@ -153,12 +153,12 @@ export function BookingWidget(props: BookingWidgetProps) {
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => setQuickDates("tomorrow")} className="rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent-clay hover:text-ink-primary">{copy.tomorrow}</button>
         <button type="button" onClick={() => setQuickDates("weekend")} className="rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent-clay hover:text-ink-primary">{copy.nextWeekend}</button>
-        <button type="button" onClick={() => { checkInRef.current?.focus(); try { (checkInRef.current as HTMLInputElement & { showPicker?: () => void })?.showPicker?.(); } catch { /* focus is enough */ } }} className="rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent-clay hover:text-ink-primary">{copy.customRange}</button>
+        <button type="button" onClick={() => { document.getElementById("booking-checkin")?.focus(); }} className="rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent-clay hover:text-ink-primary">{copy.customRange}</button>
       </div>
       <div className="rounded-xl border border-border-default overflow-hidden">
         <div className="grid grid-cols-2 divide-x divide-x-reverse divide-border-default">
-          <div className="px-3 py-2.5"><label className="block text-[10px] font-bold uppercase tracking-wider text-ink-tertiary">{copy.checkIn}</label><input ref={checkInRef} type="date" value={checkIn} onChange={(e) => updateDates({ checkIn: e.target.value, checkOut })} className="mt-1 w-full bg-transparent text-sm font-medium text-ink-primary outline-none" /></div>
-          <div className="px-3 py-2.5"><label className="block text-[10px] font-bold uppercase tracking-wider text-ink-tertiary">{copy.checkOut}</label><input type="date" value={checkOut} onChange={(e) => updateDates({ checkIn, checkOut: e.target.value })} className="mt-1 w-full bg-transparent text-sm font-medium text-ink-primary outline-none" /></div>
+          <div className="px-3 py-2.5"><label className="block text-[10px] font-bold uppercase tracking-wider text-ink-tertiary">{copy.checkIn}</label><DateInputDMY id="booking-checkin" ariaLabel={copy.checkIn} value={checkIn} onChange={(iso) => updateDates({ checkIn: iso, checkOut })} className="mt-1 w-full bg-transparent text-sm font-medium text-ink-primary outline-none" /></div>
+          <div className="px-3 py-2.5"><label className="block text-[10px] font-bold uppercase tracking-wider text-ink-tertiary">{copy.checkOut}</label><DateInputDMY ariaLabel={copy.checkOut} value={checkOut} min={checkIn} onChange={(iso) => updateDates({ checkIn, checkOut: iso })} className="mt-1 w-full bg-transparent text-sm font-medium text-ink-primary outline-none" /></div>
         </div>
       </div>
       {datesBlocked && (
