@@ -547,18 +547,22 @@ export default function CarDetails() {
                   </div>
                 </div>
 
-                {/* Features */}
-                <div className="space-y-4">
-                  <h2 className="text-base font-bold text-ink-primary">{copy.featuresTitle}</h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {car.features.map((feat, idx) => (
-                      <div key={idx} className="flex items-center gap-2.5 bg-bg-muted border border-border-subtle px-4 py-3 rounded-2xl text-xs text-ink-secondary">
-                        <CheckCircle2 className="w-4 h-4 text-accent-clay shrink-0" aria-hidden="true" />
-                        <span>{feat}</span>
-                      </div>
-                    ))}
+                {/* Features. Car listings without an amenities list used to
+                    render this heading over an empty grid, which reads as a
+                    broken page; with no features there is nothing to show. */}
+                {car.features.length > 0 && (
+                  <div className="space-y-4">
+                    <h2 className="text-base font-bold text-ink-primary">{copy.featuresTitle}</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {car.features.map((feat, idx) => (
+                        <div key={idx} className="flex items-center gap-2.5 bg-bg-muted border border-border-subtle px-4 py-3 rounded-2xl text-xs text-ink-secondary">
+                          <CheckCircle2 className="w-4 h-4 text-accent-clay shrink-0" aria-hidden="true" />
+                          <span>{feat}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* Agency Info Box */}
                 <div className="bg-bg-surface border border-border-subtle p-6 rounded-3xl flex flex-col sm:flex-row items-center justify-between gap-4">
