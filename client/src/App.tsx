@@ -47,6 +47,9 @@ const AboutPage = lazy(() => import("./pages/About"));
 const SupportTicketsPage = lazy(() => import("./pages/SupportTickets"));
 const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
 const BlogPage = lazy(() => import("./pages/BlogPage"));
+const BlogArticleRentalTermsPage = lazy(() =>
+  import("./pages/BlogArticleRentalTerms")
+);
 const CarDetailsPage = lazy(() => import("./pages/CarDetails"));
 const AgencyProfilePage = lazy(() => import("./pages/AgencyProfile"));
 const SuccessPage = lazy(() => import("./pages/Success"));
@@ -251,6 +254,9 @@ function Router({ location }: { location: string }) {
       </Route>
       <Route path={"/blog"}>
         <BlogPage />
+      </Route>
+      <Route path={"/blog/conditions-location-voiture-maroc"}>
+        <BlogArticleRentalTermsPage />
       </Route>
       <Route component={NotFound} />
       </Switch>
