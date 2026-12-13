@@ -1,57 +1,82 @@
 import { NOT_ADMIN_ERR_MSG, UNAUTHED_ERR_MSG } from '@shared/const';
-import { initTRPC, TRPCError } from "@trpc/server";
+import { initTRPC, TRPCError, type TRPCDefaultErrorShape, type TRPCErrorFormatter } from "@trpc/server";
 import superjson from "superjson";
 import type { SpamGuardSurface } from "./security";
 import type { TrpcContext } from "./context";
 import { logger } from "./logger";
 
 /**
- * Generic message returned for every unexpected server-side failure.
+ * Generic client-facing message for unexpected (INTERNAL_SERVER_ERROR)
+ * failures. Raw driver errors (e.g. Drizzle's `Failed query: ... params: ...`
+ * wrapping a PostgresError) must never reach the browser: they leak table
+ * and column names to unauthenticated callers. The full error — including
+ * the `cause` chain with the driver's SQLSTATE/code/detail — is logged
+ * server-side instead.
  *
- * Before this, a thrown driver error reached the browser verbatim, because
- * tRPC's default error formatter serialises `error.message` for
- * INTERNAL_SERVER_ERROR. Drizzle puts the whole statement and its bound
- * parameters into that message, so production was handing out table names and
- * column lists — e.g. `select "listing_id", "start_date", "end_date" from
- * "bookings" where "bookings"."status" = $1 params: Confirmed` — on
- * `listings.list`, `listings.getBookedDates` and `comments.listByListing`.
+ * The wording stays Arabic on purpose: it is the message main already
+ * returned to clients before this change (see #111), and the UI is
+ * Arabic-first. Only the wording is preserved; the error itself is still
+ * masked and the stack is still stripped.
  */
-const GENERIC_INTERNAL_ERROR_MESSAGE = "حدث خطأ غير متوقع. حاول مرة أخرى بعد قليل.";
+export const INTERNAL_ERROR_MESSAGE = "حدث خطأ غير متوقع. حاول مرة أخرى بعد قليل.";
 
-/** Driver/SQL text that must never be serialised to a client, whatever the code. */
-const LEAKY_MESSAGE_PATTERN =
-  /failed query|params:|syntax error|does not exist|permission denied|violates|relation "|column "|duplicate key|ECONNREFUSED|ENOTFOUND/i;
+const LOGGED_ERROR_FIELDS = [
+  "code",
+  "severity",
+  "detail",
+  "hint",
+  "position",
+  "table_name",
+  "column_name",
+  "constraint_name",
+  "file",
+  "line",
+  "routine",
+] as const;
+
+/** Plain, JSON-safe snapshot of an error and its `cause` chain (depth-capped). */
+function serializeErrorForLog(error: unknown, depth = 0): Record<string, unknown> {
+  if (error == null || typeof error !== "object" || depth > 5) {
+    return { message: String(error) };
+  }
+  const err = error as Record<string, unknown> & Error;
+  const snapshot: Record<string, unknown> = {
+    name: err.name ?? error.constructor?.name,
+    message: err.message,
+  };
+  if (typeof err.stack === "string") snapshot.stack = err.stack;
+  for (const field of LOGGED_ERROR_FIELDS) {
+    const value = err[field];
+    if (typeof value === "string" || typeof value === "number") snapshot[field] = value;
+  }
+  if ("cause" in err && err.cause != null) {
+    snapshot.cause = serializeErrorForLog(err.cause, depth + 1);
+  }
+  return snapshot;
+}
 
 /**
- * A TRPCError raised deliberately by our own code (a user-facing Arabic
- * message) has no `cause`. tRPC wraps anything else a procedure throws — a
- * Drizzle/pg error, a bare `Error` — into INTERNAL_SERVER_ERROR with the
- * original error attached as `cause`. Those are the ones that leak internals.
+ * Single error boundary for every procedure (all tiers derive from `t`).
+ * Deliberate errors keep their code/message (UNAUTHORIZED, FORBIDDEN,
+ * BAD_REQUEST zod failures, NOT_FOUND, TOO_MANY_REQUESTS, ...). Anything
+ * unexpected is logged in full server-side and returned to the client as a
+ * generic message, with any stack stripped (tRPC attaches `data.stack`
+ * outside production).
  */
-function isUnexpectedInternalError(error: TRPCError): boolean {
-  if (error.code !== "INTERNAL_SERVER_ERROR") return false;
-  const cause = (error as { cause?: unknown }).cause;
-  if (cause !== undefined) return true;
-  return LEAKY_MESSAGE_PATTERN.test(error.message);
-}
+export const trpcErrorFormatter: TRPCErrorFormatter<TrpcContext, TRPCDefaultErrorShape> = ({ shape, error, path }) => {
+  if (error.code !== "INTERNAL_SERVER_ERROR") return shape;
+  try {
+    logger.error("tRPC internal error", { path, code: error.code, error: serializeErrorForLog(error) });
+  } catch {
+    // Logging must never break error shaping.
+  }
+  const { stack: _stack, ...safeData } = shape.data;
+  return { ...shape, message: INTERNAL_ERROR_MESSAGE, data: safeData };
+};
 
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
-  errorFormatter({ shape, error, path }) {
-    if (!isUnexpectedInternalError(error)) return shape;
-
-    const cause = (error as { cause?: unknown }).cause;
-    // The full driver error — statement, parameters, stack — stays in the
-    // server log, where it is needed to fix the underlying fault.
-    logger.error("[trpc] unexpected server error", {
-      path,
-      code: error.code,
-      message: error.message,
-      cause: cause instanceof Error ? cause.message : cause === undefined ? undefined : String(cause),
-    });
-
-    return { ...shape, message: GENERIC_INTERNAL_ERROR_MESSAGE };
-  },
+  errorFormatter: trpcErrorFormatter,
 });
 
 export const router = t.router;
