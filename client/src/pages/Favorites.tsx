@@ -15,6 +15,10 @@ type FavoriteListing = {
   id: number;
   ownerId: number;
   ownerRole?: string | null;
+  /** Decided server-side (partner + KYC + not demo). */
+  providerVerified?: boolean | null;
+  /** Decided server-side: seeded demo catalog row. */
+  isDemo?: boolean | null;
   title: string;
   titleFr?: string | null;
   category: string;
@@ -140,7 +144,8 @@ export default function Favorites() {
                   pricePerDay={listing.pricePerDay}
                   images={images}
                   type={isCarCategory(listing.category) ? 'car' : 'property'}
-                  providerVerified={listing.ownerRole === 'partner'}
+                  providerVerified={listing.providerVerified === true}
+                  isDemo={listing.isDemo === true}
                   rating={listing.averageRating ?? 0}
                   reviewCount={listing.reviewCount ?? 0}
                   isFavorite={isFavorite(listing.id)}
