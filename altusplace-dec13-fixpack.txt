@@ -1,0 +1,1009 @@
+From 566142c458219269c5807bcff41c554261fcf7cf Mon Sep 17 00:00:00 2001
+From: Kamalflow660 <170830103+Kamalflow660@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 01:09:49 +0000
+Subject: [PATCH] fix(dec13): stop DB error leaks, diagnose bookings/comments
+ 500s, and clear the fix pack
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Item 1 (highest cost)
+- trpc: every unexpected server-side failure is now logged in full on the server
+  (statement, params, cause) and returned to the browser as one generic Arabic
+  message. Before this, Drizzle's message, which carries the whole SQL statement
+  and its bound parameters, was serialised to the client on listings.list,
+  listings.getBookedDates and comments.listByListing.
+- docs/incident-bookings-listing-comments-schema-drift.md: live reproduction, the
+  three exact failing queries, what still works, the ranked causes and the one
+  read-only SQL that settles it. No migration, no schema change, no data change.
+
+Item 2
+- /become-agency (and /agency/register, same component): the borrowed marketplace
+  claims are gone (45% first-booking-in-a-week, 1,000,000 liability cover,
+  43 languages / 195 countries, importing previous reviews). Replaced with what
+  the platform actually does: manual review of every agency, identity and licence
+  verification before handover, digital contracts, verified reviews, Arabic
+  listings across Morocco.
+
+Item 3
+- No fee line is added anywhere. The partner pages keep "بدون رسوم إدراج" and
+  "بدون رسوم اشتراك" and state no percentage. See the decision block below.
+
+Item 4
+- Untouched. Prices, the pricing rule and the database are unchanged.
+
+Item 5
+- middleware.ts: undeclared paths keep the real 404 status but now return the app
+  shell, so the router renders our own Arabic not-found page inside the layout
+  instead of the bare three-line document. The bare document stays as fallback.
+- NotFound: the "404" numeral was dark on the card's fixed dark panel, now gold.
+
+Item 6
+- The headline on /become-partner had no colour class, so it inherited the global
+  dark --ink-primary on the navy panel. Given the panel ink colour (#F8F9FA on
+  #0A192F, about 17:1). The same defect existed on the /become-agency headline.
+
+Item 7
+- SearchBar: new DateInputDMY field. dd/mm/yyyy instead of the browser-locale
+  mm/dd/yyyy, same ISO startDate/endDate URL parameters, same min-date guard.
+
+Item 8
+- /blog: the "read the article" control had no route and no article behind it.
+  The cards, the dead CTA, the inert search box and the inert category filters are
+  removed, and the page says plainly that the first articles are not published
+  yet. The blogPost entries are dropped from the JSON-LD for the same reason.
+
+Item 9
+- server/seed/demo-listings.ts: all 12 seeded titles rewritten in Arabic, keeping
+  model, year, size and city.
+
+Item 10
+- Comments and booked-dates queries use one retry instead of three, and the car
+  page shows a notice when the availability lookup fails, so a failing table no
+  longer looks like an endless spinner or an all-free calendar.
+
+Item 11
+- AIChatWidget: the button sat at bottom-6 z-30 inside the mobile bottom nav's box
+  (z-index 45), invisible and untappable. Now above the nav and above it in the
+  stack; from md up the old position is restored.
+
+Verified: tsc --noEmit clean, full vitest suite 1151 passed / 2 skipped, vite
+build clean, and the changed screens re-checked in a headless browser at 390px and
+1280px. No migration, no deploy, no merge.
+---
+ client/src/components/AIChatWidget.tsx        |   9 +-
+ client/src/components/CommentSection.tsx      |   5 +-
+ client/src/components/SearchBar.tsx           |  17 +-
+ client/src/components/ui/DateInputDMY.tsx     | 100 +++++++++++
+ client/src/pages/AgencyOnboarding.tsx         |  16 +-
+ client/src/pages/BlogPage.tsx                 | 137 ++++-----------
+ client/src/pages/CarDetails.tsx               |  14 +-
+ client/src/pages/NotFound.tsx                 |   5 +-
+ client/src/pages/PartnerWithUs.tsx            |   2 +-
+ ...-bookings-listing-comments-schema-drift.md | 160 ++++++++++++++++++
+ middleware.ts                                 |  34 +++-
+ server/_core/trpc.ts                          |  46 +++++
+ server/demo-listings.seed.test.ts             |   4 +-
+ server/seed/demo-listings.ts                  |  24 +--
+ 14 files changed, 430 insertions(+), 143 deletions(-)
+ create mode 100644 client/src/components/ui/DateInputDMY.tsx
+ create mode 100644 docs/incident-bookings-listing-comments-schema-drift.md
+
+diff --git a/client/src/components/AIChatWidget.tsx b/client/src/components/AIChatWidget.tsx
+index d88691c..6f7766e 100644
+--- a/client/src/components/AIChatWidget.tsx
++++ b/client/src/components/AIChatWidget.tsx
+@@ -61,7 +61,12 @@ export default function AIChatWidget() {
+   };
+ 
+   return (
+-    <div className="fixed bottom-6 left-6 z-30">
++    // On mobile the bottom navigation (z-index 45, ~4.25rem tall plus the
++    // safe-area inset) sat on top of this button: at `bottom-6 z-30` the button
++    // was inside the nav's box, invisible and untappable. Sit above it and above
++    // it in the stack; from `md` up the nav is hidden and the old position is
++    // restored.
++    <div className="fixed left-6 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[46] md:bottom-6">
+       {!isOpen && (
+         <button
+           onClick={() => setIsOpen(true)}
+@@ -83,7 +88,7 @@ export default function AIChatWidget() {
+         // and `max-w-[350px]` restores the intended width once there is room.
+         // `max-h` also replaces the fixed `h-[500px]` so the panel cannot
+         // exceed a short landscape viewport.
+-        <div className="bg-white w-[calc(100vw-3rem)] max-w-[350px] sm:max-w-[380px] h-[500px] max-h-[calc(100dvh-5rem)] rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">
++        <div className="bg-white w-[calc(100vw-3rem)] max-w-[350px] sm:max-w-[380px] h-[500px] max-h-[calc(100dvh-11rem)] md:max-h-[calc(100dvh-5rem)] rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">
+           
+           {/* Chat Header */}
+           <div className="bg-[#1C1C1E] text-white p-4 flex items-center justify-between border-b border-amber-500/30">
+diff --git a/client/src/components/CommentSection.tsx b/client/src/components/CommentSection.tsx
+index 1b21f03..1ce4410 100644
+--- a/client/src/components/CommentSection.tsx
++++ b/client/src/components/CommentSection.tsx
+@@ -57,9 +57,12 @@ export default function CommentSection({ listingId }: { listingId?: number }) {
+   const locale = getLocaleForLanguage(language);
+   const enabled = typeof listingId === "number" && listingId > 0;
+ 
++  // `retry: 1`: the default three retries re-ran the failing batch and the
++  // section sat on "loading comments" instead of reaching the error state that
++  // is already rendered below. One retry, then the message and its retry button.
+   const commentsQuery = trpc.comments.listByListing.useQuery(
+     { listingId: listingId ?? 0, limit: PAGE_SIZE, cursor: cursor ?? undefined },
+-    { enabled },
++    { enabled, retry: 1 },
+   );
+ 
+   // Stable accumulated list: first (newest) page replaces, later pages append.
+diff --git a/client/src/components/SearchBar.tsx b/client/src/components/SearchBar.tsx
+index f52be90..71023f8 100644
+--- a/client/src/components/SearchBar.tsx
++++ b/client/src/components/SearchBar.tsx
+@@ -4,6 +4,7 @@ import { Car, Building2, MapPin, CalendarDays, Search, ShieldCheck, AlertCircle
+ import { toast } from "sonner";
+ import { useLanguage } from "@/contexts/LanguageContext";
+ import { CitySelect } from "@/components/CitySelect";
++import DateInputDMY from "@/components/ui/DateInputDMY";
+ 
+ export type SearchBarValues = {
+   type: "car" | "property";
+@@ -194,12 +195,12 @@ export function SearchBar({
+             <CalendarDays className={fieldIconClass} strokeWidth={1.5} />
+             <span className="flex min-w-0 flex-1 flex-col items-start text-start">
+               <span className={fieldCaptionClass}>{t("searchPickupDate")}</span>
+-              <input
+-                type="date"
++              <DateInputDMY
+                 value={pickupDate}
+                 min={new Date().toISOString().split("T")[0]}
+-                onChange={(e) => {
+-                  setPickupDate(e.target.value);
++                ariaLabel={t("searchPickupDate")}
++                onChange={(iso) => {
++                  setPickupDate(iso);
+                   clearError();
+                 }}
+                 className={fieldControlClass}
+@@ -211,12 +212,12 @@ export function SearchBar({
+             <CalendarDays className={fieldIconClass} strokeWidth={1.5} />
+             <span className="flex min-w-0 flex-1 flex-col items-start text-start">
+               <span className={fieldCaptionClass}>{t("searchDropoffDate")}</span>
+-              <input
+-                type="date"
++              <DateInputDMY
+                 value={dropoffDate}
+                 min={pickupDate || new Date().toISOString().split("T")[0]}
+-                onChange={(e) => {
+-                  setDropoffDate(e.target.value);
++                ariaLabel={t("searchDropoffDate")}
++                onChange={(iso) => {
++                  setDropoffDate(iso);
+                   clearError();
+                 }}
+                 className={fieldControlClass}
+diff --git a/client/src/components/ui/DateInputDMY.tsx b/client/src/components/ui/DateInputDMY.tsx
+new file mode 100644
+index 0000000..1f9ed7c
+--- /dev/null
++++ b/client/src/components/ui/DateInputDMY.tsx
+@@ -0,0 +1,100 @@
++import { useEffect, useRef, useState } from "react";
++
++/**
++ * Day/month/year date field for an Arabic, right-to-left interface.
++ *
++ * A native `<input type="date">` renders in the *browser* locale, so an Arabic
++ * page showed mm/dd/yyyy on every en-US browser — the format the site uses
++ * everywhere else is dd/mm/yyyy. The native control cannot be reformatted, so
++ * this is a plain text field that accepts dd/mm/yyyy (slashes inserted as the
++ * visitor types) and hands the caller the same ISO `yyyy-mm-dd` string the URL
++ * parameters already use.
++ *
++ * `value` stays the source of truth: whenever it changes from outside (URL
++ * hydration, a reset, "min" being pushed forward) the display follows.
++ */
++type Props = {
++    /** ISO date (`yyyy-mm-dd`) or an empty string. */
++    value: string;
++    /** Called with an ISO date, or "" when the field is cleared. */
++    onChange: (iso: string) => void;
++    min?: string;
++    className?: string;
++    ariaLabel?: string;
++    id?: string;
++};
++
++const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
++
++function isoToDisplay(iso: string): string {
++    const match = ISO_RE.exec(iso);
++    if (!match) return "";
++    const [, year, month, day] = match;
++    return `${day}/${month}/${year}`;
++}
++
++/** Keeps only digits and regroups them as dd/mm/yyyy while typing. */
++function maskDigits(raw: string): string {
++    const digits = raw.replace(/\D/g, "").slice(0, 8);
++    const parts = [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4, 8)].filter((part) => part.length > 0);
++    return parts.join("/");
++}
++
++/** dd/mm/yyyy -> ISO, or null when the text is incomplete or not a real date. */
++function displayToIso(display: string): string | null {
++    const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(display);
++    if (!match) return null;
++    const day = Number(match[1]);
++    const month = Number(match[2]);
++    const year = Number(match[3]);
++    const date = new Date(Date.UTC(year, month - 1, day));
++    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
++        return null;
++    }
++    return `${match[3]}-${match[2]}-${match[1]}`;
++}
++
++export default function DateInputDMY({ value, onChange, min, className, ariaLabel, id }: Props) {
++    const [display, setDisplay] = useState(() => isoToDisplay(value));
++    const lastEmitted = useRef(value);
++
++    // Follow the prop when it changes for a reason other than our own emit.
++    useEffect(() => {
++        if (value === lastEmitted.current) return;
++        lastEmitted.current = value;
++        setDisplay(isoToDisplay(value));
++    }, [value]);
++
++    const tooEarly = min !== undefined && min !== "" && displayToIso(display) !== null && (displayToIso(display) as string) < min;
++
++    return (
++        <input
++            id={id}
++            type="text"
++            inputMode="numeric"
++            autoComplete="off"
++            dir="ltr"
++            placeholder="يوم/شهر/سنة"
++            aria-label={ariaLabel}
++            aria-invalid={tooEarly || undefined}
++            value={display}
++            onChange={(event) => {
++                const nextDisplay = maskDigits(event.target.value);
++                setDisplay(nextDisplay);
++                if (nextDisplay.length === 0) {
++                    lastEmitted.current = "";
++                    onChange("");
++                    return;
++                }
++                const iso = displayToIso(nextDisplay);
++                // Same guard the native `min` gave us: never emit a date the
++                // caller declared out of range.
++                if (!iso) return;
++                if (min !== undefined && min !== "" && iso < min) return;
++                lastEmitted.current = iso;
++                onChange(iso);
++            }}
++            className={className}
++        />
++    );
++}
+diff --git a/client/src/pages/AgencyOnboarding.tsx b/client/src/pages/AgencyOnboarding.tsx
+index 814e49d..3944b58 100644
+--- a/client/src/pages/AgencyOnboarding.tsx
++++ b/client/src/pages/AgencyOnboarding.tsx
+@@ -25,7 +25,7 @@ const AGENCY_NAME_MAX = 80;
+ const PARTNER_PASSWORD_MIN = 8;
+ 
+ const heroBullets = [
+-  "يحصل 45% من المضيفين على حجزهم الأول خلال أسبوع",
++  "كل وكالة كتراجع بيد من الفريق قبل الموافقة",
+   "اختر الحجز الفوري أو طلب إجراء الحجز",
+   "سهل عمليات الدفع بالنيابة عنك",
+ ];
+@@ -35,11 +35,11 @@ const benefits = [
+     icon: ShieldCheck,
+     title: "حفظ على حمايتك",
+     label: "Safety & Protection",
+-    description: "حماية صلبة لعروضك تغطي السيارات والعقارات دون نفقات إضافية.",
++    description: "فحص يدوي لكل وكالة، وتوثيق السائق قبل كل تسليم.",
+     points: [
+-      "الحماية من المسؤولية بمبلغ يصل إلى 1,000,000 $ / € / £ دون أي تكلفة إضافية",
+-      "خيار إضافي للحماية من الأضرار",
+-      "تقليل المخاطر لكل إعلان تنشره",
++      "فحص يدوي لكل وكالة قبل الموافقة",
++      "توثيق رخصة السياقة والهوية قبل التسليم",
++      "عقود كراء رقمية لكل حجز مؤكد",
+     ],
+   },
+   {
+@@ -59,9 +59,9 @@ const benefits = [
+     label: "Market Visibility",
+     description: "أكبر انتشار ممكن للعروض مدعوم بالثقة والتميز.",
+     points: [
+-      "انقل تقييماتك السابقة إلى عروضك الجديدة",
++      "تقييمات موثقة من زبناء حجزو فعلاً عبر المنصة",
+       "شارة «جديد» لتمييز إعلاناتك الأولى",
+-      "وصول عالمي إلى 43 لغة و195 دولة وإقليماً",
++      "إعلانات بالعربية موجهة لكل مدن المغرب",
+     ],
+   },
+ ] as const;
+@@ -306,7 +306,7 @@ export default function AgencyOnboarding() {
+                       <Sparkles className="h-4 w-4" />
+                       ALTUSplace — فضاء الشركاء
+                     </span>
+-                    <h1 className="mt-5 font-serif text-3xl leading-[1.12] sm:text-4xl lg:text-[2.75rem]">سجل عقارك مجاناً</h1>
++                    <h1 className="mt-5 font-serif text-3xl leading-[1.12] text-brand-panel-ink sm:text-4xl lg:text-[2.75rem]">سجل عقارك مجاناً</h1>
+                     <p className="mt-3 max-w-md text-sm leading-relaxed text-brand-panel-ink-2 sm:text-base">
+                       انضم إلى ALTUSplace واعرض سياراتك وعقاراتك للكراء أمام آلاف الباحثين في المغرب — بدون رسوم إدراج.
+                     </p>
+diff --git a/client/src/pages/BlogPage.tsx b/client/src/pages/BlogPage.tsx
+index 2219ea0..9b9ffe1 100644
+--- a/client/src/pages/BlogPage.tsx
++++ b/client/src/pages/BlogPage.tsx
+@@ -1,10 +1,9 @@
+-import React, { useEffect } from 'react';
++import { useEffect } from 'react';
+ import { Link } from 'wouter';
+-import { BookOpen, Calendar, User, ArrowRight, Sparkles, Tag, Search } from 'lucide-react';
++import { BookOpen, Sparkles } from 'lucide-react';
+ import { Button } from '@/components/ui/button';
+ import { useLanguage } from "@/contexts/LanguageContext";
+ import { renderJsonLd, useSEO, SITE_URL } from '@/lib/seo';
+-import { OptimizedImage } from '@/components/OptimizedImage';
+ 
+ const SEO_BLOG = {
+   ar: {
+@@ -21,42 +20,22 @@ const SEO_BLOG = {
+   },
+ } as const;
+ 
++/**
++ * The blog index.
++ *
++ * The three article cards this page used to show had no article behind them:
++ * there is no `/blog/:slug` route and no article body anywhere in the
++ * repository, so «قراءة المقال» was a button that did nothing and the page
++ * promised posts that do not exist. Until the first articles are written and
++ * routed, the index says so plainly instead of shipping dead controls.
++ *
++ * The `blogPost` entries were dropped from the JSON-LD for the same reason: a
++ * BlogPosting claims a published post with a date and an author.
++ */
+ export default function BlogPage() {
+   const { direction, language } = useLanguage();
+   const lang = language && language in SEO_BLOG ? language : 'ar';
+   useSEO({ ...SEO_BLOG[lang], path: '/blog', language: lang });
+-  const articles = [
+-    {
+-      id: 1,
+-      title: 'دليلك الشامل لكراء السيارات في الدار البيضاء ومراكش 2026',
+-      excerpt: 'تعرف على أهم النصائح القانونية والتقنية لتأجير السيارات بكل أمان في المدن الكبرى بالمغرب، وكيفية تجنب الرسوم الخفية.',
+-      category: 'دليل السفر',
+-      date: '21 أغسطس 2026',
+-      author: 'فريق التحرير ALTUSplace',
+-      image: 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&q=80&w=800',
+-      readTime: '5 دقائق قراءة'
+-    },
+-    {
+-      id: 2,
+-      title: 'أفضل المناطق الاستثمارية العقارية في طنجة وأغادير',
+-      excerpt: 'استعراض لأهم الأحياء المطلة على البحر والتي تشهد إقبالاً كبيرًا من السياح والمستثمرين خلال موسم الصيف والعطلات.',
+-      category: 'استثمار عقاري',
+-      date: '18 أغسطس 2026',
+-      author: 'خالد المنصوري',
+-      image: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&q=80&w=800',
+-      readTime: '7 دقائق قراءة'
+-    },
+-    {
+-      id: 3,
+-      title: 'كيف تختار السيارة المناسبة لرحلتك العائلية عبر الطرق السيارة؟',
+-      excerpt: 'مقارنة شاملة بين سيارات الـ SUV والاقتصادية والفاخرة لضمان أقصى درجات الراحة والأمان لك ولعائلتك.',
+-      category: 'نصائح قيادة',
+-      date: '15 أغسطس 2026',
+-      author: 'مهدي العزاوي',
+-      image: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&q=80&w=800',
+-      readTime: '4 دقائق قراءة'
+-    }
+-  ];
+ 
+   useEffect(() => {
+     renderJsonLd('blog-jsonld', {
+@@ -68,93 +47,45 @@ export default function BlogPage() {
+       "inLanguage": lang === "ar" ? "ar-MA" : lang === "fr" ? "fr" : "en",
+       "mainEntityOfPage": { "@type": "WebPage", "@id": `${SITE_URL}/blog` },
+       "url": `${SITE_URL}/blog`,
+-      "blogPost": articles.map((article) => ({
+-        "@type": "BlogPosting",
+-        "headline": article.title,
+-        "datePublished": article.date,
+-        "author": { "@type": "Person", "name": article.author },
+-        "image": article.image,
+-      })),
+     });
+   }, [lang]);
+ 
+   return (
+     <div className="min-h-screen bg-slate-50 text-slate-900 py-12 px-4" dir={direction}>
+-      <div className="container mx-auto max-w-6xl space-y-12">
+-        
+-        {/* WordPress-style Header Banner */}
++      <div className="container mx-auto max-w-4xl space-y-10">
+         <div className="bg-[#1C1C1E] text-white rounded-3xl p-8 md:p-12 shadow-2xl relative overflow-hidden">
+           <div className="absolute left-0 bottom-0 w-96 h-96 bg-accent-clay-soft rounded-full blur-3xl pointer-events-none"></div>
+           <div className="relative z-10 max-w-2xl space-y-4">
+             <span className="bg-accent-clay text-[var(--primary-ink)] text-xs font-bold px-3 py-1 rounded-full uppercase tracking-widest inline-block">
+-              مدونة ALTUSplace الرسمية
++              مدونة ALTUSplace
+             </span>
+             <h1 className="text-3xl md:text-5xl font-black tracking-tight">
+-              أحدث المقالات، الدلائل السياحية، وأخبار العقارات
++              دلائل كراء السيارات والاستثمار العقاري في المغرب
+             </h1>
+             <p className="text-slate-300 text-sm md:text-base leading-relaxed">
+-              مرجعك الأول لكل ما تحتاجه حول كراء السيارات والاستثمار العقاري في المغرب، مقالات مكتوبة بخبرة واحترافية تضاهي أقوى مدونات WordPress.
++              هنا غادي ننشرو المقالات والأدلة: كراء السيارات، الاستثمار العقاري، ونصائح القيادة في المغرب.
+             </p>
+           </div>
+         </div>
+ 
+-        {/* Search & Widget Bar */}
+-        <div className="flex flex-col md:flex-row gap-4 items-center justify-between bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+-          <div className="flex items-center gap-2 w-full md:w-96 relative">
+-            <Search className="absolute right-3.5 w-4 h-4 text-ink-secondary" />
+-            <input 
+-              type="text" 
+-              placeholder="ابحث في المقالات والأخبار..." 
+-              className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 pe-10 ps-4 text-xs focus:outline-none focus:border-[#1C1C1E]"
+-            />
++        <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm md:p-12">
++          <BookOpen className="mx-auto h-10 w-10 text-ink-secondary" aria-hidden="true" />
++          <h2 className="mt-4 text-xl font-black md:text-2xl">المقالات مازال ما تنشرات</h2>
++          <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-600">
++            كنكتبو أول المقالات دابا. منين تكون جاهزة غادي تلقاهم هنا، وماشي غادي تلقى زر كيدق عليه وما كيوقع والو.
++          </p>
++          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
++            <Link href="/search">
++              <Button className="gap-2 font-bold">
++                <Sparkles className="h-4 w-4" aria-hidden="true" />
++                تصفح السيارات والعقارات
++              </Button>
++            </Link>
++            <Link href="/help">
++              <Button variant="outline" className="font-bold">مركز المساعدة</Button>
++            </Link>
+           </div>
+-          <div className="flex gap-2 w-full md:w-auto overflow-x-auto">
+-            <Button variant="outline" className="text-xs font-bold rounded-xl border-[#1C1C1E] text-[#1C1C1E]">الكل</Button>
+-            <Button variant="ghost" className="text-xs font-bold rounded-xl text-slate-600">دليل السفر</Button>
+-            <Button variant="ghost" className="text-xs font-bold rounded-xl text-slate-600">استثمار عقاري</Button>
+-            <Button variant="ghost" className="text-xs font-bold rounded-xl text-slate-600">نصائح قيادة</Button>
+-          </div>
+-        </div>
+-
+-        {/* Articles Grid (WordPress Blog Loop Style) */}
+-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+-          {articles.map((article) => (
+-            <div key={article.id} className="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 flex flex-col group">
+-              <div className="relative h-52 overflow-hidden">
+-                <OptimizedImage
+-                  src={article.image}
+-                  alt={article.title}
+-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+-                />
+-                <span className="absolute top-4 right-4 bg-accent-clay text-[var(--primary-ink)] text-xs font-bold px-3 py-1 rounded-full shadow">
+-                  {article.category}
+-                </span>
+-              </div>
+-              <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
+-                <div className="space-y-3">
+-                  <div className="flex items-center gap-4 text-xs text-ink-secondary">
+-                    <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> {article.date}</span>
+-                    <span className="flex items-center gap-1"><User className="w-3.5 h-3.5" /> {article.author}</span>
+-                  </div>
+-                  <h2 className="text-lg font-black text-[#1C1C1E] leading-snug group-hover:text-accent-clay transition-colors">
+-                    {article.title}
+-                  </h2>
+-                  <p className="text-slate-600 text-xs leading-relaxed line-clamp-3">
+-                    {article.excerpt}
+-                  </p>
+-                </div>
+-                <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+-                  <span className="text-xs font-semibold text-ink-secondary">{article.readTime}</span>
+-                  <Button variant="link" className="text-[#1C1C1E] font-bold p-0 h-auto flex items-center gap-1 text-xs hover:text-accent-clay">
+-                    <span>قراءة المقال</span>
+-                    <ArrowRight className="w-3.5 h-3.5" />
+-                  </Button>
+-                </div>
+-              </div>
+-            </div>
+-          ))}
+         </div>
+-
+       </div>
+     </div>
+   );
+diff --git a/client/src/pages/CarDetails.tsx b/client/src/pages/CarDetails.tsx
+index f0915b6..7dc57a4 100644
+--- a/client/src/pages/CarDetails.tsx
++++ b/client/src/pages/CarDetails.tsx
+@@ -257,10 +257,15 @@ export default function CarDetails() {
+   const [copiedLink, setCopiedLink] = useState(false);
+   const [activeImage, setActiveImage] = useState(0);
+ 
+-  const { data: bookedDatesData } = trpc.listings.getBookedDates.useQuery(
++  // `retry: 1`: the default three retries kept the availability lookup in a
++  // loading state for long enough that the page looked stuck. One retry is
++  // enough for a transient blip; after that the calendar says so instead of
++  // silently showing every date as free.
++  const bookedDatesQuery = trpc.listings.getBookedDates.useQuery(
+     { listingId: numericListingId! },
+-    { enabled: numericListingId !== null && Boolean(car) },
++    { enabled: numericListingId !== null && Boolean(car), retry: 1 },
+   );
++  const bookedDatesData = bookedDatesQuery.data;
+   const reviewsQuery = trpc.reviews.listByListing.useQuery(
+     { listingId: numericListingId! },
+     { enabled: numericListingId !== null && Boolean(car) },
+@@ -643,6 +648,11 @@ export default function CarDetails() {
+ 
+           {/* Booking Card Sidebar */}
+           <div className="lg:col-span-1 space-y-4">
++            {bookedDatesQuery.isError && (
++              <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-bold text-amber-900">
++                تعذر تحميل تواريخ الحجز لهذا العرض دابا. التأكيد النهائي كيتم مع الوكالة قبل التسليم.
++              </p>
++            )}
+             <BookingWidget
+               pricePerDay={car.pricePerDay}
+               currency="MAD"
+diff --git a/client/src/pages/NotFound.tsx b/client/src/pages/NotFound.tsx
+index 7066986..a885892 100644
+--- a/client/src/pages/NotFound.tsx
++++ b/client/src/pages/NotFound.tsx
+@@ -98,7 +98,10 @@ export default function NotFound() {
+             />
+           </div>
+ 
+-          <h1 className="text-5xl font-black text-accent-clay mb-2">404</h1>
++          {/* The card is a fixed dark panel (its own headings are #E2E8F0 / #A7B2C1), so the
++              numeral needs an explicit light colour: the ink token is dark in the light
++              theme and left "404" almost invisible on it. */}
++          <h1 className="text-5xl font-black text-[#D8BE93] mb-2">404</h1>
+ 
+           <h2 className="text-xl font-semibold text-[#E2E8F0] mb-4">{copy.heading}</h2>
+ 
+diff --git a/client/src/pages/PartnerWithUs.tsx b/client/src/pages/PartnerWithUs.tsx
+index c87265d..22bb6de 100644
+--- a/client/src/pages/PartnerWithUs.tsx
++++ b/client/src/pages/PartnerWithUs.tsx
+@@ -41,7 +41,7 @@ export default function PartnerWithUs() {
+             <Handshake className="h-3.5 w-3.5" />
+             شريك ALTUSplace
+           </span>
+-          <h1 className="mx-auto mt-6 max-w-2xl font-serif text-3xl leading-[1.15] tracking-[-0.01em] sm:text-5xl">
++          <h1 className="mx-auto mt-6 max-w-2xl font-serif text-3xl leading-[1.15] tracking-[-0.01em] text-brand-panel-ink sm:text-5xl">
+             كن شريكاً واعرض أسعارك للكراء
+             <span className="block text-brand-panel-accent">مع ALTUSplace</span>
+           </h1>
+diff --git a/docs/incident-bookings-listing-comments-schema-drift.md b/docs/incident-bookings-listing-comments-schema-drift.md
+new file mode 100644
+index 0000000..f553332
+--- /dev/null
++++ b/docs/incident-bookings-listing-comments-schema-drift.md
+@@ -0,0 +1,160 @@
++# Incident: date-filtered search, booked dates and comments all fail with 500 (bookings / listing_comments)
++
++- **Severity:** P0 production. Any date-based search returns "0 offers available"; the booking calendar on every car page never loads; the comment thread on every listing stays on "loading comments".
++- **Detected:** 2026-12-13, from the live site (`https://altusplace.vercel.app`).
++- **Status at time of writing:** symptom reproduced and narrowed, **root cause not confirmed** — it needs one read-only query against the production database (section 6). The code change in this PR stops the leak and logs the real error; it does not repair the schema.
++- **Scope of this document:** diagnosis only. No migration, no data change, no deploy.
++
++## 1. Symptom, reproduced against production
++
++| Request | Result |
++| --- | --- |
++| `listings.list` with `startDate`/`endDate` | HTTP **500**, `/search` then shows «تم العثور على 0 عروض متاحة» |
++| `listings.list` without dates | **200**, 13 listings |
++| `listings.getBookedDates` for any listing | HTTP **500** — the booking calendar on `/car/<id>` never loads |
++| `comments.listByListing` for any listing | HTTP **500** — the comment section never leaves its loading state |
++
++The failure is not limited to one procedure, and the two failures share one shape: a
++query against a table with a `status` column in its `WHERE`.
++
++## 2. Exact failing queries, as production returned them
++
++These are the messages the API handed to the browser, verbatim. They are the reason for
++the masking change in this PR.
++
++```
++listings.list            Failed query: select "listing_id", "start_date", "end_date" from "bookings"
++                         where "bookings"."status" = $1
++                         params: Confirmed
++
++listings.getBookedDates  Failed query: select "start_date", "end_date" from "bookings"
++                         where ("bookings"."listing_id" = $1 and "bookings"."status" = $2)
++                         params: 1,Confirmed
++
++comments.listByListing   Failed query: select "listing_comments"."comment_id", "listing_comments"."parent_id",
++                         "listing_comments"."body", "users"."name", "listing_comments"."author_id",
++                         "listing_comments"."created_at" from "listing_comments"
++                         inner join "users" on "listing_comments"."author_id" = "users"."id"
++                         where ("listing_comments"."listing_id" = $1 and "listing_comments"."status" = $2)
++                         order by "listing_comments"."comment_id" desc limit $3
++                         params: 1,visible,11
++```
++
++Reproduce (read-only, public endpoints):
++
++```
++curl 'https://altusplace.vercel.app/api/trpc/listings.list?input=%7B%22json%22%3A%7B%22startDate%22%3A%222027-01-10%22%2C%22endDate%22%3A%222027-01-12%22%7D%7D'
++curl 'https://altusplace.vercel.app/api/trpc/listings.getBookedDates?input=%7B%22json%22%3A%7B%22listingId%22%3A1%7D%7D'
++curl 'https://altusplace.vercel.app/api/trpc/comments.listByListing?input=%7B%22json%22%3A%7B%22listingId%22%3A1%2C%22limit%22%3A10%7D%7D'
++```
++
++## 3. What still works, and why that matters
++
++| Query | Tables | Result |
++| --- | --- | --- |
++| `listings.list` (no dates) | `listings`, `users`, `reviews` | 200 |
++| `listings.getById` | `listings`, `users`, `reviews` | 200 |
++| `reviews.listByListing` | `reviews` | 200 |
++| `listings.list` (with dates) | + `bookings` | **500** |
++| `comments.listByListing` | `listing_comments`, `users` | **500** |
++
++Two tables fail: `bookings` and `listing_comments`. Everything that touches `listings`,
++`users` and `reviews` succeeds. So this is not a broken connection, a missing
++`DATABASE_URL`, or a general outage — it is specific to those two tables.
++
++## 4. The application code is not the cause
++
++- `drizzle/schema.ts:218-251` declares `bookings` with `listing_id`, `start_date`,
++  `end_date` and `status` (`bookingStatusEnum`, values `Pending|Confirmed|Cancelled`).
++- `drizzle/0000_soft_skreet.sql` creates the `booking_status` enum with exactly those
++  three labels and the `bookings` table with those columns; `listing_comments` comes from
++  the same baseline migration.
++- The failing statements are exactly what Drizzle generates from that schema, and the
++  same code paths succeed against a database that has it.
++
++So the code and the schema agree; production does not match them. This is the same
++class of failure as `docs/incident-reviews-schema.md` (missing `cleanliness_score`), and
++the mechanism there was worth remembering: `drizzle/0020_detailed_ratings.sql` existed
++but was **not registered in `drizzle/meta/_journal.json`**, and both migration runners in
++this repo are journal-driven. A migration can therefore exist in the repository and
++still be structurally unappliable.
++
++The journal is consistent today (`_journal.json` lists 22 entries and 22 `.sql` files
++match), so the gap, if any, is older than that.
++
++## 5. Candidate causes, ranked
++
++| # | Candidate | What it would mean | How it shows up |
++| --- | --- | --- | --- |
++| 1 | `status` column missing on one or both tables | The tables were created by an older script and never got `status` | `column "status" does not exist` (SQLSTATE 42703) |
++| 2 | Enum label mismatch | `booking_status` / comment status enum exists with different labels (e.g. lowercase `confirmed`, or a text status where the code sends `Confirmed` / `visible`) | `invalid input value for enum ...` (SQLSTATE 22P02) |
++| 3 | Table missing entirely | The table was never created in this database | `relation "bookings" does not exist` (SQLSTATE 42P01) |
++| 4 | Table-level privilege missing | The runtime role has no `SELECT` on these two tables | `permission denied for table bookings` (SQLSTATE 42501) |
++
++All four produce the same `Failed query: ...` message at the tRPC layer, because Drizzle
++wraps the driver error and only the wrapper's message is serialised. That is why the
++diagnosis needs one look at the database, not more guessing.
++
++## 6. The one check that settles it (read-only, safe in production)
++
++```sql
++-- 1. do the tables and columns exist?
++select table_name, column_name, data_type, udt_name
++from information_schema.columns
++where table_schema = 'public'
++  and table_name in ('bookings', 'listing_comments')
++order by table_name, ordinal_position;
++
++-- 2. what labels do the status enums actually carry?
++select t.typname, e.enumlabel
++from pg_type t
++join pg_enum e on e.enumtypid = t.oid
++where t.typname in ('booking_status')
++order by t.typname, e.enumsortorder;
++
++-- 3. can the runtime role read them?
++select grantee, privilege_type
++from information_schema.role_table_grants
++where table_schema = 'public' and table_name in ('bookings', 'listing_comments');
++```
++
++The first result decides it:
++
++- `status` absent → candidate 1.
++- `status` present, enum labels differ from the code → candidate 2.
++- table absent → candidate 3.
++- everything present and granted → the remaining explanation is a schema/role mismatch
++  between environments, and the `grantee` list from query 3 is the next thing to read.
++
++## 7. Why the existing repair script may not be enough
++
++`scripts/sql/repair_prod_schema.sql` is additive and idempotent, but two details matter:
++
++- Its `bookings` section is `CREATE TABLE IF NOT EXISTS ...` followed by `ADD COLUMN IF
++  NOT EXISTS` for the *newer* columns only. If the table already exists without
++  `status`, **the script silently does nothing** — `CREATE TABLE IF NOT EXISTS` is a
++  no-op and `status` is not in the `ADD COLUMN` list.
++- Its preflight missing-column check covers `listings`, `users`, `platform_settings` and
++  `reviews` — not `bookings`, and not `listing_comments` at all.
++
++So the script is not a fix for this incident as written. It should not be run against
++production on the strength of this document either; the preflight in section 6 comes
++first, and the repair needs the user's approval.
++
++## 8. What this PR changes, and what it deliberately does not
++
++Changed:
++
++- `server/_core/trpc.ts` — every unexpected server-side failure is logged in full on the
++  server (statement, parameters, cause) and returned to the browser as one generic
++  Arabic message. This is what stops the query text leaking; it also means the next
++  occurrence leaves the real error in the Vercel log.
++- `client/src/pages/CarDetails.tsx`, `client/src/components/CommentSection.tsx` — one
++  retry instead of three, and a visible notice when the availability lookup fails, so a
++  failing table no longer looks like an endless spinner or an all-free calendar.
++
++Not changed, on purpose:
++
++- No migration, no `ALTER TABLE`, no data change, no deploy.
++- No change to `bookings` or `listing_comments` in `drizzle/schema.ts` — the schema is
++  correct; production is what needs to catch up.
+diff --git a/middleware.ts b/middleware.ts
+index 33a0c58..e5e5b74 100644
+--- a/middleware.ts
++++ b/middleware.ts
+@@ -24,7 +24,8 @@ export const config = {
+ };
+ 
+ // Bare, dependency-free 404 document. No inline styles/scripts: the edge
+-// `/(.*)` CSP in vercel.json still applies to this response.
++// `/(.*)` CSP in vercel.json still applies to this response. Used only as the
++// fallback when the app shell cannot be fetched (see notFoundResponse).
+ const NOT_FOUND_HTML = `<!doctype html>
+ <html lang="ar" dir="rtl">
+ <head>
+@@ -47,6 +48,32 @@ const NOT_FOUND_HEADERS: Record<string, string> = {
+   "x-robots-tag": "noindex",
+ };
+ 
++/**
++ * 404 that still looks like the site.
++ *
++ * The status stays a real 404 (the reason the bare document existed was to stop
++ * Google flagging a soft-404), but the body is the app shell, so the router
++ * renders `pages/NotFound` — Arabic copy, search box, links to cars, properties
++ * and home — inside the normal header/footer instead of three lines of
++ * unstyled HTML. The bare document remains the fallback if the shell fetch
++ * fails, so a 404 never turns into a 500.
++ */
++async function notFoundResponse(origin: string): Promise<Response> {
++  try {
++    // `/index.html` carries a dot, so the matcher above never re-enters this
++    // middleware for it.
++    const shell = await fetch(new URL("/index.html", origin), {
++      headers: { "user-agent": "ALTUSplace-NotFoundShell" },
++    });
++    if (shell.ok) {
++      return new Response(await shell.text(), { status: 404, headers: NOT_FOUND_HEADERS });
++    }
++  } catch {
++    // fall through to the bare document
++  }
++  return new Response(NOT_FOUND_HTML, { status: 404, headers: NOT_FOUND_HEADERS });
++}
++
+ export default async function middleware(request: Request): Promise<Response | undefined> {
+   const userAgent = request.headers.get("user-agent") || "";
+   const isBot = BOT_USER_AGENT.test(userAgent);
+@@ -55,9 +82,10 @@ export default async function middleware(request: Request): Promise<Response | u
+ 
+   if (!isBot) {
+     // Real users: let known SPA routes fall through to the catch-all rewrite.
+-    // Undeclared paths are hard 404s (no SPA shell, no inline JS).
++    // Undeclared paths keep a hard 404 status but render the app's own
++    // not-found page, so the visitor is not dropped on a bare document.
+     if (classifySpaPath(url.pathname) === "known") return undefined;
+-    return new Response(NOT_FOUND_HTML, { status: 404, headers: NOT_FOUND_HEADERS });
++    return notFoundResponse(url.origin);
+   }
+ 
+   const prerenderUrl = new URL("/api/prerender", url.origin);
+diff --git a/server/_core/trpc.ts b/server/_core/trpc.ts
+index a98b5f8..3a34822 100644
+--- a/server/_core/trpc.ts
++++ b/server/_core/trpc.ts
+@@ -3,9 +3,55 @@ import { initTRPC, TRPCError } from "@trpc/server";
+ import superjson from "superjson";
+ import type { SpamGuardSurface } from "./security";
+ import type { TrpcContext } from "./context";
++import { logger } from "./logger";
++
++/**
++ * Generic message returned for every unexpected server-side failure.
++ *
++ * Before this, a thrown driver error reached the browser verbatim, because
++ * tRPC's default error formatter serialises `error.message` for
++ * INTERNAL_SERVER_ERROR. Drizzle puts the whole statement and its bound
++ * parameters into that message, so production was handing out table names and
++ * column lists — e.g. `select "listing_id", "start_date", "end_date" from
++ * "bookings" where "bookings"."status" = $1 params: Confirmed` — on
++ * `listings.list`, `listings.getBookedDates` and `comments.listByListing`.
++ */
++const GENERIC_INTERNAL_ERROR_MESSAGE = "حدث خطأ غير متوقع. حاول مرة أخرى بعد قليل.";
++
++/** Driver/SQL text that must never be serialised to a client, whatever the code. */
++const LEAKY_MESSAGE_PATTERN =
++  /failed query|params:|syntax error|does not exist|permission denied|violates|relation "|column "|duplicate key|ECONNREFUSED|ENOTFOUND/i;
++
++/**
++ * A TRPCError raised deliberately by our own code (a user-facing Arabic
++ * message) has no `cause`. tRPC wraps anything else a procedure throws — a
++ * Drizzle/pg error, a bare `Error` — into INTERNAL_SERVER_ERROR with the
++ * original error attached as `cause`. Those are the ones that leak internals.
++ */
++function isUnexpectedInternalError(error: TRPCError): boolean {
++  if (error.code !== "INTERNAL_SERVER_ERROR") return false;
++  const cause = (error as { cause?: unknown }).cause;
++  if (cause !== undefined) return true;
++  return LEAKY_MESSAGE_PATTERN.test(error.message);
++}
+ 
+ const t = initTRPC.context<TrpcContext>().create({
+   transformer: superjson,
++  errorFormatter({ shape, error, path }) {
++    if (!isUnexpectedInternalError(error)) return shape;
++
++    const cause = (error as { cause?: unknown }).cause;
++    // The full driver error — statement, parameters, stack — stays in the
++    // server log, where it is needed to fix the underlying fault.
++    logger.error("[trpc] unexpected server error", {
++      path,
++      code: error.code,
++      message: error.message,
++      cause: cause instanceof Error ? cause.message : cause === undefined ? undefined : String(cause),
++    });
++
++    return { ...shape, message: GENERIC_INTERNAL_ERROR_MESSAGE };
++  },
+ });
+ 
+ export const router = t.router;
+diff --git a/server/demo-listings.seed.test.ts b/server/demo-listings.seed.test.ts
+index e843b89..a957b3f 100644
+--- a/server/demo-listings.seed.test.ts
++++ b/server/demo-listings.seed.test.ts
+@@ -204,7 +204,7 @@ describe("demo listings seed", () => {
+       title: "Kia Sportage 2023 — Location SUV à Marrakech",
+     });
+     db.store.listings.splice(
+-      db.store.listings.findIndex((l) => l.title === "Volkswagen T-Roc 2021 — Location SUV à Tanger"),
++      db.store.listings.findIndex((l) => l.title === "Volkswagen T-Roc 2021 — كراء سيارة SUV بطنجة"),
+       1,
+     );
+ 
+@@ -214,7 +214,7 @@ describe("demo listings seed", () => {
+     expect(result.inserted).toBe(1);
+     expect(db.store.listings).toHaveLength(12);
+     expect(db.store.listings.some((l) => l.title === "Kia Sportage 2023 — Location SUV à Marrakech")).toBe(false);
+-    expect(db.store.listings.some((l) => l.title === "Volkswagen T-Roc 2021 — Location SUV à Tanger")).toBe(true);
++    expect(db.store.listings.some((l) => l.title === "Volkswagen T-Roc 2021 — كراء سيارة SUV بطنجة")).toBe(true);
+   });
+ 
+   it("dataset invariants hold (categories, prices, cities, images, retention window)", () => {
+diff --git a/server/seed/demo-listings.ts b/server/seed/demo-listings.ts
+index 693ee7c..7be835a 100644
+--- a/server/seed/demo-listings.ts
++++ b/server/seed/demo-listings.ts
+@@ -85,7 +85,7 @@ const CAR = (slug: string, n: 1 | 2 | 3) => `/assets/cars/${slug}-${n}.jpg`;
+ 
+ const CARS: DemoListingRow[] = [
+   {
+-    title: "Dacia Logan 2023 — Location voiture à Casablanca",
++    title: "Dacia Logan 2023 — كراء سيارة بالدار البيضاء",
+     description:
+       "Location journalière d'une Dacia Logan 2023 à Casablanca — berline fiable et spacieuse, parfaite pour la ville comme pour les longs trajets. 42 000 km, diesel, boîte manuelle, 5 places, climatisation, Bluetooth, coffre de 528 L. Livraison aéroport Mohammed V possible sur demande. / كراء يومي لداسيا لوغان 2023 بالدار البيضاء — سيارة سيدان موثوقة وواسعة، 42,000 كم، ديزل، علبة يدوية، 5 مقاعد، مكيّفة، صندوق 528 لتر، إمكانية التوصيل من مطار محمد الخامس.",
+     category: "car",
+@@ -103,7 +103,7 @@ const CARS: DemoListingRow[] = [
+     createdAt: daysAgo(DAYS_AGO[0]),
+   },
+   {
+-    title: "Renault Clio 4 2018 — Location voiture à Casablanca",
++    title: "Renault Clio 4 2018 — كراء سيارة بالدار البيضاء",
+     description:
+       "Renault Clio 4 de 2018 en location à Casablanca — la citadine économique par excellence. 88 000 km, essence, boîte manuelle, 5 places, climatisation, direction assistée, faible consommation (5,2 L/100 km). Facile à garer et idéale pour les déplacements quotidiens. / كراء رينو كليو 4 موديل 2018 بالدار البيضاء — سيارة مدينة اقتصادية، 88,000 كم، بنزين، علبة يدوية، 5 مقاعد، مكيّفة، استهلاك منخفض.",
+     category: "car",
+@@ -121,7 +121,7 @@ const CARS: DemoListingRow[] = [
+     createdAt: daysAgo(DAYS_AGO[1]),
+   },
+   {
+-    title: "Renault Clio 5 2022 — Location voiture à Casablanca",
++    title: "Renault Clio 5 2022 — كراء سيارة بالدار البيضاء",
+     description:
+       "Renault Clio 5 de 2022 à Casablanca — citadine moderne et confortable, 46 000 km, essence, boîte manuelle, 5 places, écran tactile, Apple CarPlay / Android Auto, caméra de recul, climatisation automatique. Parfaite pour un séjour urbain. / كراء رينو كليو 5 موديل 2022 بالدار البيضاء — سيارة مدينة عصرية ومريحة، 46,000 كم، بنزين، علبة يدوية، 5 مقاعد، شاشة لمس، كاميرا خلفية، تكييف أوتوماتيكي.",
+     category: "car",
+@@ -139,7 +139,7 @@ const CARS: DemoListingRow[] = [
+     createdAt: daysAgo(DAYS_AGO[2]),
+   },
+   {
+-    title: "Renault Clio 6 2025 — Location voiture à Casablanca",
++    title: "Renault Clio 6 2025 — كراء سيارة بالدار البيضاء",
+     description:
+       "Renault Clio 6 de 2025 en location à Casablanca — la toute dernière génération, quasi neuve (8 500 km), essence, boîte automatique EDC, 5 places, écran multimédia 10 pouces, régulateur adaptatif, caméra 360°. Le meilleur choix pour rouler dans une voiture récente. / كراء رينو كليو 6 موديل 2025 بالدار البيضاء — أحدث جيل، 8,500 كم فقط، بنزين، علبة أوتوماتيكية، 5 مقاعد، شاشة 10 بوصات، كاميرا 360 درجة.",
+     category: "car",
+@@ -157,7 +157,7 @@ const CARS: DemoListingRow[] = [
+     createdAt: daysAgo(DAYS_AGO[3]),
+   },
+   {
+-    title: "Dacia Duster 2023 — Location SUV à Marrakech",
++    title: "Dacia Duster 2023 — كراء سيارة SUV بمراكش",
+     description:
+       "Dacia Duster 2023 en location à Marrakech — SUV robuste et économique, parfait pour la ville comme pour les excursions dans l'Atlas. 62 000 km, diesel, boîte manuelle, 5 places, climatisation, Bluetooth, coffre spacieux, garde au sol surélevée. / كراء داسيا داستر 2023 بمراكش — سيارة دفع رباعي متينة واقتصادية، 62,000 كم، ديزل، علبة يدوية، 5 مقاعد، مكيّفة، مناسبة للرحلات نحو جبال الأطلس.",
+     category: "car",
+@@ -175,7 +175,7 @@ const CARS: DemoListingRow[] = [
+     createdAt: daysAgo(DAYS_AGO[4]),
+   },
+   {
+-    title: "Hyundai Tucson 2022 — Location SUV à Marrakech",
++    title: "Hyundai Tucson 2022 — كراء سيارة SUV بمراكش",
+     description:
+       "Hyundai Tucson 2022 en location à Marrakech — SUV familial confortable, 48 000 km, diesel, boîte automatique, 5 places, caméra de recul, Apple CarPlay, sièges chauffants. Idéal pour explorer la médina et les environs. / كراء هيونداي توسان 2022 بمراكش — سيارة عائلية مريحة، 48,000 كم، ديزل، علبة أوتوماتيكية، 5 مقاعد، كاميرا خلفية، مقاعد مُدفأة.",
+     category: "car",
+@@ -193,7 +193,7 @@ const CARS: DemoListingRow[] = [
+     createdAt: daysAgo(DAYS_AGO[5]),
+   },
+   {
+-    title: "Volkswagen Tiguan 2023 — Location SUV à Casablanca",
++    title: "Volkswagen Tiguan 2023 — كراء سيارة SUV بالدار البيضاء",
+     description:
+       "Volkswagen Tiguan 2023 à Casablanca — SUV premium et silencieux, 39 000 km, diesel, boîte automatique DSG, 5 places, toit ouvrant panoramique, sièges cuir, aide au stationnement, CarPlay. Confort haut de gamme pour les voyages d'affaires. / كراء فولكسفاغن تيغوان 2023 بالدار البيضاء — سيارة دفع رباعي فاخرة وهادئة، 39,000 كم، ديزل، علبة أوتوماتيكية، 5 مقاعد، سقف بانورامي، مقاعد جلدية.",
+     category: "car",
+@@ -211,7 +211,7 @@ const CARS: DemoListingRow[] = [
+     createdAt: daysAgo(DAYS_AGO[6]),
+   },
+   {
+-    title: "Volkswagen T-Roc 2021 — Location SUV à Tanger",
++    title: "Volkswagen T-Roc 2021 — كراء سيارة SUV بطنجة",
+     description:
+       "Volkswagen T-Roc 2021 en location à Tanger — SUV compact au style dynamique, 54 000 km, essence TSI, boîte automatique DSG, 5 places, écran tactile, caméra de recul, régulateur de vitesse. Agréable sur la corniche comme sur l'autoroute. / كراء فولكسفاغن تي-روك 2021 بطنجة — سيارة دفع رباعي مدمجة وأنيقة، 54,000 كم، بنزين، علبة أوتوماتيكية، 5 مقاعد، شاشة لمس، كاميرا خلفية.",
+     category: "car",
+@@ -232,7 +232,7 @@ const CARS: DemoListingRow[] = [
+ 
+ const PROPERTIES: DemoListingRow[] = [
+   {
+-    title: "Appartement meublé 3 chambres, 105 m² — Guéliz, Marrakech",
++    title: "شقة مؤثثة 3 غرف، 105 م² — كليز، مراكش",
+     description:
+       "Bel appartement meublé au cœur de Guéliz, Marrakech — 3 chambres, 105 m², 1er étage, salon spacieux, cuisine équipée, Wi-Fi haut débit, climatisation, parking sécurisé. À 10 min de la médina. / شقة مفروشة فاخرة بغرفة نوم 3 بغوليز مراكش — مساحة 105 م²، مطبخ مجهز، واي فاي، تكييف، موقف سيارات آمن.",
+     category: "real_estate",
+@@ -257,7 +257,7 @@ const PROPERTIES: DemoListingRow[] = [
+     createdAt: daysAgo(DAYS_AGO[8]),
+   },
+   {
+-    title: "Appartement meublé 2 chambres, 70 m² — Gauthier, Casablanca",
++    title: "شقة مؤثثة غرفتان، 70 م² — غوتيي، الدار البيضاء",
+     description:
+       "Appartement entièrement meublé dans le quartier Gauthier, Casablanca — 2 chambres, 70 m², 3e étage avec ascenseur, cuisine équipée, Wi-Fi, climatisation, proche de la corniche et du centre des affaires. / شقة مفروشة بغرفتين بحي غوتييه، الدار البيضاء — مساحة 70 م²، مطبخ مجهز، واي فاي، تكييف.",
+     category: "real_estate",
+@@ -282,7 +282,7 @@ const PROPERTIES: DemoListingRow[] = [
+     createdAt: daysAgo(DAYS_AGO[9]),
+   },
+   {
+-    title: "Studio meublé 2 chambres, 62 m² — Hivernage, Marrakech",
++    title: "ستوديو مؤثث غرفتان، 62 م² — هيفرناج، مراكش",
+     description:
+       "Appartement cosy et lumineux dans le quartier Hivernage, Marrakech — 2 chambres, 62 m², 2e étage, piscine et jardin de la résidence, Wi-Fi, climatisation, cuisine équipée. Calme et à deux pas de la place Jemaa el-Fna. / شقة مريحة بحي هيفرناج مراكش — غرفتان، مساحة 62 م²، مسبح وحديقة، واي فاي، تكييف، قريبة من ساحة جامع الفنا.",
+     category: "real_estate",
+@@ -307,7 +307,7 @@ const PROPERTIES: DemoListingRow[] = [
+     createdAt: daysAgo(DAYS_AGO[10]),
+   },
+   {
+-    title: "Appartement meublé 3 chambres, 112 m² — Maârif, Casablanca",
++    title: "شقة مؤثثة 3 غرف، 112 م² — المعاريف، الدار البيضاء",
+     description:
+       "Grand appartement meublé dans le quartier des Maârif, Casablanca — 3 chambres, 112 m², 5e étage avec ascenseur, double salon, cuisine équipée, 2 salles de bain, parking. À proximité des restaurants, commerces et du Twin Center. / شقة واسعة مفروشة بمعاريف الدار البيضاء — 3 غرف، مساحة 112 م²، مطبخ مجهز، حمامان، موقف سيارات.",
+     category: "real_estate",
+-- 
+2.34.1
