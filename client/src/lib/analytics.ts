@@ -12,11 +12,9 @@
 export type AnalyticsParams = Record<string, string | number | boolean | null | undefined>;
 
 function isDev(): boolean {
-  try {
-    return Boolean((import.meta as ImportMeta & { env?: Record<string, unknown> }).env?.DEV);
-  } catch {
-    return false;
-  }
+  // Static property access: a whole-object read of `import.meta.env` makes
+  // Vite inline every VITE_* variable into the public bundle.
+  return Boolean(import.meta.env.DEV);
 }
 
 export function trackEvent(eventName: string, params: AnalyticsParams = {}): void {
