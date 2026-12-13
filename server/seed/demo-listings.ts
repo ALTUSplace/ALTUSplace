@@ -85,7 +85,7 @@ const CAR = (slug: string, n: 1 | 2 | 3) => `/assets/cars/${slug}-${n}.jpg`;
 
 const CARS: DemoListingRow[] = [
   {
-    title: "Dacia Logan 2023 — Location voiture à Casablanca",
+    title: "Dacia Logan 2023 — كراء سيارة بالدار البيضاء",
     description:
       "Location journalière d'une Dacia Logan 2023 à Casablanca — berline fiable et spacieuse, parfaite pour la ville comme pour les longs trajets. 42 000 km, diesel, boîte manuelle, 5 places, climatisation, Bluetooth, coffre de 528 L. Livraison aéroport Mohammed V possible sur demande. / كراء يومي لداسيا لوغان 2023 بالدار البيضاء — سيارة سيدان موثوقة وواسعة، 42,000 كم، ديزل، علبة يدوية، 5 مقاعد، مكيّفة، صندوق 528 لتر، إمكانية التوصيل من مطار محمد الخامس.",
     category: "car",
@@ -103,7 +103,7 @@ const CARS: DemoListingRow[] = [
     createdAt: daysAgo(DAYS_AGO[0]),
   },
   {
-    title: "Renault Clio 4 2018 — Location voiture à Casablanca",
+    title: "Renault Clio 4 2018 — كراء سيارة بالدار البيضاء",
     description:
       "Renault Clio 4 de 2018 en location à Casablanca — la citadine économique par excellence. 88 000 km, essence, boîte manuelle, 5 places, climatisation, direction assistée, faible consommation (5,2 L/100 km). Facile à garer et idéale pour les déplacements quotidiens. / كراء رينو كليو 4 موديل 2018 بالدار البيضاء — سيارة مدينة اقتصادية، 88,000 كم، بنزين، علبة يدوية، 5 مقاعد، مكيّفة، استهلاك منخفض.",
     category: "car",
@@ -121,7 +121,7 @@ const CARS: DemoListingRow[] = [
     createdAt: daysAgo(DAYS_AGO[1]),
   },
   {
-    title: "Renault Clio 5 2022 — Location voiture à Casablanca",
+    title: "Renault Clio 5 2022 — كراء سيارة بالدار البيضاء",
     description:
       "Renault Clio 5 de 2022 à Casablanca — citadine moderne et confortable, 46 000 km, essence, boîte manuelle, 5 places, écran tactile, Apple CarPlay / Android Auto, caméra de recul, climatisation automatique. Parfaite pour un séjour urbain. / كراء رينو كليو 5 موديل 2022 بالدار البيضاء — سيارة مدينة عصرية ومريحة، 46,000 كم، بنزين، علبة يدوية، 5 مقاعد، شاشة لمس، كاميرا خلفية، تكييف أوتوماتيكي.",
     category: "car",
@@ -139,7 +139,7 @@ const CARS: DemoListingRow[] = [
     createdAt: daysAgo(DAYS_AGO[2]),
   },
   {
-    title: "Renault Clio 6 2025 — Location voiture à Casablanca",
+    title: "Renault Clio 6 2025 — كراء سيارة بالدار البيضاء",
     description:
       "Renault Clio 6 de 2025 en location à Casablanca — la toute dernière génération, quasi neuve (8 500 km), essence, boîte automatique EDC, 5 places, écran multimédia 10 pouces, régulateur adaptatif, caméra 360°. Le meilleur choix pour rouler dans une voiture récente. / كراء رينو كليو 6 موديل 2025 بالدار البيضاء — أحدث جيل، 8,500 كم فقط، بنزين، علبة أوتوماتيكية، 5 مقاعد، شاشة 10 بوصات، كاميرا 360 درجة.",
     category: "car",
@@ -157,7 +157,7 @@ const CARS: DemoListingRow[] = [
     createdAt: daysAgo(DAYS_AGO[3]),
   },
   {
-    title: "Dacia Duster 2023 — Location SUV à Marrakech",
+    title: "Dacia Duster 2023 — كراء سيارة SUV بمراكش",
     description:
       "Dacia Duster 2023 en location à Marrakech — SUV robuste et économique, parfait pour la ville comme pour les excursions dans l'Atlas. 62 000 km, diesel, boîte manuelle, 5 places, climatisation, Bluetooth, coffre spacieux, garde au sol surélevée. / كراء داسيا داستر 2023 بمراكش — سيارة دفع رباعي متينة واقتصادية، 62,000 كم، ديزل، علبة يدوية، 5 مقاعد، مكيّفة، مناسبة للرحلات نحو جبال الأطلس.",
     category: "car",
@@ -175,7 +175,7 @@ const CARS: DemoListingRow[] = [
     createdAt: daysAgo(DAYS_AGO[4]),
   },
   {
-    title: "Hyundai Tucson 2022 — Location SUV à Marrakech",
+    title: "Hyundai Tucson 2022 — كراء سيارة SUV بمراكش",
     description:
       "Hyundai Tucson 2022 en location à Marrakech — SUV familial confortable, 48 000 km, diesel, boîte automatique, 5 places, caméra de recul, Apple CarPlay, sièges chauffants. Idéal pour explorer la médina et les environs. / كراء هيونداي توسان 2022 بمراكش — سيارة عائلية مريحة، 48,000 كم، ديزل، علبة أوتوماتيكية، 5 مقاعد، كاميرا خلفية، مقاعد مُدفأة.",
     category: "car",
@@ -193,7 +193,7 @@ const CARS: DemoListingRow[] = [
     createdAt: daysAgo(DAYS_AGO[5]),
   },
   {
-    title: "Volkswagen Tiguan 2023 — Location SUV à Casablanca",
+    title: "Volkswagen Tiguan 2023 — كراء سيارة SUV بالدار البيضاء",
     description:
       "Volkswagen Tiguan 2023 à Casablanca — SUV premium et silencieux, 39 000 km, diesel, boîte automatique DSG, 5 places, toit ouvrant panoramique, sièges cuir, aide au stationnement, CarPlay. Confort haut de gamme pour les voyages d'affaires. / كراء فولكسفاغن تيغوان 2023 بالدار البيضاء — سيارة دفع رباعي فاخرة وهادئة، 39,000 كم، ديزل، علبة أوتوماتيكية، 5 مقاعد، سقف بانورامي، مقاعد جلدية.",
     category: "car",
@@ -211,7 +211,7 @@ const CARS: DemoListingRow[] = [
     createdAt: daysAgo(DAYS_AGO[6]),
   },
   {
-    title: "Volkswagen T-Roc 2021 — Location SUV à Tanger",
+    title: "Volkswagen T-Roc 2021 — كراء سيارة SUV بطنجة",
     description:
       "Volkswagen T-Roc 2021 en location à Tanger — SUV compact au style dynamique, 54 000 km, essence TSI, boîte automatique DSG, 5 places, écran tactile, caméra de recul, régulateur de vitesse. Agréable sur la corniche comme sur l'autoroute. / كراء فولكسفاغن تي-روك 2021 بطنجة — سيارة دفع رباعي مدمجة وأنيقة، 54,000 كم، بنزين، علبة أوتوماتيكية، 5 مقاعد، شاشة لمس، كاميرا خلفية.",
     category: "car",
@@ -232,7 +232,7 @@ const CARS: DemoListingRow[] = [
 
 const PROPERTIES: DemoListingRow[] = [
   {
-    title: "Appartement meublé 3 chambres, 105 m² — Guéliz, Marrakech",
+    title: "شقة مؤثثة 3 غرف، 105 م² — كليز، مراكش",
     description:
       "Bel appartement meublé au cœur de Guéliz, Marrakech — 3 chambres, 105 m², 1er étage, salon spacieux, cuisine équipée, Wi-Fi haut débit, climatisation, parking sécurisé. À 10 min de la médina. / شقة مفروشة فاخرة بغرفة نوم 3 بغوليز مراكش — مساحة 105 م²، مطبخ مجهز، واي فاي، تكييف، موقف سيارات آمن.",
     category: "real_estate",
@@ -257,7 +257,7 @@ const PROPERTIES: DemoListingRow[] = [
     createdAt: daysAgo(DAYS_AGO[8]),
   },
   {
-    title: "Appartement meublé 2 chambres, 70 m² — Gauthier, Casablanca",
+    title: "شقة مؤثثة غرفتان، 70 م² — غوتيي، الدار البيضاء",
     description:
       "Appartement entièrement meublé dans le quartier Gauthier, Casablanca — 2 chambres, 70 m², 3e étage avec ascenseur, cuisine équipée, Wi-Fi, climatisation, proche de la corniche et du centre des affaires. / شقة مفروشة بغرفتين بحي غوتييه، الدار البيضاء — مساحة 70 م²، مطبخ مجهز، واي فاي، تكييف.",
     category: "real_estate",
@@ -282,7 +282,7 @@ const PROPERTIES: DemoListingRow[] = [
     createdAt: daysAgo(DAYS_AGO[9]),
   },
   {
-    title: "Studio meublé 2 chambres, 62 m² — Hivernage, Marrakech",
+    title: "ستوديو مؤثث غرفتان، 62 م² — هيفرناج، مراكش",
     description:
       "Appartement cosy et lumineux dans le quartier Hivernage, Marrakech — 2 chambres, 62 m², 2e étage, piscine et jardin de la résidence, Wi-Fi, climatisation, cuisine équipée. Calme et à deux pas de la place Jemaa el-Fna. / شقة مريحة بحي هيفرناج مراكش — غرفتان، مساحة 62 م²، مسبح وحديقة، واي فاي، تكييف، قريبة من ساحة جامع الفنا.",
     category: "real_estate",
@@ -307,7 +307,7 @@ const PROPERTIES: DemoListingRow[] = [
     createdAt: daysAgo(DAYS_AGO[10]),
   },
   {
-    title: "Appartement meublé 3 chambres, 112 m² — Maârif, Casablanca",
+    title: "شقة مؤثثة 3 غرف، 112 م² — المعاريف، الدار البيضاء",
     description:
       "Grand appartement meublé dans le quartier des Maârif, Casablanca — 3 chambres, 112 m², 5e étage avec ascenseur, double salon, cuisine équipée, 2 salles de bain, parking. À proximité des restaurants, commerces et du Twin Center. / شقة واسعة مفروشة بمعاريف الدار البيضاء — 3 غرف، مساحة 112 م²، مطبخ مجهز، حمامان، موقف سيارات.",
     category: "real_estate",

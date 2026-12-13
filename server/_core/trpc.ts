@@ -12,8 +12,13 @@ import { logger } from "./logger";
  * and column names to unauthenticated callers. The full error — including
  * the `cause` chain with the driver's SQLSTATE/code/detail — is logged
  * server-side instead.
+ *
+ * The wording stays Arabic on purpose: it is the message main already
+ * returned to clients before this change (see #111), and the UI is
+ * Arabic-first. Only the wording is preserved; the error itself is still
+ * masked and the stack is still stripped.
  */
-export const INTERNAL_ERROR_MESSAGE = "Internal server error";
+export const INTERNAL_ERROR_MESSAGE = "حدث خطأ غير متوقع. حاول مرة أخرى بعد قليل.";
 
 const LOGGED_ERROR_FIELDS = [
   "code",

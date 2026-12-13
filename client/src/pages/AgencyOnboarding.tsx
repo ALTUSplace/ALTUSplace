@@ -25,7 +25,7 @@ const AGENCY_NAME_MAX = 80;
 const PARTNER_PASSWORD_MIN = 8;
 
 const heroBullets = [
-  "يحصل 45% من المضيفين على حجزهم الأول خلال أسبوع",
+  "كل وكالة كتراجع بيد من الفريق قبل الموافقة",
   "اختر الحجز الفوري أو طلب إجراء الحجز",
   "سهل عمليات الدفع بالنيابة عنك",
 ];
@@ -35,11 +35,11 @@ const benefits = [
     icon: ShieldCheck,
     title: "حفظ على حمايتك",
     label: "Safety & Protection",
-    description: "حماية صلبة لعروضك تغطي السيارات والعقارات دون نفقات إضافية.",
+    description: "فحص يدوي لكل وكالة، وتوثيق السائق قبل كل تسليم.",
     points: [
-      "الحماية من المسؤولية بمبلغ يصل إلى 1,000,000 $ / € / £ دون أي تكلفة إضافية",
-      "خيار إضافي للحماية من الأضرار",
-      "تقليل المخاطر لكل إعلان تنشره",
+      "فحص يدوي لكل وكالة قبل الموافقة",
+      "توثيق رخصة السياقة والهوية قبل التسليم",
+      "عقود كراء رقمية لكل حجز مؤكد",
     ],
   },
   {
@@ -59,9 +59,9 @@ const benefits = [
     label: "Market Visibility",
     description: "أكبر انتشار ممكن للعروض مدعوم بالثقة والتميز.",
     points: [
-      "انقل تقييماتك السابقة إلى عروضك الجديدة",
+      "تقييمات موثقة من زبناء حجزو فعلاً عبر المنصة",
       "شارة «جديد» لتمييز إعلاناتك الأولى",
-      "وصول عالمي إلى 43 لغة و195 دولة وإقليماً",
+      "إعلانات بالعربية موجهة لكل مدن المغرب",
     ],
   },
 ] as const;
@@ -306,7 +306,7 @@ export default function AgencyOnboarding() {
                       <Sparkles className="h-4 w-4" />
                       ALTUSplace — فضاء الشركاء
                     </span>
-                    <h1 className="mt-5 font-serif text-3xl leading-[1.12] sm:text-4xl lg:text-[2.75rem]">سجل عقارك مجاناً</h1>
+                    <h1 className="mt-5 font-serif text-3xl leading-[1.12] text-brand-panel-ink sm:text-4xl lg:text-[2.75rem]">سجل عقارك مجاناً</h1>
                     <p className="mt-3 max-w-md text-sm leading-relaxed text-brand-panel-ink-2 sm:text-base">
                       انضم إلى ALTUSplace واعرض سياراتك وعقاراتك للكراء أمام آلاف الباحثين في المغرب — بدون رسوم إدراج.
                     </p>

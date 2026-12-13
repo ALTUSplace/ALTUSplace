@@ -257,10 +257,15 @@ export default function CarDetails() {
   const [copiedLink, setCopiedLink] = useState(false);
   const [activeImage, setActiveImage] = useState(0);
 
-  const { data: bookedDatesData } = trpc.listings.getBookedDates.useQuery(
+  // `retry: 1`: the default three retries kept the availability lookup in a
+  // loading state for long enough that the page looked stuck. One retry is
+  // enough for a transient blip; after that the calendar says so instead of
+  // silently showing every date as free.
+  const bookedDatesQuery = trpc.listings.getBookedDates.useQuery(
     { listingId: numericListingId! },
-    { enabled: numericListingId !== null && Boolean(car) },
+    { enabled: numericListingId !== null && Boolean(car), retry: 1 },
   );
+  const bookedDatesData = bookedDatesQuery.data;
   const reviewsQuery = trpc.reviews.listByListing.useQuery(
     { listingId: numericListingId! },
     { enabled: numericListingId !== null && Boolean(car) },
@@ -643,6 +648,11 @@ export default function CarDetails() {
 
           {/* Booking Card Sidebar */}
           <div className="lg:col-span-1 space-y-4">
+            {bookedDatesQuery.isError && (
+              <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-bold text-amber-900">
+                تعذر تحميل تواريخ الحجز لهذا العرض دابا. التأكيد النهائي كيتم مع الوكالة قبل التسليم.
+              </p>
+            )}
             <BookingWidget
               pricePerDay={car.pricePerDay}
               currency="MAD"
