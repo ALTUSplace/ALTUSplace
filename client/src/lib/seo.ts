@@ -14,12 +14,11 @@
 type SeoLanguage = "ar" | "fr" | "en";
 
 function readEnvSiteUrl(): string | undefined {
-  try {
-    const env = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env;
-    return env?.VITE_SITE_URL;
-  } catch {
-    return undefined;
-  }
+  // Static property access on purpose. Reading the whole `import.meta.env`
+  // object makes Vite inline EVERY VITE_* variable into the public bundle,
+  // which is exactly how a private phone number once shipped to visitors.
+  const raw = import.meta.env.VITE_SITE_URL;
+  return typeof raw === "string" && raw.length > 0 ? raw : undefined;
 }
 
 // The custom domain (altusplace.ma) is not registered yet, so every canonical,
