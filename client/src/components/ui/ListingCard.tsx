@@ -189,14 +189,21 @@ export function ListingCard(props: ListingCardProps) {
       <div className="flex flex-1 flex-col gap-2 p-6 sm:p-8">
         <h3 className="line-clamp-2 text-[15px] font-bold leading-snug text-ink-primary transition-colors group-hover:text-accent-clay" title={displayTitle}>{displayTitle}</h3>
         <div className="flex items-center gap-1 text-xs text-ink-secondary"><MapPin className="h-3 w-3 text-ink-tertiary" /><span className="line-clamp-1">{city}</span></div>
-        {specs && (specs.transmission || specs.fuel || specs.seats || specs.rooms) && (
+        {/* The car columns exist on every listing row (the schema gives them
+            defaults), so a property card used to advertise "أوتوماتيك ديزل".
+            Each card now shows only the specs that belong to its own type. */}
+        {specs && type === "car" && (specs.transmission || specs.fuel || specs.seats || specs.year) && (
           <div className="flex flex-wrap gap-2 text-[11px] text-ink-tertiary">
             {specs.transmission && <span className="inline-flex items-center gap-1 rounded-full bg-bg-muted px-2 py-0.5"><Settings className="h-3 w-3" /> {specs.transmission}</span>}
             {specs.fuel && <span className="inline-flex items-center gap-1 rounded-full bg-bg-muted px-2 py-0.5"><Fuel className="h-3 w-3" /> {specs.fuel}</span>}
             {specs.seats && <span className="inline-flex items-center gap-1 rounded-full bg-bg-muted px-2 py-0.5"><Users className="h-3 w-3" /> {specs.seats} {t("seatsShort")}</span>}
+            {specs.year && <span className="inline-flex items-center gap-1 rounded-full bg-bg-muted px-2 py-0.5"><Calendar className="h-3 w-3" /> {specs.year}</span>}
+          </div>
+        )}
+        {specs && type === "property" && (specs.rooms || specs.area) && (
+          <div className="flex flex-wrap gap-2 text-[11px] text-ink-tertiary">
             {specs.rooms && specs.rooms > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-bg-muted px-2 py-0.5"><Home className="h-3 w-3" /> {specs.rooms} {t("roomsShort")}</span>}
             {specs.area && <span className="inline-flex items-center gap-1 rounded-full bg-bg-muted px-2 py-0.5"><Ruler className="h-3 w-3" /> {specs.area}</span>}
-            {specs.year && <span className="inline-flex items-center gap-1 rounded-full bg-bg-muted px-2 py-0.5"><Calendar className="h-3 w-3" /> {specs.year}</span>}
           </div>
         )}
         {hostName && (<div className="pt-2 border-t border-border-subtle"><span className="text-[11px] text-ink-tertiary">Hosted by <span className="font-medium text-ink-secondary">{hostName}</span></span></div>)}
