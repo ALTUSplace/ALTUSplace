@@ -300,7 +300,7 @@ export default function BlogArticleRentalTermsPage() {
               <p className="text-sm leading-8 text-slate-200 md:text-base">
                 {copy.intro}
               </p>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-300">
                 {copy.publishedLabel} {RENTAL_TERMS_ARTICLE_PUBLISHED_AT}
               </p>
             </div>
