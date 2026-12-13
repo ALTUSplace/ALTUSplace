@@ -60,7 +60,7 @@ const AGENCY_USER = {
   agencyAddress: "Boulevard d'Anfa, Casablanca",
   agencyPhone: "+212522000000",
   agencyEmail: "demo@altusplace.ma",
-  whatsappNumber: "212754382654",
+  whatsappNumber: "",
   agencyWebsite: "https://altusplace.ma",
   agencyHours: "08:00 - 20:00 (7j/7)",
   agencyLatitude: "33.5897",
