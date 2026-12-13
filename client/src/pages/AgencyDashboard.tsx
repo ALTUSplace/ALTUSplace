@@ -21,6 +21,7 @@ import {
   Home,
   BedDouble,
   Loader2,
+  MapPin,
   MessageCircle,
   Pencil,
   Plane,
@@ -1119,17 +1120,26 @@ export default function AgencyDashboard() {
   return (
     <div className="container mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
       <header className="flex flex-col gap-4 rounded-3xl bg-brand-panel p-6 text-brand-panel-ink shadow-xl sm:flex-row sm:items-end sm:justify-between">
-        <div>
+        <div className="min-w-0">
           <div className="mb-3 flex items-center gap-2 text-amber-400">
-            <Building2 className="h-4 w-4" />
+            <Building2 className="h-4 w-4 shrink-0" />
             <span className="text-xs font-bold uppercase tracking-[0.2em]">ALTUSplace / AGENCY DESK</span>
           </div>
-          <h1 className="text-3xl font-black tracking-tight">لوحة وكالة التأجير</h1>
+          {/* The panel header is always dark, and the unlayered base rule
+              `h1 { color: var(--ink-primary) }` in index.css beats both inheritance
+              and the text-* utilities, so the title sets its ink inline or it renders
+              near-black on navy. */}
+          <h1
+            className="text-3xl font-black tracking-tight"
+            style={{ color: "var(--brand-panel-ink)" }}
+          >
+            لوحة وكالة التأجير
+          </h1>
           <p className="mt-2 max-w-xl text-sm text-emerald-100/70">
             تتبّع طلبات الحجز وراجع وثائق المستأجر (البيرمي وCIN/جواز السفر)، وأدر أسطول سياراتك وعقاراتك وأسعارها اليومية والشهرية.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 sm:shrink-0">
           <Button
             type="button"
             variant="outline"
@@ -1333,115 +1343,219 @@ export default function AgencyDashboard() {
                 أضف سيارتك الأولى (Renault Clio، Dacia Sandero، ...) لتظهر في إعلانات تأجير السيارات.
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[1040px] text-end text-sm">
-                  <thead>
-                    <tr className="border-b text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                      <th className="px-3 py-2.5">السيارة</th>
-                      <th className="px-3 py-2.5">الموديل</th>
-                      <th className="px-3 py-2.5">المدينة</th>
-                      <th className="px-3 py-2.5">ناقل الحركة</th>
-                      <th className="px-3 py-2.5">الوقود</th>
-                      <th className="px-3 py-2.5">السعر / يوم</th>
-                      <th className="px-3 py-2.5">الحالة</th>
-                      <th className="px-3 py-2.5">الإحصائيات</th>
-                      <th className="px-3 py-2.5">إجراءات</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y">
-                    {cars.map((car) => {
-                      const status = toFleetStatus(car.status);
-                      const carStats = analyticsByListing.get(car.id) ?? { views: 0, whatsappClicks: 0, contactClicks: 0 };
-                      const carBookings = bookingsByListing.get(car.id) ?? { total: 0, confirmed: 0 };
-                      return (
-                        <tr key={car.id} className="align-middle hover:bg-slate-50">
-                          <td className="px-3 py-3">
-                            {car.imageUrl ? (
-                              <img
-                                src={car.imageUrl}
-                                alt={car.title ?? `سيارة ${car.id}`}
-                                className="h-12 w-16 rounded-lg border border-slate-200 object-cover"
-                              />
-                            ) : (
-                              <div className="flex h-12 w-16 items-center justify-center rounded-lg border border-dashed text-slate-300">
-                                <Car className="h-5 w-5" />
+              <>
+                {/* Desktop: the wide table is the primary view from lg up. */}
+                <div className="hidden overflow-x-auto lg:block">
+                  <table className="w-full min-w-[1040px] text-end text-sm">
+                    <thead>
+                      <tr className="border-b text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                        <th className="px-3 py-2.5">السيارة</th>
+                        <th className="px-3 py-2.5">الموديل</th>
+                        <th className="px-3 py-2.5">المدينة</th>
+                        <th className="px-3 py-2.5">ناقل الحركة</th>
+                        <th className="px-3 py-2.5">الوقود</th>
+                        <th className="px-3 py-2.5">السعر / يوم</th>
+                        <th className="px-3 py-2.5">الحالة</th>
+                        <th className="px-3 py-2.5">الإحصائيات</th>
+                        <th className="px-3 py-2.5">إجراءات</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {cars.map((car) => {
+                        const status = toFleetStatus(car.status);
+                        const carStats = analyticsByListing.get(car.id) ?? { views: 0, whatsappClicks: 0, contactClicks: 0 };
+                        const carBookings = bookingsByListing.get(car.id) ?? { total: 0, confirmed: 0 };
+                        return (
+                          <tr key={car.id} className="align-middle hover:bg-slate-50">
+                            <td className="px-3 py-3">
+                              {car.imageUrl ? (
+                                <img
+                                  src={car.imageUrl}
+                                  alt={car.title ?? `سيارة ${car.id}`}
+                                  className="h-12 w-16 rounded-lg border border-slate-200 object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-12 w-16 items-center justify-center rounded-lg border border-dashed text-slate-300">
+                                  <Car className="h-5 w-5" />
+                                </div>
+                              )}
+                            </td>
+                            <td className="px-3 py-3">
+                              <p className="max-w-56 truncate font-bold">{car.title}</p>
+                            </td>
+                            <td className="px-3 py-3 text-muted-foreground">{car.city}</td>
+                            <td className="px-3 py-3">
+                              <span className="inline-flex items-center gap-1 text-muted-foreground">
+                                <Gauge className="h-3.5 w-3.5" />
+                                {car.transmission}
+                              </span>
+                            </td>
+                            <td className="px-3 py-3">
+                              <span className="inline-flex items-center gap-1 text-muted-foreground">
+                                <Fuel className="h-3.5 w-3.5" />
+                                {car.fuelType}
+                              </span>
+                            </td>
+                            <td className="px-3 py-3 font-bold">{money(car.pricePerDay)}</td>
+                            <td className="px-3 py-3">
+                              {status === "Booked" ? (
+                                <Badge className="bg-sky-600">{fleetStatusLabel[status]}</Badge>
+                              ) : status === "Maintenance" ? (
+                                <Badge className="bg-amber-500 text-white">{fleetStatusLabel[status]}</Badge>
+                              ) : (
+                                <Badge className="bg-emerald-600">{fleetStatusLabel[status]}</Badge>
+                              )}
+                            </td>
+                            <td className="px-3 py-3 text-xs">
+                              <div className="flex flex-col gap-0.5 whitespace-nowrap">
+                                <span className="inline-flex items-center gap-1 text-muted-foreground" title="مشاهدات صفحة السيارة">
+                                  <Eye className="h-3.5 w-3.5" aria-hidden="true" /> {carStats.views} مشاهدة
+                                </span>
+                                <span className="inline-flex items-center gap-1 text-muted-foreground" title="نقرات واتساب والتواصل">
+                                  <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" /> {carStats.whatsappClicks + carStats.contactClicks} نقرة
+                                </span>
+                                <span
+                                  className="inline-flex items-center gap-1 text-muted-foreground"
+                                  title={`${carBookings.confirmed} مؤكد من ${carBookings.total}`}
+                                >
+                                  <CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" /> {carBookings.total} حجز
+                                </span>
                               </div>
-                            )}
-                          </td>
-                          <td className="px-3 py-3">
-                            <p className="max-w-56 truncate font-bold">{car.title}</p>
-                          </td>
-                          <td className="px-3 py-3 text-muted-foreground">{car.city}</td>
-                          <td className="px-3 py-3">
-                            <span className="inline-flex items-center gap-1 text-muted-foreground">
-                              <Gauge className="h-3.5 w-3.5" />
-                              {car.transmission}
-                            </span>
-                          </td>
-                          <td className="px-3 py-3">
-                            <span className="inline-flex items-center gap-1 text-muted-foreground">
-                              <Fuel className="h-3.5 w-3.5" />
-                              {car.fuelType}
-                            </span>
-                          </td>
-                          <td className="px-3 py-3 font-bold">{money(car.pricePerDay)}</td>
-                          <td className="px-3 py-3">
-                            {status === "Booked" ? (
-                              <Badge className="bg-sky-600">{fleetStatusLabel[status]}</Badge>
-                            ) : status === "Maintenance" ? (
-                              <Badge className="bg-amber-500 text-white">{fleetStatusLabel[status]}</Badge>
-                            ) : (
-                              <Badge className="bg-emerald-600">{fleetStatusLabel[status]}</Badge>
-                            )}
-                          </td>
-                          <td className="px-3 py-3 text-xs">
-                            <div className="flex flex-col gap-0.5 whitespace-nowrap">
-                              <span className="inline-flex items-center gap-1 text-muted-foreground" title="مشاهدات صفحة السيارة">
-                                <Eye className="h-3.5 w-3.5" aria-hidden="true" /> {carStats.views} مشاهدة
-                              </span>
-                              <span className="inline-flex items-center gap-1 text-muted-foreground" title="نقرات واتساب والتواصل">
-                                <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" /> {carStats.whatsappClicks + carStats.contactClicks} نقرة
-                              </span>
-                              <span
-                                className="inline-flex items-center gap-1 text-muted-foreground"
-                                title={`${carBookings.confirmed} مؤكد من ${carBookings.total}`}
-                              >
-                                <CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" /> {carBookings.total} حجز
-                              </span>
+                            </td>
+                            <td className="px-3 py-3">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <select
+                                  aria-label="حالة السيارة"
+                                  value={status}
+                                  onChange={(event) => changeCarStatus(car, event.target.value as FleetStatus)}
+                                  className="rounded-lg border bg-background px-2.5 py-1.5 text-xs font-semibold"
+                                  disabled={busyStatusId !== null}
+                                >
+                                  {(Object.keys(fleetStatusLabel) as FleetStatus[]).map((option) => (
+                                    <option key={option} value={option}>
+                                      {fleetStatusLabel[option]}
+                                    </option>
+                                  ))}
+                                </select>
+                                {busyStatusId === car.id && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
+                                <Button size="sm" variant="outline" onClick={() => setAvailabilityCar(car)}>
+                                  <CalendarOff className="ms-1 h-3.5 w-3.5" />
+                                  التوفر والتقويم
+                                </Button>
+                                <Button size="sm" variant="outline" onClick={() => openEditCar(car)}>
+                                  <Pencil className="ms-1 h-3.5 w-3.5" />
+                                  تعديل
+                                </Button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Phones and tablets: one card per car, so nothing is squeezed
+                    into a nine-column table at 360–768px. */}
+                <ul className="space-y-3 lg:hidden">
+                  {cars.map((car) => {
+                    const status = toFleetStatus(car.status);
+                    const carStats = analyticsByListing.get(car.id) ?? { views: 0, whatsappClicks: 0, contactClicks: 0 };
+                    const carBookings = bookingsByListing.get(car.id) ?? { total: 0, confirmed: 0 };
+                    return (
+                      <li key={car.id} className="rounded-2xl border bg-card p-4 shadow-sm">
+                        <div className="flex items-start gap-3">
+                          {car.imageUrl ? (
+                            <img
+                              src={car.imageUrl}
+                              alt={car.title ?? `سيارة ${car.id}`}
+                              className="h-16 w-20 shrink-0 rounded-xl border border-slate-200 object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-16 w-20 shrink-0 items-center justify-center rounded-xl border border-dashed text-slate-300">
+                              <Car className="h-6 w-6" />
                             </div>
-                          </td>
-                          <td className="px-3 py-3">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <select
-                                aria-label="حالة السيارة"
-                                value={status}
-                                onChange={(event) => changeCarStatus(car, event.target.value as FleetStatus)}
-                                className="rounded-lg border bg-background px-2.5 py-1.5 text-xs font-semibold"
-                                disabled={busyStatusId !== null}
-                              >
-                                {(Object.keys(fleetStatusLabel) as FleetStatus[]).map((option) => (
-                                  <option key={option} value={option}>
-                                    {fleetStatusLabel[option]}
-                                  </option>
-                                ))}
-                              </select>
-                              {busyStatusId === car.id && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
-                              <Button size="sm" variant="outline" onClick={() => setAvailabilityCar(car)}>
-                                <CalendarOff className="ms-1 h-3.5 w-3.5" />
-                                التوفر والتقويم
-                              </Button>
-                              <Button size="sm" variant="outline" onClick={() => openEditCar(car)}>
-                                <Pencil className="ms-1 h-3.5 w-3.5" />
-                                تعديل
-                              </Button>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-bold">{car.title}</p>
+                            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                              <span className="inline-flex items-center gap-1">
+                                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                                {car.city}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span className="inline-flex items-center gap-1">
+                                <Gauge className="h-3.5 w-3.5" aria-hidden="true" />
+                                {car.transmission}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span className="inline-flex items-center gap-1">
+                                <Fuel className="h-3.5 w-3.5" aria-hidden="true" />
+                                {car.fuelType}
+                              </span>
+                            </p>
+                            <div className="mt-2 flex flex-wrap items-center gap-2">
+                              <span className="font-black">{money(car.pricePerDay)}</span>
+                              <span className="text-xs text-muted-foreground">/ يوم</span>
+                              {status === "Booked" ? (
+                                <Badge className="bg-sky-600">{fleetStatusLabel[status]}</Badge>
+                              ) : status === "Maintenance" ? (
+                                <Badge className="bg-amber-500 text-white">{fleetStatusLabel[status]}</Badge>
+                              ) : (
+                                <Badge className="bg-emerald-600">{fleetStatusLabel[status]}</Badge>
+                              )}
                             </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                          </div>
+                        </div>
+
+                        <dl className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-2 text-center text-xs">
+                          <div>
+                            <dt className="text-muted-foreground">مشاهدات</dt>
+                            <dd className="font-bold">{carStats.views}</dd>
+                          </div>
+                          <div>
+                            <dt className="text-muted-foreground">نقرات</dt>
+                            <dd className="font-bold">{carStats.whatsappClicks + carStats.contactClicks}</dd>
+                          </div>
+                          <div>
+                            <dt className="text-muted-foreground">حجوزات</dt>
+                            <dd className="font-bold">{carBookings.total}</dd>
+                          </div>
+                        </dl>
+
+                        <div className="mt-3 space-y-2">
+                          <div className="flex items-center gap-2">
+                            <select
+                              aria-label="حالة السيارة"
+                              value={status}
+                              onChange={(event) => changeCarStatus(car, event.target.value as FleetStatus)}
+                              className="w-full rounded-lg border bg-background px-2.5 py-2 text-xs font-semibold"
+                              disabled={busyStatusId !== null}
+                            >
+                              {(Object.keys(fleetStatusLabel) as FleetStatus[]).map((option) => (
+                                <option key={option} value={option}>
+                                  {fleetStatusLabel[option]}
+                                </option>
+                              ))}
+                            </select>
+                            {busyStatusId === car.id && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <Button size="sm" variant="outline" onClick={() => setAvailabilityCar(car)}>
+                              <CalendarOff className="ms-1 h-3.5 w-3.5" />
+                              التوفر والتقويم
+                            </Button>
+                            <Button size="sm" variant="outline" onClick={() => openEditCar(car)}>
+                              <Pencil className="ms-1 h-3.5 w-3.5" />
+                              تعديل
+                            </Button>
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
             )}
           </section>
         </TabsContent>
