@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "pnpm install",
-  "buildCommand": "pnpm install && pnpm build",
+  "buildCommand": "pnpm install && node scripts/deploy-migrate.mjs && pnpm build",
   "outputDirectory": "dist/public",
   "trailingSlash": false,
   "proxy": {

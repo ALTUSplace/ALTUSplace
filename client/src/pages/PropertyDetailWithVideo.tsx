@@ -32,6 +32,7 @@ import { toast } from "sonner";
 import CommentSection from "@/components/CommentSection";
 import RatingBreakdownBar, { breakdownToScores, canShowBreakdown } from "@/components/RatingBreakdownBar";
 import { PartnerVerifiedBadge } from "@/components/ui/PartnerVerifiedBadge";
+import { DemoListingBadge } from "@/components/ui/DemoListingBadge";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { PropertyGallery } from "@/components/PropertyGallery";
 import { PropertyLocationMap, buildPropertyDirectionsUrl } from "@/components/PropertyLocationMap";
@@ -62,8 +63,12 @@ type PropertyDetailShape = {
   whatsappPhone?: string | null;
   /** Public WhatsApp number used for the wa.me click-to-chat CTA. */
   whatsappNumber?: string | null;
-  /** Owner role drives the partner-verified badge; only `partner` accounts verify. */
+  /** Owner role, kept for display logic that is not about verification. */
   ownerRole?: string | null;
+  /** Decided server-side: partner agency that passed KYC review. */
+  providerVerified?: boolean | null;
+  /** Decided server-side: seeded demo catalog row. */
+  isDemo?: boolean | null;
   /** Owner-supplied coordinates. Null for most listings — the map is hidden then. */
   lat?: number | null;
   lng?: number | null;
@@ -662,7 +667,8 @@ export default function PropertyDetailWithVideo() {
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <h1 className="text-3xl font-bold text-ink-primary sm:text-4xl lg:text-5xl">{title}</h1>
-            {listing?.ownerRole === "partner" && <PartnerVerifiedBadge />}
+            {listing?.providerVerified === true && <PartnerVerifiedBadge />}
+            {listing?.isDemo === true && <DemoListingBadge />}
           </div>
 
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-secondary">

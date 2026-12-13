@@ -26,19 +26,25 @@ const base = {
 };
 
 describe("toListingItem — partner-verified mapping", () => {
-  it("maps ownerRole 'partner' to providerVerified true", () => {
-    const item = toListingItem({ ...base, ownerRole: "partner" });
+  it("uses the server's providerVerified flag rather than re-deriving it from role", () => {
+    // The badge is a verification claim, so it is decided once on the server
+    // (partner + KYC + not demo) and only rendered here.
+    const item = toListingItem({ ...base, ownerRole: "partner", providerVerified: true });
     expect(item.providerVerified).toBe(true);
   });
 
-  it("maps non-partner roles to providerVerified false", () => {
-    expect(toListingItem({ ...base, ownerRole: "owner" }).providerVerified).toBe(false);
-    expect(toListingItem({ ...base, ownerRole: "renter" }).providerVerified).toBe(false);
-    expect(toListingItem({ ...base, ownerRole: "admin" }).providerVerified).toBe(false);
+  it("does not verify a partner the server did not verify", () => {
+    // This is the demo-agency case: role is `partner`, verification is absent.
+    expect(toListingItem({ ...base, ownerRole: "partner", providerVerified: false }).providerVerified).toBe(false);
   });
 
-  it("maps absent or null ownerRole to providerVerified false", () => {
+  it("maps absent or null flags to false", () => {
     expect(toListingItem(base).providerVerified).toBe(false);
-    expect(toListingItem({ ...base, ownerRole: null }).providerVerified).toBe(false);
+    expect(toListingItem({ ...base, providerVerified: null }).providerVerified).toBe(false);
+    expect(toListingItem(base).isDemo).toBe(false);
+  });
+
+  it("carries the demo flag through", () => {
+    expect(toListingItem({ ...base, isDemo: true }).isDemo).toBe(true);
   });
 });

@@ -39,8 +39,10 @@ export interface ListingItem {
   reviewCount?: number;
   amenities?: string[];
   descriptionFr?: string;
-  /** True when the listing owner is an onboarded ALTUSplace partner/agency account. */
+  /** True when the listing owner is a partner agency that has passed KYC review. */
   providerVerified?: boolean;
+  /** True when the listing belongs to the seeded demo catalog rather than a real agency. */
+  isDemo?: boolean;
   officeType?: string;
   rentalTerms?: string;
   specs: {

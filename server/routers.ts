@@ -38,6 +38,7 @@ import { partnerOpenId } from "./_core/partnerAuth";
 import { getKycStatusPayload } from "./verification/eligibility";
 import { assertKycEligibleToBook } from "./verification/eligibility";
 import { maskDocumentNumber, normalizeBookingCategory } from "./verification/requirements";
+import { listingOwnerFlags } from "./listingOwnerFlags";
 import { ADDONS_CATALOG, calculateAddOnsTotal, CAR_ADDON_IDS, isAddOnId, PROPERTY_ADDON_IDS } from "./addons";
 import { createEscrowEntry, freezeEscrowEntry, getGlobalCommission, getTierCommission, mediateEscrowEntry, releaseEscrowEntry, resolveEffectiveCommission, upsertGlobalCommission, upsertTierCommission, VENDOR_TIERS } from "./escrow";
 import { createProviderCharge, gatewaySupportsCurrency, type GatewayCode } from "./payments/providers";
@@ -1891,7 +1892,7 @@ export const appRouter = router({
       .query(async ({ input }) => {
         const db = await getDb();
         if (!db) return [];
-        const allListings = await db.select({ listing: listings, ownerName: users.name, ownerRole: users.role }).from(listings).leftJoin(users, eq(listings.ownerId, users.id)).where(inArray(listings.status, PUBLIC_LISTING_STATUSES)).orderBy(desc(listings.createdAt)).limit(MAX_LISTING_ROWS);
+        const allListings = await db.select({ listing: listings, ownerName: users.name, ownerRole: users.role, ownerOpenId: users.openId, ownerKyc: users.kycVerificationStatus }).from(listings).leftJoin(users, eq(listings.ownerId, users.id)).where(inArray(listings.status, PUBLIC_LISTING_STATUSES)).orderBy(desc(listings.createdAt)).limit(MAX_LISTING_ROWS);
         const requestedRange = input?.startDate && input?.endDate ? parseDateRange(input.startDate, input.endDate) : null;
         const confirmedRanges = requestedRange
           ? await db.select({ listingId: bookings.listingId, start: bookings.startDate, end: bookings.endDate }).from(bookings).where(eq(bookings.status, "Confirmed"))
@@ -1917,7 +1918,7 @@ export const appRouter = router({
             ...confirmedRanges.filter((range) => range.listingId === item.id).map((range) => ({ start: new Date(range.start), end: new Date(range.end) })),
           ];
           return isRangeAvailable(requestedRange, blockedRanges);
-        }).map(({ listing: item, ownerName, ownerRole }) => {
+        }).map(({ listing: item, ownerName, ownerRole, ownerOpenId, ownerKyc }) => {
           let adjustedPrice = item.pricePerDay;
           if (requestedRange) {
             const { start, end } = requestedRange;
@@ -1940,6 +1941,7 @@ export const appRouter = router({
             ...item,
             ownerName: ownerName ?? null,
             ownerRole: ownerRole ?? null,
+            ...listingOwnerFlags({ role: ownerRole, openId: ownerOpenId, kycVerificationStatus: ownerKyc }),
             dynamicPricePerDay: adjustedPrice,
             averageRating: reviewStats.get(item.id)?.average ?? 0,
             reviewCount: reviewStats.get(item.id)?.count ?? 0,
@@ -2023,7 +2025,7 @@ export const appRouter = router({
 
         const baseFilter = and(...conds);
         const rows = await db
-          .select({ listing: listings, ownerName: users.name, ownerRole: users.role })
+          .select({ listing: listings, ownerName: users.name, ownerRole: users.role, ownerOpenId: users.openId, ownerKyc: users.kycVerificationStatus })
           .from(listings)
           .leftJoin(users, eq(listings.ownerId, users.id))
           .where(baseFilter)
@@ -2056,11 +2058,12 @@ export const appRouter = router({
             ];
             return isRangeAvailable(requestedRange, blockedRanges);
           })
-          .map(({ listing: item, ownerName, ownerRole }) =>
+          .map(({ listing: item, ownerName, ownerRole, ownerOpenId, ownerKyc }) =>
             toPublicListing({
               ...item,
               ownerName: ownerName ?? null,
               ownerRole: ownerRole ?? null,
+              ...listingOwnerFlags({ role: ownerRole, openId: ownerOpenId, kycVerificationStatus: ownerKyc }),
               distanceKm: origin && item.lat !== null && item.lng !== null ? haversineKm(origin.lat, origin.lng, item.lat, item.lng) : null,
               averageRating: reviewStats.get(item.id)?.average ?? 0,
               reviewCount: reviewStats.get(item.id)?.count ?? 0,
@@ -2109,6 +2112,8 @@ export const appRouter = router({
             listing: listings,
             ownerName: users.name,
             ownerRole: users.role,
+            ownerOpenId: users.openId,
+            ownerKyc: users.kycVerificationStatus,
             agencyName: users.agencyName,
             agencyPhone: users.agencyPhone,
             whatsappNumber: users.whatsappNumber,
@@ -2124,7 +2129,8 @@ export const appRouter = router({
           return null;
         }
 
-        const { listing, ownerName, ownerRole, agencyName, agencyPhone, whatsappNumber } = result[0];
+        const { listing, ownerName, ownerRole, ownerOpenId, ownerKyc, agencyName, agencyPhone, whatsappNumber } = result[0];
+        const ownerFlags = listingOwnerFlags({ role: ownerRole, openId: ownerOpenId, kycVerificationStatus: ownerKyc });
         const sourceLanguage = "ar" as const;
         const targetLanguage = input.language ?? sourceLanguage;
 
@@ -2165,6 +2171,7 @@ export const appRouter = router({
               },
               ownerName,
               ownerRole,
+              ...ownerFlags,
               agencyName,
               agencyPhone,
               whatsappNumber,
@@ -2177,7 +2184,7 @@ export const appRouter = router({
         }
 
         return {
-          ...toPublicListing({ ...listing, _translationMeta: null, ownerName, ownerRole, agencyName, agencyPhone, whatsappNumber, averageRating: reviewSummary.average, reviewCount: reviewSummary.count, ratingBreakdown }),
+          ...toPublicListing({ ...listing, _translationMeta: null, ownerName, ownerRole, ...ownerFlags, agencyName, agencyPhone, whatsappNumber, averageRating: reviewSummary.average, reviewCount: reviewSummary.count, ratingBreakdown }),
           ...privateContactFields,
         };
       }),
@@ -3953,6 +3960,9 @@ export const appRouter = router({
           createdAt: favorites.createdAt,
           listing: listings,
           ownerName: users.name,
+          ownerRole: users.role,
+          ownerOpenId: users.openId,
+          ownerKyc: users.kycVerificationStatus,
         })
         .from(favorites)
         .innerJoin(listings, eq(favorites.listingId, listings.id))
@@ -3963,7 +3973,12 @@ export const appRouter = router({
         favoriteId: row.favoriteId,
         listingId: row.listingId,
         createdAt: row.createdAt,
-        listing: toPublicListing({ ...row.listing, ownerName: row.ownerName }),
+        listing: toPublicListing({
+          ...row.listing,
+          ownerName: row.ownerName,
+          ownerRole: row.ownerRole ?? null,
+          ...listingOwnerFlags({ role: row.ownerRole, openId: row.ownerOpenId, kycVerificationStatus: row.ownerKyc }),
+        }),
       }));
     }),
 

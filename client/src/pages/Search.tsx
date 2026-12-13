@@ -11,6 +11,7 @@ import { MOROCCO_CENTER, cityToCoords, resolveListingCoords } from '@/lib/mapbox
 import { OptimizedImage } from '@/components/OptimizedImage';
 import { ListingCard, ListingCardSkeleton } from '@/components/ui/ListingCard';
 import { PartnerVerifiedBadge } from '@/components/ui/PartnerVerifiedBadge';
+import { DemoListingBadge } from '@/components/ui/DemoListingBadge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { isCarCategory, isPropertyCategory } from '@/lib/categories';
@@ -671,6 +672,7 @@ export default function Search() {
                     title={item.title}
                     titleFr={item.titleFr}
                     providerVerified={item.providerVerified}
+                    isDemo={item.isDemo}
                     city={item.city}
                     pricePerDay={item.pricePerUnit}
                     priceUnit={item.priceUnit}
@@ -785,6 +787,7 @@ export default function Search() {
                               <div className="flex items-center gap-1.5">
                                 <h3 className="text-xs font-bold text-ink-primary line-clamp-1 flex-1">{li.title}</h3>
                                 {li.providerVerified && <PartnerVerifiedBadge className="shrink-0 px-2 py-0.5 text-[9px]" />}
+                                {li.isDemo && <DemoListingBadge className="shrink-0 px-2 py-0.5 text-[9px]" />}
                               </div>
                               <p className="text-[11px] text-ink-secondary flex items-center gap-1">
                                 <MapPin className="w-3 h-3" /> {li.city}

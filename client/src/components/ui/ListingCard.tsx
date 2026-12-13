@@ -9,6 +9,7 @@ import { OptimizedImage } from "@/components/OptimizedImage";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { PartnerVerifiedBadge } from "@/components/ui/PartnerVerifiedBadge";
+import { DemoListingBadge } from "@/components/ui/DemoListingBadge";
 import { hasValidPrice, PRICE_UNIT_SUFFIX_KEY, type PriceUnit } from "@/lib/pricing";
 
 export interface ListingCardProps {
@@ -27,8 +28,10 @@ export interface ListingCardProps {
   images: string[];
   type: "car" | "property";
   badges?: Array<"top-host" | "premium" | "instant-book" | "featured" | "superhost">;
-  /** True when the listing owner is an onboarded ALTUSplace partner account. */
+  /** True when the listing owner is a partner agency that passed KYC review. */
   providerVerified?: boolean;
+  /** True when the listing is seeded demo catalog data rather than a real agency. */
+  isDemo?: boolean;
   rating?: number;
   reviewCount?: number;
   hostName?: string;
@@ -55,7 +58,7 @@ const BADGE_CONFIG: Record<
 
 export function ListingCard(props: ListingCardProps) {
   const { id, title, titleFr, city, pricePerDay, priceUnit, priceOnRequest, unitLabel, currency, images, type,
-    badges, providerVerified, rating, reviewCount, hostName, isFavorite, onToggleFavorite, specs, startDate, endDate, className, style } = props;
+    badges, providerVerified, isDemo, rating, reviewCount, hostName, isFavorite, onToggleFavorite, specs, startDate, endDate, className, style } = props;
   const [, setLocation] = useLocation();
   const { language, direction, t } = useLanguage();
   const [activeSlide, setActiveSlide] = useState(0);
@@ -147,9 +150,10 @@ export function ListingCard(props: ListingCardProps) {
           ))}
         </div>
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-primary/35 via-transparent to-transparent" />
-        {(providerVerified || (badges && badges.length > 0)) && (
+        {(providerVerified || isDemo || (badges && badges.length > 0)) && (
           <div className="absolute start-3 top-3 flex flex-wrap gap-1.5">
             {providerVerified && <PartnerVerifiedBadge />}
+            {isDemo && <DemoListingBadge />}
             {badges && badges.length > 0 && badges.slice(0, 2).map((badge) => {
               const cfg = BADGE_CONFIG[badge];
               const Icon = cfg.icon;
