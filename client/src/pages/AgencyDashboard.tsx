@@ -1125,10 +1125,16 @@ export default function AgencyDashboard() {
             <Building2 className="h-4 w-4 shrink-0" />
             <span className="text-xs font-bold uppercase tracking-[0.2em]">ALTUSplace / AGENCY DESK</span>
           </div>
-          {/* The panel header is always dark: the base `h1 { color: var(--ink-primary) }`
-              rule beats inherited colour, so the title must name its own ink or it
-              renders near-black on navy. */}
-          <h1 className="text-3xl font-black tracking-tight text-brand-panel-ink">لوحة وكالة التأجير</h1>
+          {/* The panel header is always dark, and the unlayered base rule
+              `h1 { color: var(--ink-primary) }` in index.css beats both inheritance
+              and the text-* utilities, so the title sets its ink inline or it renders
+              near-black on navy. */}
+          <h1
+            className="text-3xl font-black tracking-tight"
+            style={{ color: "var(--brand-panel-ink)" }}
+          >
+            لوحة وكالة التأجير
+          </h1>
           <p className="mt-2 max-w-xl text-sm text-emerald-100/70">
             تتبّع طلبات الحجز وراجع وثائق المستأجر (البيرمي وCIN/جواز السفر)، وأدر أسطول سياراتك وعقاراتك وأسعارها اليومية والشهرية.
           </p>
@@ -2164,4 +2170,4 @@ export default function AgencyDashboard() {
       </Dialog>
     </div>
   );
-                  }
+}
