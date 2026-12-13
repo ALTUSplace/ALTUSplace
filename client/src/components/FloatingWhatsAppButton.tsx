@@ -5,8 +5,8 @@ import { buildContactWhatsAppUrl, buildWhatsAppUrl } from "@/lib/whatsapp";
 interface FloatingWhatsAppButtonProps {
   /**
    * Agency/owner WhatsApp number for the listing (international digits). When
-   * missing or unusable the button falls back to the ALTUSplace support line
-   * (VITE_WHATSAPP_SUPPORT_PHONE) instead of breaking the deep link.
+   * missing or unusable the button is not rendered: there is no platform
+   * fallback number any more.
    */
   phone?: string | null;
   /** Listing title inserted into the pre-filled message. */

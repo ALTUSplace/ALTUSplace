@@ -436,7 +436,10 @@ export default function CheckoutPage() {
       return;
     }
     const handoffUrl = isGuest ? guestWhatsappUrl : whatsappUrl;
-    if (!handoffUrl) {
+    // No published agency number: a guest has nothing to send the request to,
+    // so they are routed to the account flow by the auth gate above. A
+    // signed-in user still gets a persisted booking the agency can act on.
+    if (!handoffUrl && isGuest) {
       toast.error(t('checkoutWhatsappUnavailable'));
       return;
     }
@@ -447,14 +450,20 @@ export default function CheckoutPage() {
         listing_type: isPropertyBooking ? "property" : "car",
         context: isGuest ? "checkout_guest" : "checkout",
       });
-      window.open(handoffUrl, '_blank');
-      if (notify) toast.success(t('bookingRequestSentWhatsapp'));
+      // With no agency number there is nobody to open a chat with; the
+      // persisted booking is the request, so stay on the site.
+      if (handoffUrl) window.open(handoffUrl, '_blank');
+      if (notify && handoffUrl) toast.success(t('bookingRequestSentWhatsapp'));
     };
 
     // Static demo listings and guests have no server-side booking record yet —
     // fall back to the WhatsApp handoff exactly as before.
     const canPersistBooking = isAuthenticated && !!listing && !isNaN(parsedListingId) && parsedListingId > 0;
     if (!canPersistBooking) {
+      if (!handoffUrl) {
+        toast.error(t('checkoutWhatsappUnavailable'));
+        return;
+      }
       openWhatsApp();
       return;
     }
