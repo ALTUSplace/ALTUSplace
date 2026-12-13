@@ -42,20 +42,96 @@ export function findJournalMismatches(sqlFileNames, journalTags) {
   };
 }
 
+/**
+ * Prefix and ordering checks. Pure, so each rule can be driven with a fixture
+ * that actually breaks it -- a green run against the real tree proves nothing.
+ *
+ * Why these exist on top of the completeness check: completeness only proves
+ * every file is registered. It says nothing about the ORDER the journal
+ * claims, and both runners apply entries in journal order, not numeric order.
+ * So a migration added with a lower prefix than the last one (easy when two
+ * branches land in the same afternoon) is applied last while its filename says
+ * it belongs earlier, and nothing notices. Likewise a duplicated idx or prefix
+ * makes the ordering ambiguous to anything that reads the journal.
+ *
+ * Deliberate non-rule: prefix need not equal idx. This tree already has gaps in
+ * the numbering (0018 and 0019 were never created), so requiring `prefix === idx`
+ * would fail a repository that is internally consistent.
+ */
+export function findPrefixProblems(sqlFileNames, journalEntries) {
+  const problems = [];
+  const seenPrefixes = new Map();
+
+  const prefixOf = (tag) => {
+    const match = /^(\d{4})_/.exec(String(tag));
+    return match ? Number(match[1]) : null;
+  };
+
+  for (const name of sqlFileNames) {
+    const stem = stripSqlExtension(name);
+    const prefix = prefixOf(stem);
+    if (prefix === null) {
+      problems.push(`drizzle/${name} has no 4-digit numeric prefix (expected e.g. 0025_name.sql)`);
+      continue;
+    }
+    if (seenPrefixes.has(prefix)) {
+      problems.push(
+        `prefix ${String(prefix).padStart(4, "0")} is used twice: drizzle/${seenPrefixes.get(prefix)}.sql and drizzle/${name}`
+      );
+    } else {
+      seenPrefixes.set(prefix, stem);
+    }
+  }
+
+  const idxValues = journalEntries.map((entry) => Number(entry.idx));
+  for (const [position, idx] of idxValues.entries()) {
+    if (idx !== position) {
+      problems.push(
+        `_journal.json entry #${position} has idx ${Number.isNaN(idx) ? "(missing)" : idx}; idx must be contiguous from 0`
+      );
+      break;
+    }
+  }
+
+  let previous = -1;
+  for (const entry of journalEntries) {
+    const prefix = prefixOf(entry.tag);
+    if (prefix === null) {
+      problems.push(`_journal.json entry "${entry.tag}" has no 4-digit numeric prefix`);
+      continue;
+    }
+    if (prefix <= previous) {
+      problems.push(
+        `_journal.json is not in numeric order: "${entry.tag}" follows a migration with prefix ${String(previous).padStart(4, "0")}. ` +
+          `Both runners apply journal order, so this migration would run out of turn.`
+      );
+    }
+    previous = Math.max(previous, prefix);
+  }
+
+  return problems;
+}
+
 function main() {
   const root = process.argv[2] ? resolve(process.argv[2]) : process.cwd();
   const sqlFileNames = readdirSync(resolve(root, "drizzle")).filter((name) => name.endsWith(".sql"));
   const journal = JSON.parse(readFileSync(resolve(root, JOURNAL_RELATIVE_PATH), "utf8"));
   const journalTags = journal.entries.map((entry) => entry.tag);
   const { unjournaled, orphaned } = findJournalMismatches(sqlFileNames, journalTags);
+  const prefixProblems = findPrefixProblems(sqlFileNames, journal.entries);
 
-  if (unjournaled.length === 0 && orphaned.length === 0) {
-    console.log(`ok    ${sqlFileNames.length} migrations, all present in _journal.json`);
+  if (unjournaled.length === 0 && orphaned.length === 0 && prefixProblems.length === 0) {
+    console.log(`ok    ${sqlFileNames.length} migrations, all present in _journal.json, prefixes and order consistent`);
     return 0;
   }
 
   console.error("\nFAIL  drizzle/ and drizzle/meta/_journal.json are out of sync\n");
 
+  if (prefixProblems.length > 0) {
+    console.error(`${prefixProblems.length} prefix/ordering problem(s):`);
+    for (const problem of prefixProblems) console.error(`        ${problem}`);
+    console.error("");
+  }
   if (unjournaled.length > 0) {
     console.error(`${unjournaled.length} migration file(s) with NO journal entry:`);
     for (const name of unjournaled) console.error(`        drizzle/${name}`);
