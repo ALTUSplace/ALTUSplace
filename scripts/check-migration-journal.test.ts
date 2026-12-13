@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -125,6 +125,64 @@ describe("migration journal completeness", () => {
     const result = runScript({ cwd: REPO_ROOT });
 
     expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+  });
+});
+
+describe("migration prefix and ordering checks", () => {
+  // Completeness only proves a file is registered. These cover the properties
+  // that decide the order the journal claims, which both runners obey.
+  it("fails when two files share a numeric prefix", () => {
+    const root = makeFixture(["0001_a.sql", "0001_b.sql"], ["0001_a", "0001_b"]);
+
+    const result = runScript({ root });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("prefix 0001 is used twice");
+  });
+
+  it("fails when a file has no 4-digit prefix", () => {
+    const root = makeFixture(["add_widget.sql"], ["add_widget"]);
+
+    const result = runScript({ root });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("no 4-digit numeric prefix");
+  });
+
+  it("fails when the journal is not in numeric order", () => {
+    // A migration added on a branch that landed after a higher-prefixed one:
+    // both runners would apply it last while its name says it belongs earlier.
+    const root = makeFixture(["0001_a.sql", "0002_b.sql", "0003_c.sql"], ["0001_a", "0003_c", "0002_b"]);
+
+    const result = runScript({ root });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("not in numeric order");
+    expect(result.stderr).toContain("0002_b");
+  });
+
+  it("fails when idx values are not contiguous from 0", () => {
+    const root = makeFixture(["0001_a.sql", "0002_b.sql"], ["0001_a", "0002_b"]);
+    // Rewrite the journal so idx skips a number, which nothing else checks.
+    const journalPath = join(root, "drizzle", "meta", "_journal.json");
+    const journal = JSON.parse(readFileSync(journalPath, "utf8"));
+    journal.entries[1].idx = 5;
+    writeFileSync(journalPath, JSON.stringify(journal, null, 2));
+
+    const result = runScript({ root });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("idx must be contiguous from 0");
+  });
+
+  it("allows gaps in the numbering, which this repository already has", () => {
+    // 0018 and 0019 were never created here. Prefix gaps are legal; only order
+    // and uniqueness matter.
+    const root = makeFixture(["0001_a.sql", "0020_b.sql"], ["0001_a", "0020_b"]);
+
+    const result = runScript({ root });
+
     expect(result.status).toBe(0);
   });
 });
