@@ -349,7 +349,9 @@ export default function CarDetails() {
     date.setDate(date.getDate() + 6);
     return date.toISOString().slice(0, 10);
   });
-  const [includeInsurance, setIncludeInsurance] = useState(true);
+  // Add-ons start unselected: the customer chooses them, so the default total
+  // on the page is the rental price alone.
+  const [includeInsurance, setIncludeInsurance] = useState(false);
   const [includeBabySeat, setIncludeBabySeat] = useState(false);
 
   const [copiedLink, setCopiedLink] = useState(false);
