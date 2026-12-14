@@ -25,6 +25,26 @@ function statementTimeoutMs(): number {
   return Math.floor(raw);
 }
 
+/**
+ * Adds a server-side statement timeout to the connection URL.
+ *
+ * postgres.js forwards URL query parameters to the server as libpq-style
+ * connection parameters, and its options type has no `connection` field, so the
+ * timeout travels in the URL. Any existing `options` parameter is replaced: this
+ * application sets no other, and a runaway statement holding a connection is the
+ * failure this exists to stop.
+ */
+export function withStatementTimeout(databaseUrl: string, timeoutMs: number): string {
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return databaseUrl;
+  try {
+    const parsed = new URL(databaseUrl);
+    parsed.searchParams.set("options", `-c statement_timeout=${Math.floor(timeoutMs)}`);
+    return parsed.toString();
+  } catch {
+    return databaseUrl;
+  }
+}
+
 // Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
   const databaseUrl = resolveDatabaseUrlFromEnv();
@@ -48,7 +68,7 @@ export async function getDb() {
   }
   if (!_db && databaseUrl) {
     try {
-      const client = postgres(databaseUrl, {
+      const client = postgres(withStatementTimeout(databaseUrl, statementTimeoutMs()), {
         // Transaction-pooler safe.
         prepare: false,
         // Bounded pool per instance: Vercel scales out, so an uncapped default
@@ -56,10 +76,6 @@ export async function getDb() {
         max: resolvePoolMax(),
         idle_timeout: 20,
         connect_timeout: 10,
-        // A statement that runs away holds a connection; fail it instead.
-        ...(statementTimeoutMs() > 0
-          ? { connection: { statement_timeout: String(statementTimeoutMs()) } }
-          : {}),
       });
       _db = drizzle(client, { logger: false });
     } catch (error) {
