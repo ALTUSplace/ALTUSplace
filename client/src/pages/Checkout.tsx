@@ -87,6 +87,7 @@ interface WhatsAppMessageCopy {
   attached: string;
   notAttached: string;
   total: string;
+  reference: string;
   thanks: string;
   daySingular: string;
   dayPlural: string;
@@ -110,6 +111,7 @@ interface WhatsAppBookingDetails {
   requireLicense: boolean;
   licenseName: string;
   identityName: string;
+  bookingReference?: string;
   copy: WhatsAppMessageCopy;
   formatAmount: (amount: number) => string;
 }
@@ -137,10 +139,12 @@ function buildWhatsAppBookingMessage(details: WhatsAppBookingDetails): string {
     lines.push(`- ${copy.addOn}: ${details.addOnLabels[id]} (${formatAmount(amount)})`);
   });
   lines.push(`- ${copy.residency}: ${details.residencyLabel}`);
-  if (details.requireLicense) {
-    lines.push(`- ${copy.drivingLicense}: ${details.licenseName ? `${details.licenseName} — ${copy.attached}` : copy.notAttached}`);
+  // The request reference is what the agency matches the message against. The
+  // ID and licence are handed over in person, so neither the documents nor
+  // their file names ever travel through WhatsApp.
+  if (details.bookingReference) {
+    lines.push(`- ${copy.reference}: ${details.bookingReference}`);
   }
-  lines.push(`- ${copy.identityDocument} (${details.identityLabel}): ${details.identityName ? `${details.identityName} — ${copy.attached}` : copy.notAttached}`);
   lines.push(`- ${copy.total}: ${formatAmount(details.totalMAD)}`);
   lines.push('');
   lines.push(copy.thanks);
@@ -278,6 +282,10 @@ export default function CheckoutPage() {
   const [arrivalDate, setArrivalDate] = useState('');
   const [arrivalClock, setArrivalClock] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Set once the server has recorded the request. The WhatsApp handoff becomes
+  // an explicit second step carrying the booking reference, instead of a tab
+  // that opens by itself before the customer knows what was recorded.
+  const [createdBooking, setCreatedBooking] = useState<{ id: number; whatsappUrl: string } | null>(null);
   const createBooking = trpc.bookings.create.useMutation();
 
   const { data: listing, isLoading, error } = trpc.listings.getById.useQuery(
@@ -315,7 +323,10 @@ export default function CheckoutPage() {
   // is never part of a public listing payload (M-7), so it must not be read
   // here even as a fallback.
   const staticPartner = staticListing ? PARTNERS.find((partner) => partner.id === staticListing.providerId) : undefined;
-  const agencyPhone = listing?.whatsappNumber ?? listing?.agencyPhone ?? staticPartner?.phone ?? '';
+  // A real listing never borrows the demo partner's number: if the agency has
+  // no published line, the checkout says so instead of sending the request to
+  // a number that does not belong to it.
+  const agencyPhone = listing?.whatsappNumber ?? listing?.agencyPhone ?? (staticListing ? staticPartner?.phone : '') ?? '';
   const agencyName = listing?.agencyName ?? listing?.ownerName ?? staticPartner?.name ?? t('checkoutAgencyFallback');
 
   // Mohammed V (Nouaceur) is the Casablanca airport: offer flight pickup
@@ -401,7 +412,7 @@ export default function CheckoutPage() {
       : t('checkoutMissingDocsRequiredForeigner');
   };
 
-  const whatsappMessage = buildWhatsAppBookingMessage({
+  const bookingMessageDetails: WhatsAppBookingDetails = {
     entityTitle: resTitle,
     entityLabel: isPropertyBooking ? t('checkoutEntityProperty') : t('checkoutEntityCar'),
     startDate: bookingStart,
@@ -429,6 +440,7 @@ export default function CheckoutPage() {
       attached: t('checkoutWaAttached'),
       notAttached: t('checkoutWaNotAttached'),
       total: t('checkoutWaTotal'),
+      reference: t('checkoutWaReference'),
       thanks: t('checkoutWaThanks'),
       daySingular: t('checkoutWaDaySingular'),
       dayPlural: t('checkoutWaDayPlural'),
@@ -436,7 +448,8 @@ export default function CheckoutPage() {
       monthPlural: t('checkoutWaMonthPlural'),
     },
     formatAmount: formatMAD,
-  });
+  };
+  const whatsappMessage = buildWhatsAppBookingMessage(bookingMessageDetails);
   const whatsappUrl = buildContactWhatsAppUrl(agencyPhone, whatsappMessage);
 
   // Guests send a lightweight inquiry (no documents, no booking record) in the
@@ -580,13 +593,22 @@ export default function CheckoutPage() {
       // Hand the booking off to WhatsApp as well, so the agency can coordinate
       // pickup and payment directly, then keep the persisted booking success
       // page as the source of truth.
-      openWhatsApp(false);
+      // The request is recorded. The WhatsApp handoff is now the customer's own
+      // second step, and its message carries the booking reference so the agency
+      // can match the message to the request in its dashboard.
+      const referenceMessage = buildWhatsAppBookingMessage({
+        ...bookingMessageDetails,
+        bookingReference: `#${result.bookingId}`,
+      });
+      setCreatedBooking({
+        id: result.bookingId,
+        whatsappUrl: agencyPhone ? buildContactWhatsAppUrl(agencyPhone, referenceMessage) : '',
+      });
       toast.success(
         result.status === 'Confirmed'
           ? termsCopy.instantConfirmed(String(result.bookingId))
           : t('bookingConfirmationPending').replace('{bookingId}', String(result.bookingId)),
       );
-      setLocation(`/success?bookingId=${result.bookingId}`);
     } catch (err) {
       const message = err instanceof Error ? err.message : t('checkoutBookingFailed');
       toast.error(message);
@@ -604,6 +626,43 @@ export default function CheckoutPage() {
       <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center">
         <p className="text-lg text-slate-600 mb-4">{t('checkoutLoadError')}</p>
         <Button onClick={() => setLocation('/')}>{t('checkoutBack')}</Button>
+      </div>
+    );
+  }
+
+  if (createdBooking) {
+    return (
+      <div dir={direction} className="max-w-3xl mx-auto p-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-xl">{t('checkoutRequestRecordedTitle')}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm leading-relaxed">
+              {t('checkoutRequestRecordedBody')
+                .replace('{id}', String(createdBooking.id))
+                .replace('{agency}', agencyName)}
+            </p>
+            {createdBooking.whatsappUrl ? (
+              <Button
+                type="button"
+                size="lg"
+                className="w-full bg-emerald-700 dark:bg-[#047857] text-white hover:bg-emerald-800 dark:hover:bg-[#065F46]"
+                onClick={() => window.open(createdBooking.whatsappUrl, '_blank')}
+              >
+                <MessageCircle className="me-2 h-5 w-5" />
+                {t('checkoutRequestSendWhatsapp')}
+              </Button>
+            ) : (
+              <p className="rounded-lg bg-amber-50 border border-amber-200 p-2.5 text-[11px] text-amber-800 leading-relaxed">
+                {t('checkoutAgencyPhoneMissing')}
+              </p>
+            )}
+            <Button type="button" variant="outline" className="w-full" onClick={() => setLocation('/my-bookings')}>
+              {t('checkoutRequestViewBookings')}
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -954,7 +1013,7 @@ export default function CheckoutPage() {
                     ))}
                     <Button type="submit" size="lg" disabled={!canSubmit || isSubmitting} className="w-full bg-emerald-700 dark:bg-[#047857] text-white hover:bg-emerald-800 dark:hover:bg-[#065F46] disabled:pointer-events-auto disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:opacity-100 disabled:hover:bg-slate-300">
                       {isSubmitting ? <Loader2 className="me-2 h-5 w-5 animate-spin" /> : <MessageCircle className="me-2 h-5 w-5" />}
-                      {isSubmitting ? t('checkoutSubmitting') : t('checkoutConfirmViaWhatsappWithTotal').replace('{total}', showTotalDisplay)}
+                      {isSubmitting ? t('checkoutSubmitting') : isGuest ? t('checkoutConfirmViaWhatsappWithTotal').replace('{total}', showTotalDisplay) : t('checkoutConfirmRequest')}
                     </Button>
                   </div>
                 )}

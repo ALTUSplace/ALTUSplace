@@ -60,10 +60,13 @@ describe("listing-type-aware add-on catalog", () => {
     expect(ADDON_CATALOG.late_checkin).toMatchObject({ fee: 100, perDay: false, labelAr: "تسجيل وصول متأخر (بعد 22:00)" });
   });
 
-  it("keeps car and property add-on sets disjoint and covering the whole catalog", () => {
+  it("keeps car and property add-on sets disjoint and covering every offered add-on", () => {
     for (const id of CAR_ADDON_IDS) expect(PROPERTY_ADDON_IDS).not.toContain(id);
-    expect([...CAR_ADDON_IDS, ...PROPERTY_ADDON_IDS].sort()).toEqual(Object.keys(ADDON_CATALOG).sort());
-    expect(CAR_ADDON_IDS).toContain("insurance");
+    // `insurance` stays in the catalog only so old bookings keep a label; it is
+    // the agency's own cover, so no category offers it any more.
+    const offered = Object.keys(ADDON_CATALOG).filter((id) => id !== "insurance");
+    expect([...CAR_ADDON_IDS, ...PROPERTY_ADDON_IDS].sort()).toEqual(offered.sort());
+    expect(CAR_ADDON_IDS).not.toContain("insurance");
     expect(PROPERTY_ADDON_IDS).not.toContain("insurance");
   });
 

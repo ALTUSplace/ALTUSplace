@@ -18,7 +18,6 @@ import {
   invoices,
   listings,
   payments,
-  platformSettings,
   transactions,
   users,
   type InsertTransaction,
@@ -113,8 +112,8 @@ async function settlePaymentSideEffects(db: Db, transactionId: string, bookingId
     await db.update(listings).set({ status: "Rented" }).where(eq(listings.id, booking.listingId));
   }
 
-  const settings = await db.select({ vatRateBasisPoints: platformSettings.vatRateBasisPoints }).from(platformSettings).limit(1);
-  const totals = calculateInvoiceTotals(booking.totalPrice, booking.commissionFee, settings[0]?.vatRateBasisPoints ?? 2_000);
+  // The platform charges nothing of its own, so there is no VAT to compute here.
+  const totals = calculateInvoiceTotals(booking.totalPrice, booking.commissionFee);
 
   const escrowListing = await db.select({
     ownerId: listings.ownerId,

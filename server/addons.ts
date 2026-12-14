@@ -8,8 +8,16 @@
 
 export type AddOnId = "insurance" | "baby_seat" | "delivery" | "additional_driver" | "cleaning" | "parking" | "late_checkin";
 
-/** Add-ons offered for car rentals (Turo-style). */
-export const CAR_ADDON_IDS: readonly AddOnId[] = ["insurance", "baby_seat", "delivery", "additional_driver"];
+/**
+ * Add-ons offered for car rentals (Turo-style).
+ *
+ * Insurance is deliberately absent: the agency insures its own cars under its
+ * own contract with the renter, ALTUSplace sells no coverage and takes nothing
+ * for it. The `insurance` catalog entry survives only so historical bookings
+ * that carry it still render a label; it is never offered and never priced,
+ * because the booking path filters selected add-ons against these lists.
+ */
+export const CAR_ADDON_IDS: readonly AddOnId[] = ["baby_seat", "delivery", "additional_driver"];
 
 /** Add-ons offered for property stays (cleaning, parking, late check-in). */
 export const PROPERTY_ADDON_IDS: readonly AddOnId[] = ["cleaning", "parking", "late_checkin"];

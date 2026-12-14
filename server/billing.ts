@@ -41,10 +41,17 @@ export const CURRENCY_SYMBOLS: Record<string, string> = {
   USD: "$",
 };
 
+/**
+ * ALTUSplace charges the customer nothing of its own: no commission, no service
+ * fee, no subscription. With nothing of ours in the price there is no tax for the
+ * platform to compute either, so the invoice carries one number, the amount paid,
+ * and nothing is added, broken out or inferred on top of it. If an agency's price
+ * includes VAT, that is between the agency and its customer, not something this
+ * document presents.
+ */
 export function calculateInvoiceTotals(
   subtotal: number,
   commissionFee = Math.round(subtotal * PLATFORM_COMMISSION_RATE_BASIS_POINTS / 10_000),
-  vatRateBasisPoints = MOROCCO_VAT_RATE_BASIS_POINTS,
 ) {
   if (!Number.isFinite(subtotal) || subtotal < 0) {
     throw new Error("Subtotal must be a non-negative finite number");
@@ -52,20 +59,10 @@ export function calculateInvoiceTotals(
   if (!Number.isFinite(commissionFee) || commissionFee < 0 || commissionFee > subtotal) {
     throw new Error("Commission fee must be between zero and subtotal");
   }
-  if (!Number.isInteger(vatRateBasisPoints) || vatRateBasisPoints < 0 || vatRateBasisPoints > 10_000) {
-    throw new Error("VAT rate must be a valid basis-point value");
-  }
 
-  // The amount the customer pays already includes VAT (consumer prices in
-  // Morocco are quoted TTC), so the tax is carved OUT of that amount instead of
-  // being added on top of it. `total` is therefore exactly what was charged, and
-  // the invoice lines reconcile with the payment.
-  const vatAmount = Math.round((subtotal * vatRateBasisPoints) / (10_000 + vatRateBasisPoints));
   return {
     subtotal,
     commissionFee,
-    vatRateBasisPoints,
-    vatAmount,
     total: subtotal,
     netPartnerAmount: subtotal - commissionFee,
     currency: "MAD" as const,

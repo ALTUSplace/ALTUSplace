@@ -51,7 +51,7 @@ describe("listing-type-aware booking add-ons and document checks", () => {
   });
 
   it("mirrors the property add-on fees in the client and server catalogs", () => {
-    expect(CAR_ADDON_IDS).toEqual(["insurance", "baby_seat", "delivery", "additional_driver"]);
+    expect(CAR_ADDON_IDS).toEqual(["baby_seat", "delivery", "additional_driver"]);
     expect(PROPERTY_ADDON_IDS).toEqual(["cleaning", "parking", "late_checkin"]);
     const pricing = readFileSync(new URL("../client/src/lib/pricing.ts", import.meta.url), "utf8");
     expect(pricing).toContain("cleaning: { fee: 300, perDay: false");
