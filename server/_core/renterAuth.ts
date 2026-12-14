@@ -157,7 +157,11 @@ export function registerRenterAuthRoutes(app: Express) {
       ? z.object({
           email: emailSchema,
           password: passwordSchema,
-          next: z.string().optional(),
+          // The browser sends `next: null` when the login page has no ?next=
+          // target, so a bare `.optional()` rejected the whole body with
+          // invalid_input and the page showed «حدث خطأ ما» on a correct
+          // password. Null is "no next", not a malformed request.
+          next: z.string().nullish(),
         }).safeParse(body)
       : { success: false as const, error: null };
 
