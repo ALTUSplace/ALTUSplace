@@ -4,33 +4,26 @@ import {
   createInvoiceNumber,
   getSimulatedBookingStatus,
   getSimulatedPaymentStatus,
-  MOROCCO_VAT_RATE_BASIS_POINTS,
 } from "./billing";
 
 describe("invoice totals", () => {
-  it("carves Morocco VAT out of the amount paid and keeps commission separate", () => {
-    const totals = calculateInvoiceTotals(1_000, 100);
+  it("keeps the invoice total equal to the amount paid and adds nothing on top", () => {
+    const totals = calculateInvoiceTotals(1_000, 0);
 
     expect(totals.subtotal).toBe(1_000);
-    expect(totals.commissionFee).toBe(100);
-    expect(totals.vatRateBasisPoints).toBe(MOROCCO_VAT_RATE_BASIS_POINTS);
-    // VAT included in the 1,000 paid at 20%: 1,000 - 1,000 / 1.2 = 167.
-    expect(totals.vatAmount).toBe(167);
-    // The invoice total is exactly what the customer paid.
+    expect(totals.commissionFee).toBe(0);
+    // The invoice carries the amount paid and no tax or fee line of ours.
     expect(totals.total).toBe(1_000);
-    expect(totals.netPartnerAmount).toBe(900);
+    expect(totals.netPartnerAmount).toBe(1_000);
     expect(totals.currency).toBe("MAD");
+    expect(totals).not.toHaveProperty("vatAmount");
+    expect(totals).not.toHaveProperty("vatRateBasisPoints");
   });
 
-  it("supports a stored VAT rate and rejects invalid accounting inputs", () => {
-    expect(calculateInvoiceTotals(999, 0, 1_500)).toMatchObject({
-      vatAmount: 130,
-      total: 999,
-      vatRateBasisPoints: 1_500,
-    });
+  it("rejects invalid accounting inputs", () => {
     expect(() => calculateInvoiceTotals(-1)).toThrow();
     expect(() => calculateInvoiceTotals(100, 101)).toThrow();
-    expect(() => calculateInvoiceTotals(100, 0, 10_001)).toThrow();
+    expect(() => calculateInvoiceTotals(Number.NaN)).toThrow();
   });
 });
 
