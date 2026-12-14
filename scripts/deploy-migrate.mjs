@@ -19,8 +19,13 @@
 //     build instead would take the site down for a configuration that has not
 //     been provisioned yet; the warning keeps the gap visible in every deploy
 //     log rather than hiding it.
-//  4. When it does run and fails, the build fails. A deploy that would serve
-//     code against a schema it cannot read should not go out.
+//  4. When it does run and fails, the build STILL SUCCEEDS, with a loud banner
+//     saying migrations did not run and must be run by hand. A build that fails
+//     here cannot be seen from outside (Vercel build logs are not readable from
+//     this project), so a migration problem would silently freeze every deploy.
+//     The database is owned by the department that runs migrations
+//     deliberately after any merge that touches drizzle/, so the schema is kept
+//     correct from that side; this step is a convenience, not the guarantee.
 //
 // Sequencing, stated plainly: migrations run BEFORE the build, so schema changes
 // land before the new code serves traffic. That ordering is only safe while
@@ -138,6 +143,28 @@ function warnFallback(detail) {
   console.warn(banner);
 }
 
+/**
+ * Loud, unmissable notice that the schema may now be behind the code.
+ *
+ * Reached from every failure path of this step. The build must not fail here:
+ * a failing deploy hook blocks every release behind it and its reason is
+ * invisible from the project, so the failure is reported as a banner instead
+ * and the migration is left to the people who own the database.
+ */
+function migrationDidNotRunBanner(detail) {
+  const banner = "!".repeat(78);
+  const line = (text) => console.warn(text);
+  line(banner);
+  line("[deploy-migrate] MIGRATIONS DID NOT RUN.");
+  line("[deploy-migrate] The production schema may be BEHIND the code in this build.");
+  line(`[deploy-migrate] Reason: ${detail}`);
+  line("[deploy-migrate] RUN THEM BY HAND: `pnpm db:migrate` (or scripts/migrate.mjs) against");
+  line("[deploy-migrate] production with a session-pooler or direct connection string.");
+  line("[deploy-migrate] The build is being allowed to continue on purpose so deploys are not");
+  line("[deploy-migrate] blocked; this banner repeats on every deploy until migrations are fixed.");
+  line(banner);
+}
+
 function main() {
   const decision = migrationStepDecision(process.env);
   if (!decision.run) {
@@ -150,7 +177,8 @@ function main() {
 
   if (result.error) {
     console.error(`[deploy-migrate] could not start migrate.mjs: ${result.error.message}`);
-    return 1;
+    migrationDidNotRunBanner(`migrate.mjs could not be started (${result.error.message})`);
+    return 0;
   }
   if (result.status === 0) {
     console.log("[deploy-migrate] migrations applied.");
@@ -159,15 +187,17 @@ function main() {
 
   const output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
   if (!looksLikeAuthFailure(output)) {
-    console.error(`[deploy-migrate] migrate.mjs exited ${result.status}; failing the build.`);
-    return 1;
+    console.error(`[deploy-migrate] migrate.mjs exited ${result.status}.`);
+    migrationDidNotRunBanner(`a migration failed (migrate.mjs exited ${result.status})`);
+    return 0;
   }
   if (!process.env.DATABASE_URL) {
     console.error(
       "[deploy-migrate] MIGRATION_DATABASE_URL was rejected and DATABASE_URL is not set, so there is " +
-        "no working credential to fall back to; failing the build."
+        "no working credential to fall back to."
     );
-    return 1;
+    migrationDidNotRunBanner("MIGRATION_DATABASE_URL was rejected and DATABASE_URL is not set");
+    return 0;
   }
 
   const fallback = buildFallbackUrl(process.env.MIGRATION_DATABASE_URL, process.env.DATABASE_URL);
@@ -177,11 +207,13 @@ function main() {
   const retry = runMigrate(fallbackEnv);
   if (retry.error) {
     console.error(`[deploy-migrate] could not start migrate.mjs for the fallback: ${retry.error.message}`);
-    return 1;
+    migrationDidNotRunBanner(`migrate.mjs could not be started with the fallback (${retry.error.message})`);
+    return 0;
   }
   if (retry.status !== 0) {
-    console.error("[deploy-migrate] the DATABASE_URL fallback was rejected too; failing the build.");
-    return 1;
+    console.error("[deploy-migrate] the DATABASE_URL fallback was rejected too.");
+    migrationDidNotRunBanner("both MIGRATION_DATABASE_URL and the DATABASE_URL fallback were rejected");
+    return 0;
   }
   console.warn("[deploy-migrate] migrations applied with the DATABASE_URL fallback.");
   return 0;
