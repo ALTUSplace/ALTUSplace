@@ -1597,8 +1597,10 @@ export default function AgencyDashboard() {
                 أضف أول عقار (شقة في مراكش، فيلا في الرباط، مكتب في كازابلانكا، ...) ليظهر في إعلانات العقارات.
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[820px] text-end text-sm">
+              <>
+                {/* Desktop: the wide table is the primary view from lg up. */}
+                <div className="hidden overflow-x-auto lg:block">
+                  <table className="w-full min-w-[820px] text-end text-sm">
                   <thead>
                     <tr className="border-b text-xs font-bold uppercase tracking-wide text-muted-foreground">
                       <th className="px-3 py-2.5">العقار</th>
@@ -1681,8 +1683,93 @@ export default function AgencyDashboard() {
                       );
                     })}
                   </tbody>
-                </table>
-              </div>
+                  </table>
+                </div>
+
+                {/* Phones and tablets: one card per property, matching the fleet cards. */}
+                <ul className="space-y-3 lg:hidden">
+                  {properties.map((property) => {
+                    const status = toFleetStatus(property.status);
+                    const monthly = Number(property.pricePerMonth) > 0;
+                    return (
+                      <li key={property.id} className="rounded-2xl border bg-card p-4 shadow-sm">
+                        <div className="flex items-start gap-3">
+                          {property.imageUrl ? (
+                            <img
+                              src={property.imageUrl}
+                              alt={property.title ?? `عقار ${property.id}`}
+                              className="h-16 w-20 shrink-0 rounded-xl border border-slate-200 object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-16 w-20 shrink-0 items-center justify-center rounded-xl border border-dashed text-slate-300">
+                              <Home className="h-6 w-6" />
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-bold">{property.title}</p>
+                            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                              <span>{property.propertyType ?? property.category}</span>
+                              <span aria-hidden="true">·</span>
+                              <span className="inline-flex items-center gap-1">
+                                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                                {property.city}
+                              </span>
+                              {property.rooms && property.rooms > 0 ? (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="inline-flex items-center gap-1">
+                                    <BedDouble className="h-3.5 w-3.5" aria-hidden="true" />
+                                    {property.rooms} غرف
+                                  </span>
+                                </>
+                              ) : null}
+                            </p>
+                            <div className="mt-2 flex flex-wrap items-center gap-2">
+                              <span className="font-black">{money(property.pricePerDay)}</span>
+                              <span className="text-xs text-muted-foreground">/ يوم</span>
+                              {status === "Booked" ? (
+                                <Badge className="bg-sky-600">{property.status === "Rented" ? "مؤجَّر" : fleetStatusLabel[status]}</Badge>
+                              ) : status === "Maintenance" ? (
+                                <Badge className="bg-amber-500 text-white">في الصيانة</Badge>
+                              ) : (
+                                <Badge className="bg-emerald-600">متاح</Badge>
+                              )}
+                            </div>
+                            {monthly ? (
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                شهرياً <span className="font-bold text-foreground">{money(property.pricePerMonth ?? 0)}</span>
+                              </p>
+                            ) : null}
+                          </div>
+                        </div>
+
+                        <div className="mt-3 space-y-2">
+                          <div className="flex items-center gap-2">
+                            <select
+                              aria-label="حالة العقار"
+                              value={status}
+                              onChange={(event) => changePropertyStatus(property, event.target.value as FleetStatus)}
+                              className="w-full rounded-lg border bg-background px-2.5 py-2 text-xs font-semibold"
+                              disabled={busyStatusId !== null}
+                            >
+                              {(Object.keys(fleetStatusLabel) as FleetStatus[]).map((option) => (
+                                <option key={option} value={option}>
+                                  {fleetStatusLabel[option]}
+                                </option>
+                              ))}
+                            </select>
+                            {busyStatusId === property.id && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
+                          </div>
+                          <Button size="sm" variant="outline" className="w-full" onClick={() => openEditProperty(property)}>
+                            <Pencil className="ms-1 h-3.5 w-3.5" />
+                            تعديل
+                          </Button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
             )}
           </section>
         </TabsContent>
