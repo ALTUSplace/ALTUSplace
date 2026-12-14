@@ -76,12 +76,15 @@ export async function generateInvoicePdf(input: InvoicePdfInput): Promise<Blob> 
 
   doc.setDrawColor(220, 225, 232);
   doc.line(margin, y - 7, width - margin, y - 7);
-  row("Subtotal / base rent", input.subtotal);
-  if (input.commissionFee > 0) row("Platform commission (included in settlement)", input.commissionFee);
-  row(`TVA (${vatRate}%)`, input.vatAmount);
+  // The amount paid is the total; VAT and commission are shown as what they are
+  // already included in, so the lines reconcile with the payment instead of
+  // adding a tax on top of it.
+  row("Montant payé / Amount paid (TTC)", input.subtotal);
+  row(`dont TVA / VAT included (${vatRate}%)`, input.vatAmount);
+  if (input.commissionFee > 0) row("dont commission plateforme / platform commission", input.commissionFee);
   doc.line(margin, y - 5, width - margin, y - 5);
   y += 5;
-  row("TOTAL À PAYER / TOTAL", input.total, true);
+  row("TOTAL PAYÉ / TOTAL PAID", input.total, true);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
