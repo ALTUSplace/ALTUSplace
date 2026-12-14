@@ -7,6 +7,24 @@ import { ENV, resolveDatabaseUrlFromEnv } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
+/**
+ * Connection pool size per serverless instance. Read from the environment so
+ * the limit can follow the plan without a code change; clamped to a sane band
+ * because each instance opens its own pool.
+ */
+function resolvePoolMax(): number {
+  const raw = Number(process.env.DB_POOL_MAX ?? "");
+  if (!Number.isFinite(raw) || raw <= 0) return 5;
+  return Math.min(20, Math.max(1, Math.floor(raw)));
+}
+
+/** Server-side statement timeout in milliseconds; 0 disables it. */
+function statementTimeoutMs(): number {
+  const raw = Number(process.env.DB_STATEMENT_TIMEOUT_MS ?? "");
+  if (!Number.isFinite(raw) || raw < 0) return 15_000;
+  return Math.floor(raw);
+}
+
 // Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
   const databaseUrl = resolveDatabaseUrlFromEnv();
@@ -30,7 +48,19 @@ export async function getDb() {
   }
   if (!_db && databaseUrl) {
     try {
-      const client = postgres(databaseUrl, { prepare: false });
+      const client = postgres(databaseUrl, {
+        // Transaction-pooler safe.
+        prepare: false,
+        // Bounded pool per instance: Vercel scales out, so an uncapped default
+        // (10 per instance) multiplied by instances exhausts Supabase's pooler.
+        max: resolvePoolMax(),
+        idle_timeout: 20,
+        connect_timeout: 10,
+        // A statement that runs away holds a connection; fail it instead.
+        ...(statementTimeoutMs() > 0
+          ? { connection: { statement_timeout: String(statementTimeoutMs()) } }
+          : {}),
+      });
       _db = drizzle(client, { logger: false });
     } catch (error) {
       console.warn("[Database] Failed to connect:", error);
