@@ -15,13 +15,13 @@ import {
 } from "../../server/billing";
 
 describe("pricing calculator - calculateInvoiceTotals", () => {
-  it("calculates Morocco VAT (20%) and keeps commission separate from renter total", () => {
+  it("keeps the paid amount as the total and shows VAT as included", () => {
     const totals = calculateInvoiceTotals(1_000, 100);
     expect(totals.subtotal).toBe(1_000);
     expect(totals.commissionFee).toBe(100);
     expect(totals.vatRateBasisPoints).toBe(MOROCCO_VAT_RATE_BASIS_POINTS);
-    expect(totals.vatAmount).toBe(200);
-    expect(totals.total).toBe(1_200);
+    expect(totals.vatAmount).toBe(167);
+    expect(totals.total).toBe(1_000);
     expect(totals.netPartnerAmount).toBe(900);
     expect(totals.currency).toBe("MAD");
   });
@@ -37,8 +37,8 @@ describe("pricing calculator - calculateInvoiceTotals", () => {
 
   it("supports a stored VAT rate and calculates correctly", () => {
     expect(calculateInvoiceTotals(999, 0, 1_500)).toMatchObject({
-      vatAmount: 150,
-      total: 1_149,
+      vatAmount: 130,
+      total: 999,
       vatRateBasisPoints: 1_500,
     });
   });
