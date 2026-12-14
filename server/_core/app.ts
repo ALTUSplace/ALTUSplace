@@ -144,8 +144,11 @@ export function createApp() {
     webhookResponder(handleLocalCashWebhook)
   );
   // Configure body parser with larger size limit for file uploads
-  app.use(express.json({ limit: "50mb" }));
-  app.use(express.urlencoded({ limit: "50mb", extended: true }));
+  // 16 MB: comfortably above the largest upload the API accepts (a 12 MB base64
+  // document, ~16 MB once encoded) and well below the 50 MB this used to allow,
+  // which let one request allocate tens of MB per instance.
+  app.use(express.json({ limit: "16mb" }));
+  app.use(express.urlencoded({ limit: "16mb", extended: true }));
   // Media proxy tier (M-5): /storage/* sits outside the /api/ mount, so it
   // must be throttled explicitly — every request mints a Supabase signed URL.
   app.use("/storage/", storageProxyLimiter);
