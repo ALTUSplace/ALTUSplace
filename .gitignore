@@ -124,6 +124,7 @@ client/public/__manus__/version.json
 # was previously tracked, so it produced spurious diffs on any route-list change.
 client/public/sitemap.xml
 client/public/sitemap-*.xml
+client/public/robots.txt
 
 .vercel
 .env*

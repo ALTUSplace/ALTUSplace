@@ -1358,7 +1358,7 @@ export const appRouter = router({
       return sanitizePlatformSettingsSnapshot(rows[0]) ?? defaultPlatformSettings();
     }),
     updateCommission: adminProcedure
-      .input(z.object({ commissionRateBasisPoints: z.number().int().min(0).max(3000) }))
+      .input(z.object({ commissionRateBasisPoints: z.number().int().min(0).max(0) })) // commission is off: only 0 is accepted
       .mutation(async ({ ctx, input }) => {
         const db = await getDb();
         if (!db) throw new Error('Database unavailable');
@@ -2723,7 +2723,26 @@ export const appRouter = router({
         // cannot double-book the same dates.
         const instantConfirmation = listing[0].confirmationMode === "instant";
         const policyAcceptedAt = new Date();
-        const [inserted] = await db.insert(bookings).values({
+        // Instant confirmations must not race: the pre-check above runs outside
+        // any lock, so two simultaneous requests for the same dates can both
+        // pass it. Inside the transaction that inserts the row, the listing is
+        // locked and the overlap re-checked against Confirmed bookings — the
+        // same lock the owner confirmation path takes (see updateStatus).
+        // Requests that stay Pending keep the cheap path: they block nothing.
+        const [inserted] = await withTransaction(async (tx) => {
+          if (instantConfirmation) {
+            await tx.execute(sql`SELECT listing_id FROM listings WHERE listing_id = ${input.listingId} FOR UPDATE`);
+            const clash = await tx.select({ id: bookings.id }).from(bookings).where(and(
+              eq(bookings.listingId, input.listingId),
+              eq(bookings.status, "Confirmed"),
+              lt(bookings.startDate, end),
+              gt(bookings.endDate, start),
+            )).limit(1);
+            if (clash[0]) {
+              throw new TRPCError({ code: "CONFLICT", message: "الإعلان انحجز للتو في هذه الفترة — جرّب تواريخ أخرى." });
+            }
+          }
+          return tx.insert(bookings).values({
           renterId: ctx.user!.id,
           listingId: input.listingId,
           startDate: start,
@@ -2747,7 +2766,8 @@ export const appRouter = router({
           cancellationPolicyFingerprint: CANCELLATION_POLICY_FINGERPRINT,
           cancellationPolicyAcceptedAt: policyAcceptedAt,
           cancellationPolicyAcceptedBy: ctx.user!.id,
-        }).returning({ insertId: bookings.id });
+          }).returning({ insertId: bookings.id });
+        });
         const bookingId = Number(inserted.insertId);
         const dateLabel = `${start.toLocaleDateString("fr-MA")} → ${end.toLocaleDateString("fr-MA")}`;
         const ownerTitle = instantConfirmation

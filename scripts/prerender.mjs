@@ -138,6 +138,29 @@ function propertiesHubJsonLd() {
   };
 }
 
+/**
+ * Structured data for the first blog article. A real `Article` (not a
+ * `BlogPosting` stub) because the page has a body, a date and a publisher;
+ * the author is the organization, since no individual byline is claimed.
+ */
+function articleJsonLd() {
+  const url = `${SITE_URL}/blog/conditions-location-voiture-maroc`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: "شنو تقرا فشروط الكراء قبل ما تحجز سيارة",
+    description:
+      "الضمان، الفرانشيز، الكيلومترات، الوقود، السن وسياسة الإلغاء: شنو كيعني كل بند فشروط كراء السيارة بالمغرب، وشنو خاصك تسول عليه قبل ما تحجز.",
+    inLanguage: "ar-MA",
+    datePublished: "2026-12-13",
+    dateModified: "2026-12-13",
+    author: { "@type": "Organization", name: "ALTUSplace", url: `${SITE_URL}/` },
+    publisher: { "@id": `${SITE_URL}/#organization` },
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
+    url,
+  };
+}
+
 /** Static + city routes in a stable order. `file` is relative to dist/public. */
 const STATIC_ROUTES = [
   {
@@ -196,6 +219,14 @@ const STATIC_ROUTES = [
     file: "blog/index.html",
     title: "مدونة ALTUSplace | دليل كراء السيارات والاستثمار العقاري في المغرب",
     description: "أدلة وافية حول كراء السيارات في الدار البيضاء ومراكش وأكادير، نصائح القيادة الآمنة، وفرص الاستثمار العقاري في طنجة.",
+  },
+  {
+    path: "/blog/conditions-location-voiture-maroc",
+    file: "blog/conditions-location-voiture-maroc/index.html",
+    title: "شروط كراء السيارة فالمغرب: شنو تقرا قبل ما تحجز | ALTUSplace",
+    description:
+      "الضمان، الفرانشيز، الكيلومترات، الوقود، السن وسياسة الإلغاء: شرح بسيط لكل بند فشروط كراء السيارة بالمغرب، وكيفاش تقراه فكل عرض فـ ALTUSplace قبل ما تحجز.",
+    jsonLd: articleJsonLd(),
   },
 ];
 

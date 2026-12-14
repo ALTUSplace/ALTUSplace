@@ -57,7 +57,11 @@ describe("vendor tier resolution", () => {
       commission_tiers: () => [{ mode: "percent", percentBasisPoints: 700, flatAmount: 0 }],
     });
     const result = await resolveEffectiveCommission(db, 42, 10000);
-    expect(result.fee).toBe(700);
+    // Commission is switched off (PLATFORM_COMMISSION_ENABLED): the tier is
+    // still resolved and reported, but nothing is charged.
+    expect(result.fee).toBe(0);
+    expect(result.enabled).toBe(false);
+    expect(result.percentBasisPoints).toBe(0);
     expect(result.source).toBe("silver");
     expect(result.vendorTier).toBe("silver");
   });
@@ -69,7 +73,8 @@ describe("vendor tier resolution", () => {
       commission_tiers: () => [],
     });
     const result = await resolveEffectiveCommission(db, 7, 20000);
-    expect(result.fee).toBe(2000);
+    expect(result.fee).toBe(0);
+    expect(result.enabled).toBe(false);
     expect(result.source).toBe("global");
   });
 });

@@ -20,6 +20,7 @@ import {
   buildSitemapIndexXml,
   buildStaticSitemap,
   buildCitiesSitemap,
+  buildRobotsTxt,
 } from "../shared/sitemap.ts";
 
 const ROOT = resolve(import.meta.dirname, "..");
@@ -49,7 +50,10 @@ function main() {
   writeFileSync(resolve(PUBLIC_DIR, "sitemap.xml"), buildSitemapIndexXml(siteUrl), "utf8");
   writeFileSync(resolve(PUBLIC_DIR, "sitemap-static.xml"), buildStaticSitemap(siteUrl), "utf8");
   writeFileSync(resolve(PUBLIC_DIR, "sitemap-cities.xml"), buildCitiesSitemap(siteUrl, CITY_SLUGS), "utf8");
-  console.log(`[sitemap] wrote sitemap index + sub-sitemaps for ${siteUrl}`);
+  // robots.txt is generated, not tracked: its Sitemap line must name the same
+  // origin as the index it points at, or crawlers are sent to a dead host.
+  writeFileSync(resolve(PUBLIC_DIR, "robots.txt"), buildRobotsTxt(siteUrl), "utf8");
+  console.log(`[sitemap] wrote sitemap index + sub-sitemaps + robots.txt for ${siteUrl}`);
 }
 
 // Only generate when invoked as a script. Importing this module (from a test,

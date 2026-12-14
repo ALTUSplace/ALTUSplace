@@ -26,10 +26,13 @@ describe("pricing calculator - calculateInvoiceTotals", () => {
     expect(totals.currency).toBe("MAD");
   });
 
-  it("applies default commission (10%) when not specified", () => {
+  it("applies no commission when the caller does not pass one", () => {
+    // Commission is off (see PLATFORM_COMMISSION_ENABLED in server/escrow.ts):
+    // the default must not reintroduce the old 10%.
+    expect(PLATFORM_COMMISSION_RATE_BASIS_POINTS).toBe(0);
     const totals = calculateInvoiceTotals(5_000);
-    expect(totals.commissionFee).toBe(500);
-    expect(totals.netPartnerAmount).toBe(4_500);
+    expect(totals.commissionFee).toBe(0);
+    expect(totals.netPartnerAmount).toBe(5_000);
   });
 
   it("supports a stored VAT rate and calculates correctly", () => {
