@@ -45,27 +45,27 @@ describe("bookings carry no platform commission", () => {
     const pricePerDay = 250;
     const durationDays = 3;
     const subtotal = pricePerDay * durationDays;
-    const addOnsTotal = calculateAddOnsTotal(["insurance"], durationDays);
+    const addOnsTotal = calculateAddOnsTotal(["baby_seat"], durationDays);
 
     const commission = await resolveEffectiveCommission(db, 1, subtotal);
     const totalPrice = subtotal + addOnsTotal;
     const commissionFee = commission.fee;
     const netProfit = totalPrice - commissionFee;
 
-    expect(addOnsTotal).toBe(ADDONS_CATALOG.insurance.fee * durationDays);
-    expect(totalPrice).toBe(1_050);
+    expect(addOnsTotal).toBe(ADDONS_CATALOG.baby_seat.fee * durationDays);
+    expect(totalPrice).toBe(900);
     expect(commissionFee).toBe(0);
     // The agency keeps the whole booking amount.
     expect(netProfit).toBe(totalPrice);
   });
 
   it("adds no fee through the invoice or the Stripe split defaults", () => {
-    const invoice = calculateInvoiceTotals(1_050);
+    const invoice = calculateInvoiceTotals(900);
     expect(invoice.commissionFee).toBe(0);
-    expect(invoice.netPartnerAmount).toBe(1_050);
+    expect(invoice.netPartnerAmount).toBe(900);
 
-    const split = calculateStripeConnectSplit(1_050);
+    const split = calculateStripeConnectSplit(900);
     expect(split.platformFee).toBe(0);
-    expect(split.hostPayout).toBe(1_050);
+    expect(split.hostPayout).toBe(900);
   });
 });
