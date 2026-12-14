@@ -56,13 +56,17 @@ export function calculateInvoiceTotals(
     throw new Error("VAT rate must be a valid basis-point value");
   }
 
-  const vatAmount = Math.round(subtotal * vatRateBasisPoints / 10_000);
+  // The amount the customer pays already includes VAT (consumer prices in
+  // Morocco are quoted TTC), so the tax is carved OUT of that amount instead of
+  // being added on top of it. `total` is therefore exactly what was charged, and
+  // the invoice lines reconcile with the payment.
+  const vatAmount = Math.round((subtotal * vatRateBasisPoints) / (10_000 + vatRateBasisPoints));
   return {
     subtotal,
     commissionFee,
     vatRateBasisPoints,
     vatAmount,
-    total: subtotal + vatAmount,
+    total: subtotal,
     netPartnerAmount: subtotal - commissionFee,
     currency: "MAD" as const,
   };
