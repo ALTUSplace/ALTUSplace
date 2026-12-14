@@ -9,21 +9,19 @@ import {
   convertCurrency,
   formatCurrency,
   calculateStripeConnectSplit,
-  MOROCCO_VAT_RATE_BASIS_POINTS,
   PLATFORM_COMMISSION_RATE_BASIS_POINTS,
   CITY_TAX_RATES,
 } from "../../server/billing";
 
 describe("pricing calculator - calculateInvoiceTotals", () => {
-  it("keeps the paid amount as the total and shows VAT as included", () => {
-    const totals = calculateInvoiceTotals(1_000, 100);
+  it("keeps the paid amount as the total with no tax or fee of ours added", () => {
+    const totals = calculateInvoiceTotals(1_000, 0);
     expect(totals.subtotal).toBe(1_000);
-    expect(totals.commissionFee).toBe(100);
-    expect(totals.vatRateBasisPoints).toBe(MOROCCO_VAT_RATE_BASIS_POINTS);
-    expect(totals.vatAmount).toBe(167);
+    expect(totals.commissionFee).toBe(0);
     expect(totals.total).toBe(1_000);
-    expect(totals.netPartnerAmount).toBe(900);
+    expect(totals.netPartnerAmount).toBe(1_000);
     expect(totals.currency).toBe("MAD");
+    expect(totals).not.toHaveProperty("vatAmount");
   });
 
   it("applies no commission when the caller does not pass one", () => {
@@ -35,18 +33,9 @@ describe("pricing calculator - calculateInvoiceTotals", () => {
     expect(totals.netPartnerAmount).toBe(5_000);
   });
 
-  it("supports a stored VAT rate and calculates correctly", () => {
-    expect(calculateInvoiceTotals(999, 0, 1_500)).toMatchObject({
-      vatAmount: 130,
-      total: 999,
-      vatRateBasisPoints: 1_500,
-    });
-  });
-
   it("handles zero subtotal correctly", () => {
     const totals = calculateInvoiceTotals(0, 0);
     expect(totals.subtotal).toBe(0);
-    expect(totals.vatAmount).toBe(0);
     expect(totals.total).toBe(0);
     expect(totals.netPartnerAmount).toBe(0);
   });
@@ -61,18 +50,6 @@ describe("pricing calculator - calculateInvoiceTotals", () => {
 
   it("rejects negative commission fee", () => {
     expect(() => calculateInvoiceTotals(100, -1)).toThrow();
-  });
-
-  it("rejects invalid VAT rate (exceeds 10000 basis points)", () => {
-    expect(() => calculateInvoiceTotals(100, 0, 10_001)).toThrow();
-  });
-
-  it("rejects negative VAT rate", () => {
-    expect(() => calculateInvoiceTotals(100, 0, -1)).toThrow();
-  });
-
-  it("rejects non-integer VAT rate", () => {
-    expect(() => calculateInvoiceTotals(100, 0, 1_500.5)).toThrow();
   });
 
   it("rejects NaN subtotal", () => {
