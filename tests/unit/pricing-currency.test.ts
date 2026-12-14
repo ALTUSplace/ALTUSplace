@@ -60,11 +60,13 @@ describe("pricing calculator - currency conversion", () => {
 });
 
 describe("pricing calculator - Stripe Connect split", () => {
-  it("calculates 10% platform fee and 90% host payout", () => {
+  it("takes no platform fee by default and pays the whole amount out", () => {
+    // Commission is off: the default rate is 0, so the host receives the full amount.
     const split = calculateStripeConnectSplit(1_000);
-    expect(split.platformFee).toBe(100);
-    expect(split.hostPayout).toBe(900);
+    expect(split.platformFee).toBe(0);
+    expect(split.hostPayout).toBe(1_000);
     expect(split.commissionRateBasisPoints).toBe(PLATFORM_COMMISSION_RATE_BASIS_POINTS);
+    expect(PLATFORM_COMMISSION_RATE_BASIS_POINTS).toBe(0);
   });
 
   it("supports custom commission rate", () => {

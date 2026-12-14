@@ -5,7 +5,12 @@ import { randomUUID } from "node:crypto";
  * The rate is stored as basis points so persisted invoices remain auditable.
  */
 export const MOROCCO_VAT_RATE_BASIS_POINTS = 2_000;
-export const PLATFORM_COMMISSION_RATE_BASIS_POINTS = 1_000;
+/**
+ * Platform commission is off (see PLATFORM_COMMISSION_ENABLED in server/escrow.ts):
+ * 0 basis points, so the invoice and split helpers below never add a fee the
+ * checkout did not show. Raise this together with that flag to charge again.
+ */
+export const PLATFORM_COMMISSION_RATE_BASIS_POINTS = 0;
 
 // City-specific tax rates (basis points). Defaults to Morocco standard if not listed.
 export const CITY_TAX_RATES: Record<string, number> = {

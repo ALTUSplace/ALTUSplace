@@ -112,8 +112,8 @@ export const DigitalContractModal: React.FC<ContractProps> = ({
                 <span className="font-bold text-amber-400">{totalPrice.toLocaleString()} درهم مغربي</span>
               </div>
               <div className="flex justify-between text-xs text-slate-500">
-                <span>عمولة المنصة (10%):</span>
-                <span>{commission.toLocaleString()} درهم (مضمنة)</span>
+                <span>عمولة المنصة:</span>
+                <span>{commission > 0 ? `${commission.toLocaleString()} درهم` : 'لا عمولة'}</span>
               </div>
             </div>
           </div>

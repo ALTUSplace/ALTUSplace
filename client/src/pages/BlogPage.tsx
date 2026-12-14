@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
 import { Link } from 'wouter';
-import { BookOpen, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from "@/contexts/LanguageContext";
 import { renderJsonLd, useSEO, SITE_URL } from '@/lib/seo';
+import { RENTAL_TERMS_ARTICLE_PATH } from './BlogArticleRentalTerms';
 
 const SEO_BLOG = {
   ar: {
@@ -23,14 +24,12 @@ const SEO_BLOG = {
 /**
  * The blog index.
  *
- * The three article cards this page used to show had no article behind them:
- * there is no `/blog/:slug` route and no article body anywhere in the
- * repository, so «قراءة المقال» was a button that did nothing and the page
- * promised posts that do not exist. Until the first articles are written and
- * routed, the index says so plainly instead of shipping dead controls.
- *
- * The `blogPost` entries were dropped from the JSON-LD for the same reason: a
- * BlogPosting claims a published post with a date and an author.
+ * It lists only articles that exist as real routes. The first one,
+ * `/blog/conditions-location-voiture-maroc`, is a real page and the card below
+ * links to it. Nothing not yet written is promised here — the three dead cards
+ * this page used to show were removed for exactly that reason, and the JSON-LD
+ * stays a `Blog` rather than a list of `BlogPosting` entries until each article
+ * has a date and a body.
  */
 export default function BlogPage() {
   const { direction, language } = useLanguage();
@@ -68,13 +67,33 @@ export default function BlogPage() {
           </div>
         </div>
 
-        <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm md:p-12">
-          <BookOpen className="mx-auto h-10 w-10 text-ink-secondary" aria-hidden="true" />
-          <h2 className="mt-4 text-xl font-black md:text-2xl">المقالات مازال ما تنشرات</h2>
+        <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm md:p-10">
+          <Link
+            href={RENTAL_TERMS_ARTICLE_PATH}
+            className="group block space-y-3"
+          >
+            <span className="text-xs font-bold uppercase tracking-widest text-ink-secondary">
+              دليل الكراء
+            </span>
+            <h2 className="text-xl font-black leading-snug group-hover:text-accent-clay md:text-2xl">
+              شنو تقرا فشروط الكراء قبل ما تحجز سيارة
+            </h2>
+            <p className="text-sm leading-relaxed text-slate-600">
+              الضمان، الفرانشيز، الكيلومترات، الوقود، السن وسياسة الإلغاء: شنو كيعني كل بند فالعرض، وشنو خاصك تسول عليه قبل ما تخلص.
+            </p>
+            <span className="inline-flex items-center gap-2 font-bold text-ink-primary">
+              قرا المقال
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </Link>
+        </div>
+
+        <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center shadow-sm">
+          <BookOpen className="mx-auto h-8 w-8 text-ink-secondary" aria-hidden="true" />
           <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-600">
-            كنكتبو أول المقالات دابا. منين تكون جاهزة غادي تلقاهم هنا، وماشي غادي تلقى زر كيدق عليه وما كيوقع والو.
+            مقال جديد كل أسبوع على كراء السيارات والعقارات فالمغرب. هاد الصفحة كتكبر بواحد، وماشي غادي تلقى زر كيدق عليه وما كيوقع والو.
           </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
             <Link href="/search">
               <Button className="gap-2 font-bold">
                 <Sparkles className="h-4 w-4" aria-hidden="true" />
