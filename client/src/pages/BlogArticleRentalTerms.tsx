@@ -294,7 +294,10 @@ export default function BlogArticleRentalTermsPage() {
               <span className="inline-block rounded-full bg-accent-clay px-3 py-1 text-xs font-bold uppercase tracking-widest text-[var(--primary-ink)]">
                 {copy.kicker}
               </span>
-              <h1 className="text-3xl font-black leading-tight tracking-tight md:text-4xl">
+              <h1
+                className="text-3xl font-black leading-tight tracking-tight md:text-4xl"
+                style={{ color: "var(--brand-panel-ink)" }}
+              >
                 {copy.heading}
               </h1>
               <p className="text-sm leading-8 text-slate-200 md:text-base">
