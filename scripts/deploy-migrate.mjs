@@ -60,6 +60,84 @@ export function migrationStepDecision(env = {}) {
   return { run: true, reason: "production build with MIGRATION_DATABASE_URL set" };
 }
 
+/**
+ * Output shapes that mean "the database refused the login", as opposed to
+ * "a migration failed".
+ *
+ * This distinction is the whole safety argument for the fallback below: a
+ * credential rejection happens before any DDL runs, so retrying it against a
+ * second credential cannot leave a half-applied schema behind. A migration
+ * error has no such guarantee and must keep failing the build.
+ */
+const AUTH_FAILURE_PATTERNS = [
+  /password authentication failed/i,
+  /\b28P01\b/,
+  /\b28000\b/,
+  /no pg_hba\.conf entry/i,
+  /role ".*" does not exist/i,
+  /tenant\/user .* not found/i,
+];
+
+export function looksLikeAuthFailure(output) {
+  return AUTH_FAILURE_PATTERNS.some((pattern) => pattern.test(output ?? ""));
+}
+
+/**
+ * The connection to retry with when MIGRATION_DATABASE_URL is rejected.
+ *
+ * DATABASE_URL's credentials are the ones the running application proves every
+ * minute, so they are the right credential. DATABASE_URL's *endpoint* is often
+ * the transaction pooler on 6543, which migrate.mjs refuses on purpose, so when
+ * that is the case the credentials are moved onto the endpoint that
+ * MIGRATION_DATABASE_URL already points at -- the same host and port, only the
+ * password changes. Same user, same database, same privileges.
+ */
+export function buildFallbackUrl(migrationUrl, databaseUrl) {
+  try {
+    const db = new URL(databaseUrl);
+    const port = db.port === "" ? "5432" : db.port;
+    const pooled = port === "6543" || db.searchParams.get("pgbouncer") === "true";
+    if (!pooled) {
+      return { url: databaseUrl, note: "DATABASE_URL as-is" };
+    }
+    const mg = new URL(migrationUrl);
+    const fallbackPort = mg.port === "" ? "5432" : mg.port;
+    db.hostname = mg.hostname;
+    db.port = fallbackPort;
+    db.searchParams.delete("pgbouncer");
+    return {
+      url: db.toString(),
+      note: `DATABASE_URL credentials on ${mg.hostname}:${fallbackPort}, because DATABASE_URL itself is the transaction pooler`,
+    };
+  } catch {
+    return { url: databaseUrl, note: "DATABASE_URL as-is (could not parse the URLs)" };
+  }
+}
+
+function runMigrate(env) {
+  const result = spawnSync(process.execPath, [resolve(import.meta.dirname, "migrate.mjs")], {
+    stdio: "pipe",
+    encoding: "utf8",
+    env,
+  });
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  return result;
+}
+
+function warnFallback(detail) {
+  const banner = "!".repeat(78);
+  console.warn(banner);
+  console.warn("[deploy-migrate] MIGRATION_DATABASE_URL WAS REJECTED BY THE DATABASE.");
+  console.warn("[deploy-migrate] Falling back to DATABASE_URL so this deploy can proceed:");
+  console.warn(`[deploy-migrate]   ${detail}`);
+  console.warn("[deploy-migrate] The migrations still ran, and only because the fallback login worked.");
+  console.warn("[deploy-migrate] MIGRATION_DATABASE_URL IS STILL WRONG. Fix it in the Vercel project's");
+  console.warn("[deploy-migrate] production environment; this warning will repeat on every deploy");
+  console.warn("[deploy-migrate] until you do, and it is the only sign you will get.");
+  console.warn(banner);
+}
+
 function main() {
   const decision = migrationStepDecision(process.env);
   if (!decision.run) {
@@ -68,20 +146,44 @@ function main() {
   }
 
   console.log("[deploy-migrate] applying pending migrations before the build ...");
-  const result = spawnSync(process.execPath, [resolve(import.meta.dirname, "migrate.mjs")], {
-    stdio: "inherit",
-    env: process.env,
-  });
+  const result = runMigrate(process.env);
 
   if (result.error) {
     console.error(`[deploy-migrate] could not start migrate.mjs: ${result.error.message}`);
     return 1;
   }
-  if (result.status !== 0) {
+  if (result.status === 0) {
+    console.log("[deploy-migrate] migrations applied.");
+    return 0;
+  }
+
+  const output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
+  if (!looksLikeAuthFailure(output)) {
     console.error(`[deploy-migrate] migrate.mjs exited ${result.status}; failing the build.`);
     return 1;
   }
-  console.log("[deploy-migrate] migrations applied.");
+  if (!process.env.DATABASE_URL) {
+    console.error(
+      "[deploy-migrate] MIGRATION_DATABASE_URL was rejected and DATABASE_URL is not set, so there is " +
+        "no working credential to fall back to; failing the build."
+    );
+    return 1;
+  }
+
+  const fallback = buildFallbackUrl(process.env.MIGRATION_DATABASE_URL, process.env.DATABASE_URL);
+  warnFallback(fallback.note);
+
+  const fallbackEnv = { ...process.env, MIGRATION_DATABASE_URL: fallback.url };
+  const retry = runMigrate(fallbackEnv);
+  if (retry.error) {
+    console.error(`[deploy-migrate] could not start migrate.mjs for the fallback: ${retry.error.message}`);
+    return 1;
+  }
+  if (retry.status !== 0) {
+    console.error("[deploy-migrate] the DATABASE_URL fallback was rejected too; failing the build.");
+    return 1;
+  }
+  console.warn("[deploy-migrate] migrations applied with the DATABASE_URL fallback.");
   return 0;
 }
 
