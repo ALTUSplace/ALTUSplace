@@ -5,9 +5,6 @@
  * (midday-anchored dates, ceil duration, guarded subtotal).
  */
 
-/** Daily insurance fee applied when the renter opts into full coverage. */
-export const INSURANCE_FEE_PER_DAY = 100;
-
 /** Daily baby-seat fee applied when the renter opts into the add-on. */
 export const BABY_SEAT_FEE_PER_DAY = 50;
 
@@ -50,8 +47,12 @@ export function calculateRentalSubtotal(pricePerDay: number, days: number): numb
  */
 export type AddOnId = "insurance" | "baby_seat" | "delivery" | "additional_driver" | "cleaning" | "parking" | "late_checkin";
 
-/** Add-ons offered for car rentals (Turo-style). */
-export const CAR_ADDON_IDS: readonly AddOnId[] = ["insurance", "baby_seat", "delivery", "additional_driver"];
+/**
+ * Add-ons offered for car rentals (Turo-style). Insurance is not ours to sell:
+ * the agency covers its own cars. The catalog keeps the `insurance` entry only
+ * so an old booking still shows a label.
+ */
+export const CAR_ADDON_IDS: readonly AddOnId[] = ["baby_seat", "delivery", "additional_driver"];
 
 /** Add-ons offered for property stays (cleaning, parking, late check-in). */
 export const PROPERTY_ADDON_IDS: readonly AddOnId[] = ["cleaning", "parking", "late_checkin"];
