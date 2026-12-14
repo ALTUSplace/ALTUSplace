@@ -58,7 +58,10 @@ export default function BlogPage() {
             <span className="bg-accent-clay text-[var(--primary-ink)] text-xs font-bold px-3 py-1 rounded-full uppercase tracking-widest inline-block">
               مدونة ALTUSplace
             </span>
-            <h1 className="text-3xl md:text-5xl font-black tracking-tight">
+            <h1
+              className="text-3xl md:text-5xl font-black tracking-tight"
+              style={{ color: "var(--brand-panel-ink)" }}
+            >
               دلائل كراء السيارات والاستثمار العقاري في المغرب
             </h1>
             <p className="text-slate-300 text-sm md:text-base leading-relaxed">
