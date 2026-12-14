@@ -17,7 +17,6 @@ import {
   calculateRentalDays,
   formatPriceAmount,
   hasValidPrice,
-  INSURANCE_FEE_PER_DAY,
   type AddOnId,
 } from '@/lib/pricing';
 import CommentSection from '@/components/CommentSection';
@@ -351,7 +350,6 @@ export default function CarDetails() {
   });
   // Add-ons start unselected: the customer chooses them, so the default total
   // on the page is the rental price alone.
-  const [includeInsurance, setIncludeInsurance] = useState(false);
   const [includeBabySeat, setIncludeBabySeat] = useState(false);
 
   const [copiedLink, setCopiedLink] = useState(false);
@@ -426,10 +424,8 @@ export default function CarDetails() {
   const galleryImages = car.images?.length ? car.images : car.image ? [car.image] : [];
   const safeActive = galleryImages.length > 1 ? Math.min(activeImage, galleryImages.length - 1) : 0;
   const selectedAddOns = ([
-    includeInsurance ? 'insurance' : null,
     includeBabySeat ? 'baby_seat' : null,
   ] as Array<AddOnId | null>).filter((value): value is AddOnId => value !== null);
-  const insurancePrice = includeInsurance ? calculateAddOnsTotal(['insurance'], daysCount) : 0;
   const babySeatPrice = includeBabySeat ? calculateAddOnsTotal(['baby_seat'], daysCount) : 0;
   const whatsappUrl = buildContactWhatsAppUrl(
     listing?.whatsappNumber ?? '',
@@ -857,24 +853,6 @@ export default function CarDetails() {
             {/* Add-on options — flow through to the secure checkout */}
             <div className="bg-bg-surface border border-border-subtle rounded-3xl p-5 space-y-3">
               <h2 className="text-sm font-bold text-ink-primary">{copy.addOnsTitle}</h2>
-              <button
-                type="button"
-                onClick={() => setIncludeInsurance((prev) => !prev)}
-                className={`w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl border transition-all text-end ${
-                  includeInsurance ? 'border-accent-clay bg-accent-clay-soft' : 'border-border-default hover:border-border-strong'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 ${includeInsurance ? 'border-accent-clay bg-accent-clay' : 'border-border-default'}`}>
-                    {includeInsurance && <Check className="w-3.5 h-3.5 text-[var(--primary-ink)]" aria-hidden="true" />}
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-ink-primary">{copy.fullCoverage}</p>
-                    <p className="text-[10px] text-ink-secondary flex items-center gap-1"><ShieldCheck className="w-3 h-3 text-accent-clay" aria-hidden="true" /> {copy.fullCoverageNote(INSURANCE_FEE_PER_DAY, t("madPerDay"))}</p>
-                  </div>
-                </div>
-                <span className="text-xs font-black text-accent-clay">{insurancePrice > 0 ? `${formatPriceAmount(insurancePrice)} MAD` : ""}</span>
-              </button>
               <button
                 type="button"
                 onClick={() => setIncludeBabySeat((prev) => !prev)}

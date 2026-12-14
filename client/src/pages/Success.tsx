@@ -263,7 +263,7 @@ export default function Success() {
       const terms = [
         "1. Driver must hold a valid driver's license for at least 2 years.",
         "2. Fuel policy: Return with the same fuel level as received.",
-        "3. Comprehensive insurance covers all authorized drivers as per contract.",
+        "3. Insurance is the renting agency's own cover, under its contract with you.",
         "4. Free cancellation up to 24 hours before pickup time.",
         "5. For assistance, contact the agency WhatsApp directly."
       ];
