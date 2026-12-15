@@ -17,7 +17,12 @@ import { listings, reviews } from "../../drizzle/schema";
 import { isCarCategory } from "../../client/src/lib/categories";
 import { cityFromSlug, cityLabelFr } from "../../client/src/data/moroccoCities";
 import { classifySpaPath } from "../../shared/routes/spaPaths";
-import { routePageFromSlug } from "../../shared/routes/routePages";
+import {
+  parseRoutePath,
+  routeAlternates,
+  routeCopyFor,
+  routePageFromSlug,
+} from "../../shared/routes/routePages";
 import { SEO_SITE_URL } from "./sitemap";
 import { SEO_LISTING_STATUSES } from "../constants/listingStatuses";
 
@@ -51,6 +56,12 @@ export type RouteMetadata = {
   type: string;
   robots: string;
   canonical: string;
+  /** The document language, when it is not the site default (Arabic). */
+  lang?: string;
+  /** `rtl` for Arabic, `ltr` for the locale URLs. */
+  dir?: string;
+  /** Sibling URLs of the same page in other languages, for `hreflang`. */
+  alternates?: ReadonlyArray<{ hreflang: string; href: string }>;
   jsonLd?: Record<string, unknown>;
   /** True when the URL is not a real document: rendered as HTTP 404 + noindex. */
   notFound?: boolean;
@@ -320,21 +331,29 @@ export async function resolveRouteMetadata(pathname: string, origin: string = SE
   // types ("renting a car from Casablanca to Marrakech"). The copy is shared
   // with the client page through shared/routes/routePages.ts, so the metadata a
   // crawler receives and the metadata the page sets cannot drift.
-  const routeMatch = path.match(/^\/route\/([^/]+)$/);
-  if (routeMatch) {
-    const routePage = routePageFromSlug(routeMatch[1]);
+  const routePath = parseRoutePath(path);
+  if (routePath) {
+    const routePage = routePageFromSlug(routePath.slug);
     if (routePage) {
+      const copy = routeCopyFor(routePage, routePath.locale);
+      const labels = routePage.labels[routePath.locale];
       return {
         ...base,
-        title: routePage.titleAr,
-        description: routePage.descriptionAr,
+        title: copy.title,
+        description: copy.description,
+        lang: routePath.locale,
+        dir: routePath.locale === "ar" ? "rtl" : "ltr",
+        alternates: routeAlternates(routePage.slug).map((alternate) => ({
+          hreflang: alternate.hreflang,
+          href: `${origin}${alternate.path}`,
+        })),
         jsonLd: {
           "@context": "https://schema.org",
           "@type": "BreadcrumbList",
           itemListElement: [
             { "@type": "ListItem", position: 1, name: "ALTUSplace", item: `${origin}/` },
-            { "@type": "ListItem", position: 2, name: routePage.originCity, item: `${origin}/city/${routePage.originSlug}` },
-            { "@type": "ListItem", position: 3, name: routePage.destinationCity, item: canonicalFor(path, origin) },
+            { "@type": "ListItem", position: 2, name: labels.origin, item: `${origin}/city/${routePage.originSlug}` },
+            { "@type": "ListItem", position: 3, name: labels.destination, item: canonicalFor(path, origin) },
           ],
         },
       };
@@ -475,7 +494,12 @@ export function applyPrerenderMetadata(template: string, metadata: RouteMetadata
     `<meta name="description" content="${escapeHtml(metadata.description)}">`,
     `<meta name="robots" content="${escapeHtml(metadata.robots)}">`,
     `<link rel="canonical" href="${escapeHtml(metadata.canonical)}">`,
-    `<link rel="alternate" hreflang="x-default" href="${escapeHtml(metadata.canonical)}">`,
+    ...(metadata.alternates && metadata.alternates.length > 0
+      ? metadata.alternates.map(
+          (alternate) =>
+            `<link rel="alternate" hreflang="${escapeHtml(alternate.hreflang)}" href="${escapeHtml(alternate.href)}">`,
+        )
+      : [`<link rel="alternate" hreflang="x-default" href="${escapeHtml(metadata.canonical)}">`]),
     `<meta property="og:type" content="${escapeHtml(metadata.type)}">`,
     `<meta property="og:site_name" content="ALTUSplace">`,
     `<meta property="og:title" content="${escapeHtml(metadata.title)}">`,
@@ -500,7 +524,15 @@ export function applyPrerenderMetadata(template: string, metadata: RouteMetadata
     .replace(/<link rel="canonical"[^>]*>/i, "")
     .replace(/<link rel="alternate"[^>]*>/gi, "");
 
-  return stripped.replace("</head>", `${tags}</head>`);
+  const withLang =
+    metadata.lang && metadata.dir
+      ? stripped.replace(
+          /<html[^>]*>/i,
+          `<html lang="${escapeHtml(metadata.lang)}" dir="${escapeHtml(metadata.dir)}">`,
+        )
+      : stripped;
+
+  return withLang.replace("</head>", `${tags}</head>`);
 }
 
 /**
