@@ -41,9 +41,9 @@ const CAR_DETAILS_COPY = {
     seoDefaultTitle: 'كراء السيارات والعقارات في المغرب',
     seoCarTitle: (name: string, city: string) => `${name} — كراء سيارات في ${city} | ALTUSplace`,
     seoDescriptionWithPrice: (name: string, city: string, price: string, unit: string) =>
-      `استأجر ${name} في ${city} بسعر ${price} ${unit} عبر ALTUSplace مع دفع آمن وتأمين شامل.`,
+      `استأجر ${name} في ${city} بسعر ${price} ${unit} عبر ALTUSplace، والتواصل والدفع مباشرة مع الوكالة.`,
     seoDescription: (name: string, city: string) =>
-      `استأجر ${name} في ${city} عبر ALTUSplace مع دفع آمن وتأمين شامل.`,
+      `استأجر ${name} في ${city} عبر ALTUSplace، والتواصل والدفع مباشرة مع الوكالة.`,
     seoDefaultDescription: 'اكتشف عروض كراء السيارات والعقارات من شركاء محليين موثوقين في المغرب.',
     shareText: (name: string, city: string) => `استأجر ${name} في ${city} عبر منصة ALTUSplace الرائدة!`,
     linkCopied: 'تم نسخ رابط العرض بنجاح',
@@ -175,9 +175,9 @@ const CAR_DETAILS_COPY = {
     seoDefaultTitle: 'Car and property rentals in Morocco',
     seoCarTitle: (name: string, city: string) => `${name} — car rental in ${city} | ALTUSplace`,
     seoDescriptionWithPrice: (name: string, city: string, price: string, unit: string) =>
-      `Rent ${name} in ${city} for ${price} ${unit} on ALTUSplace, with secure payment and full coverage.`,
+      `Rent ${name} in ${city} for ${price} ${unit} on ALTUSplace, with contact and payment directly with the agency.`,
     seoDescription: (name: string, city: string) =>
-      `Rent ${name} in ${city} on ALTUSplace, with secure payment and full coverage.`,
+      `Rent ${name} in ${city} on ALTUSplace, with contact and payment directly with the agency.`,
     seoDefaultDescription: 'Explore car and property rentals from trusted local partners across Morocco.',
     shareText: (name: string, city: string) => `Rent ${name} in ${city} through ALTUSplace, the leading platform!`,
     linkCopied: 'Listing link copied successfully',
