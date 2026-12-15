@@ -29,6 +29,11 @@ export const STATIC_PAGES: ReadonlyArray<{ path: string; changefreq: string; pri
     changefreq: "monthly",
     priority: "0.6",
   },
+  {
+    path: "/blog/reserver-voiture-en-ligne-maroc",
+    changefreq: "monthly",
+    priority: "0.6",
+  },
   { path: "/become-partner", changefreq: "monthly", priority: "0.6" },
   { path: "/become-partner/car-rental", changefreq: "monthly", priority: "0.6" },
   { path: "/become-partner/real-estate", changefreq: "monthly", priority: "0.6" },
