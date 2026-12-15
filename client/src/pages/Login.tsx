@@ -121,7 +121,8 @@ export default function Login() {
           "Content-Type": "application/json",
         },
         credentials: "include",
-        body: JSON.stringify({ email, password, next }),
+        // Only send `next` when it is a real target: null is not a string.
+        body: JSON.stringify(next ? { email, password, next } : { email, password }),
       });
       const payload = await readJson(response);
       if (!payload) {
