@@ -150,7 +150,7 @@ export async function safeNotifyUser(input: NotificationInput): Promise<number |
  * operations address; override with ADMIN_ALERT_EMAIL.
  */
 export function adminAlertEmail(): string {
-  return process.env.ADMIN_ALERT_EMAIL?.trim() || "altussplace@gmail.com";
+  return process.env.ADMIN_ALERT_EMAIL?.trim() || "contact.altusplace@gmail.com";
 }
 
 export type AdminAlertInput = {
