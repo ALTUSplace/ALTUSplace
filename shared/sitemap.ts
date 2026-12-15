@@ -23,6 +23,11 @@ export const STATIC_PAGES: ReadonlyArray<{ path: string; changefreq: string; pri
   { path: "/search", changefreq: "daily", priority: "0.9" },
   { path: "/properties/for-rent", changefreq: "weekly", priority: "0.8" },
   { path: "/locations", changefreq: "weekly", priority: "0.8" },
+  { path: "/route/casablanca-marrakech", changefreq: "monthly", priority: "0.7" },
+  { path: "/route/casablanca-agadir", changefreq: "monthly", priority: "0.7" },
+  { path: "/route/casablanca-tangier", changefreq: "monthly", priority: "0.7" },
+  { path: "/route/marrakech-agadir", changefreq: "monthly", priority: "0.7" },
+  { path: "/route/marrakech-essaouira", changefreq: "monthly", priority: "0.7" },
   { path: "/blog", changefreq: "weekly", priority: "0.6" },
   {
     path: "/blog/conditions-location-voiture-maroc",
