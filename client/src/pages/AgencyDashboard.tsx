@@ -108,7 +108,7 @@ type OwnerBookingRow = {
   listingTitle: string | null;
   renterName: string | null;
   renterEmail: string | null;
-  renterPhone?: string | null;
+  renterPhone: string | null;
 };
 
 const documentKindLabel = {
@@ -243,30 +243,72 @@ function daysBetween(start: string | Date, end: string | Date): number {
   return Math.max(1, Math.ceil(diff / (1000 * 60 * 60 * 24)));
 }
 
-function DocumentPreview({ src, mime, fileName }: { src: string; mime: string; fileName: string }) {
-  const isImage = mime?.startsWith("image/");
+/**
+ * The renter's licence and CIN are deliberately NOT rendered here.
+ *
+ * The storage proxy only serves a private object to the account that uploaded it
+ * or to an admin, so these images never loaded for an agency anyway. Opening
+ * `users/<id>/checkout/*` to make them load would hand every agency a copy of
+ * every renter's identity document, which is exactly what the proxy prevents.
+ * The documents are checked in person at handover, so this panel states that and
+ * shows the renter's contact instead.
+ */
+function HandoverIdentityPanel({
+  renterName,
+  renterPhone,
+  renterEmail,
+  licenceFileName,
+  identityFileName,
+}: {
+  renterName: string | null;
+  renterPhone: string | null;
+  renterEmail: string | null;
+  licenceFileName: string | null;
+  identityFileName: string | null;
+}) {
+  const attached = [licenceFileName, identityFileName].filter(Boolean) as string[];
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-2 text-sm font-bold text-slate-700" dir="ltr">
-          <FileText className="h-4 w-4 shrink-0 text-ink-secondary" />
-          <span className="truncate">{fileName}</span>
-        </p>
-        <a
-          href={src}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
-        >
-          <Eye className="h-3.5 w-3.5" />
-          فتح في نافذة جديدة
-        </a>
+    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+      <div className="flex items-start gap-2">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+        <div className="space-y-1">
+          <p className="text-sm font-bold text-slate-800">الهوية كتتحقق عند التسليم</p>
+          <p className="text-xs leading-relaxed text-slate-600">
+            الوثائق ما كتتعرضش فالمنصة. شوف البيرمي وبطاقة التعريف (CIN للمقيمين / جواز السفر للأجانب) مع
+            المستأجر مباشرة نهار التسليم، وتأكد من تطابق الاسم والصورة قبل ما تسلم العربية.
+          </p>
+        </div>
       </div>
-      <div className="max-h-80 overflow-auto rounded-lg bg-white">
-        {isImage ? (
-          <img src={src} alt={fileName} className="mx-auto max-h-80 w-auto object-contain" />
-        ) : (
-          <iframe src={src} title={fileName} className="h-80 w-full" />
+      {attached.length > 0 && (
+        <div className="rounded-lg border border-slate-200 bg-white p-3">
+          <p className="text-[11px] font-bold text-slate-500">وثائق مرفقة بالطلب</p>
+          <ul className="mt-1 space-y-1 text-xs text-slate-700">
+            {attached.map((name) => (
+              <li key={name} className="flex items-center gap-1.5" dir="ltr">
+                <FileText className="h-3.5 w-3.5 shrink-0 text-ink-secondary" />
+                <span className="truncate">{name}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-700 space-y-1">
+        <p className="text-[11px] font-bold text-slate-500">التواصل مع المستأجر</p>
+        <p className="font-bold">{renterName ?? "مستأجر"}</p>
+        {renterPhone && (
+          <p dir="ltr" className="font-mono">
+            <a href={`tel:${renterPhone.replace(/\s+/g, "")}`} className="hover:underline">
+              {renterPhone}
+            </a>
+          </p>
+        )}
+        {renterEmail && (
+          <p dir="ltr" className="text-slate-500">
+            {renterEmail}
+          </p>
+        )}
+        {!renterPhone && !renterEmail && (
+          <p className="text-slate-500">ما كاين حتى رقم ولا بريد مسجل فهاد الحساب.</p>
         )}
       </div>
     </div>
@@ -1236,9 +1278,6 @@ export default function AgencyDashboard() {
                         <td className="px-3 py-3 font-mono font-bold">BK-{booking.id}</td>
                         <td className="px-3 py-3">
                           <p className="font-bold">{booking.renterName ?? "مستأجر"}</p>
-                          {booking.renterPhone && (
-                            <p className="text-[11px] text-ink-secondary" dir="ltr">{booking.renterPhone}</p>
-                          )}
                           {booking.renterEmail && (
                             <p className="text-[11px] text-muted-foreground" dir="ltr">
                               {booking.renterEmail}
@@ -1833,28 +1872,21 @@ export default function AgencyDashboard() {
                 </div>
               )}
 
-              {openDocsEnabled ? (
-                <>
-                  {docBooking.drivingLicenseKey && (
-                    <DocumentPreview
-                      src={`/storage/${docBooking.drivingLicenseKey}`}
-                      mime={docBooking.drivingLicenseMimeType ?? ""}
-                      fileName={docBooking.drivingLicenseFileName ?? documentKindLabel.drivingLicense}
-                    />
-                  )}
-                  {docBooking.identityDocumentKey && (
-                    <DocumentPreview
-                      src={`/storage/${docBooking.identityDocumentKey}`}
-                      mime={docBooking.identityDocumentMimeType ?? ""}
-                      fileName={docBooking.identityDocumentFileName ?? documentKindLabel.identityDocument}
-                    />
-                  )}
-                </>
-              ) : (
-                <div className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-                  لم تُرفق وثائق لهذا الطلب — رفعت في النسخ السابقة أو عبر رسالة الواتساب.
-                </div>
-              )}
+              <HandoverIdentityPanel
+                renterName={docBooking.renterName}
+                renterPhone={docBooking.renterPhone}
+                renterEmail={docBooking.renterEmail}
+                licenceFileName={
+                  docBooking.drivingLicenseKey
+                    ? docBooking.drivingLicenseFileName ?? documentKindLabel.drivingLicense
+                    : null
+                }
+                identityFileName={
+                  docBooking.identityDocumentKey
+                    ? docBooking.identityDocumentFileName ?? documentKindLabel.identityDocument
+                    : null
+                }
+              />
 
               {docBooking.status === "Pending" && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">

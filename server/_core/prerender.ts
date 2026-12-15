@@ -295,7 +295,10 @@ export async function resolveRouteMetadata(pathname: string, origin: string = SE
     };
   }
 
-  const cityMatch = path.match(/^\/locations\/([^/]+)$/);
+  // Real links and the sitemap use /city/<slug>; /locations/<slug> survives as a
+  // permanent redirect. Matching only /locations/ meant every city page was
+  // served to Googlebot with the homepage title.
+  const cityMatch = path.match(/^\/(?:city|locations)\/([^/]+)$/);
   if (cityMatch) {
     const bespoke = BESPOKE_LOCATIONS[cityMatch[1]];
     if (bespoke) return { ...base, ...bespoke };
