@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "main": true
+    }
+  },
   "installCommand": "pnpm install",
   "buildCommand": "pnpm install && node scripts/deploy-migrate.mjs && pnpm build",
   "outputDirectory": "dist/public",
