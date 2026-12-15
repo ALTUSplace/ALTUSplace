@@ -2673,9 +2673,11 @@ export const appRouter = router({
           ? monthlyRate * monthlyMonths
           : listing[0].pricePerDay * durationDays;
 
-        // Identity gate — the platform only accepts renters whose identity has
-        // been verified with the document required for the listing category.
-        await assertKycEligibleToBook({ db, user: ctx.user!, category: listing[0].category ?? null });
+        // No identity gate here on purpose. A booking request is an ask, not a
+        // payment: the owner's model is that the customer sends the request with
+        // the licence and the ID attached and brings them to the agency in
+        // person. KYC stays enforced where it belongs, on the payment path
+        // (payments.create) and at handover.
 
         // Add-ons are re-priced server-side from the canonical catalog so the
         // stored total always reconciles with the checkout preview.
@@ -3057,9 +3059,11 @@ export const appRouter = router({
           }
         }
 
-        // ALTUSplace takes no commission and charges no fee, so there is no tax
-        // for the platform to compute: the invoice total is the amount paid.
-        const totals = calculateInvoiceTotals(booking.totalPrice, booking.commissionFee);
+        const settings = await db.select({
+          vatRateBasisPoints: platformSettings.vatRateBasisPoints,
+        }).from(platformSettings).limit(1);
+        const vatRateBasisPoints = settings[0]?.vatRateBasisPoints ?? 2_000;
+        const totals = calculateInvoiceTotals(booking.totalPrice, booking.commissionFee, vatRateBasisPoints);
 
         if (!gatewaySupportsCurrency(input.method, input.currency)) {
           throw new Error("طريقة الدفع هذه غير مدعومة بالعملة المختارة.");
@@ -3081,6 +3085,7 @@ export const appRouter = router({
         const convertedTotal = Math.max(1, convertFromMAD(totals.total, input.currency, exchangeRates));
         const convertedSubtotal = Math.max(0, convertFromMAD(totals.subtotal, input.currency, exchangeRates));
         const convertedCommission = Math.max(0, convertFromMAD(totals.commissionFee, input.currency, exchangeRates));
+        const convertedVat = convertedTotal - convertedSubtotal;
 
         const charge = await createProviderCharge({
           gateway: input.method as GatewayCode,
@@ -3169,10 +3174,8 @@ export const appRouter = router({
           payerId: booking.renterId,
           subtotal: convertedSubtotal,
           commissionFee: convertedCommission,
-          // Nothing of ours sits in the price, so there is no VAT to record.
-          // The columns stay for schema compatibility and are written as zero.
-          vatRateBasisPoints: 0,
-          vatAmount: 0,
+          vatRateBasisPoints: totals.vatRateBasisPoints,
+          vatAmount: convertedVat,
           total: convertedTotal,
           currency: input.currency,
           status: paymentStatus === "Succeeded" ? "Issued" : "Pending",
