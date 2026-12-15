@@ -3060,11 +3060,9 @@ export const appRouter = router({
           }
         }
 
-        const settings = await db.select({
-          vatRateBasisPoints: platformSettings.vatRateBasisPoints,
-        }).from(platformSettings).limit(1);
-        const vatRateBasisPoints = settings[0]?.vatRateBasisPoints ?? 2_000;
-        const totals = calculateInvoiceTotals(booking.totalPrice, booking.commissionFee, vatRateBasisPoints);
+        // ALTUSplace takes no commission and charges no fee, so there is no tax
+        // for the platform to compute: the invoice total is the amount paid.
+        const totals = calculateInvoiceTotals(booking.totalPrice, booking.commissionFee);
 
         if (!gatewaySupportsCurrency(input.method, input.currency)) {
           throw new Error("طريقة الدفع هذه غير مدعومة بالعملة المختارة.");
@@ -3086,7 +3084,6 @@ export const appRouter = router({
         const convertedTotal = Math.max(1, convertFromMAD(totals.total, input.currency, exchangeRates));
         const convertedSubtotal = Math.max(0, convertFromMAD(totals.subtotal, input.currency, exchangeRates));
         const convertedCommission = Math.max(0, convertFromMAD(totals.commissionFee, input.currency, exchangeRates));
-        const convertedVat = convertedTotal - convertedSubtotal;
 
         const charge = await createProviderCharge({
           gateway: input.method as GatewayCode,
@@ -3175,8 +3172,10 @@ export const appRouter = router({
           payerId: booking.renterId,
           subtotal: convertedSubtotal,
           commissionFee: convertedCommission,
-          vatRateBasisPoints: totals.vatRateBasisPoints,
-          vatAmount: convertedVat,
+          // Nothing of ours sits in the price, so there is no VAT to record.
+          // The columns stay for schema compatibility and are written as zero.
+          vatRateBasisPoints: 0,
+          vatAmount: 0,
           total: convertedTotal,
           currency: input.currency,
           status: paymentStatus === "Succeeded" ? "Issued" : "Pending",
