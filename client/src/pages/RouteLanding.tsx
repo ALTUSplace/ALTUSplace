@@ -205,6 +205,7 @@ function ConditionsLine({ text, path }: { text: string; path: string }) {
 function RoutePageView({ page, locale }: { page: RoutePage; locale: RouteLocale }) {
   const ui = ROUTE_UI[locale];
   const copy = routeCopyFor(page, locale);
+  if (!copy) return null;
   const favorites = useFavorites();
   const path = routePathFor(page.slug, locale);
   const labels = page.labels[locale];
@@ -494,6 +495,8 @@ export default function RouteLanding({
   locale?: RouteLocale;
 }) {
   const page = routePageFromSlug(slug);
-  if (!page) return <NotFound />;
+  // A language without copy is a 404, matching what the prerenderer serves for
+  // the same URL: never Arabic text under lang="fr".
+  if (!page || !routeCopyFor(page, locale)) return <NotFound />;
   return <RoutePageView page={page} locale={locale} />;
 }

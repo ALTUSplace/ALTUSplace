@@ -631,11 +631,16 @@ export function routePathFor(slug: string, locale: RouteLocale = "ar"): string {
  * Arabic page: a visitor with no matching language lands on the site default.
  */
 export function routeAlternates(slug: string): { hreflang: string; path: string }[] {
-  const alternates: { hreflang: string; path: string }[] = ROUTE_LOCALES.map((locale) => ({
+  const page = routePageFromSlug(slug);
+  // Only languages that have copy: an alternate pointing at a 404 is a lie to
+  // the crawler, and x-default follows the same rule.
+  const locales = page ? routeAvailableLocales(page) : [];
+  const alternates: { hreflang: string; path: string }[] = locales.map((locale) => ({
     hreflang: locale as string,
     path: routePathFor(slug, locale),
   }));
-  alternates.push({ hreflang: "x-default", path: routePathFor(slug, "ar") });
+  const fallback = locales.includes("ar") ? "ar" : locales[0];
+  if (fallback) alternates.push({ hreflang: "x-default", path: routePathFor(slug, fallback) });
   return alternates;
 }
 
@@ -655,7 +660,19 @@ export function routePageFromSlug(slug: string | null | undefined): RoutePage | 
   return ROUTE_PAGES.find((page) => page.slug === slug) ?? null;
 }
 
-/** The copy of one route in one language, falling back to Arabic. */
-export function routeCopyFor(page: RoutePage, locale: RouteLocale): RouteCopy {
-  return page.copy[locale] ?? page.copy.ar;
+/**
+ * The copy of one route in one language, or null when that language has none.
+ *
+ * There is deliberately no fallback to Arabic: a page served at /fr/route/x
+ * with Arabic text and lang="fr" is worse than a 404, and it is exactly what
+ * the locale URLs were built to avoid. A language with no copy is a 404, and it
+ * stays out of the sitemap and out of the hreflang set.
+ */
+export function routeCopyFor(page: RoutePage, locale: RouteLocale): RouteCopy | null {
+  return page.copy[locale] ?? null;
+}
+
+/** The languages this route is actually written in, in catalog order. */
+export function routeAvailableLocales(page: RoutePage): RouteLocale[] {
+  return ROUTE_LOCALES.filter((locale) => Boolean(page.copy[locale]));
 }

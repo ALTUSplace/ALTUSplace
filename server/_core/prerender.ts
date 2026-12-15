@@ -13,9 +13,10 @@
  */
 import { and, avg, count, eq, inArray } from "drizzle-orm";
 import { getDb } from "../db";
-import { listings, reviews } from "../../drizzle/schema";
+import { listings, reviews, users } from "../../drizzle/schema";
 import { isCarCategory } from "../../client/src/lib/categories";
-import { cityFromSlug, cityLabelFr } from "../../client/src/data/moroccoCities";
+import { filterMarketplaceListings } from "../../client/src/lib/listingFilters";
+import { cityFromSlug, cityLabelFr, matchListingCity } from "../../client/src/data/moroccoCities";
 import { classifySpaPath } from "../../shared/routes/spaPaths";
 import {
   parseRoutePath,
@@ -135,6 +136,45 @@ async function ratingSummary(
     // Round to 1dp so the structured value matches the figure the UI shows
     // instead of a 12-decimal float Google would round differently.
     return { average: Math.round(average * 10) / 10, count: total };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * How many cars the route page will actually show for `city`.
+ *
+ * The page hides a listing with no photo, no title, lorem copy or a demo/test
+ * owner, so the crawler has to count with the SAME filter: otherwise a page that
+ * renders empty (and marks itself noindex) is served to Googlebot as indexable.
+ * Returns null when the database cannot answer, and the caller then keeps the
+ * page indexable rather than deindexing it on a transient error.
+ */
+async function countVisibleCarsInCity(city: string): Promise<number | null> {
+  try {
+    const db = await getDb();
+    if (!db) return null;
+    const rows = await db
+      .select({
+        id: listings.id,
+        title: listings.title,
+        description: listings.description,
+        imageUrl: listings.imageUrl,
+        images: listings.images,
+        category: listings.category,
+        city: listings.city,
+        ownerId: listings.ownerId,
+        ownerName: users.name,
+      })
+      .from(listings)
+      .leftJoin(users, eq(listings.ownerId, users.id))
+      .where(inArray(listings.status, SEO_LISTING_STATUSES));
+    const visible = filterMarketplaceListings(
+      rows
+        .filter((row) => isCarCategory(row.category ?? "") && matchListingCity(row.city, city))
+        .map((row) => ({ ...row, image: row.imageUrl })),
+    );
+    return visible.length;
   } catch {
     return null;
   }
@@ -336,11 +376,26 @@ export async function resolveRouteMetadata(pathname: string, origin: string = SE
     const routePage = routePageFromSlug(routePath.slug);
     if (routePage) {
       const copy = routeCopyFor(routePage, routePath.locale);
+      // No copy in this language means no page: a 404, never Arabic text under
+      // a French lang attribute.
+      if (!copy) {
+        return {
+          ...base,
+          canonical: `${origin}/`,
+          robots: "noindex, follow",
+          notFound: true,
+        };
+      }
       const labels = routePage.labels[routePath.locale];
+      const visibleCars = await countVisibleCarsInCity(routePage.originCity);
       return {
         ...base,
         title: copy.title,
         description: copy.description,
+        robots:
+          visibleCars === null || visibleCars > 0
+            ? "index, follow, max-image-preview:large"
+            : "noindex, follow",
         lang: routePath.locale,
         dir: routePath.locale === "ar" ? "rtl" : "ltr",
         alternates: routeAlternates(routePage.slug).map((alternate) => ({
