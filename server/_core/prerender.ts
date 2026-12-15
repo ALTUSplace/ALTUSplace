@@ -17,6 +17,7 @@ import { listings, reviews } from "../../drizzle/schema";
 import { isCarCategory } from "../../client/src/lib/categories";
 import { cityFromSlug, cityLabelFr } from "../../client/src/data/moroccoCities";
 import { classifySpaPath } from "../../shared/routes/spaPaths";
+import { routePageFromSlug } from "../../shared/routes/routePages";
 import { SEO_SITE_URL } from "./sitemap";
 import { SEO_LISTING_STATUSES } from "../constants/listingStatuses";
 
@@ -315,6 +316,40 @@ export async function resolveRouteMetadata(pathname: string, origin: string = SE
   // Real links and the sitemap use /city/<slug>; /locations/<slug> survives as a
   // permanent redirect. Matching only /locations/ meant every city page was
   // served to Googlebot with the homepage title.
+  // SEO route pages: /route/<origin>-<destination>. One page per query a person
+  // types ("renting a car from Casablanca to Marrakech"). The copy is shared
+  // with the client page through shared/routes/routePages.ts, so the metadata a
+  // crawler receives and the metadata the page sets cannot drift.
+  const routeMatch = path.match(/^\/route\/([^/]+)$/);
+  if (routeMatch) {
+    const routePage = routePageFromSlug(routeMatch[1]);
+    if (routePage) {
+      return {
+        ...base,
+        title: routePage.titleAr,
+        description: routePage.descriptionAr,
+        jsonLd: {
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "ALTUSplace", item: `${origin}/` },
+            { "@type": "ListItem", position: 2, name: routePage.originCity, item: `${origin}/city/${routePage.originSlug}` },
+            { "@type": "ListItem", position: 3, name: routePage.destinationCity, item: canonicalFor(path, origin) },
+          ],
+        },
+      };
+    }
+    // /route/<anything-else> is declared by the router pattern, so the
+    // unknown-path 404 below never sees it. It has no page and no copy: answer
+    // it as a soft-404 instead of serving the homepage metadata.
+    return {
+      ...base,
+      canonical: `${origin}/`,
+      robots: "noindex, follow",
+      notFound: true,
+    };
+  }
+
   const cityMatch = path.match(/^\/(?:city|locations)\/([^/]+)$/);
   if (cityMatch) {
     const bespoke = BESPOKE_LOCATIONS[cityMatch[1]];
