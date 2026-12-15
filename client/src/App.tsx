@@ -182,6 +182,8 @@ function Router({ location }: { location: string }) {
       <Route path="/locations/:slug">{({ slug }) => <Redirect to={`/city/${slug}`} replace />}</Route>
       <Route path="/city/:slug">{({ slug }) => <Suspense fallback={<PageLoader />}><LocationLandingPage slug={slug} canonicalPath={`/city/${slug}`} /></Suspense>}</Route>
       <Route path="/route/:slug">{({ slug }) => <Suspense fallback={<PageLoader />}><RouteLandingPage slug={slug} /></Suspense>}</Route>
+      <Route path="/fr/route/:slug">{({ slug }) => <Suspense fallback={<PageLoader />}><RouteLandingPage slug={slug} locale="fr" /></Suspense>}</Route>
+      <Route path="/en/route/:slug">{({ slug }) => <Suspense fallback={<PageLoader />}><RouteLandingPage slug={slug} locale="en" /></Suspense>}</Route>
       <Route path="/car/:id">
         {params => (
           <Suspense fallback={<PageLoader />}>
