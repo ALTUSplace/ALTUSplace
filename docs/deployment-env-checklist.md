@@ -157,6 +157,19 @@ Worth stating explicitly, because both are easy to assume are env-driven:
 
 ---
 
+## CRON_SECRET (required in production)
+
+`server/middleware/cronAuth.ts` accepts exactly one header credential for the
+scheduled endpoints: `Authorization: Bearer <CRON_SECRET>`, which Vercel attaches
+to its own cron invocations when the variable is set. The `x-vercel-cron` header
+is **not** a credential: any client can send it, and it used to be enough to run
+`/api/cron/ical-sync` anonymously (fixed in #147).
+
+The guard fails closed. With `CRON_SECRET` unset in production, ical sync, lease
+reminders and demo cleanup are all rejected and the server logs
+`[cron] CRON_SECRET is not configured` once per process. Set the variable in the
+Vercel project (Production scope) before relying on those jobs.
+
 ## Pre-deploy verification
 
 ```bash
