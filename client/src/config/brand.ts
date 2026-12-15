@@ -8,12 +8,11 @@ export const BRAND_TAGLINE = "Rent. Drive. Live.";
 
 /** Functional support inbox (operational address — change here when it moves). */
 /**
- * The support inbox is the project's connected Gmail account,
- * altussplace@gmail.com (two s). A one-s variant does not exist and mail to it
- * can reach a stranger, so this constant is the single source every support
- * surface reads.
+ * The one support address, decided by the owner on 2026-12-15: it serves
+ * customers and agencies alike. Every support surface reads this constant, and
+ * no second address may appear on the site.
  */
-export const SUPPORT_EMAIL = "altussplace@gmail.com";
+export const SUPPORT_EMAIL = "contact.altusplace@gmail.com";
 
 /** Client-side storage keys, namespaced under the current brand. */
 export const STORAGE_KEYS = {
