@@ -19,6 +19,7 @@ import {
   filterMarketplaceReviews,
   hasDisplayableContent,
   isDemoListing,
+  publicHostName,
   isDemoReview,
 } from "../../client/src/lib/listingFilters";
 import {
@@ -40,7 +41,7 @@ const GOOD_LISTING = {
   image: "https://cdn.altusplace.ma/listings/42.jpg",
 };
 
-describe("hasDisplayableContent — every public card needs a title plus a description or an image", () => {
+describe("hasDisplayableContent — every public card needs a title and a photo", () => {
   it("accepts a listing with a real title, a description snippet and an image", () => {
     expect(hasDisplayableContent(GOOD_LISTING)).toBe(true);
   });
@@ -55,9 +56,12 @@ describe("hasDisplayableContent — every public card needs a title plus a descr
     expect(hasDisplayableContent({ ...GOOD_LISTING, description: "   " })).toBe(true);
   });
 
-  it("accepts a listing with no image as long as a description exists", () => {
-    expect(hasDisplayableContent({ ...GOOD_LISTING, image: "", images: [] })).toBe(true);
-    expect(hasDisplayableContent({ ...GOOD_LISTING, image: null, images: ["", ""] })).toBe(true);
+  it("rejects a listing with no photo, even when the description is good", () => {
+    // A card with no image prints an empty frame to a customer, so the row stays
+    // out of the marketplace until its owner adds a photo.
+    expect(hasDisplayableContent({ ...GOOD_LISTING, image: "", images: [] })).toBe(false);
+    expect(hasDisplayableContent({ ...GOOD_LISTING, image: null, images: ["", ""] })).toBe(false);
+    expect(hasDisplayableContent({ ...GOOD_LISTING, image: null })).toBe(false);
   });
 
   it("rejects an empty shell with neither description nor image", () => {
@@ -73,6 +77,30 @@ describe("hasDisplayableContent — every public card needs a title plus a descr
 
   it("rejects placeholder lorem copy", () => {
     expect(hasDisplayableContent({ ...GOOD_LISTING, description: "Lorem ipsum dolor sit amet consect" })).toBe(false);
+  });
+});
+
+describe("publicHostName — the platform's own showcase inventory is not a host", () => {
+  it("hides the seeded demo partner name", () => {
+    expect(publicHostName("ALTUSplace Demo Partner")).toBeUndefined();
+    expect(publicHostName("  altusplace demo partner ")).toBeUndefined();
+  });
+
+  it("hides demo and test provider names", () => {
+    expect(publicHostName("ALTUSplace Team")).toBeUndefined();
+    expect(publicHostName("Demo Cars SARL")).toBeUndefined();
+    expect(publicHostName("وكالة تجريبية")).toBeUndefined();
+  });
+
+  it("keeps a real agency name", () => {
+    expect(publicHostName("Agence Atlas")).toBe("Agence Atlas");
+  });
+
+  it("returns undefined for an empty or missing name", () => {
+    expect(publicHostName("")).toBeUndefined();
+    expect(publicHostName("   ")).toBeUndefined();
+    expect(publicHostName(null)).toBeUndefined();
+    expect(publicHostName(undefined)).toBeUndefined();
   });
 });
 

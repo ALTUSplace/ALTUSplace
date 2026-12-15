@@ -14,9 +14,9 @@ import {
   Handshake,
   LayoutDashboard,
   Menu,
+  LogOut,
   Moon,
   Settings,
-  Shield,
   ShieldAlert,
   Sun,
   UserRound,
@@ -36,7 +36,6 @@ import { NavbarMobileCitySelect } from "@/components/NavbarMobileCitySelect";
 import { RegionalHighlights } from "@/components/RegionalHighlights";
 import { BrandMark } from "@/components/BrandMark";
 const WhatsAppNotificationModal = lazy(() => import("./WhatsAppNotificationModal").then((module) => ({ default: module.WhatsAppNotificationModal })));
-const TwoFactorAuthModal = lazy(() => import("./TwoFactorAuthModal").then((module) => ({ default: module.TwoFactorAuthModal })));
 import { toast } from "sonner";
 
 type NavLink = {
@@ -75,12 +74,11 @@ function isActiveLink(currentLocation: string, href: string) {
 }
 
 export default function Navbar() {
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [whatsappModalOpen, setWhatsappModalOpen] = useState(false);
-  const [twoFaModalOpen, setTwoFaModalOpen] = useState(false);
   const [notificationPulse, setNotificationPulse] = useState(false);
   const [notificationSoundEnabled, setNotificationSoundEnabled] = useState(() => {
     if (typeof window === "undefined") return true;
@@ -94,7 +92,20 @@ export default function Navbar() {
   const { theme, toggleTheme } = useTheme();
   const { direction, language, setLanguage, t } = useLanguage();
   const { currency, setCurrency } = useCurrency();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, logout } = useAuth();
+  // A session needs a way out. Signing out clears the cookie server-side and
+  // the cached auth.me entry, then sends the visitor back to the home page.
+  const handleLogout = async () => {
+    setSettingsOpen(false);
+    setMobileMenuOpen(false);
+    try {
+      await logout();
+      toast.success(t("logoutDone"));
+      navigate("/");
+    } catch {
+      toast.error(t("logoutFailed"));
+    }
+  };
   const notificationQuery = trpc.notifications.list.useQuery({ unreadOnly: false }, {
     enabled: isAuthenticated,
     staleTime: 30_000,
@@ -429,14 +440,16 @@ export default function Navbar() {
                         </span>
                       )}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => { setTwoFaModalOpen(true); setSettingsOpen(false); }}
-                      className="flex min-h-10 w-full items-center gap-2 rounded-sm px-2 text-xs font-bold text-ink-secondary hover:bg-bg-muted hover:text-ink-primary"
-                    >
-                      <Shield className="h-4 w-4 text-accent-clay" aria-hidden="true" />
-                      {t("accountSecurity")}
-                    </button>
+                    {isAuthenticated && (
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="flex min-h-10 w-full items-center gap-2 rounded-sm px-2 text-xs font-bold text-ink-secondary hover:bg-bg-muted hover:text-ink-primary"
+                      >
+                        <LogOut className="h-4 w-4 text-accent-clay" aria-hidden="true" />
+                        {t("logout")}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => { setWhatsappModalOpen(true); setSettingsOpen(false); }}
@@ -538,11 +551,6 @@ export default function Navbar() {
           isOpen={whatsappModalOpen}
           onClose={() => setWhatsappModalOpen(false)}
         />
-        <TwoFactorAuthModal
-          isOpen={twoFaModalOpen}
-          onClose={() => setTwoFaModalOpen(false)}
-          onSuccess={() => setTwoFaModalOpen(false)}
-        />
       </Suspense>
 
       {mobileMenuOpen && (
@@ -585,9 +593,11 @@ export default function Navbar() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <button type="button" onClick={() => { setTwoFaModalOpen(true); setMobileMenuOpen(false); }} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-sm border border-border-subtle bg-bg-muted px-3 py-2 text-xs font-bold text-ink-primary hover:bg-bg-base"><Shield className="h-3.5 w-3.5 text-accent-clay" /> {t("accountSecurity")}</button>
-              </div>
+              {isAuthenticated && (
+                <div className="flex items-center gap-2">
+                  <button type="button" onClick={handleLogout} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-sm border border-border-subtle bg-bg-muted px-3 py-2 text-xs font-bold text-ink-primary hover:bg-bg-base"><LogOut className="h-3.5 w-3.5 text-accent-clay" /> {t("logout")}</button>
+                </div>
+              )}
 
               {toggleTheme && (
                 <button

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Calendar, Download, FileText, LockKeyhole, Mail, Moon, Receipt, Save, ShieldCheck, Sun, UserRound } from "lucide-react";
+import { Calendar, Download, FileText, LockKeyhole, LogOut, Mail, Moon, Receipt, Save, ShieldAlert, ShieldCheck, Sun, UserRound } from "lucide-react";
+import { Link } from "wouter";
 import { toast } from "sonner";
 import { startLogin } from "@/const";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -30,7 +31,7 @@ import { useDocumentTitle, useNoIndex } from "@/lib/seo";
 export default function Profile() {
   useDocumentTitle("الملف الشخصي | ALTUSplace");
   useNoIndex();
-  const { user, loading: authLoading, isAuthenticated } = useAuth({ redirectOnUnauthenticated: true });
+  const { user, loading: authLoading, isAuthenticated, logout } = useAuth({ redirectOnUnauthenticated: true });
   const { theme, toggleTheme } = useTheme();
   const { direction } = useLanguage();
   const [activeTab, setActiveTab] = useState<"info" | "bookings" | "invoices">("info");
@@ -47,12 +48,25 @@ export default function Profile() {
     setCommercialRegister(user.commercialRegister || "");
   }, [user]);
 
+  // The badge in the header must state the account's real identity status, not
+  // a fixed claim: an account nobody checked reads as unverified.
+  const kycStatusQuery = trpc.kyc.status.useQuery(undefined, { enabled: isAuthenticated });
+  const identityVerified = kycStatusQuery.data?.status === "verified";
   const bookingsQuery = trpc.bookings.list.useQuery(undefined, { enabled: isAuthenticated });
   const invoicesQuery = trpc.invoices.list.useQuery(undefined, { enabled: isAuthenticated });
   const displayName = name || user?.name || "مستخدم ALTUSplace";
   const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase() || "BR";
 
   const invoicesByBooking = useMemo(() => new Map((invoicesQuery.data ?? []).map(invoice => [invoice.bookingId, invoice])), [invoicesQuery.data]);
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      toast.success("تم تسجيل الخروج من حسابك.");
+    } catch {
+      toast.error("تعذر تسجيل الخروج. حاول مرة أخرى.");
+    }
+  };
 
   const saveProfile = (event: React.FormEvent) => {
     event.preventDefault();
@@ -106,9 +120,15 @@ export default function Profile() {
             <div className="flex items-center gap-4">
               <div className="w-20 h-20 rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center font-black text-2xl">{initials}</div>
               <div>
-                <div className="inline-flex items-center gap-1.5 text-xs bg-emerald-400/10 text-emerald-300 px-3 py-1 rounded-full mb-2">
-                  <ShieldCheck className="w-3.5 h-3.5" /> حساب مصادق عليه
-                </div>
+                {identityVerified ? (
+                  <div className="inline-flex items-center gap-1.5 text-xs bg-emerald-400/10 text-emerald-300 px-3 py-1 rounded-full mb-2">
+                    <ShieldCheck className="w-3.5 h-3.5" /> حساب مصادق عليه
+                  </div>
+                ) : kycStatusQuery.isSuccess ? (
+                  <Link href="/kyc" className="inline-flex items-center gap-1.5 text-xs bg-amber-400/10 text-amber-200 px-3 py-1 rounded-full mb-2 hover:bg-amber-400/20">
+                    <ShieldAlert className="w-3.5 h-3.5" /> حساب غير موثق — تحقق من الهوية
+                  </Link>
+                ) : null}
                 <h1 className="text-2xl font-black">{displayName}</h1>
                 <p className="text-sm text-slate-300 dark:text-[#D6D6DB] flex items-center gap-2 mt-1"><Mail className="w-4 h-4 text-amber-400" />{user.email || "البريد غير متوفر"}</p>
               </div>
@@ -123,6 +143,9 @@ export default function Profile() {
                   <Icon className="w-3.5 h-3.5" /> {label}
                 </button>
               ))}
+              <button type="button" onClick={handleLogout} className="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-slate-800 dark:bg-[#2C2C2E] text-slate-300 dark:text-[#D6D6DB] hover:text-white">
+                <LogOut className="w-3.5 h-3.5" /> تسجيل الخروج
+              </button>
             </div>
           </div>
         </section>
