@@ -77,10 +77,14 @@ describe("single-URL language model guards", () => {
     expect(alternateHreflangs(SEO)).toEqual(["x-default"]);
   });
 
-  it("ships no per-locale hreflang in the static or prerendered head", () => {
+  it("ships no per-locale hreflang in the static head, and clears stale ones", () => {
     expect(INDEX_HTML).not.toMatch(/hreflang="(?!x-default)/);
-    // seo.ts actively drops any per-locale alternate it finds...
-    expect(SEO).toContain('not([hreflang="x-default"])');
+    // seo.ts drops EVERY alternate it finds before re-adding the page's own, so
+    // a locale page can never inherit the previous page's siblings...
+    expect(SEO).toContain('link[rel="alternate"][hreflang]');
+    // ...and per-locale hreflang is opt-in: only a page that passes `alternates`
+    // (the route landing pages, which exist at three URLs) gets them.
+    expect(SEO).toContain("alternates: readonly SeoAlternate[] = []");
     // ...and the prerenderer strips hreflang tags from the template before
     // re-injecting the single x-default.
     expect(PRERENDER).toContain('rel="(?:canonical|alternate)"');
