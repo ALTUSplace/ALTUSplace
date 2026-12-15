@@ -1,17 +1,19 @@
 /**
  * One support address, and it is the real one.
  *
- * The project's connected inbox is altussplace@gmail.com (two s). The site used
- * to publish ALTUSplace@gmail.com (one s), which is a different mailbox: a
- * customer writing there may be writing to a stranger. Every support surface now
- * reads SUPPORT_EMAIL, and this guard keeps the one-s address out of the source.
+ * The owner decided on 2026-12-15 that contact.altusplace@gmail.com is the one
+ * and only support address, for customers and agencies alike. The site used to
+ * publish ALTUSplace@gmail.com (one s) and then altussplace@gmail.com (two s);
+ * both are wrong now, and a customer writing to either may reach nobody. Every
+ * support surface reads SUPPORT_EMAIL, and this guard keeps the old spellings
+ * out of the source.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { SUPPORT_EMAIL } from "../../client/src/config/brand";
 
-const WRONG_ADDRESS = "ALTUSplace@gmail.com";
+const RETIRED_ADDRESSES = ["ALTUSplace@gmail.com", "altussplace@gmail.com"];
 const SOURCE_ROOTS = ["client/src", "server"];
 
 function sourceFiles(dir: string, found: string[] = []): string[] {
@@ -28,15 +30,18 @@ function sourceFiles(dir: string, found: string[] = []): string[] {
 }
 
 describe("the support address", () => {
-  it("is the connected inbox, spelled with two s", () => {
-    expect(SUPPORT_EMAIL).toBe("altussplace@gmail.com");
+  it("is the single address the owner named", () => {
+    expect(SUPPORT_EMAIL).toBe("contact.altusplace@gmail.com");
   });
 
-  it("never appears in the one-s spelling anywhere in the source", () => {
+  it("is the only support address in the source", () => {
     const offenders = SOURCE_ROOTS.flatMap((root) =>
-      sourceFiles(resolve(process.cwd(), root)).filter((file) =>
-        readFileSync(file, "utf8").includes(WRONG_ADDRESS),
-      ),
+      sourceFiles(resolve(process.cwd(), root)).flatMap((file) => {
+        const text = readFileSync(file, "utf8");
+        return RETIRED_ADDRESSES.filter((address) => text.includes(address)).map(
+          (address) => `${file}: ${address}`,
+        );
+      }),
     );
     expect(offenders).toEqual([]);
   });
