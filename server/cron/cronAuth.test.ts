@@ -25,16 +25,31 @@ afterEach(() => {
 });
 
 describe("verifyCron", () => {
-  it("accepts a request with the x-vercel-cron header", () => {
+  it("rejects a bare x-vercel-cron header in production", () => {
+    // Any client can send this header. It used to be enough to run the job:
+    // POST /api/cron/ical-sync with x-vercel-cron: 1 returned 200 anonymously.
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("CRON_SECRET", "s3cret-value");
     const { req, res, next } = makeHarness();
     req.headers["x-vercel-cron"] = "1";
 
     verifyCron(req as Request, res as Response, next as NextFunction);
 
-    expect(next).toHaveBeenCalledTimes(1);
-    expect(res.status).not.toHaveBeenCalled();
-    expect(res.json).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("rejects every request when CRON_SECRET is not configured (fail closed)", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("CRON_SECRET", "");
+    const { req, res, next } = makeHarness();
+    req.headers["x-vercel-cron"] = "1";
+    req.headers.authorization = "Bearer anything";
+
+    verifyCron(req as Request, res as Response, next as NextFunction);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(next).not.toHaveBeenCalled();
   });
 
   it("accepts a request with a valid CRON_SECRET bearer token", () => {
@@ -107,10 +122,24 @@ describe("verifyScheduledTask", () => {
     expect(sdk.authenticateRequest).not.toHaveBeenCalled();
   });
 
-  it("accepts the x-vercel-cron credential without a session", async () => {
+  it("rejects a bare x-vercel-cron header without a session", async () => {
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("CRON_SECRET", "s3cret-value");
+    vi.mocked(sdk.authenticateRequest).mockRejectedValue(new Error("no session"));
     const { req, res, next } = makeHarness();
     req.headers["x-vercel-cron"] = "1";
+
+    await verifyScheduledTask(req as Request, res as Response, next as NextFunction);
+
+    expect(next).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(401);
+  });
+
+  it("accepts the CRON_SECRET bearer without a session", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("CRON_SECRET", "s3cret-value");
+    const { req, res, next } = makeHarness();
+    req.headers.authorization = "Bearer s3cret-value";
 
     await verifyScheduledTask(req as Request, res as Response, next as NextFunction);
 
