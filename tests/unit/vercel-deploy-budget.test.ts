@@ -1,13 +1,16 @@
 /**
- * Deployment budget guard.
+ * Production deploy guard.
  *
- * Vercel's free plan allows a fixed number of deployments per day, and every
- * push to a branch used to build a preview that spent the same allowance the
- * production deploy needs. Production deployability is the thing that matters:
- * a preview proves nothing that GitHub Actions CI does not already prove.
+ * `git.deploymentEnabled` was added here to stop preview builds spending the
+ * free-plan allowance. It silenced the production deploy instead: after it
+ * landed, two merges to main (11:13 and 11:19 UTC on 2026-12-15) produced no
+ * deployment at all, while branch pushes still built previews. The switch
+ * depends on the project's production branch name matching the key exactly, and
+ * that mapping cannot be read without Vercel dashboard access.
  *
- * `git.deploymentEnabled` with only `main` enabled makes Vercel skip every
- * non-production branch, so one merge a day costs exactly one deployment.
+ * So the repo must not carry it. Preview spending is a dashboard concern
+ * (Ignored Build Step), and a silent production outage is far worse than a
+ * spent allowance.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -17,10 +20,8 @@ const vercelConfig = JSON.parse(
   readFileSync(resolve(process.cwd(), "vercel.json"), "utf8"),
 ) as { git?: { deploymentEnabled?: Record<string, boolean> } };
 
-describe("Vercel deployments are production only", () => {
-  it("enables deployments for main and for no other branch", () => {
-    const enabled = vercelConfig.git?.deploymentEnabled;
-    expect(enabled).toBeDefined();
-    expect(enabled).toEqual({ main: true });
+describe("vercel.json does not disable deployments by branch", () => {
+  it("carries no git.deploymentEnabled switch", () => {
+    expect(vercelConfig.git?.deploymentEnabled).toBeUndefined();
   });
 });
