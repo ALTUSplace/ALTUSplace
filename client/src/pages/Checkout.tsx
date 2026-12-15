@@ -511,11 +511,9 @@ export default function CheckoutPage() {
       ));
       return;
     }
-    if (isAuthenticated && !kycVerified) {
-      toast.error(t('checkoutKycRequired'));
-      setLocation('/kyc');
-      return;
-    }
+    // No identity gate on the request itself: the customer sends the request
+    // with the licence and the ID attached and completes verification in person
+    // at the agency. KYC is still enforced by the server on the payment path.
     const handoffUrl = isGuest ? guestWhatsappUrl : whatsappUrl;
     // No published agency number: a guest has nothing to send the request to,
     // so they are routed to the account flow by the auth gate above. A
@@ -982,16 +980,9 @@ export default function CheckoutPage() {
                   </div>
                 )}
                 {kycBlocked ? (
-                  <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-700" role="alert">
-                    <p className="flex items-center gap-1.5 font-bold">
-                      <ShieldAlert className="h-3.5 w-3.5" />
-                      {t('checkoutKycRequiredTitle').replace('{status}', kycStatusLabel)}
-                    </p>
-                    <p className="mt-1">{t('checkoutKycRequiredBody')}</p>
-                    <Button type="button" onClick={() => setLocation('/kyc')} className="mt-2 w-full bg-amber-500 font-bold text-slate-950 hover:bg-amber-600">
-                      {t('checkoutKycAction')}
-                    </Button>
-                  </div>
+                  <p className="rounded-lg border border-border-subtle bg-bg-muted p-2.5 text-[11px] leading-relaxed text-ink-secondary">
+                    {t('checkoutKycNoteAtHandover')}
+                  </p>
                 ) : (
                   <div className="space-y-3">
                     {!isGuest && (!isFormValid ? (
@@ -1028,4 +1019,4 @@ export default function CheckoutPage() {
 
 function calcDays(startDate: string, endDate: string): number {
   return calculateRentalDays(startDate, endDate);
-}
+                          }
