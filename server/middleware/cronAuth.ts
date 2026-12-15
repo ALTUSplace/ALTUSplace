@@ -1,14 +1,22 @@
+import { timingSafeEqual } from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
 import { sdk } from "../_core/sdk";
 
 /**
  * Guards Vercel Cron endpoints (/api/cron/*).
  *
- * Vercel's scheduler automatically attaches an `x-vercel-cron` header to cron
- * requests, so that is the primary trust signal. When the job runs on a
- * self-hosted scheduler (or the header cannot be trusted), fall back to a
- * bearer token matching CRON_SECRET. Outside production the guard is bypassed
- * so cron flows can be exercised locally and in tests.
+ * The only header credential accepted in production is the shared secret Vercel
+ * attaches to its own scheduled invocations when CRON_SECRET is configured:
+ * `Authorization: Bearer <CRON_SECRET>`.
+ *
+ * The `x-vercel-cron` header is NOT a credential. Any client can send it, and it
+ * used to be trusted on its own: `POST /api/cron/ical-sync` with
+ * `x-vercel-cron: 1` ran the job for an anonymous caller. It is now ignored.
+ *
+ * The guard fails closed. With no CRON_SECRET in production every scheduled
+ * request is rejected, because an endpoint anyone can trigger is worse than a
+ * job that stops: the misconfiguration is logged once so it is visible instead
+ * of silent.
  *
  * @param req  Incoming HTTP request
  * @param res  HTTP response
@@ -30,9 +38,9 @@ export function verifyCron(req: Request, res: Response, next: NextFunction): voi
  * These endpoints are invoked by the Manus heartbeat scheduler with a signed
  * cron session (`cron_*` openId + `task_uid`), NOT by Vercel Cron, so
  * verifyCron alone would reject every production callback. This guard accepts
- * the same scheduler credentials as /api/cron/* AND a valid platform cron
- * session; the handler still re-verifies `isCron && taskUid` before doing any
- * work, so the route can never run unauthenticated in production.
+ * the shared CRON_SECRET bearer AND a valid platform cron session; the handler
+ * still re-verifies `isCron && taskUid` before doing any work, so the route can
+ * never run unauthenticated in production.
  *
  * @param req  Incoming HTTP request
  * @param res  HTTP response
@@ -61,20 +69,37 @@ export async function verifyScheduledTask(
   res.status(401).json({ error: "Unauthorized" });
 }
 
+let warnedMissingSecret = false;
+
 /**
- * Shared scheduler trust signals. Outside production the checks are bypassed
- * so cron flows can be exercised locally and in tests (unchanged behavior);
- * production accepts the Vercel cron header or "Authorization: Bearer
- * <CRON_SECRET>".
+ * Shared scheduler trust signal. Outside production the check is bypassed so
+ * cron flows can be exercised locally and in tests. In production only the
+ * CRON_SECRET bearer counts: a spoofable header never does.
  */
 function hasSchedulerCredential(req: Request): boolean {
   // Development / test: allow unauthenticated cron pings.
   if (process.env.NODE_ENV !== "production") return true;
 
-  // Vercel adds this header automatically to scheduled invocations.
-  if (req.headers["x-vercel-cron"]) return true;
-
-  // Self-hosted fallback: require "Authorization: Bearer <CRON_SECRET>".
   const secret = process.env.CRON_SECRET;
-  return Boolean(secret) && req.headers.authorization === `Bearer ${secret}`;
+  if (!secret) {
+    if (!warnedMissingSecret) {
+      warnedMissingSecret = true;
+      console.error(
+        "[cron] CRON_SECRET is not configured: scheduled jobs are rejected until it is set in the environment",
+      );
+    }
+    return false;
+  }
+
+  return bearerMatches(req.headers.authorization, secret);
+}
+
+/** Constant-time comparison of `Authorization: Bearer <secret>`. */
+function bearerMatches(header: string | undefined, secret: string): boolean {
+  const prefix = "Bearer ";
+  if (typeof header !== "string" || !header.startsWith(prefix)) return false;
+  const provided = Buffer.from(header.slice(prefix.length), "utf8");
+  const expected = Buffer.from(secret, "utf8");
+  if (provided.length !== expected.length) return false;
+  return timingSafeEqual(provided, expected);
 }
