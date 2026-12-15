@@ -138,6 +138,25 @@ function propertiesHubJsonLd() {
   };
 }
 
+/** Structured data for the booking-steps article (second post). */
+function bookingStepsJsonLd() {
+  const url = `${SITE_URL}/blog/reserver-voiture-en-ligne-maroc`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: "كيفاش كتحجز سيارة: الخطوات واحدة بواحدة",
+    description:
+      "خطوات الحجز فـ ALTUSplace: اختيار السيارة والتواريخ، الشروط، الوثائق، التأكيد، والضمان عند الوكالة.",
+    inLanguage: "ar-MA",
+    datePublished: "2026-12-15",
+    dateModified: "2026-12-15",
+    author: { "@type": "Organization", name: "ALTUSplace", url: `${SITE_URL}/` },
+    publisher: { "@id": `${SITE_URL}/#organization` },
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
+    url,
+  };
+}
+
 /**
  * Structured data for the first blog article. A real `Article` (not a
  * `BlogPosting` stub) because the page has a body, a date and a publisher;
@@ -227,6 +246,14 @@ const STATIC_ROUTES = [
     description:
       "الضمان، الفرانشيز، الكيلومترات، الوقود، السن وسياسة الإلغاء: شرح بسيط لكل بند فشروط كراء السيارة بالمغرب، وكيفاش تقراه فكل عرض فـ ALTUSplace قبل ما تحجز.",
     jsonLd: articleJsonLd(),
+  },
+  {
+    path: "/blog/reserver-voiture-en-ligne-maroc",
+    file: "blog/reserver-voiture-en-ligne-maroc/index.html",
+    title: "كيفاش تحجز سيارة أونلاين فالمغرب: الخطوات | ALTUSplace",
+    description:
+      "دليل عملي لخطوات الحجز فـ ALTUSplace: اختيار السيارة والتواريخ، قراية الشروط، رفع الوثائق، التأكيد الفوري ولا طلب الحجز، والضمان اللي كيتخلص عند الوكالة.",
+    jsonLd: bookingStepsJsonLd(),
   },
 ];
 
