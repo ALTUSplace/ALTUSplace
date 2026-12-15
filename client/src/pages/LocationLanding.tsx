@@ -205,6 +205,7 @@ function CityLocationPage({ city, canonicalPath: canonicalPathProp }: { city: st
                   unitLabel={isCarCategory(item.category) ? "درهم / يوم" : "درهم / شهر"}
                   images={item.imageUrl ? [item.imageUrl] : []}
                   type={isCarCategory(item.category) ? "car" : "property"}
+                  isDemo={item.isDemo === true}
                   hostName={publicHostName(item.ownerName)}
                   isFavorite={favorites.isFavorite(item.id)}
                   onToggleFavorite={() => favorites.toggleFavorite(item.id)}
