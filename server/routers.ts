@@ -2519,8 +2519,11 @@ export const appRouter = router({
       if (!db) return [];
       try {
         // Join the listing owner so the renter page can offer a post-submission
-        // agency WhatsApp CTA. Only the PUBLIC agency number is joined, and it
-        // is released only once the booking is confirmed (M-7).
+        // agency WhatsApp CTA. Only the PUBLIC agency number is joined, and it is
+        // released as soon as the request exists: the platform takes no commission
+        // and holds no money, so there is nothing to protect by withholding a
+        // number the listing page already shows to everyone. The private
+        // booking-alert number (whatsappPhone) is never returned to renters.
         const base = db.select({
           ...getTableColumns(bookings),
           agencyWhatsApp: users.whatsappNumber,
@@ -2530,10 +2533,7 @@ export const appRouter = router({
         const rows = ctx.user!.role === 'admin'
           ? await base.orderBy(desc(bookings.createdAt))
           : await base.where(eq(bookings.renterId, ctx.user!.id)).orderBy(desc(bookings.createdAt));
-        return rows.map((row) => ({
-          ...row,
-          agencyWhatsApp: row.status === "Confirmed" ? row.agencyWhatsApp : null,
-        }));
+        return rows;
       } catch (error) {
         console.error("[bookings.list] Failed to load bookings:", error);
         return [];
@@ -2569,13 +2569,10 @@ export const appRouter = router({
         if (!booking || (ctx.user!.role !== "admin" && booking.renterId !== ctx.user!.id)) {
           throw new TRPCError({ code: "NOT_FOUND", message: "الحجز غير موجود أو لا يخص حسابك." });
         }
-        // The PUBLIC agency number stays hidden until the booking is confirmed,
-        // so a pending request never hands out a contact number. The private
-        // booking-alert number (whatsappPhone) is never returned to renters (M-7).
-        return {
-          ...booking,
-          agencyWhatsApp: booking.status === "Confirmed" ? booking.agencyWhatsApp : null,
-        };
+        // The PUBLIC agency number is released with the request itself (see
+        // bookings.list). The private booking-alert number (whatsappPhone) is
+        // never returned to renters (M-7).
+        return booking;
       }),
 
     create: protectedProcedure
@@ -2673,9 +2670,11 @@ export const appRouter = router({
           ? monthlyRate * monthlyMonths
           : listing[0].pricePerDay * durationDays;
 
-        // Identity gate — the platform only accepts renters whose identity has
-        // been verified with the document required for the listing category.
-        await assertKycEligibleToBook({ db, user: ctx.user!, category: listing[0].category ?? null });
+        // No identity gate here on purpose. A booking request is an ask, not a
+        // payment: the owner's model is that the customer sends the request with
+        // the licence and the ID attached and brings them to the agency in
+        // person. KYC stays enforced where it belongs, on the payment path
+        // (payments.create) and at handover.
 
         // Add-ons are re-priced server-side from the canonical catalog so the
         // stored total always reconciles with the checkout preview.
@@ -2869,6 +2868,10 @@ export const appRouter = router({
         category: listings.category,
         renterName: users.name,
         renterEmail: users.email,
+        // The agency owns the listing and the request came to it; the renter's
+        // phone belongs on the request row so it can answer by call, not only
+        // by email.
+        renterPhone: users.whatsappPhone,
       }).from(bookings)
         .innerJoin(listings, eq(bookings.listingId, listings.id))
         .leftJoin(users, eq(bookings.renterId, users.id))
@@ -3057,9 +3060,11 @@ export const appRouter = router({
           }
         }
 
-        // ALTUSplace takes no commission and charges no fee, so there is no tax
-        // for the platform to compute: the invoice total is the amount paid.
-        const totals = calculateInvoiceTotals(booking.totalPrice, booking.commissionFee);
+        const settings = await db.select({
+          vatRateBasisPoints: platformSettings.vatRateBasisPoints,
+        }).from(platformSettings).limit(1);
+        const vatRateBasisPoints = settings[0]?.vatRateBasisPoints ?? 2_000;
+        const totals = calculateInvoiceTotals(booking.totalPrice, booking.commissionFee, vatRateBasisPoints);
 
         if (!gatewaySupportsCurrency(input.method, input.currency)) {
           throw new Error("طريقة الدفع هذه غير مدعومة بالعملة المختارة.");
@@ -3081,6 +3086,7 @@ export const appRouter = router({
         const convertedTotal = Math.max(1, convertFromMAD(totals.total, input.currency, exchangeRates));
         const convertedSubtotal = Math.max(0, convertFromMAD(totals.subtotal, input.currency, exchangeRates));
         const convertedCommission = Math.max(0, convertFromMAD(totals.commissionFee, input.currency, exchangeRates));
+        const convertedVat = convertedTotal - convertedSubtotal;
 
         const charge = await createProviderCharge({
           gateway: input.method as GatewayCode,
@@ -3169,10 +3175,8 @@ export const appRouter = router({
           payerId: booking.renterId,
           subtotal: convertedSubtotal,
           commissionFee: convertedCommission,
-          // Nothing of ours sits in the price, so there is no VAT to record.
-          // The columns stay for schema compatibility and are written as zero.
-          vatRateBasisPoints: 0,
-          vatAmount: 0,
+          vatRateBasisPoints: totals.vatRateBasisPoints,
+          vatAmount: convertedVat,
           total: convertedTotal,
           currency: input.currency,
           status: paymentStatus === "Succeeded" ? "Issued" : "Pending",
