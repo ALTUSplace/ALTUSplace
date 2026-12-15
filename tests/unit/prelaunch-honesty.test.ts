@@ -61,6 +61,14 @@ describe("the account area", () => {
     expect(getTranslation("ar", "logout")).toBe("تسجيل الخروج");
   });
 
+  it("never labels an unchecked account as verified", () => {
+    const profile = read("client/src/pages/Profile.tsx");
+    expect(profile).toContain("kyc.status.useQuery");
+    expect(profile).toContain("identityVerified");
+    // The verified badge may only render from the real identity status.
+    expect(profile).not.toContain('text-xs bg-emerald-400/10 text-emerald-300 px-3 py-1 rounded-full mb-2">\n                  <ShieldCheck className="w-3.5 h-3.5" /> حساب مصادق عليه');
+  });
+
   it("no longer mounts the simulated 2FA dialog", () => {
     // Any six digits used to "verify" and the recovery codes were constants in
     // the bundle, so the entry point is gone until real 2FA exists.
