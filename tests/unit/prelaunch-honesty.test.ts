@@ -9,6 +9,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { getTranslation, SUPPORTED_LANGUAGES } from "../../client/src/contexts/LanguageContext";
 
 const read = (relativePath: string) => readFileSync(resolve(process.cwd(), relativePath), "utf8");
 
@@ -49,6 +50,15 @@ describe("the account area", () => {
   it("offers a logout control in the navigation and on the profile page", () => {
     expect(read("client/src/components/Navbar.tsx")).toContain('t("logout")');
     expect(read("client/src/pages/Profile.tsx")).toContain("handleLogout");
+  });
+
+  it("names the logout control in every language", () => {
+    for (const language of SUPPORTED_LANGUAGES) {
+      const label = getTranslation(language, "logout");
+      expect(label.length).toBeGreaterThan(0);
+      expect(label).not.toBe("logout");
+    }
+    expect(getTranslation("ar", "logout")).toBe("تسجيل الخروج");
   });
 
   it("no longer mounts the simulated 2FA dialog", () => {
