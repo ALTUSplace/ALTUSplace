@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "if [ \"$VERCEL_GIT_COMMIT_REF\" != \"main\" ]; then exit 0; else exit 1; fi",
   "installCommand": "pnpm install",
   "buildCommand": "pnpm install && node scripts/deploy-migrate.mjs && pnpm build",
   "outputDirectory": "dist/public",
