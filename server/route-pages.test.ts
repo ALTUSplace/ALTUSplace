@@ -16,9 +16,11 @@ import {
   ROUTE_PAGES,
   ROUTE_PAGE_PATHS,
   routeAlternates,
+  routeAvailableLocales,
   routeCopyFor,
   routePageFromSlug,
   routePathFor,
+  type RoutePage,
 } from "../shared/routes/routePages";
 import { classifySpaPath } from "../shared/routes/spaPaths";
 import { buildStaticSitemap, STATIC_PAGES } from "../shared/sitemap";
@@ -99,7 +101,7 @@ describe("prerendered metadata is the page's own, in the URL's language", () => 
     for (const page of ROUTE_PAGES) {
       for (const locale of ROUTE_LOCALES) {
         const path = routePathFor(page.slug, locale);
-        const copy = routeCopyFor(page, locale);
+        const copy = routeCopyFor(page, locale)!;
         const meta = await resolveRouteMetadata(path, SITE);
         expect(meta.title, path).toBe(copy.title);
         expect(meta.description, path).toBe(copy.description);
@@ -132,7 +134,7 @@ describe("the copy stays inside what the platform can say", () => {
   it("carries no claim the site cannot keep", () => {
     for (const page of ROUTE_PAGES) {
       for (const locale of ROUTE_LOCALES) {
-        const copy = routeCopyFor(page, locale);
+        const copy = routeCopyFor(page, locale)!;
         const text = [
           copy.h1,
           copy.title,
@@ -185,7 +187,7 @@ describe("the copy stays inside what the platform can say", () => {
   it("has approved copy in all three languages for every route", () => {
     for (const page of ROUTE_PAGES) {
       for (const locale of ROUTE_LOCALES) {
-        const copy = routeCopyFor(page, locale);
+        const copy = routeCopyFor(page, locale)!;
         expect(copy.h1.length, `${page.slug} ${locale} h1`).toBeGreaterThan(0);
         expect(copy.title, `${page.slug} ${locale} title`).toContain("ALTUSplace");
         expect(copy.intro.length, `${page.slug} ${locale} intro`).toBeGreaterThan(80);
@@ -196,5 +198,71 @@ describe("the copy stays inside what the platform can say", () => {
         );
       }
     }
+  });
+});
+
+describe("a language with no copy is a 404, not Arabic in disguise", () => {
+  /** A route that is written in Arabic and French only. */
+  const partial: RoutePage = {
+    ...ROUTE_PAGES[0],
+    copy: { ar: ROUTE_PAGES[0].copy.ar, fr: ROUTE_PAGES[0].copy.fr } as RoutePage["copy"],
+  };
+
+  it("returns null instead of falling back to Arabic", () => {
+    expect(routeCopyFor(partial, "en")).toBeNull();
+    expect(routeCopyFor(partial, "fr")).not.toBeNull();
+  });
+
+  it("lists only the languages that exist", () => {
+    expect(routeAvailableLocales(partial)).toEqual(["ar", "fr"]);
+  });
+
+  it("keeps a missing language out of the hreflang set", () => {
+    for (const page of ROUTE_PAGES) {
+      const alternates = routeAlternates(page.slug);
+      const languages = alternates
+        .map((alternate) => alternate.hreflang)
+        .filter((tag) => tag !== "x-default");
+      expect(languages.sort()).toEqual([...routeAvailableLocales(page)].sort());
+    }
+  });
+
+  it("keeps the sitemap in step with the copy that exists", () => {
+    // shared/sitemap.ts is dependency-free by contract, so it carries its own
+    // locale list. This test is what keeps that list honest: a route whose
+    // French or English copy disappears fails here before it reaches a crawler.
+    const sitemapRoutePaths = STATIC_PAGES.map((entry) => entry.path).filter((path) =>
+      /(^|\/)route\//.test(path),
+    );
+    for (const page of ROUTE_PAGES) {
+      for (const locale of ROUTE_LOCALES) {
+        const path = routePathFor(page.slug, locale);
+        if (routeCopyFor(page, locale)) {
+          expect(sitemapRoutePaths, `${path} has copy but is not in the sitemap`).toContain(path);
+        } else {
+          expect(sitemapRoutePaths, `${path} has no copy but is in the sitemap`).not.toContain(path);
+        }
+      }
+    }
+  });
+});
+
+describe("the crawler and the page agree on noindex", () => {
+  it("serves a route with visible cars as indexable", async () => {
+    // No database in this test, so the count is unknown and the page stays
+    // indexable: a transient database error must not deindex a live page.
+    const meta = await resolveRouteMetadata("/route/casablanca-marrakech", SITE);
+    expect(meta.robots).toContain("index");
+    expect(meta.notFound).toBeUndefined();
+  });
+
+  it("counts with the same filter the page uses", () => {
+    // The prerenderer must not roll its own visibility rule: the shared filter
+    // is what hides a photo-less, lorem or demo-owned row.
+    const source = read("server/_core/prerender.ts");
+    expect(source).toContain("filterMarketplaceListings");
+    expect(source).toContain("matchListingCity");
+    expect(source).toContain("countVisibleCarsInCity");
+    expect(source).toContain("visibleCars === null || visibleCars > 0");
   });
 });
