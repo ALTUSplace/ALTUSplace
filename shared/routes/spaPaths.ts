@@ -81,6 +81,8 @@ export const SPA_STATIC_ROUTES: readonly string[] = [
  *   /locations/:slug, /city/:slug      -> two patterns (distinct URL spaces)
  *   /voucher/:code, /messages/:bookingId -> one each
  *   /agency/:id                        -> one (the public agency page)
+ *   /route/:slug                       -> one (the SEO route landing pages)
+ *   /fr/route/:slug, /en/route/:slug   -> one pattern (the same pages per locale)
  * A parameterised route is only "known" when the URL actually carries the
  * parameter segment.
  */
@@ -88,6 +90,8 @@ export const SPA_DYNAMIC_ROUTE_PATTERNS: readonly RegExp[] = [
   /^\/(?:car|property)\/[^/?#]+$/,
   /^\/locations\/[^/?#]+$/,
   /^\/city\/[^/?#]+$/,
+  /^\/route\/[^/?#]+$/,
+  /^\/(?:fr|en)\/route\/[^/?#]+$/,
   /^\/voucher\/[^/?#]+$/,
   /^\/messages\/[^/?#]+$/,
   /^\/agency\/[^/?#]+$/,

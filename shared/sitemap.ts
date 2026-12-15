@@ -5,11 +5,16 @@
  * imported from both a Node build script and the serverless bundle.
  */
 
+/** A `hreflang` alternate for one URL: the language and the URL it lives at. */
+export type SitemapAlternate = { hreflang: string; href: string };
+
 export type SitemapEntry = {
   loc: string;
   lastmod?: string;
   changefreq?: string;
   priority?: string;
+  /** The same page in its other languages, declared so Google indexes them together. */
+  alternates?: ReadonlyArray<SitemapAlternate>;
 };
 
 export const STATIC_SITEMAP_PATH = "/sitemap-static.xml";
@@ -17,12 +22,61 @@ export const CITIES_SITEMAP_PATH = "/sitemap-cities.xml";
 export const LISTINGS_SITEMAP_PATH = "/api/sitemap-listings.xml";
 export const COMPANIES_SITEMAP_PATH = "/api/sitemap-companies.xml";
 
+export type StaticPage = {
+  path: string;
+  changefreq: string;
+  priority: string;
+  alternates?: ReadonlyArray<{ hreflang: string; path: string }>;
+};
+
+/**
+ * The route landing pages, one URL per language. They are generated from
+ * `shared/routes/routePages.ts` so a route cannot exist as a page without being
+ * in the sitemap, and each URL carries its three siblings as alternates: the
+ * Arabic page is also the `x-default`.
+ */
+const ROUTE_SLUGS: readonly string[] = [
+  "casablanca-marrakech",
+  "casablanca-agadir",
+  "casablanca-tangier",
+  "marrakech-agadir",
+  "marrakech-essaouira",
+];
+
+const ROUTE_LOCALES: readonly string[] = ["ar", "fr", "en"];
+
+/**
+ * The URLs of one route in its three languages. Arabic, the site default, has
+ * no prefix. `routePages.ts` is the source of that shape and
+ * `server/route-pages.test.ts` fails if this list and the catalog disagree.
+ */
+function routeUrls(slug: string): StaticPage[] {
+  const paths = ROUTE_LOCALES.map((locale) => (locale === "ar" ? `/route/${slug}` : `/${locale}/route/${slug}`));
+  const alternates = [
+    ...paths.map((path, index) => ({ hreflang: ROUTE_LOCALES[index] as string, path })),
+    { hreflang: "x-default", path: paths[0] },
+  ];
+  return paths.map((path) => ({
+    path,
+    changefreq: "monthly",
+    priority: "0.7",
+    alternates,
+  }));
+}
+
+function buildRouteStaticPages(): StaticPage[] {
+  const pages: StaticPage[] = [];
+  for (const slug of ROUTE_SLUGS) pages.push(...routeUrls(slug));
+  return pages;
+}
+
 /** Public, canonical, 200-status pages that are not city/entity pages. */
-export const STATIC_PAGES: ReadonlyArray<{ path: string; changefreq: string; priority: string }> = [
+export const STATIC_PAGES: ReadonlyArray<StaticPage> = [
   { path: "/", changefreq: "daily", priority: "1.0" },
   { path: "/search", changefreq: "daily", priority: "0.9" },
   { path: "/properties/for-rent", changefreq: "weekly", priority: "0.8" },
   { path: "/locations", changefreq: "weekly", priority: "0.8" },
+  ...buildRouteStaticPages(),
   { path: "/blog", changefreq: "weekly", priority: "0.6" },
   {
     path: "/blog/conditions-location-voiture-maroc",
@@ -64,13 +118,18 @@ export function buildUrlset(entries: SitemapEntry[]): string {
   const urls = entries
     .map((entry) => {
       const lines = [`    <loc>${escapeXml(entry.loc)}</loc>`];
+      for (const alternate of entry.alternates ?? []) {
+        lines.push(
+          `    <xhtml:link rel="alternate" hreflang="${escapeXml(alternate.hreflang)}" href="${escapeXml(alternate.href)}"/>`,
+        );
+      }
       if (entry.lastmod) lines.push(`    <lastmod>${escapeXml(entry.lastmod)}</lastmod>`);
       if (entry.changefreq) lines.push(`    <changefreq>${escapeXml(entry.changefreq)}</changefreq>`);
       if (entry.priority) lines.push(`    <priority>${escapeXml(entry.priority)}</priority>`);
       return `  <url>\n${lines.join("\n")}\n  </url>`;
     })
     .join("\n");
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`;
 }
 
 export function buildSitemapIndex(sitemapUrls: string[]): string {
@@ -89,6 +148,10 @@ export function buildStaticSitemap(siteUrl: string, lastmod?: string): string {
   return buildUrlset(
     STATIC_PAGES.map((page) => ({
       loc: `${base}${page.path}`,
+      alternates: page.alternates?.map((alternate) => ({
+        hreflang: alternate.hreflang,
+        href: `${base}${alternate.path}`,
+      })),
       lastmod,
       changefreq: page.changefreq,
       priority: page.priority,

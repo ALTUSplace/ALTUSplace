@@ -92,19 +92,31 @@ function upsertLink(rel: string, href: string, hreflang?: string): void {
   el.href = href;
 }
 
+/** One `hreflang` alternate: the language and the path it lives at. */
+export type SeoAlternate = { hreflang: string; path: string };
+
 /**
  * Keeps canonical + localized alternates pointing at the same resource so the
- * language toggle does not fragment search ranking. Emits `x-default` only;
- * per-locale `hreflang` entries are deferred to the locale-subpath phase.
+ * language toggle does not fragment search ranking. Pages that exist in more
+ * than one language pass their sibling paths in `alternates`; everything else
+ * emits `x-default` alone, which is what a single-language URL should say.
  */
-export function applyLocales(language: SeoLanguage = "ar", path = "/"): void {
+export function applyLocales(
+  language: SeoLanguage = "ar",
+  path = "/",
+  alternates: readonly SeoAlternate[] = [],
+): void {
   if (typeof document === "undefined") return;
   document
-    .querySelectorAll<HTMLLinkElement>('link[rel="alternate"][hreflang]:not([hreflang="x-default"])')
+    .querySelectorAll<HTMLLinkElement>('link[rel="alternate"][hreflang]')
     .forEach((node) => node.remove());
   const canonical = canonicalUrl(path);
   upsertLink("canonical", canonical);
   upsertLink("alternate", canonical, "x-default");
+  for (const alternate of alternates) {
+    if (!alternate.hreflang || alternate.hreflang === "x-default") continue;
+    upsertLink("alternate", canonicalUrl(alternate.path), alternate.hreflang);
+  }
   upsertMeta("property", "og:locale", OPEN_GRAPH_LOCALES[language] ?? OPEN_GRAPH_LOCALES.ar);
 }
 
@@ -121,6 +133,8 @@ export type SeoInput = {
   robots?: string;
   /** Override the canonical path when the visible URL contains filters. */
   canonicalPath?: string;
+  /** Sibling URLs of the same page in other languages, for `hreflang`. */
+  alternates?: readonly SeoAlternate[];
 };
 
 const DEFAULT_ROBOTS = "index, follow, max-image-preview:large";
@@ -156,6 +170,7 @@ export function useSEO({
   type = "website",
   robots = DEFAULT_ROBOTS,
   canonicalPath,
+  alternates = [],
 }: SeoInput): void {
   if (typeof document === "undefined") return;
 
@@ -183,7 +198,7 @@ export function useSEO({
   upsertMeta("name", "twitter:card", "summary_large_image");
 
   upsertMeta("name", "robots", robots);
-  applyLocales(language, resolvedPath);
+  applyLocales(language, resolvedPath, alternates);
 }
 
 type JsonLdEntry = { "@context": string } & Record<string, unknown>;
