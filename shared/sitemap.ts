@@ -5,8 +5,6 @@
  * imported from both a Node build script and the serverless bundle.
  */
 
-import { ROUTE_LOCALES, ROUTE_PAGES, routeAlternates, routePathFor } from "./routes/routePages";
-
 /** A `hreflang` alternate for one URL: the language and the URL it lives at. */
 export type SitemapAlternate = { hreflang: string; href: string };
 
@@ -37,19 +35,38 @@ export type StaticPage = {
  * in the sitemap, and each URL carries its three siblings as alternates: the
  * Arabic page is also the `x-default`.
  */
+const ROUTE_SLUGS: readonly string[] = [
+  "casablanca-marrakech",
+  "casablanca-agadir",
+  "casablanca-tangier",
+  "marrakech-agadir",
+  "marrakech-essaouira",
+];
+
+const ROUTE_LOCALES: readonly string[] = ["ar", "fr", "en"];
+
+/**
+ * The URLs of one route in its three languages. Arabic, the site default, has
+ * no prefix. `routePages.ts` is the source of that shape and
+ * `server/route-pages.test.ts` fails if this list and the catalog disagree.
+ */
+function routeUrls(slug: string): StaticPage[] {
+  const paths = ROUTE_LOCALES.map((locale) => (locale === "ar" ? `/route/${slug}` : `/${locale}/route/${slug}`));
+  const alternates = [
+    ...paths.map((path, index) => ({ hreflang: ROUTE_LOCALES[index] as string, path })),
+    { hreflang: "x-default", path: paths[0] },
+  ];
+  return paths.map((path) => ({
+    path,
+    changefreq: "monthly",
+    priority: "0.7",
+    alternates,
+  }));
+}
+
 function buildRouteStaticPages(): StaticPage[] {
   const pages: StaticPage[] = [];
-  for (const routePage of ROUTE_PAGES) {
-    const alternates = routeAlternates(routePage.slug);
-    for (const locale of ROUTE_LOCALES) {
-      pages.push({
-        path: routePathFor(routePage.slug, locale),
-        changefreq: "monthly",
-        priority: "0.7",
-        alternates,
-      });
-    }
-  }
+  for (const slug of ROUTE_SLUGS) pages.push(...routeUrls(slug));
   return pages;
 }
 
