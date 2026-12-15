@@ -70,6 +70,7 @@ export const SPA_STATIC_ROUTES: readonly string[] = [
   "/about",
   "/blog",
   "/blog/conditions-location-voiture-maroc",
+  "/blog/reserver-voiture-en-ligne-maroc",
 ];
 
 /**
