@@ -36,7 +36,7 @@ export default function About() {
             <Users className="w-10 h-10 text-amber-400 mb-2" />
             <h2 className="text-xl font-bold text-white">دعم مستمر</h2>
             <p className="text-[#98989E] text-sm leading-relaxed">
-              فريق خدمة عملاء ودعم فوري عبر واتساب متواجد طوال أيام الأسبوع لمساعدتك في أي وقت.
+              فريق خدمة عملاء عبر البريد الإلكتروني، وكنجاوبو فآجال معقولة. ما عندناش خط واتساب ديال المنصة دابا، فالتواصل الرسمي هو البريد.
             </p>
           </div>
         </div>
