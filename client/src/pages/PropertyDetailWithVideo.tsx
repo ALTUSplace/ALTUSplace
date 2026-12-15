@@ -590,7 +590,7 @@ export default function PropertyDetailWithVideo() {
       </p>
       <p className="flex items-center justify-center gap-1.5 text-[11px] text-ink-secondary">
         <Lock className="size-3 text-accent-green" aria-hidden="true" />
-        {language === "fr" ? "Paiement sécurisé via CMI" : "دفع آمن عبر CMI"}
+        {language === "fr" ? "Contact et paiement directement auprès de l'agence" : "التواصل والدفع مباشرة مع الوكالة"}
       </p>
       <p className="text-center text-[11px] leading-relaxed text-ink-secondary">
         {language === "fr"
