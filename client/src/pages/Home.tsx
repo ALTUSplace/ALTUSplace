@@ -7,6 +7,7 @@ import { Search, Car, ShieldCheck, ArrowRight, CheckCircle2, Award, Clock, Lock,
 import { SmartRecommendations } from '@/components/SmartRecommendations';
 import { FAQSection } from '@/components/FAQSection';
 import { ListingCard } from '@/components/ui/ListingCard';
+import { DemoListingBadge } from '@/components/ui/DemoListingBadge';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { LeadCaptureCard } from '@/components/ui/LeadCaptureCard';
 import { useFavorites } from '@/hooks/useFavorites';
@@ -317,6 +318,7 @@ export default function Home() {
                         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                         className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
                       />
+                      {item.isDemo === true && <DemoListingBadge className="absolute left-2 top-2" />}
                     </div>
                     <div className="flex flex-1 flex-col gap-2 border-t-2 border-accent-clay/70 p-4">
                       <h3 className="line-clamp-1 text-sm font-bold leading-snug text-ink-primary">{item.title}</h3>
@@ -453,6 +455,7 @@ export default function Home() {
                 priceOnRequest={item.priceOnRequest}
                 images={item.images?.length ? item.images : item.image ? [item.image] : []}
                 type="car"
+                isDemo={item.isDemo === true}
                 rating={item.rating}
                 reviewCount={item.reviewCount}
                 specs={{
@@ -493,6 +496,7 @@ export default function Home() {
                 priceOnRequest={item.priceOnRequest}
                 images={item.images?.length ? item.images : item.image ? [item.image] : []}
                 type="property"
+                isDemo={item.isDemo === true}
                 rating={item.rating}
                 reviewCount={item.reviewCount}
                 specs={{

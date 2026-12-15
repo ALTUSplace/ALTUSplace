@@ -248,6 +248,7 @@ export default function PropertiesForRent() {
                     unitLabel={isArabic ? "درهم / شهر" : language === "fr" ? "MAD / mois" : "MAD / month"}
                     images={item.images?.length ? item.images : item.imageUrl ? [item.imageUrl] : []}
                     type="property"
+                    isDemo={item.isDemo === true}
                     isFavorite={favorites.isFavorite(item.id)}
                     onToggleFavorite={() => favorites.toggleFavorite(item.id)}
                     specs={{

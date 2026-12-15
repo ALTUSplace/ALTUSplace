@@ -3,6 +3,7 @@ import { useLocation, useSearch } from 'wouter';
 import { Button } from '@/components/ui/button';
 import DateInputDMY from "@/components/ui/DateInputDMY";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { DemoListingBadge } from '@/components/ui/DemoListingBadge';
 import { Check, CheckCircle2, Loader2, Lock, MessageCircle, Plane, ShieldAlert, ShieldCheck, Sparkles, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { trpc } from '@/lib/trpc';
@@ -296,6 +297,9 @@ export default function CheckoutPage() {
   // Static seed fallback so checkout works for demo listings (l1..l8) too.
   const staticListing = !listing ? LISTINGS.find((item) => item.id === rawListingId) : undefined;
   const resolvedListing = listing ?? staticListing;
+  // The static seed catalogue is demo inventory too, so it wears the same
+  // label a seeded row gets from the server.
+  const isDemoListing = listing?.isDemo === true || Boolean(staticListing && !listing);
   const resTitle = resolvedListing?.title ?? rawListingId;
   const resPricePerDay = resolvedListing
     ? ('pricePerDay' in resolvedListing ? resolvedListing.pricePerDay : resolvedListing.pricePerUnit)
@@ -675,7 +679,10 @@ export default function CheckoutPage() {
                 <CardTitle className="text-xl">{t('checkoutBookingDetailsTitle')}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <p className="font-semibold">{resTitle}</p>
+                <p className="flex flex-wrap items-center gap-2 font-semibold">
+                  {resTitle}
+                  {isDemoListing && <DemoListingBadge />}
+                </p>
                 <p className="text-sm text-slate-500">
                   {isMonthlyBooking
                     ? t('checkoutDurationMonths').replace('{months}', String(months)).replace('{price}', formatMAD(monthlyPrice))
@@ -1019,4 +1026,4 @@ export default function CheckoutPage() {
 
 function calcDays(startDate: string, endDate: string): number {
   return calculateRentalDays(startDate, endDate);
-                          }
+}
