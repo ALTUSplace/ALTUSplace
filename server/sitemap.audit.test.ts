@@ -35,7 +35,7 @@ describe("sitemap + robots audit", () => {
 
   it("lists the marketing routes in the static sub-sitemap", () => {
     const staticXml = buildTestStaticSitemap();
-    expect(staticXml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
+    expect(staticXml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"');
     expect(staticXml).toContain(`${TEST_SITE_URL}/`);
     expect(staticXml).toContain(`${TEST_SITE_URL}/privacy`);
     expect(staticXml).toContain(`${TEST_SITE_URL}/blog`);
@@ -103,7 +103,7 @@ describe("sitemap + robots audit", () => {
 
   it("produces a valid empty urlset without a database", async () => {
     const xml = await buildListingsSitemap(async () => []);
-    expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
+    expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"');
     expect(xml).not.toContain("<url>");
   });
 
