@@ -117,10 +117,9 @@ export function buildCitiesSitemap(siteUrl: string, citySlugs: string[], lastmod
 /**
  * `robots.txt` is a build artifact for the same reason the sitemaps are: its
  * `Sitemap:` line has to name the origin that actually answers. It used to be
- * a tracked static file hard-coded to https://altusplace.ma, a domain that is
- * not registered, so every crawler was sent to a host that does not resolve.
- * Generating it here keeps it in step with VITE_SITE_URL and with the sitemap
- * index it points at.
+ * a tracked static file hard-coded to a domain that was never registered, so
+ * every crawler was sent to a host that does not resolve. Generating it here
+ * keeps it in step with VITE_SITE_URL and with the sitemap index it points at.
  */
 export function buildRobotsTxt(siteUrl: string): string {
   const base = normalizeSiteUrl(siteUrl);

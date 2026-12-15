@@ -16,7 +16,7 @@
  */
 import { chromium } from "playwright";
 
-const DEFAULT_SITE_URL = "https://altusplace.ma";
+const DEFAULT_SITE_URL = "https://altusplace.vercel.app";
 const BASE_URL = (process.env.BASE_URL ?? process.argv[2] ?? DEFAULT_SITE_URL).replace(/\/+$/, "");
 const failures = [];
 let checks = 0;

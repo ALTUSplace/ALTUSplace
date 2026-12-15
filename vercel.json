@@ -137,17 +137,6 @@
       "source": "/immobilier",
       "destination": "/properties/for-rent",
       "permanent": true
-    },
-    {
-      "source": "/(.*)",
-      "has": [
-        {
-          "type": "host",
-          "value": "www.altusplace.ma"
-        }
-      ],
-      "destination": "https://altusplace.ma/$1",
-      "permanent": true
     }
   ],
   "rewrites": [

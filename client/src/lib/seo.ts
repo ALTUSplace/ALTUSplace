@@ -21,9 +21,10 @@ function readEnvSiteUrl(): string | undefined {
   return typeof raw === "string" && raw.length > 0 ? raw : undefined;
 }
 
-// The custom domain (altusplace.ma) is not registered yet, so every canonical,
-// og:url and og:image has to point at the origin that actually answers.
-// VITE_SITE_URL overrides this the day the domain goes live.
+// There is no custom domain: the site answers on the vercel.app origin and the
+// owner has decided to buy a .com later, not a .ma. So every canonical, og:url
+// and og:image points at the origin that actually answers. VITE_SITE_URL
+// overrides this in one pass the day the .com is bought.
 export const SITE_URL = (readEnvSiteUrl() || "https://altusplace.vercel.app").replace(/\/+$/, "");
 
 /** @deprecated Use `SITE_URL`. Kept for existing imports. */
