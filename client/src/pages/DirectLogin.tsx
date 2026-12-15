@@ -7,11 +7,11 @@ import { useLanguage } from "@/contexts/LanguageContext";
 type Mode = "loading" | "login" | "setup" | "unavailable";
 
 /** Parse JSON only when the API actually returned JSON (never the SPA HTML). */
-async function readJson(response: Response): Promise<{ configured?: boolean; reason?: string; redirectTo?: string } | null> {
+async function readJson(response: Response): Promise<{ configured?: boolean; setupAvailable?: boolean; reason?: string; redirectTo?: string } | null> {
   const contentType = response.headers.get("content-type") ?? "";
   if (!contentType.includes("application/json")) return null;
   try {
-    return (await response.json()) as { configured?: boolean; reason?: string; redirectTo?: string };
+    return (await response.json()) as { configured?: boolean; setupAvailable?: boolean; reason?: string; redirectTo?: string };
   } catch {
     return null;
   }
@@ -34,7 +34,8 @@ export default function DirectLogin() {
         title: "ALTUSplace — مالك المنصة",
         headingSetup: "إنشاء حساب مالك المنصة",
         headingLogin: "تسجيل الدخول المباشر",
-        setupDesc: "لم يتم تحديد كلمة مرور لمالك المنصة بعد. اختر كلمة مرور الآن لتفعيل الحساب. تُخزَّن كلمة المرور في قاعدة البيانات فقط — ولا تُحفظ أبداً في المستودع — ولا يمكن تحديدها إلا مرة واحدة.",
+        setupDesc: "لم يتم تحديد كلمة مرور لمالك المنصة بعد. اختر كلمة مرور الآن لتفعيل الحساب. تُخزَّن كلمة المرور مشفّرة (scrypt) ولا تُحفظ أبداً في المستودع، ولا يمكن تحديدها إلا مرة واحدة.",
+        setupDisabled: "إعداد حساب المالك معطّل على هذه النسخة. يُفتح مرة واحدة فقط من طرف المشغّل بمفتاح إعداد خاص.",
         loginDesc: "دخول احتياطي لمالك المنصة عند تعذّر الوصول إلى بوابة المصادقة الخارجية.",
         checking: "جاري التحقق من حالة دخول المالك…",
         unreachable: "تعذّر الاتصال بالخادم. يرجى تحديث الصفحة وإعادة المحاولة.",
@@ -63,6 +64,7 @@ export default function DirectLogin() {
         headingSetup: "Créer le compte propriétaire",
         headingLogin: "Connexion directe",
         setupDesc: "Aucun mot de passe propriétaire n'est défini. Choisissez-en un maintenant pour activer le compte. Il est stocké uniquement en base de données — jamais dans le dépôt — et ne peut être défini qu'une fois.",
+        setupDisabled: "La configuration du compte propriétaire est désactivée sur cette instance. Elle s'ouvre une seule fois, côté opérateur, avec un jeton d'installation dédié.",
         loginDesc: "Accès de secours pour le propriétaire de la plateforme lorsque le portail OAuth externe est indisponible.",
         checking: "Vérification de l'état de connexion…",
         unreachable: "Impossible de joindre le serveur. Actualisez la page et réessayez.",
@@ -91,6 +93,7 @@ export default function DirectLogin() {
         headingSetup: "Set up owner login",
         headingLogin: "Direct login",
         setupDesc: "No owner password is set yet. Choose one now to claim the platform-owner account. It is stored only in the database — never in the repository — and can be set just once here.",
+        setupDisabled: "Owner setup is disabled on this deployment. It opens once, operator-side, with a dedicated setup token.",
         loginDesc: "Fallback access for the platform owner when the external OAuth portal is unavailable.",
         checking: "Checking owner login status…",
         unreachable: "Could not reach the server. Please refresh the page and try again.",
@@ -130,7 +133,15 @@ export default function DirectLogin() {
           setError(str("unreachable"));
           return;
         }
-        setMode(data.configured ? "login" : "setup");
+        // A claim form is only honest when the server has a bootstrap secret
+        // configured; otherwise /api/auth/owner-setup refuses everyone, so the
+        // page must not invite anyone to claim the account.
+        if (data.configured) setMode("login");
+        else if (data.setupAvailable) setMode("setup");
+        else {
+          setMode("unavailable");
+          setError(str("setupDisabled"));
+        }
       })
       .catch(() => {
         if (!cancelled) {
