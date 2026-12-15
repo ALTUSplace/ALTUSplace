@@ -272,6 +272,23 @@ async function listingMetadata(id: number, origin: string): Promise<RouteMetadat
   }
 }
 
+/**
+ * Static pages that are in sitemap-static.xml but had no metadata branch, so
+ * they served the homepage title and description to crawlers: Google filed
+ * eight distinct URLs as duplicates of "/". Each entry here is the copy the
+ * page itself renders.
+ */
+const STATIC_PAGE_METADATA: Record<string, { title: string; description: string }> = {
+  "/blog": { title: "مدونة ALTUSplace: أدلة كراء السيارات والعقارات في المغرب", description: "أدلة ونصائح حول كراء السيارات والعقارات في المغرب: الشروط، الوثائق، الضمانة، الأسعار، وأفضل المدن." },
+  "/blog/conditions-location-voiture-maroc": { title: "شروط كراء سيارة في المغرب: الوثائق والضمانة والتأمين | ALTUSplace", description: "كل شروط كراء سيارة في المغرب: الوثائق المطلوبة، سن السائق، الضمانة، التأمين، الكيلومتراج، الوقود، وسياسة الإلغاء." },
+  "/blog/reserver-voiture-en-ligne-maroc": { title: "كيفاش تحجز سيارة أونلاين في المغرب | ALTUSplace", description: "خطوة بخطوة: كيفاش تختار السيارة، تصيفط طلب الحجز بالتواريخ، وتتواصل مع الوكالة مباشرة بعد القبول." },
+  "/become-partner": { title: "شركاء ALTUSplace: انشر سياراتك وعقاراتك مجانا", description: "وكالات كراء السيارات والعقارات: سجّل مجانا، انشر عروضك وأثمنتك، وتوصل بطلبات الحجز في لوحة التحكم. بلا اشتراك وبلا عمولة." },
+  "/become-partner/car-rental": { title: "تسجيل وكالة كراء سيارات مجانا | ALTUSplace", description: "وكالة كراء سيارات؟ سجّل مجانا وانشر سياراتك وأثمنتك. طلبات الحجز كتوصلك في لوحة التحكم، والزبون كيتواصل معاك مباشرة بعد القبول." },
+  "/become-partner/real-estate": { title: "تسجيل وكالة عقارية مجانا | ALTUSplace", description: "وكالة عقارية؟ انشر الشقق والفيلات والمكاتب للكراء مجانا، وتوصل بطلبات الحجز مع اسم وإيميل الزبون." },
+  "/about": { title: "عن ALTUSplace: منصة كراء السيارات والعقارات في المغرب", description: "ALTUSplace كتجمع وكالات كراء السيارات والعقارات في المغرب في مكان واحد: أسعار واضحة، وكالات محلية، وتواصل مباشر بلا عمولة." },
+  "/dispute-resolution": { title: "حل الخلافات | ALTUSplace", description: "كيفاش كتتعامل ALTUSplace مع خلاف بين الزبون والوكالة: الخطوات، المدة، والوثائق المطلوبة." },
+};
+
 export async function resolveRouteMetadata(pathname: string, origin: string = SEO_SITE_URL): Promise<RouteMetadata> {
   const base: RouteMetadata = {
     title: DEFAULT_TITLE,
@@ -370,6 +387,11 @@ export async function resolveRouteMetadata(pathname: string, origin: string = SE
   const legalPage = LEGAL_PAGES[path];
   if (legalPage) {
     return { ...base, ...legalPage };
+  }
+
+  const staticPage = STATIC_PAGE_METADATA[path];
+  if (staticPage) {
+    return { ...base, ...staticPage };
   }
 
   // The owner/admin login is auth-flow-only: noindex it in the prerendered
