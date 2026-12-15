@@ -123,6 +123,11 @@ const routeNames: Record<string, Record<string, string>> = {
     fr: "Voitures",
     en: "Cars"
   },
+  "/owner-login": {
+    ar: "دخول المالكين",
+    fr: "Connexion propriétaire",
+    en: "Owner sign-in"
+  },
   "/about": {
     ar: "من نحن",
     fr: "À propos",
