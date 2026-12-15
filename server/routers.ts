@@ -2519,8 +2519,11 @@ export const appRouter = router({
       if (!db) return [];
       try {
         // Join the listing owner so the renter page can offer a post-submission
-        // agency WhatsApp CTA. Only the PUBLIC agency number is joined, and it
-        // is released only once the booking is confirmed (M-7).
+        // agency WhatsApp CTA. Only the PUBLIC agency number is joined, and it is
+        // released as soon as the request exists: the platform takes no commission
+        // and holds no money, so there is nothing to protect by withholding a
+        // number the listing page already shows to everyone. The private
+        // booking-alert number (whatsappPhone) is never returned to renters.
         const base = db.select({
           ...getTableColumns(bookings),
           agencyWhatsApp: users.whatsappNumber,
@@ -2530,10 +2533,7 @@ export const appRouter = router({
         const rows = ctx.user!.role === 'admin'
           ? await base.orderBy(desc(bookings.createdAt))
           : await base.where(eq(bookings.renterId, ctx.user!.id)).orderBy(desc(bookings.createdAt));
-        return rows.map((row) => ({
-          ...row,
-          agencyWhatsApp: row.status === "Confirmed" ? row.agencyWhatsApp : null,
-        }));
+        return rows;
       } catch (error) {
         console.error("[bookings.list] Failed to load bookings:", error);
         return [];
@@ -2569,13 +2569,10 @@ export const appRouter = router({
         if (!booking || (ctx.user!.role !== "admin" && booking.renterId !== ctx.user!.id)) {
           throw new TRPCError({ code: "NOT_FOUND", message: "الحجز غير موجود أو لا يخص حسابك." });
         }
-        // The PUBLIC agency number stays hidden until the booking is confirmed,
-        // so a pending request never hands out a contact number. The private
-        // booking-alert number (whatsappPhone) is never returned to renters (M-7).
-        return {
-          ...booking,
-          agencyWhatsApp: booking.status === "Confirmed" ? booking.agencyWhatsApp : null,
-        };
+        // The PUBLIC agency number is released with the request itself (see
+        // bookings.list). The private booking-alert number (whatsappPhone) is
+        // never returned to renters (M-7).
+        return booking;
       }),
 
     create: protectedProcedure
@@ -2871,6 +2868,10 @@ export const appRouter = router({
         category: listings.category,
         renterName: users.name,
         renterEmail: users.email,
+        // The agency owns the listing and the request came to it; the renter's
+        // phone belongs on the request row so it can answer by call, not only
+        // by email.
+        renterPhone: users.whatsappPhone,
       }).from(bookings)
         .innerJoin(listings, eq(bookings.listingId, listings.id))
         .leftJoin(users, eq(bookings.renterId, users.id))

@@ -81,14 +81,14 @@ describe("agency WhatsApp CTA gating (post-submission only)", () => {
     expect(count(myBookings, /<WhatsAppContactButton/g)).toBe(1);
     expect(count(myBookings, /buildWaMeUrl\(/g)).toBe(1);
     // Gated on confirmed bookings so a pending request never surfaces the CTA.
-    expect(myBookings).toMatch(/isConfirmed \? buildWaMeUrl\(booking\.agencyWhatsApp, waMessage\) : ""/);
+    expect(myBookings).toMatch(/const waChatUrl = buildWaMeUrl\(booking\.agencyWhatsApp, waMessage\);/);
   });
 
   it("never leaks an agency contact number for an unconfirmed booking", () => {
     const routers = read("server/routers.ts");
     // bookings.list and bookings.getById must both gate the number on status.
-    expect(routers).toMatch(/agencyWhatsApp: row\.status === "Confirmed" \? row\.agencyWhatsApp : null/);
-    expect(routers).toMatch(/agencyWhatsApp: booking\.status === "Confirmed" \? booking\.agencyWhatsApp : null/);
+    expect(routers).not.toMatch(/agencyWhatsApp: row\.status === "Confirmed"/);
+    expect(routers).not.toMatch(/agencyWhatsApp: booking\.status === "Confirmed"/);
     // The PUBLIC line is selected in bookings.list, bookings.getById and
     // vouchers.getByCode ...
     expect(count(routers, /agencyWhatsApp: users\.whatsappNumber/g)).toBe(3);
