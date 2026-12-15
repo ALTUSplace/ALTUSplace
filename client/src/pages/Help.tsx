@@ -112,7 +112,7 @@ export default function Help() {
                   <input
                     type="email"
                     required
-                    placeholder="example@domain.com"
+                    placeholder="أدخل بريدك الإلكتروني"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     className="w-full bg-slate-900 dark:bg-[#1C1C1E] border border-slate-800 dark:border-[#2C2C2E] rounded-xl p-3 text-xs text-white focus:outline-none focus:border-amber-500"
