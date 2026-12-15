@@ -108,6 +108,7 @@ type OwnerBookingRow = {
   listingTitle: string | null;
   renterName: string | null;
   renterEmail: string | null;
+  renterPhone?: string | null;
 };
 
 const documentKindLabel = {
@@ -1235,6 +1236,9 @@ export default function AgencyDashboard() {
                         <td className="px-3 py-3 font-mono font-bold">BK-{booking.id}</td>
                         <td className="px-3 py-3">
                           <p className="font-bold">{booking.renterName ?? "مستأجر"}</p>
+                          {booking.renterPhone && (
+                            <p className="text-[11px] text-ink-secondary" dir="ltr">{booking.renterPhone}</p>
+                          )}
                           {booking.renterEmail && (
                             <p className="text-[11px] text-muted-foreground" dir="ltr">
                               {booking.renterEmail}
@@ -2256,4 +2260,4 @@ export default function AgencyDashboard() {
       </Dialog>
     </div>
   );
-    }
+  }
