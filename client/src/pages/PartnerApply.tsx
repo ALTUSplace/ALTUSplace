@@ -652,7 +652,7 @@ export default function PartnerApply() {
                   dir="ltr"
                   value={website}
                   onChange={(event) => { setWebsite(event.target.value); clearError("website"); }}
-                  placeholder="https://example.com"
+                  placeholder="https://"
                 />
                 <FieldError fieldKey="website" message={errors.website} />
               </div>
@@ -845,7 +845,7 @@ export default function PartnerApply() {
                   dir="ltr"
                   value={email}
                   onChange={(event) => { setEmail(event.target.value); clearError("email"); }}
-                  placeholder="you@example.com"
+                  placeholder="أدخل بريدك الإلكتروني"
                 />
                 <FieldError fieldKey="email" message={errors.email} />
               </div>

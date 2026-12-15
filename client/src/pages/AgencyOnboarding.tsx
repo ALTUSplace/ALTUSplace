@@ -405,7 +405,7 @@ export default function AgencyOnboarding() {
                               id="agency-email"
                               type="email"
                               className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
-                              placeholder="agency@example.com"
+                              placeholder="أدخل بريد الوكالة"
                               value={email}
                               maxLength={320}
                               required
@@ -459,7 +459,7 @@ export default function AgencyOnboarding() {
                                 type="email"
                                 autoComplete="email"
                                 className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
-                                placeholder="agency@example.com"
+                                placeholder="أدخل بريد الوكالة"
                                 value={email}
                                 maxLength={320}
                                 required
@@ -495,7 +495,7 @@ export default function AgencyOnboarding() {
                             id="partner-login-email"
                             type="email"
                             className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
-                            placeholder="agency@example.com"
+                            placeholder="أدخل بريد الوكالة"
                             value={email}
                             maxLength={320}
                             required
