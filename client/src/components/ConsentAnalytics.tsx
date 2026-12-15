@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { useLocation } from "wouter";
 import { hasLegalConsent } from "@/lib/legalDisclosure";
 import { LEGAL_CONSENT_EVENT } from "@/config/brand";
 
@@ -28,7 +29,10 @@ function enableAnalytics() {
     const gtag = window.gtag ?? ((...args: unknown[]) => { window.dataLayer?.push(args); });
     window.gtag = gtag;
     gtag("js", new Date());
-    gtag("config", GA4_ID, { anonymize_ip: true, transport_type: "beacon" });
+    // send_page_view stays off here: the effect below sends one page_view per
+    // route, including the first. Letting config send its own would count the
+    // landing page twice and every later navigation zero times.
+    gtag("config", GA4_ID, { anonymize_ip: true, transport_type: "beacon", send_page_view: false });
   }
 
   if (META_PIXEL_ID) {
@@ -44,12 +48,35 @@ function enableAnalytics() {
 }
 
 export default function ConsentAnalytics() {
+  const [location] = useLocation();
+  // Bumped when consent arrives, so the page_view effect runs for the page the
+  // visitor is already on rather than waiting for their next click.
+  const [ready, setReady] = useState(false);
+
   useEffect(() => {
-    const start = () => { if (hasLegalConsent()) enableAnalytics(); };
+    const start = () => {
+      if (!hasLegalConsent()) return;
+      enableAnalytics();
+      setReady(true);
+    };
     start();
     window.addEventListener(CONSENT_EVENT, start);
     return () => window.removeEventListener(CONSENT_EVENT, start);
   }, []);
+
+  // The SPA never reloads, so without this every route change after the first
+  // is invisible to GA4 and the whole session is credited to the landing page.
+  useEffect(() => {
+    if (!ready) return;
+    const gtag = window.gtag;
+    if (typeof gtag !== "function") return;
+    gtag("event", "page_view", {
+      page_location: window.location.href,
+      page_path: location,
+      page_title: document.title,
+    });
+  }, [location, ready]);
+
   return null;
 }
 
