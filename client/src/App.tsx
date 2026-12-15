@@ -71,6 +71,7 @@ const AgencyOnboardingPage = lazy(() => import("./pages/AgencyOnboarding"));
 const PartnerWithUsPage = lazy(() => import("./pages/PartnerWithUs"));
 const PartnerApplyPage = lazy(() => import("./pages/PartnerApply"));
 const LocationLandingPage = lazy(() => import("./pages/LocationLanding"));
+const RouteLandingPage = lazy(() => import("./pages/RouteLanding"));
 const PropertiesForRentPage = lazy(() => import("./pages/PropertiesForRent"));
 
 function PageLoader() {
@@ -180,6 +181,7 @@ function Router({ location }: { location: string }) {
       <Route path="/locations">{() => <Suspense fallback={<PageLoader />}><LocationLandingPage /></Suspense>}</Route>
       <Route path="/locations/:slug">{({ slug }) => <Redirect to={`/city/${slug}`} replace />}</Route>
       <Route path="/city/:slug">{({ slug }) => <Suspense fallback={<PageLoader />}><LocationLandingPage slug={slug} canonicalPath={`/city/${slug}`} /></Suspense>}</Route>
+      <Route path="/route/:slug">{({ slug }) => <Suspense fallback={<PageLoader />}><RouteLandingPage slug={slug} /></Suspense>}</Route>
       <Route path="/car/:id">
         {params => (
           <Suspense fallback={<PageLoader />}>
