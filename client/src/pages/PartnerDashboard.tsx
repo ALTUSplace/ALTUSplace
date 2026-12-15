@@ -230,9 +230,9 @@ export default function PartnerDashboard() {
                 </p>
               </Card>
               <Card className="p-6">
-                <p className="text-sm font-semibold text-muted-foreground">نسبة عمولة المنصة الحالية</p>
-                <h3 className="text-3xl font-extrabold text-amber-500 mt-2">6% فقط</h3>
-                <p className="text-xs text-muted-foreground mt-1">ميزة الشريك الذهبي المميز</p>
+                <p className="text-sm font-semibold text-muted-foreground">عمولة المنصة</p>
+                <h3 className="text-3xl font-extrabold text-amber-500 mt-2">0%</h3>
+                <p className="text-xs text-muted-foreground mt-1">المنصة مجانية للوكالات: بلا عمولة وبلا اشتراك</p>
               </Card>
             </div>
 
@@ -378,7 +378,7 @@ export default function PartnerDashboard() {
                       <p className="text-sm text-muted-foreground">الفترة: من {new Date(booking.startDate).toLocaleDateString('ar-MA')} إلى {new Date(booking.endDate).toLocaleDateString('ar-MA')}</p>
                       <div className="text-sm space-y-0.5">
                         <p className="text-muted-foreground">المبلغ الإجمالي للزبون: <span className="font-bold text-foreground">{booking.totalPrice} د.م</span></p>
-                        <p className="text-primary font-bold">صافي أرباحك (بعد عمولة الشريك الذهبي 6%): {Math.round(booking.totalPrice * 0.94)} د.م</p>
+                        <p className="text-primary font-bold">صافي أرباحك: {booking.totalPrice} د.م — المنصة ما كتاخدش عمولة</p>
                       </div>
                     </div>
                     <div className="flex gap-2 w-full md:w-auto">
@@ -405,7 +405,7 @@ export default function PartnerDashboard() {
                     <h3 className="text-2xl font-bold">الشريك الذهبي (Gold Partner Tier)</h3>
                   </div>
                   <p className="text-muted-foreground max-w-2xl">
-                    لقد تخطيت حاجز 50 حجزاً ناجحاً هذا الشهر! تتمتع الآن بأقل عمولة منصة في السوق (6%)، أولوية قصوى في نتائج البحث بالخريطة، ودعم تسويقي ومحاسبي مخصص.
+                    لقد تخطيت حاجز 50 حجزاً ناجحاً هذا الشهر! المنصة مجانية لكل الشركاء بلا عمولة، والتمييز الحالي هو أولوية في نتائج البحث بالخريطة ودعم تسويقي ومحاسبي مخصص.
                   </p>
                 </div>
                 <Button onClick={generateGoldCertificate} className="gap-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-6 py-6 text-base">
@@ -419,7 +419,7 @@ export default function PartnerDashboard() {
                 <h4 className="font-bold text-lg mb-2 text-amber-500">الشريك البرونزي</h4>
                 <p className="text-sm text-muted-foreground mb-4">البداية الطبيعية لكل شريك جديد في المنصة.</p>
                 <div className="text-xs text-muted-foreground space-y-1">
-                  <p>• عمولة المنصة: 10%</p>
+                  <p>• المنصة مجانية: بلا عمولة</p>
                   <p>• دعم فني أساسي</p>
                 </div>
               </Card>
@@ -427,7 +427,7 @@ export default function PartnerDashboard() {
                 <h4 className="font-bold text-lg mb-2 text-primary">الشريك الفضي</h4>
                 <p className="text-sm text-muted-foreground mb-4">عند إتمام أكثر من 20 حجزاً شهرياً.</p>
                 <div className="text-xs text-muted-foreground space-y-1">
-                  <p>• عمولة المنصة: 8%</p>
+                  <p>• المنصة مجانية: بلا عمولة</p>
                   <p>• تمييز الإعلانات بشارة فضية</p>
                 </div>
               </Card>
@@ -438,7 +438,7 @@ export default function PartnerDashboard() {
                 </h4>
                 <p className="text-sm text-muted-foreground mb-4">أكثر من 50 حجزاً شهرياً (أنت هنا!).</p>
                 <div className="text-xs text-foreground space-y-1 font-medium">
-                  <p>• عمولة المنصة المخفضة: 6%</p>
+                  <p>• المنصة مجانية: بلا عمولة</p>
                   <p>• شهادة تقدير شهرية آلية</p>
                   <p>• إشعارات فورية عبر WhatsApp و Email</p>
                 </div>
