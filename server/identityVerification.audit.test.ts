@@ -54,10 +54,17 @@ describe("automated identity verification (kyc) audit", () => {
     expect(bookingPage).toContain("isKycSatisfiedFor");
     expect(bookingPage).toContain("kycBlocked");
 
+    // The request path itself is NOT gated: the owner's model is that the
+    // customer sends the request with the documents attached and completes
+    // identity verification in person at the agency. KYC stays enforced on the
+    // payment path in server/routers.ts (payments.create).
     const checkoutPage = read("client/src/pages/Checkout.tsx");
     expect(checkoutPage).toContain("trpc.kyc.status.useQuery");
     expect(checkoutPage).toContain("isKycSatisfiedFor");
-    expect(checkoutPage).toContain("setLocation('/kyc')");
+    expect(checkoutPage).toContain("checkoutKycNoteAtHandover");
+    expect(checkoutPage).not.toContain("setLocation('/kyc')");
+    const routers = read("server/routers.ts");
+    expect(routers).toMatch(/payments:[\s\S]*?assertKycEligibleToBook/);
   });
 
   it("documents car vs property requirements in the verification module", () => {
