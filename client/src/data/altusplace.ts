@@ -64,7 +64,7 @@ export const PARTNERS: PartnerProvider[] = [
     type: 'property_management',
     city: 'الدار البيضاء',
     phone: '',
-    email: 'altussplace@gmail.com',
+    email: 'contact.altusplace@gmail.com',
     logo: 'https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=800&q=80',
     verified: true,
     status: 'active',
