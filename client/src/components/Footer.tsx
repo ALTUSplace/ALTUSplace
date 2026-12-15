@@ -1,9 +1,9 @@
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Link } from "wouter";
-import { MapPin, ShieldCheck } from "lucide-react";
+import { Mail, MapPin, ShieldCheck } from "lucide-react";
 import { cityLabelFr } from "@/data/moroccoCities";
 import { BrandMark } from "@/components/BrandMark";
-import { BRAND_NAME } from "@/config/brand";
+import { BRAND_NAME, SUPPORT_EMAIL } from "@/config/brand";
 
 export default function Footer() {
   const { t, language } = useLanguage();
@@ -28,6 +28,18 @@ export default function Footer() {
             <p className="mt-5 inline-flex items-center gap-2 text-xs font-bold text-ink-primary">
               <ShieldCheck className="h-4 w-4 text-accent-clay" />
               {t("trustTitle1")}
+            </p>
+            {/* The one support address, on every page. */}
+            <p className="mt-4 flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
+              <Mail className="h-4 w-4 text-accent-clay" aria-hidden="true" />
+              <span className="font-bold text-ink-primary">{t("supportEmailLabel")}</span>
+              <a
+                href={`mailto:${SUPPORT_EMAIL}`}
+                className="font-mono text-ink-secondary underline-offset-4 hover:text-accent-clay hover:underline"
+                dir="ltr"
+              >
+                {SUPPORT_EMAIL}
+              </a>
             </p>
           </div>
 

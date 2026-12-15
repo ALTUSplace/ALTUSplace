@@ -7,7 +7,12 @@ export const BRAND_NAME = "ALTUSplace";
 export const BRAND_TAGLINE = "Rent. Drive. Live.";
 
 /** Functional support inbox (operational address — change here when it moves). */
-export const SUPPORT_EMAIL = "ALTUSplace@gmail.com";
+/**
+ * The one support address, decided by the owner on 2026-12-15: it serves
+ * customers and agencies alike. Every support surface reads this constant, and
+ * no second address may appear on the site.
+ */
+export const SUPPORT_EMAIL = "contact.altusplace@gmail.com";
 
 /** Client-side storage keys, namespaced under the current brand. */
 export const STORAGE_KEYS = {

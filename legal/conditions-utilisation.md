@@ -1,38 +1,120 @@
 # شروط الاستخدام
 
-آخر تحديث: دجنبر 2026
+آخر تحديث: […]
 
-## 1. مقدمة ونطاق الوساطة
+## 1. من نحن
 
-منصة **ALTUSplace** هي منصة إعلانية ووسيط تقني فقط، تربط بين مزودي الخدمات المعتمدين (شركات كراء السيارات وأصحاب العقارات والمنعشين العقاريين) وبين الزبائن والباحثين عن الإيجار في المملكة المغربية. لا تملك المنصة السيارة أو العقار ولا تديرها، ولا تحل محل الشريك في معاينة الأصل أو تسليمه.
+ALTUSplace منصة إلكترونية مغربية للوساطة الإعلانية والتقنية، تربط بين وكالات كراء السيارات وأصحاب العقارات من جهة، والزبناء من جهة أخرى.
+المسؤول عن المنصة: [الاسم الكامل أو الشركة]، [العنوان]، [البريد الإلكتروني]، [الهاتف].
+تصريح / إذن اللجنة الوطنية CNDP رقم: […].
 
-يقر الزبون والشريك بأن الشريك يتحمل مسؤولية الحالة الميكانيكية والسلامة والنظافة والوصف الصحيح للسيارة أو العقار، وأن على الزبون معاينة الأصل وإبلاغ الشريك بأي تحفظ عند التسليم. لا تتحمل ALTUSplace المسؤولية عن العيوب أو الحالة الميكانيكية للسيارة أو نظافة العقار أو حالته، وذلك في حدود ما يسمح به القانون المغربي ودون المساس بالحقوق القانونية الآمرة.
+## 2. دور المنصة
 
-## 2. التسجيل والنشر مجاني
+تنشر المنصة إعلانات الشركاء وتوصل إليهم طلبات الحجز. لا تملك المنصة السيارات ولا العقارات، ولا تكريها، ولا تديرها، ولا تحل محل الشريك في معاينة الأصل أو تسليمه. المنصة ليست طرفاً في عقد الكراء المبرم بين الشريك والزبون، ولا تؤمن السيارة ولا الزبون.
 
-التسجيل ونشر العروض على منصة ALTUSplace مجاني تماماً لشركات كراء السيارات وأصحاب العقارات: لا عمولة على الحجوزات، ولا رسوم اشتراك، ولا اقتطاع من قيمة الكراء. المنصة وسيط تقني للعرض والتواصل فقط، والاتفاق المالي يتم مباشرة بين الشريك والزبون.
+## 3. مجانية الخدمة
 
-## 3. الحجز والدفع بين الشريك والزبون
+التسجيل ونشر الإعلانات مجاني تماماً للوكالات وأصحاب العقارات: لا عمولة على الحجوزات، ولا رسوم اشتراك، ولا رسوم تأكيد، ولا اقتطاع من قيمة الكراء.
+لا تقدم المنصة اليوم أي خدمة مدفوعة، ولذلك لا تصدر أي فاتورة ولا تحصّل أي مبلغ ولا أي ضريبة على القيمة المضافة.
+إذا أدخلت المنصة خدمة مدفوعة مستقبلاً (اشتراك)، تعلم الشركاء كتابياً قبل 30 يوماً على الأقل، ولا يسري الثمن الجديد إلا على الفترة اللاحقة، دون أي أثر رجعي.
 
-لا تستقبل المنصة أموال الحجوزات ولا تحتفظ بها ولا تدير أي حساب ضمان. يتم الاتفاق على الثمن وطريقة الأداء والضمان وشروط الإلغاء مباشرة بين الشريك والزبون، ويتحمل الطرفان مسؤولية تدوين ذلك في العقد المكتوب بينهما.
+## 4. الحجز والأداء
 
-## 4. الإلغاء والاسترداد
+يرسل الزبون طلب الحجز عبر المنصة، ويؤكده الشريك إما فوراً (تأكيد فوري) وإما بعد المراجعة.
+يؤدي الزبون الثمن والضمان مباشرة إلى الوكالة أو صاحب العقار. لا تستقبل المنصة أي مبلغ، ولا تحتفظ بأي ضمان، ولا تدير أي حساب ضمان، ولا تتقاضى أي رسوم تأكيد.
+الثمن والضمان وطريقة الأداء وشروط الإلغاء يتفق عليها الزبون مع الشريك وتُدوَّن في العقد المكتوب بينهما.
+الأسعار المعروضة هي أسعار الشريك بالدرهم، والشريك وحده مسؤول عن الضريبة على القيمة المضافة وعن التزاماته الجبائية.
 
-لا تستقبل المنصة أي مبلغ من الزبون: لا مبلغ تأكيد، ولا عربون، ولا رسوم خدمة، ولا عمولة. يُدفع كل مبلغ مباشرة إلى الشريك (الوكالة أو صاحب العقار)، وتُحدد شروط الإلغاء والاسترداد في العقد المكتوب بين الشريك والزبون، وتُعرض بوضوح قبل تأكيد الحجز.
+## 5. الإلغاء
 
-- إذا تعذر على الشريك تقديم الخدمة المتفق عليها بعد أن أدى الزبون المبلغ إليه، يمكن للزبون فتح نزاع عبر المنصة، وتراجع المنصة الحالة وقد تعلق أو تحظر حساب الشريك المخالف، دون أن تكون طرفاً في الأداء المالي بين الطرفين.
-- تخضع أي مبالغ إضافية أو ضمانات أو مصاريف إلغاء لشروط العقد المكتوب بين الشريك والزبون، ولا تُعد هذه الصفحة بديلاً عن العقد أو عن الحقوق القانونية الآمرة.
+كل إعلان يبين سياسة الإلغاء الخاصة به قبل تأكيد الحجز (مرنة، متوسطة، صارمة، أو غير قابلة للإلغاء بعد التأكيد).
+المنصة لا تعيد أي مبلغ، لأنها لا تحصّل أي مبلغ. كل طلب استرداد يوجه إلى الشريك الذي يطبقه وفق سياسته ووفق الحقوق التي يمنحها القانون للزبون.
+في حالة خلاف، يمكن للزبون فتح شكاية من مركز الدعم، وتتوسط المنصة بين الطرفين دون أن تكون طرفاً في الأداء.
 
-بشكل عام، تظهر شروط الإلغاء الخاصة بكل حجز بوضوح قبل تأكيده، ولا يُطبّق أي شرط إذا خالف حقاً قانونياً آمراً.
+## 6. الوثائق والتحقق من الهوية
+قبل تسليم السيارة، يرسل الزبون عبر المنصة صورة رخصة السياقة وصورة البطاقة الوطنية أو جواز السفر. تخزن الوثائق بشكل آمن عند مزود الاستضافة، ولا يتوصل بها إلا الوكالة التي اختارها الزبون، ولا تستعمل إلا للتحقق من الهوية وإتمام الكراء. تحذفها المنصة في أجل أقصاه ثلاثة أشهر بعد نهاية الكراء، وتحذفها الوكالة بعد انتهاء العلاقة.
 
-## 5. مسؤولية الأطراف ومحاربة الاحتيال
+## 7. التأمين والمسؤولية
 
-يلتزم الشركاء بتقديم بيانات صحيحة ووثائق قانونية موثقة (السجل التجاري، البطاقة الوطنية). تتحمل الوكالة أو صاحب العقار المسؤولية القانونية الكاملة عن مطابقة الأصول المعروضة للواقع. تحظر المنصة تماماً أي تعاملات مالية خارج النظام وتعرض المخالفين للحظر الفوري والمساءلة القانونية.
+يتعين على كل وكالة أن تكون مؤمنة تغطية شاملة للسيارة ولمسؤوليتها المدنية خلال مدة الكراء، وأن تسلم للمنصة نسخة من شهادة التأمين سارية الصلاحية.
+الشريك مسؤول وحده عن حالة السيارة، ومطابقتها للوصف، والتأمين، والثمن، والوقود، والكيلومتراج، والضمان، وعن تنفيذ عقد الكراء.
+المنصة غير مسؤولة، في حدود ما يسمح به القانون المغربي، عن الأضرار التي تقع أثناء الكراء، ولا عن خلاف بين الزبون والشريك. لا يحد هذا البند من الحقوق التي يمنحها القانون للزبون، وخاصة قانون حماية المستهلك.
 
-## 6. النزاعات والتعويضات
+## 8. المعطيات الشخصية
 
-إذا تخلف الشريك عن تقديم الخدمة المتفق عليها رغم أداء الزبون للمبلغ المتفق عليه، تراجع المنصة الحالة عبر مركز النزاعات لتسهيل الحل، ويمكنها تعليق أو حظر حساب الشريك المخالف، دون أن تكون طرفاً في الأداء المالي بين الطرفين.
+تعالج المعطيات وفق القانون رقم 09-08 المتعلق بحماية الأشخاص الذاتيين في مجال معالجة المعطيات ذات الطابع الشخصي.
+للزبون حق الاطلاع، والتصحيح (جواب خلال 10 أيام)، والاعتراض، عن طريق [البريد الإلكتروني].
+قد تخزن المعطيات خارج المغرب، وهذا التحويل مصرح به لدى CNDP.
 
-## 7. القانون المطبق
+## 9. تعديل الشروط
 
-تخضع هذه الشروط وتفسيرها للقانون المغربي، وتُنظر النزاعات أمام المحاكم المغربية المختصة. أي بند يُعد باطلاً أو غير نافذ لا يُخل ببقية البنود.
+يمكن للمنصة تعديل هذه الشروط. تسري التعديلات على الحجوزات اللاحقة لنشرها، ويُعلم بها في هذه الصفحة.
+
+## 10. القانون المطبق
+
+تخضع هذه الشروط للقانون المغربي، وتنظر النزاعات أمام المحاكم المغربية المختصة.
+
+---
+
+
+# Conditions d'utilisation
+
+Dernière mise à jour : […]
+
+## 1. Qui nous sommes
+
+ALTUSplace est une plateforme marocaine d'intermédiation publicitaire et technique entre des agences de location de voitures et des propriétaires de biens immobiliers, d'une part, et des clients, d'autre part.
+Responsable de la plateforme : [nom complet ou société], [adresse], [e-mail], [téléphone].
+Déclaration / autorisation CNDP n° : […].
+
+## 2. Rôle de la plateforme
+
+La plateforme publie les annonces des partenaires et leur transmet les demandes de réservation. Elle ne possède pas les véhicules ni les biens, ne les loue pas, ne les gère pas et ne remplace pas le partenaire lors de la visite ou de la remise. Elle n'est pas partie au contrat de location conclu entre le partenaire et le client, et n'assure ni le véhicule ni le client.
+
+## 3. Gratuité du service
+
+L'inscription et la publication des annonces sont entièrement gratuites pour les agences et les propriétaires : aucune commission sur les réservations, aucun frais d'abonnement, aucun frais de confirmation, aucune retenue sur le prix de location.
+La plateforme ne fournit aujourd'hui aucun service payant : elle n'émet donc aucune facture, n'encaisse aucun montant et ne perçoit aucune TVA.
+Si la plateforme introduit un jour un service payant (abonnement), elle en informe les partenaires par écrit au moins 30 jours à l'avance ; le nouveau tarif ne s'applique qu'à la période suivante, sans effet rétroactif.
+
+## 4. Réservation et paiement
+
+Le client envoie sa demande de réservation via la plateforme ; le partenaire la confirme soit immédiatement (confirmation instantanée), soit après examen.
+Le client règle le prix et la caution directement à l'agence ou au propriétaire. La plateforme n'encaisse aucun montant, ne détient aucune caution, ne gère aucun compte séquestre et ne perçoit aucun frais de confirmation.
+Prix, caution, moyens de paiement et conditions d'annulation sont convenus entre le client et le partenaire et consignés dans leur contrat écrit.
+Les prix affichés sont ceux du partenaire, en dirhams ; le partenaire est seul responsable de la TVA et de ses obligations fiscales.
+
+## 5. Annulation
+
+Chaque annonce affiche sa politique d'annulation avant la confirmation de la réservation (flexible, modérée, stricte, ou non annulable après confirmation).
+La plateforme ne rembourse aucun montant puisqu'elle n'en encaisse aucun. Toute demande de remboursement est adressée au partenaire, qui l'applique selon sa politique et selon les droits reconnus au consommateur par la loi.
+En cas de désaccord, le client peut ouvrir un litige depuis le centre d'aide ; la plateforme facilite la résolution sans être partie au paiement.
+
+## 6. Documents et vérification d'identité
+Avant la remise du véhicule, le client transmet via la plateforme une photo de son permis de conduire et une photo de sa carte d'identité nationale ou de son passeport. Les documents sont conservés de façon sécurisée chez le prestataire d'hébergement, transmis uniquement à l'agence choisie par le client et utilisés seulement pour vérifier son identité et conclure la location. La plateforme les supprime au plus tard trois mois après la fin de la location ; l'agence les supprime à la fin de la relation.
+
+## 7. Assurance et responsabilité
+
+Chaque agence doit être assurée, pour la durée de la location, pour le véhicule et pour sa responsabilité civile, et remettre à la plateforme une copie de son attestation d'assurance en cours de validité.
+Le partenaire est seul responsable de l'état du véhicule, de sa conformité à la description, de l'assurance, du prix, du carburant, du kilométrage, de la caution et de l'exécution du contrat de location.
+La plateforme n'est pas responsable, dans les limites permises par le droit marocain, des dommages survenus pendant la location ni des différends entre le client et le partenaire. Cette clause ne limite pas les droits reconnus au consommateur, notamment par la loi sur la protection du consommateur.
+
+## 8. Données personnelles
+
+Les données sont traitées conformément à la loi n° 09-08 relative à la protection des personnes physiques à l'égard du traitement des données à caractère personnel.
+Le client dispose des droits d'accès, de rectification (réponse sous 10 jours) et d'opposition, à l'adresse [e-mail].
+Les données peuvent être hébergées hors du Maroc ; ce transfert est déclaré à la CNDP.
+
+## 9. Modification des conditions
+
+La plateforme peut modifier les présentes conditions. Les modifications s'appliquent aux réservations postérieures à leur publication et sont annoncées sur cette page.
+
+## 10. Droit applicable
+
+Les présentes conditions sont soumises au droit marocain et les litiges relèvent des tribunaux marocains compétents.
+
+<!-- Source: legal department text of 2026-12-15. This one page replaces /terms,
+     /conditions-utilisation and /refunds-cancellations. Article 6 is the upload
+     variant: the site still uploads the licence and the CIN. The bracketed
+     placeholders are the owner's identity details and stay visible until he
+     supplies them. -->

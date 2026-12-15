@@ -114,6 +114,16 @@
       "permanent": true
     },
     {
+      "source": "/terms",
+      "destination": "/conditions-utilisation",
+      "permanent": true
+    },
+    {
+      "source": "/refunds-cancellations",
+      "destination": "/conditions-utilisation",
+      "permanent": true
+    },
+    {
       "source": "/contact",
       "destination": "/about",
       "permanent": true

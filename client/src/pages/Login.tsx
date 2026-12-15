@@ -177,7 +177,7 @@ export default function Login() {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
-            placeholder="you@example.com"
+            placeholder="أدخل بريدك الإلكتروني"
           />
 
           <label htmlFor="login-password" className="mt-4 block text-sm font-semibold text-slate-800">

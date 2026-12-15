@@ -164,9 +164,12 @@ export default function Home() {
         <div className="container relative mx-auto max-w-7xl px-5 pb-16 pt-24 md:pt-28 lg:pb-20 lg:pt-32">
 
           {/* Masthead rule — the editorial "issue" line above the fold. */}
-          <div className="animate-fade-in flex flex-wrap items-center justify-between gap-3 border-b border-border-default pb-4">
+          {/* The masthead stacks on a phone: side by side, the wide letter
+              spacing squeezed the edition line and clipped it to "إصدار ٢٠٢"
+              at 390px. */}
+          <div className="animate-fade-in flex flex-col items-start gap-2 border-b border-border-default pb-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
             <span className="section-index">{t('heroBadge')}</span>
-            <span className="text-[10px] font-bold uppercase tracking-[0.24em] text-ink-tertiary sm:text-[11px]">
+            <span className="max-w-full break-words text-[10px] font-bold uppercase tracking-[0.14em] text-ink-tertiary sm:text-[11px] sm:tracking-[0.24em]">
               {t('heroEdition')}
             </span>
           </div>
