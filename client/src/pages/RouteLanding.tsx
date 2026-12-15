@@ -389,6 +389,7 @@ function RoutePageView({ page, locale }: { page: RoutePage; locale: RouteLocale 
                   unitLabel={ui.cardPriceUnit}
                   images={car.imageUrl ? [car.imageUrl] : []}
                   type="car"
+                  isDemo={car.isDemo === true}
                   hostName={publicHostName(car.ownerName)}
                   isFavorite={favorites.isFavorite(car.id)}
                   onToggleFavorite={() => favorites.toggleFavorite(car.id)}
