@@ -33,6 +33,8 @@ import { icalSyncHandler } from "../cron/icalSync";
 import { leaseRemindersHandler } from "../cron/leaseReminders";
 import { demoCleanupHandler } from "../cron/demoCleanup";
 import { logger } from "./logger";
+import { getDb } from "../db";
+import { sql } from "drizzle-orm";
 
 /**
  * Origin used only to fetch the SPA shell for prerendering. Restricted to
@@ -169,8 +171,32 @@ export function createApp() {
   app.post("/api/cron/ical-sync", verifyCron, icalSyncHandler);
   app.post("/api/cron/lease-reminders", verifyCron, leaseRemindersHandler);
   app.post("/api/cron/demo-cleanup", verifyCron, demoCleanupHandler);
-  app.get("/api/health", (req, res) => {
-    res.json({ status: "ok", timestamp: new Date().toISOString() });
+  // A health check that answers "ok" without touching the database is worse
+  // than no health check: an uptime monitor stays green while the app cannot
+  // serve a single page that needs data. One cheap round-trip, a 503 when it
+  // fails, and the reason in the body.
+  app.get("/api/health", async (_req, res) => {
+    const startedAt = Date.now();
+    let database: { status: "up" | "down"; latencyMs: number; error?: string };
+    try {
+      const db = await getDb();
+      if (!db) throw new Error("no database connection string configured");
+      await db.execute(sql`select 1`);
+      database = { status: "up", latencyMs: Date.now() - startedAt };
+    } catch (error) {
+      database = {
+        status: "down",
+        latencyMs: Date.now() - startedAt,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+    const healthy = database.status === "up";
+    res.setHeader("Cache-Control", "no-store");
+    res.status(healthy ? 200 : 503).json({
+      status: healthy ? "ok" : "degraded",
+      database,
+      timestamp: new Date().toISOString(),
+    });
   });
   app.get("/api/ical/export/:token", icalExportHandler);
   // Sitemap sub-indexes generated from live inventory (static parts are built
