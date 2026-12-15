@@ -7,6 +7,7 @@ import { useFavorites } from "@/hooks/useFavorites";
 import { ListingCard } from "@/components/ui/ListingCard";
 import { renderJsonLd, useSEO, BASE_URL } from "@/lib/seo";
 import { isCarCategory } from "@/lib/categories";
+import { filterMarketplaceListings, publicHostName } from "@/lib/listingFilters";
 import {
   MOROCCO_REGIONS,
   cityFromSlug,
@@ -94,7 +95,18 @@ function CityLocationPage({ city, canonicalPath: canonicalPathProp }: { city: st
 
   const { data: listings = [], isLoading, isError } = trpc.listings.list.useQuery();
 
-  const cityListings = useMemo(() => listings.filter((item) => matchListingCity(item.city, city)), [listings, city]);
+  // Only what a customer can actually look at: the public-display filters drop
+  // demo/test providers and any listing with no photo, so a city page never
+  // counts or shows a card that cannot be presented.
+  const cityListings = useMemo(
+    () =>
+      filterMarketplaceListings(
+        listings
+          .filter((item) => matchListingCity(item.city, city))
+          .map((item) => ({ ...item, image: item.imageUrl ?? null })),
+      ),
+    [listings, city],
+  );
   const carCount = cityListings.filter((item) => isCarCategory(item.category)).length;
   const propertyCount = cityListings.length - carCount;
 
@@ -193,7 +205,7 @@ function CityLocationPage({ city, canonicalPath: canonicalPathProp }: { city: st
                   unitLabel={isCarCategory(item.category) ? "درهم / يوم" : "درهم / شهر"}
                   images={item.imageUrl ? [item.imageUrl] : []}
                   type={isCarCategory(item.category) ? "car" : "property"}
-                  hostName={item.ownerName || undefined}
+                  hostName={publicHostName(item.ownerName)}
                   isFavorite={favorites.isFavorite(item.id)}
                   onToggleFavorite={() => favorites.toggleFavorite(item.id)}
                   specs={{

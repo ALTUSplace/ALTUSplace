@@ -89,19 +89,38 @@ export function isDemoListing(item: DemoFilterable): boolean {
 }
 
 /**
- * True when a listing has enough content to render a useful card: a real title
- * plus at least one of a description snippet or an image — with no placeholder
- * (lorem) or truncated single-character copy. A row is hidden only when it is a
- * truly empty shell (neither a description nor an image).
+ * True when a listing can carry a public card: a real title, a real photo, and
+ * no placeholder (lorem) copy. A rental card is a photo first — a listing with
+ * no image prints an empty frame to a customer, so it stays out of the
+ * marketplace until its owner adds one. The row itself is never deleted: the
+ * owner keeps seeing it in their dashboard, and its detail page still explains
+ * that no photo exists yet.
  */
 export function hasDisplayableContent(item: DemoFilterable): boolean {
   const title = asText(item.title).trim();
   const description = asText(item.description).trim();
   const image = asText(item.image).trim() || item.images?.find((entry) => Boolean(entry))?.trim() || "";
   if (title.length < 3) return false;
-  if (!description && !image) return false;
+  if (!image) return false;
   if (LOREM_MARKER.test(title) || LOREM_MARKER.test(description)) return false;
   return true;
+}
+
+/**
+ * The host name a public card may print. The seeded showcase catalog is
+ * inventory the platform publishes itself, so its provider label ("ALTUSplace
+ * Demo Partner") must never reach a customer as if it were a real agency. Demo
+ * and test providers are hidden for the same reason; a real agency name passes
+ * through unchanged.
+ */
+export function publicHostName(ownerName: string | null | undefined): string | undefined {
+  const name = asText(ownerName).trim();
+  if (!name) return undefined;
+  const normalized = name.toLowerCase();
+  if (normalized === SEEDED_CATALOG_PROVIDER_NAME) return undefined;
+  if (DEMO_NAME_SET.has(normalized)) return undefined;
+  if (DEMO_MARKER.test(name) || AR_DEMO_MARKER.test(name)) return undefined;
+  return name;
 }
 
 /** Drops demo/test rows and incomplete cards from a public listing list. */

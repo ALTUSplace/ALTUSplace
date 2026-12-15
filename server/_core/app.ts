@@ -159,11 +159,13 @@ export function createApp() {
   registerRenterAuthRoutes(app);
   registerPartnerApplicationRoutes(app);
   // Platform heartbeat callbacks. verifyScheduledTask applies the route-level
-  // guard (x-vercel-cron, CRON_SECRET, or a signed platform cron session);
-  // the handlers still re-verify `isCron && taskUid` (L-5, defense in depth).
+  // guard (CRON_SECRET bearer, or a signed platform cron session); the handlers
+  // still re-verify `isCron && taskUid` (L-5, defense in depth).
   app.post("/api/scheduled/lease-end-reminder", verifyScheduledTask, leaseEndReminderHandler);
   app.post("/api/scheduled/ical-sync", verifyScheduledTask, scheduledIcalSyncHandler);
-  // Vercel Cron endpoints — guarded by verifyCron (x-vercel-cron header or CRON_SECRET bearer).
+  // Vercel Cron endpoints — guarded by verifyCron, which accepts only the
+  // CRON_SECRET bearer Vercel attaches to its own scheduled calls. The
+  // x-vercel-cron header is client-spoofable and is not a credential.
   app.post("/api/cron/ical-sync", verifyCron, icalSyncHandler);
   app.post("/api/cron/lease-reminders", verifyCron, leaseRemindersHandler);
   app.post("/api/cron/demo-cleanup", verifyCron, demoCleanupHandler);

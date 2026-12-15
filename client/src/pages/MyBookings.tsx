@@ -118,7 +118,9 @@ export default function MyBookings() {
                 listing?.title || `الإعلان رقم ${booking.listingId}`,
                 booking.listingId,
               );
-              const waChatUrl = isConfirmed ? buildWaMeUrl(booking.agencyWhatsApp, waMessage) : "";
+              // The agency number is released with the request itself: the
+              // customer can call the agency the moment the request exists.
+              const waChatUrl = buildWaMeUrl(booking.agencyWhatsApp, waMessage);
               return (
                 <div key={booking.id} className="bg-[#1C1C1E] border border-slate-800 rounded-3xl p-6 shadow-xl flex flex-col md:flex-row items-center gap-6">
                   <div className="w-full md:w-48 h-32 rounded-2xl overflow-hidden border border-slate-800 shrink-0 bg-[#1C1C1E]">

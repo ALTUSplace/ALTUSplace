@@ -20,8 +20,11 @@ describe("final readiness security audit", () => {
     const routers = read("server/routers.ts");
     // Renter-facing payloads carry ONLY the public agency line
     // (`whatsappNumber`), gated on confirmation where the status is available.
-    expect(routers).toContain('agencyWhatsApp: booking.status === "Confirmed" ? booking.agencyWhatsApp : null');
+    // The owner decided on 2026-12-15 that the customer gets the agency's
+    // number the moment the request is recorded; the platform takes no
+    // commission, so there is nothing to withhold.
     expect(routers).toContain("agencyWhatsApp: users.whatsappNumber");
+    expect(routers).not.toContain('agencyWhatsApp: booking.status === "Confirmed"');
     // Voucher access requires a confirmed booking before any number is returned.
     expect(routers).toContain('result.bookingStatus !== "Confirmed"');
     // The private booking-alert number is never selected into a renter payload.
