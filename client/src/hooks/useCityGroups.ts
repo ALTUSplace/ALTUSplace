@@ -18,7 +18,8 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import {
   MOROCCO_REGIONS,
   POPULAR_MOROCCO_CITIES,
-  cityLabelFr,
+  cityLabel,
+  regionLabel,
   slugForCity,
 } from "@/data/moroccoCities";
 
@@ -50,10 +51,7 @@ export function useCityGroups() {
   const { language, t } = useLanguage();
   const isFr = language === "fr";
 
-  const labelFor = useCallback(
-    (city: string) => (isFr ? cityLabelFr(city) : city),
-    [isFr]
-  );
+  const labelFor = useCallback((city: string) => cityLabel(city, language), [language]);
 
   const groups = useMemo<CityGroup[]>(() => {
     const popularOptions: CityOption[] = POPULAR_MOROCCO_CITIES.map((city) => ({
@@ -63,10 +61,12 @@ export function useCityGroups() {
     })).filter((option) => option.slug !== "");
 
     const regionGroups: CityGroup[] = [...MOROCCO_REGIONS]
-      .sort((a, b) => labelFor(a.name).localeCompare(labelFor(b.name), isFr ? "fr" : "ar"))
+      .sort((a, b) =>
+        regionLabel(a, language).localeCompare(regionLabel(b, language), language === "ar" ? "ar" : language === "fr" ? "fr" : "en"),
+      )
       .map((region) => ({
         id: `region-${region.name}`,
-        label: isFr ? region.nameFr : region.name,
+        label: regionLabel(region, language),
         options: region.cities.map((city) => ({
           city,
           slug: slugForCity(city),
@@ -75,7 +75,7 @@ export function useCityGroups() {
       }));
 
     return [{ id: "popular", label: t("popularCities"), options: popularOptions }, ...regionGroups];
-  }, [isFr, labelFor, t]);
+  }, [language, labelFor, t]);
 
   /** Flattened options in render order — the order keyboard navigation walks. */
   const flatOptions = useMemo(() => groups.flatMap((group) => group.options), [groups]);
@@ -104,5 +104,7 @@ export function filterCityGroups(groups: CityGroup[], query: string): CityGroup[
 }
 
 function cityLabelLatin(city: string): string {
-  return cityLabelFr(city).toLowerCase();
+  // Search stays useful in any language: match on the French/Latin spelling as
+  // well as on the label the visitor actually sees.
+  return cityLabel(city, "fr").toLowerCase();
 }
