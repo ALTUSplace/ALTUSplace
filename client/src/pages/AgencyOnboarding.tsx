@@ -114,13 +114,19 @@ type PartnerSession = {
   redirectTo: string;
 };
 
-export default function AgencyOnboarding() {
-  useSEO({ title: "سجّل وكالتك واربح من الكراء | ALTUSplace", description: "انضم إلى ALTUSplace كمالك أو وكالة واعرض سياراتك وعقاراتك للكراء في المغرب.", path: "/become-agency", canonicalPath: "/become-agency" });
-  const { t } = useLanguage();
+export default function AgencyOnboarding({ initialMode = "register" }: { initialMode?: "register" | "login" } = {}) {
+  const { t, language } = useLanguage();
+  useSEO({
+    title: t("partnerSeoTitle"),
+    description: t("partnerSeoDescription"),
+    path: "/become-agency",
+    canonicalPath: "/become-agency",
+    language,
+  });
   const { user, loading, refresh } = useAuth();
   const [, setLocation] = useLocation();
 
-  const [mode, setMode] = useState<"register" | "login">("register");
+  const [mode, setMode] = useState<"register" | "login">(initialMode);
   const [agencyName, setAgencyName] = useState("");
   const [city, setCity] = useState("");
   const [phone, setPhone] = useState("");
@@ -154,6 +160,13 @@ export default function AgencyOnboarding() {
   const scrollToCard = () => {
     document.getElementById("partner-start")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+
+  // `/agency/login` opens this page on the login tab; without the scroll the
+  // visitor lands on the hero and has to hunt for the form.
+  useEffect(() => {
+    if (initialMode === "login") scrollToCard();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialMode]);
 
   useEffect(() => {
     if (emailStepDone) {
