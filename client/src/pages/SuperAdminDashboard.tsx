@@ -109,7 +109,7 @@ export default function SuperAdminDashboard() {
         <div className="max-w-md space-y-3">
           <ShieldCheck className="mx-auto h-12 w-12 text-rose-500" />
           <h1 className="text-2xl font-black text-slate-100 dark:text-ink-primary">الوصول مقيّد</h1>
-          <p className="text-sm text-ink-secondary dark:ink-secondary">هذه اللوحة متاحة حصرياً لحسابات SUPER_ADMIN.</p>
+          <p className="text-sm text-ink-secondary dark:text-ink-secondary">هذه اللوحة متاحة حصرياً لحسابات SUPER_ADMIN.</p>
         </div>
       </div>
     );
@@ -143,7 +143,7 @@ export default function SuperAdminDashboard() {
                   onClick={() => setSection(item.key)}
                   type="button"
                   className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
-                    active ? 'bg-cyan-500/15 text-cyan-300' : 'text-ink-secondary dark:ink-secondary hover:bg-slate-800/70 dark:hover:bg-[var(--surface-inverse)]/70 hover:text-slate-200'
+                    active ? 'bg-cyan-500/15 text-cyan-300' : 'text-ink-secondary dark:text-ink-secondary hover:bg-slate-800/70 dark:hover:bg-[var(--surface-inverse)]/70 hover:text-slate-200'
                   }`}
                 >
                   <Icon className="h-4 w-4" />
@@ -173,12 +173,12 @@ export default function SuperAdminDashboard() {
                     <span className="text-xs font-bold uppercase tracking-[0.25em]">ALTUSplace / SUPER ADMIN / OPS</span>
                   </div>
                   <h1 className="text-2xl font-black tracking-tight text-white sm:text-3xl">لوحة التحكم الشاملة</h1>
-                  <p className="mt-2 max-w-xl text-sm text-ink-secondary dark:ink-secondary">
+                  <p className="mt-2 max-w-xl text-sm text-ink-secondary dark:text-ink-secondary">
                     مؤشرات الأداء، مراجعة الإعلانات، إدارة الأدوار، وصحة النظام في مكان واحد.
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Button variant="outline" className="border-slate-700 dark:border-strong bg-transparent text-slate-200 dark:ink-secondary hover:bg-slate-800 dark:hover:bg-[var(--surface-inverse)]" onClick={refresh}>
+                  <Button variant="outline" className="border-slate-700 dark:border-strong bg-transparent text-slate-200 dark:text-ink-secondary hover:bg-slate-800 dark:hover:bg-[var(--surface-inverse)]" onClick={refresh}>
                     <RefreshCw className="ms-2 h-4 w-4" />
                     تحديث
                   </Button>
@@ -199,7 +199,7 @@ export default function SuperAdminDashboard() {
                       type="button"
                       onClick={() => setSection(item.key)}
                       className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition-colors ${
-                        active ? 'bg-cyan-500/20 text-cyan-300' : 'bg-slate-800/70 dark:bg-elevated/70 text-ink-secondary dark:ink-secondary'
+                        active ? 'bg-cyan-500/20 text-cyan-300' : 'bg-slate-800/70 dark:bg-bg-elevated/70 text-ink-secondary dark:text-ink-secondary'
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5" />
@@ -261,10 +261,10 @@ function KpiCard({ icon: Icon, label, value, tone, hint }: {
   hint?: string;
 }) {
   return (
-    <Card className="border-slate-800 dark:border-default bg-slate-900/70 dark:bg-surface/70 shadow-lg shadow-black/20">
+    <Card className="border-slate-800 dark:border-default bg-slate-900/70 dark:bg-bg-surface/70 shadow-lg shadow-black/20">
       <CardContent className="p-5">
         <div className="flex items-center justify-between">
-          <p className="text-sm font-semibold text-ink-secondary dark:ink-secondary">{label}</p>
+          <p className="text-sm font-semibold text-ink-secondary dark:text-ink-secondary">{label}</p>
           <Icon className={`h-5 w-5 ${tone}`} />
         </div>
         <p className="mt-2 text-3xl font-black text-white">{value.toLocaleString('fr-MA')}</p>
@@ -292,17 +292,17 @@ function OverviewSection({ data, loading, onGoModeration }: {
         <KpiCard icon={UsersIcon} label="إجمالي المستخدمين" value={kpiData.totalUsers} tone="text-cyan-400" hint="جميع الأدوار" />
         <KpiCard icon={Car} label="سيارات نشطة" value={kpiData.activeCars} tone="text-emerald-400" hint="Published / Approved / Available" />
         <KpiCard icon={Building2} label="عقارات نشطة" value={kpiData.activeRealEstate} tone="text-amber-400" hint="Published / Approved / Available" />
-        <Card className={`border-slate-800 dark:border-default bg-slate-900/70 dark:bg-surface/70 shadow-lg shadow-black/20 ${pendingQueue > 0 ? 'ring-1 ring-rose-500/40' : ''}`}>
+        <Card className={`border-slate-800 dark:border-default bg-slate-900/70 dark:bg-bg-surface/70 shadow-lg shadow-black/20 ${pendingQueue > 0 ? 'ring-1 ring-rose-500/40' : ''}`}>
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold text-ink-secondary dark:ink-secondary">الإعلانات قيد المراجعة</p>
+              <p className="text-sm font-semibold text-ink-secondary dark:text-ink-secondary">الإعلانات قيد المراجعة</p>
               <ListChecks className="h-5 w-5 text-rose-400" />
             </div>
             <p className="mt-2 text-3xl font-black text-white">{pendingQueue.toLocaleString('fr-MA')}</p>
             <Button
               size="sm"
               variant={pendingQueue > 0 ? 'default' : 'outline'}
-              className="mt-3 w-full bg-slate-700 dark:bg-elevated text-white hover:bg-slate-600"
+              className="mt-3 w-full bg-slate-700 dark:bg-bg-elevated text-white hover:bg-slate-600"
               onClick={onGoModeration}
             >
               <ListChecks className="ms-1.5 h-3.5 w-3.5" />
@@ -311,7 +311,7 @@ function OverviewSection({ data, loading, onGoModeration }: {
           </CardContent>
         </Card>
       </div>
-      <div className="rounded-2xl border border-slate-800 dark:border-default bg-slate-900/70 dark:bg-surface/70 p-5 text-sm text-ink-secondary dark:ink-secondary shadow-lg shadow-black/20">
+      <div className="rounded-2xl border border-slate-800 dark:border-default bg-slate-900/70 dark:bg-bg-surface/70 p-5 text-sm text-ink-secondary dark:text-ink-secondary shadow-lg shadow-black/20">
         تتم تحديث البطاقات تلقائياً كل 30 ثانية أثناء فتح هذه اللوحة.
       </div>
     </>
@@ -347,10 +347,10 @@ function ModerationSection({ rows, loading, onDecision }: {
 
   if (rows.length === 0) {
     return (
-      <Card className="border-slate-800 dark:border-default bg-slate-900/70 dark:bg-surface/70">
+      <Card className="border-slate-800 dark:border-default bg-slate-900/70 dark:bg-bg-surface/70">
         <CardContent className="flex flex-col items-center gap-3 py-16 text-center">
           <Frown className="h-10 w-10 text-slate-600" />
-          <p className="font-bold text-slate-300 dark:ink-secondary">قائمة المراجعة فارغة</p>
+          <p className="font-bold text-slate-300 dark:text-ink-secondary">قائمة المراجعة فارغة</p>
           <p className="max-w-sm text-sm text-slate-500">لا توجد إعلانات معلّقة بانتظار الموافقة حالياً.</p>
         </CardContent>
       </Card>
@@ -358,7 +358,7 @@ function ModerationSection({ rows, loading, onDecision }: {
   }
 
   return (
-    <Card className="border-slate-800 dark:border-default bg-slate-900/70 dark:bg-surface/70 shadow-lg shadow-black/20">
+    <Card className="border-slate-800 dark:border-default bg-slate-900/70 dark:bg-bg-surface/70 shadow-lg shadow-black/20">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-slate-100 dark:text-ink-primary">
           <ListChecks className="h-5 w-5 text-cyan-400" />
@@ -370,8 +370,8 @@ function ModerationSection({ rows, loading, onDecision }: {
         {rows.map((row) => {
           const price = row.category === 'car' ? `${formatMAD(row.pricePerDay ?? 0)}/يوم` : `${formatMAD(row.pricePerMonth ?? 0)}/شهر`;
           return (
-            <div key={row.id} className="flex flex-col gap-3 rounded-xl border border-slate-800 dark:border-default bg-slate-950/50 dark:bg-page/50 p-4 sm:flex-row sm:items-center">
-              <div className="grid h-20 w-36 shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-800/60 dark:bg-elevated/60">
+            <div key={row.id} className="flex flex-col gap-3 rounded-xl border border-slate-800 dark:border-default bg-slate-950/50 dark:bg-bg-page/50 p-4 sm:flex-row sm:items-center">
+              <div className="grid h-20 w-36 shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-800/60 dark:bg-bg-elevated/60">
                 {row.imageUrl ? (
                   <img src={row.imageUrl} alt={row.title} loading="lazy" className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
                 ) : (
@@ -384,7 +384,7 @@ function ModerationSection({ rows, loading, onDecision }: {
                   <Badge variant="outline">{row.category === 'car' ? 'سيارة' : 'عقار'}</Badge>
                   {row.isFeatured && <Badge variant="secondary">مميّز</Badge>}
                 </div>
-                <p className="mt-1 text-sm text-ink-secondary dark:ink-secondary">
+                <p className="mt-1 text-sm text-ink-secondary dark:text-ink-secondary">
                   {price} · {row.city || 'مدينة غير محددة'}
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">
@@ -421,7 +421,7 @@ function ModerationSection({ rows, loading, onDecision }: {
             <DialogTitle className="text-slate-100 dark:text-ink-primary">رفض الإعلان #</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <p className="text-sm text-ink-secondary dark:ink-secondary">سيتم تخزين السبب في سجل التدقيق وإرساله للمالك عبر الإشعارات.</p>
+            <p className="text-sm text-ink-secondary dark:text-ink-secondary">سيتم تخزين السبب في سجل التدقيق وإرساله للمالك عبر الإشعارات.</p>
             <Textarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}
@@ -475,7 +475,7 @@ function UsersSection({ rows, loading, query, onQuery, role, onRole, status, onS
   onSetStatus: (userId: number, status: 'active' | 'suspended' | 'banned') => void;
 }) {
   return (
-    <Card className="border-slate-800 dark:border-default bg-slate-900/70 dark:bg-surface/70 shadow-lg shadow-black/20">
+    <Card className="border-slate-800 dark:border-default bg-slate-900/70 dark:bg-bg-surface/70 shadow-lg shadow-black/20">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-slate-100 dark:text-ink-primary">
           <UsersIcon className="h-5 w-5 text-cyan-400" />
@@ -489,13 +489,13 @@ function UsersSection({ rows, loading, query, onQuery, role, onRole, status, onS
               value={query}
               onChange={(e) => onQuery(e.target.value)}
               placeholder="بحث بالاسم، البريد، الوكالة، أو السجل التجاري..."
-              className="pe-9 text-slate-200 dark:ink-secondary placeholder:text-slate-500"
+              className="pe-9 text-slate-200 dark:text-ink-secondary placeholder:text-slate-500"
             />
           </div>
           <select
             value={role}
             onChange={(e) => onRole(e.target.value)}
-            className="rounded-lg border border-slate-700 dark:border-strong bg-slate-900 dark:bg-surface px-2 py-2 text-xs text-slate-200 dark:ink-secondary"
+            className="rounded-lg border border-slate-700 dark:border-strong bg-slate-900 dark:bg-bg-surface px-2 py-2 text-xs text-slate-200 dark:text-ink-secondary"
           >
             <option value="">كل الأدوار</option>
             {ROLE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -503,7 +503,7 @@ function UsersSection({ rows, loading, query, onQuery, role, onRole, status, onS
           <select
             value={status}
             onChange={(e) => onStatus(e.target.value)}
-            className="rounded-lg border border-slate-700 dark:border-strong bg-slate-900 dark:bg-surface px-2 py-2 text-xs text-slate-200 dark:ink-secondary"
+            className="rounded-lg border border-slate-700 dark:border-strong bg-slate-900 dark:bg-bg-surface px-2 py-2 text-xs text-slate-200 dark:text-ink-secondary"
           >
             <option value="">كل الحالات</option>
             {STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -518,7 +518,7 @@ function UsersSection({ rows, loading, query, onQuery, role, onRole, status, onS
         ) : (
           <div className="space-y-3">
             {rows.map((u) => (
-              <div key={u.id} className="rounded-xl border border-slate-800 dark:border-default bg-slate-950/50 dark:bg-page/50 p-4">
+              <div key={u.id} className="rounded-xl border border-slate-800 dark:border-default bg-slate-950/50 dark:bg-bg-page/50 p-4">
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -549,7 +549,7 @@ function UsersSection({ rows, loading, query, onQuery, role, onRole, status, onS
                     <select
                       value={u.role}
                       onChange={(e) => onSetRole(u.id, e.target.value as 'renter' | 'owner' | 'admin' | 'partner' | 'user' | 'SUPER_ADMIN')}
-                      className="rounded-lg border border-slate-700 dark:border-strong bg-slate-900 dark:bg-surface px-2 py-1.5 text-xs text-slate-200 dark:ink-secondary"
+                      className="rounded-lg border border-slate-700 dark:border-strong bg-slate-900 dark:bg-bg-surface px-2 py-1.5 text-xs text-slate-200 dark:text-ink-secondary"
                       title="تغيير الدور"
                     >
                       {ROLE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -558,7 +558,7 @@ function UsersSection({ rows, loading, query, onQuery, role, onRole, status, onS
                       <Button
                         size="sm"
                         variant="outline"
-                        className="border-slate-700 dark:border-strong text-slate-300 dark:ink-secondary hover:bg-slate-800 dark:hover:bg-[var(--surface-inverse)]"
+                        className="border-slate-700 dark:border-strong text-slate-300 dark:text-ink-secondary hover:bg-slate-800 dark:hover:bg-[var(--surface-inverse)]"
                         onClick={() => onSetStatus(u.id, u.accountStatus === 'suspended' ? 'active' : 'suspended')}
                       >
                         {u.accountStatus === 'suspended' ? <><Check className="ms-1 h-3 w-3" />تفعيل</> : <><Ban className="ms-1 h-3 w-3" />إيقاف</>}
@@ -599,7 +599,7 @@ function HealthSection({ data, loading, onRefresh }: {
   onRefresh: () => void;
 }) {
   return (
-    <Card className="border-slate-800 dark:border-default bg-slate-900/70 dark:bg-surface/70 shadow-lg shadow-black/20">
+    <Card className="border-slate-800 dark:border-default bg-slate-900/70 dark:bg-bg-surface/70 shadow-lg shadow-black/20">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-slate-100 dark:text-ink-primary">
           <Activity className="h-5 w-5 text-cyan-400" />
@@ -612,7 +612,7 @@ function HealthSection({ data, loading, onRefresh }: {
         ) : (
           <>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="rounded-xl border border-slate-800 dark:border-default bg-slate-950/50 dark:bg-page/50 p-4">
+              <div className="rounded-xl border border-slate-800 dark:border-default bg-slate-950/50 dark:bg-bg-page/50 p-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Database className="h-4 w-4 text-cyan-400" />
@@ -622,12 +622,12 @@ function HealthSection({ data, loading, onRefresh }: {
                     {data?.db.ok ? 'متصلة' : 'غير متاحة'}
                   </Badge>
                 </div>
-                <p className="mt-2 text-sm text-ink-secondary dark:ink-secondary">
+                <p className="mt-2 text-sm text-ink-secondary dark:text-ink-secondary">
                   كامون: {data?.db.latencyMs != null ? `${data.db.latencyMs} ms` : '—'}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-slate-800 dark:border-default bg-slate-950/50 dark:bg-page/50 p-4">
+              <div className="rounded-xl border border-slate-800 dark:border-default bg-slate-950/50 dark:bg-bg-page/50 p-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Smartphone className="h-4 w-4 text-emerald-400" />
@@ -639,7 +639,7 @@ function HealthSection({ data, loading, onRefresh }: {
                     {data?.whatsapp.status === 'connected' ? 'متصل' : data?.whatsapp.status === 'not_configured' ? 'غير مكوّن' : 'خطأ'}
                   </Badge>
                 </div>
-                <p className="mt-2 text-sm text-ink-secondary dark:ink-secondary">
+                <p className="mt-2 text-sm text-ink-secondary dark:text-ink-secondary">
                   {data?.whatsapp.status === 'connected'
                     ? `متصل عبر Graph API · ${data.whatsapp.latencyMs} ms`
                     : data?.whatsapp.status === 'error'
@@ -652,14 +652,14 @@ function HealthSection({ data, loading, onRefresh }: {
               </div>
             </div>
 
-            <div className="flex flex-col gap-2 rounded-xl border border-slate-800 dark:border-default bg-slate-950/50 dark:bg-page/50 p-4 text-sm text-ink-secondary dark:ink-secondary sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-2 rounded-xl border border-slate-800 dark:border-default bg-slate-950/50 dark:bg-bg-page/50 p-4 text-sm text-ink-secondary dark:text-ink-secondary sm:flex-row sm:items-center sm:justify-between">
               <p>
-                عمر الخادم: <span className="font-bold text-slate-200 dark:ink-secondary">{Math.floor((data?.uptimeSeconds ?? 0) / 60)} دقيقة</span>
+                عمر الخادم: <span className="font-bold text-slate-200 dark:text-ink-secondary">{Math.floor((data?.uptimeSeconds ?? 0) / 60)} دقيقة</span>
               </p>
               <p>
                 آخر فحص: <span className="font-mono text-xs text-slate-500">{data?.timestamp ? new Date(data.timestamp).toLocaleString('fr-MA') : '—'}</span>
               </p>
-              <Button size="sm" variant="outline" className="border-slate-700 dark:border-strong text-slate-200 dark:ink-secondary hover:bg-slate-800 dark:hover:bg-[var(--surface-inverse)]" onClick={onRefresh}>
+              <Button size="sm" variant="outline" className="border-slate-700 dark:border-strong text-slate-200 dark:text-ink-secondary hover:bg-slate-800 dark:hover:bg-[var(--surface-inverse)]" onClick={onRefresh}>
                 <RefreshCw className="ms-1.5 h-3.5 w-3.5" />
                 إعادة الفحص
               </Button>
