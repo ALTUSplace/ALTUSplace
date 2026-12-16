@@ -72,6 +72,8 @@ describe("location landing pages audit", () => {
     const component = read("client/src/components/CitySelect.tsx");
     expect(component).toContain("MOROCCO_REGIONS.map");
     expect(component).toContain("<optgroup");
-    expect(component).toContain('cityLabelFr(city)');
+    // The label now follows the interface language (Arabic / French / English),
+    // so the assertion checks the localized helper rather than the FR-only one.
+    expect(component).toContain('cityLabel(city, language)');
   });
 });
