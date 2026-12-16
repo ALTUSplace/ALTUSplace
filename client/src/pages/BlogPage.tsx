@@ -6,6 +6,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { renderJsonLd, useSEO, SITE_URL } from '@/lib/seo';
 import { RENTAL_TERMS_ARTICLE_PATH } from './BlogArticleRentalTerms';
 import { BOOKING_STEPS_ARTICLE_PATH } from './BlogArticleBookingSteps';
+import { AGENCY_PREP_ARTICLE_PATH } from './BlogArticleAgencyPrep';
 
 const SEO_BLOG = {
   ar: {
@@ -105,6 +106,27 @@ export default function BlogPage() {
             </h2>
             <p className="text-sm leading-relaxed text-slate-600">
               من اختيار المدينة والتواريخ، حتى رفع الوثائق والتأكيد والضمان عند الوكالة: شنو كيتوقع منك فكل خطوة.
+            </p>
+            <span className="inline-flex items-center gap-2 font-bold text-ink-primary">
+              قرا المقال
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </Link>
+        </div>
+
+        <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm md:p-10">
+          <Link
+            href={AGENCY_PREP_ARTICLE_PATH}
+            className="group block space-y-3"
+          >
+            <span className="text-xs font-bold uppercase tracking-widest text-ink-secondary">
+              دليل الوكالات
+            </span>
+            <h2 className="text-xl font-black leading-snug group-hover:text-accent-clay md:text-2xl">
+              شنو خاصك تحضر قبل ما تسجل وكالتك
+            </h2>
+            <p className="text-sm leading-relaxed text-slate-600">
+              المعلومات ديال الوكالة، وشنو خاصك لكل سيارة (الثمن، الضمان، الكيلومترات، الوقود، السن، الإلغاء)، وشنو كتلقى فلوحة الوكالة.
             </p>
             <span className="inline-flex items-center gap-2 font-bold text-ink-primary">
               قرا المقال

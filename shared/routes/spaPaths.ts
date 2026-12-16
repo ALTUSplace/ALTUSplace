@@ -71,6 +71,7 @@ export const SPA_STATIC_ROUTES: readonly string[] = [
   "/blog",
   "/blog/conditions-location-voiture-maroc",
   "/blog/reserver-voiture-en-ligne-maroc",
+  "/blog/preparer-agence-location-altusplace",
 ];
 
 /**

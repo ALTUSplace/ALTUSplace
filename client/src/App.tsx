@@ -51,6 +51,9 @@ const BlogArticleRentalTermsPage = lazy(() =>
 const BlogArticleBookingStepsPage = lazy(() =>
   import("./pages/BlogArticleBookingSteps")
 );
+const BlogArticleAgencyPrepPage = lazy(() =>
+  import("./pages/BlogArticleAgencyPrep")
+);
 const CarDetailsPage = lazy(() => import("./pages/CarDetails"));
 const AgencyProfilePage = lazy(() => import("./pages/AgencyProfile"));
 const SuccessPage = lazy(() => import("./pages/Success"));
@@ -267,6 +270,9 @@ function Router({ location }: { location: string }) {
       </Route>
       <Route path={"/blog/reserver-voiture-en-ligne-maroc"}>
         <BlogArticleBookingStepsPage />
+      </Route>
+      <Route path={"/blog/preparer-agence-location-altusplace"}>
+        <BlogArticleAgencyPrepPage />
       </Route>
       <Route component={NotFound} />
       </Switch>

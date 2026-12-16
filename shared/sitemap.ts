@@ -88,6 +88,11 @@ export const STATIC_PAGES: ReadonlyArray<StaticPage> = [
     changefreq: "monthly",
     priority: "0.6",
   },
+  {
+    path: "/blog/preparer-agence-location-altusplace",
+    changefreq: "monthly",
+    priority: "0.6",
+  },
   { path: "/become-partner", changefreq: "monthly", priority: "0.6" },
   { path: "/become-partner/car-rental", changefreq: "monthly", priority: "0.6" },
   { path: "/become-partner/real-estate", changefreq: "monthly", priority: "0.6" },
