@@ -84,7 +84,7 @@ export function TwoFactorAuthModal({ isOpen, onClose, onSuccess }: TwoFactorAuth
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" dir="rtl">
-      <div className="bg-slate-950 dark:bg-page border border-slate-800 dark:border-default rounded-3xl p-8 max-w-md w-full space-y-6 shadow-2xl text-slate-100 dark:text-ink-primary">
+      <div className="bg-slate-950 dark:bg-bg-page border border-slate-800 dark:border-default rounded-3xl p-8 max-w-md w-full space-y-6 shadow-2xl text-slate-100 dark:text-ink-primary">
         
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-800 dark:border-default pb-4">
@@ -94,10 +94,10 @@ export function TwoFactorAuthModal({ isOpen, onClose, onSuccess }: TwoFactorAuth
             </div>
             <div>
               <h3 className="text-base font-extrabold text-white">المصادقة الثنائية الأمنية (2FA)</h3>
-              <p className="text-[10px] text-ink-secondary dark:ink-secondary">حماية متقدمة ورموز استرداد للطوارئ</p>
+              <p className="text-[10px] text-ink-secondary dark:text-ink-secondary">حماية متقدمة ورموز استرداد للطوارئ</p>
             </div>
           </div>
-          <button onClick={onClose} aria-label="Close" className="text-ink-secondary dark:ink-secondary hover:text-white text-sm font-bold">✕</button>
+          <button onClick={onClose} aria-label="Close" className="text-ink-secondary dark:text-ink-secondary hover:text-white text-sm font-bold">✕</button>
         </div>
 
         {step === 'success' ? (
@@ -106,22 +106,22 @@ export function TwoFactorAuthModal({ isOpen, onClose, onSuccess }: TwoFactorAuth
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <h4 className="text-lg font-bold text-white">تم تأمين الحساب وحفظ الرموز!</h4>
-            <p className="text-xs text-ink-secondary dark:ink-secondary">أصبح حسابك الإداري محمياً بأعلى معايير الأمان.</p>
+            <p className="text-xs text-ink-secondary dark:text-ink-secondary">أصبح حسابك الإداري محمياً بأعلى معايير الأمان.</p>
           </div>
         ) : step === 'recovery' ? (
           <div className="space-y-4">
             <div className="bg-amber-500/10 border border-amber-500/30 p-4 rounded-2xl flex items-start gap-3">
               <Key className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
-              <div className="text-xs space-y-1 text-slate-300 dark:ink-secondary">
+              <div className="text-xs space-y-1 text-slate-300 dark:text-ink-secondary">
                 <p className="font-bold text-white">احتفظ برمز الاسترداد (Recovery Codes):</p>
-                <p className="text-[11px] text-ink-secondary dark:ink-secondary">يمكنك استخدام هذه الرموز لمرة واحدة في حال فقدان الوصول لهاتفك.</p>
+                <p className="text-[11px] text-ink-secondary dark:text-ink-secondary">يمكنك استخدام هذه الرموز لمرة واحدة في حال فقدان الوصول لهاتفك.</p>
               </div>
             </div>
 
-            <div className="bg-slate-900 dark:bg-surface border border-slate-800 dark:border-default rounded-2xl p-4 space-y-2">
+            <div className="bg-slate-900 dark:bg-bg-surface border border-slate-800 dark:border-default rounded-2xl p-4 space-y-2">
               <div className="grid grid-cols-1 gap-2 font-mono text-center text-xs text-amber-400">
                 {recoveryCodes.map((rc, idx) => (
-                  <div key={idx} className="bg-slate-950 dark:bg-page py-2 px-3 rounded-xl border border-slate-800 dark:border-default tracking-wider flex items-center justify-between">
+                  <div key={idx} className="bg-slate-950 dark:bg-bg-page py-2 px-3 rounded-xl border border-slate-800 dark:border-default tracking-wider flex items-center justify-between">
                     <span className="text-slate-500 text-[10px]">#{idx + 1}</span>
                     <span className="text-amber-400 font-bold">{rc}</span>
                     <span className="w-4" />
@@ -137,7 +137,7 @@ export function TwoFactorAuthModal({ isOpen, onClose, onSuccess }: TwoFactorAuth
                 className={`flex-1 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition-all ${
                   copied
                     ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20'
-                    : 'bg-slate-800 dark:bg-elevated hover:bg-slate-700 dark:hover:bg-[var(--surface-inverse)] text-slate-200 dark:ink-secondary'
+                    : 'bg-slate-800 dark:bg-bg-elevated hover:bg-slate-700 dark:hover:bg-[var(--surface-inverse)] text-slate-200 dark:text-ink-secondary'
                 }`}
               >
                 {copied ? (
@@ -155,7 +155,7 @@ export function TwoFactorAuthModal({ isOpen, onClose, onSuccess }: TwoFactorAuth
               <Button
                 type="button"
                 onClick={handleDownloadCodes}
-                className="flex-1 bg-slate-800 dark:bg-elevated hover:bg-slate-700 dark:hover:bg-[var(--surface-inverse)] text-slate-200 dark:ink-secondary font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2"
+                className="flex-1 bg-slate-800 dark:bg-bg-elevated hover:bg-slate-700 dark:hover:bg-[var(--surface-inverse)] text-slate-200 dark:text-ink-secondary font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2"
               >
                 <Download className="w-3.5 h-3.5 text-amber-400" />
                 <span>تحميل كملف</span>
@@ -176,26 +176,26 @@ export function TwoFactorAuthModal({ isOpen, onClose, onSuccess }: TwoFactorAuth
           <form onSubmit={handleVerify} className="space-y-4">
             <div className="bg-amber-500/10 border border-amber-500/30 p-4 rounded-2xl flex items-start gap-3">
               <Smartphone className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
-              <div className="text-xs space-y-1 text-slate-300 dark:ink-secondary">
+              <div className="text-xs space-y-1 text-slate-300 dark:text-ink-secondary">
                 <p className="font-bold text-white">تم إرسال رمز التحقق إلى هاتفك المرتبط:</p>
                 <p className="font-mono text-amber-400">{displayPhone} (Google Authenticator / SMS)</p>
               </div>
             </div>
 
             <div className="space-y-1.5 text-end">
-              <label className="text-xs font-bold text-slate-300 dark:ink-secondary">أدخل رمز التحقق (6 أرقام)</label>
+              <label className="text-xs font-bold text-slate-300 dark:text-ink-secondary">أدخل رمز التحقق (6 أرقام)</label>
               <input
                 type="text"
                 maxLength={6}
                 placeholder="123456"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                className="w-full bg-slate-900 dark:bg-surface border border-slate-700 dark:border-strong rounded-xl px-4 py-3 text-center text-lg tracking-widest font-mono text-white focus:outline-none focus:border-amber-500"
+                className="w-full bg-slate-900 dark:bg-bg-surface border border-slate-700 dark:border-strong rounded-xl px-4 py-3 text-center text-lg tracking-widest font-mono text-white focus:outline-none focus:border-amber-500"
                 required
               />
             </div>
 
-            <div className="flex items-center gap-2 text-[11px] text-ink-secondary dark:ink-secondary bg-slate-900/80 dark:bg-surface/80 p-3 rounded-xl border border-slate-800 dark:border-default">
+            <div className="flex items-center gap-2 text-[11px] text-ink-secondary dark:text-ink-secondary bg-slate-900/80 dark:bg-bg-surface/80 p-3 rounded-xl border border-slate-800 dark:border-default">
               <Lock className="w-4 h-4 text-amber-400 shrink-0" />
               <span>هذه الخطوة إلزامية لضمان أمان العمليات المالية وتعديل الأسطول.</span>
             </div>
@@ -204,7 +204,7 @@ export function TwoFactorAuthModal({ isOpen, onClose, onSuccess }: TwoFactorAuth
               <Button
                 type="button"
                 onClick={onClose}
-                className="bg-slate-800 dark:bg-elevated hover:bg-slate-700 dark:hover:bg-[var(--surface-inverse)] text-slate-300 dark:ink-secondary font-bold px-5 py-2.5 rounded-xl text-xs"
+                className="bg-slate-800 dark:bg-bg-elevated hover:bg-slate-700 dark:hover:bg-[var(--surface-inverse)] text-slate-300 dark:text-ink-secondary font-bold px-5 py-2.5 rounded-xl text-xs"
               >
                 إلغاء
               </Button>
