@@ -114,6 +114,23 @@ const routeNames: Record<string, Record<string, string>> = {
     fr: "Blog",
     en: "Blog"
   },
+  // The article pages carry their own short label, so the trail stops
+  // humanising the URL slug into a sentence.
+  "/blog/conditions-location-voiture-maroc": {
+    ar: "شروط الكراء",
+    fr: "Conditions de location",
+    en: "Rental terms"
+  },
+  "/blog/reserver-voiture-en-ligne-maroc": {
+    ar: "خطوات الحجز",
+    fr: "Étapes de réservation",
+    en: "Booking steps"
+  },
+  "/blog/preparer-agence-location-altusplace": {
+    ar: "تحضير الوكالة",
+    fr: "Préparer l'agence",
+    en: "Agency prep"
+  },
   "/agency": {
     ar: "الوكالات",
     fr: "Agences",
