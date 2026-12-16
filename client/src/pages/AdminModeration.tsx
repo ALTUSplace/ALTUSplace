@@ -329,6 +329,14 @@ function QueueRow({
           <p className="mt-1 text-[10px] text-ink-secondary">
             مُرسل {formatSubmitted(item.submittedAt)}
           </p>
+          {item.kind === "listing" ? (
+            // This row carries a title and a price; the decision needs the
+            // photographs and the agency's registration, so the row sends the
+            // owner to the screen built for that instead of duplicating it here.
+            <Link href="/admin/review" className="mt-1 inline-block text-[11px] font-bold text-accent-clay underline">
+              فتح المراجعة الكاملة (الصور وبيانات الوكالة)
+            </Link>
+          ) : null}
           <KindNote kind={item.kind} />
         </div>
       </div>

@@ -11,11 +11,11 @@ import { adminProcedure, ownerProcedure, partnerProcedure, protectedProcedure, p
 import { getDb, withTransaction } from "./db";
 import { PLATFORM_SETTINGS_PUBLIC_COLUMNS, defaultPlatformSettings, sanitizePlatformSettingsSnapshot } from "./platformSettingsPolicy";
 import { evaluateBecomeAgencyAccess, isElevatedRole } from "./becomeAgencyPolicy";
-import { PUBLIC_LISTING_STATUSES } from "./constants/listingStatuses";
+import { PUBLIC_LISTING_STATUSES, describeListingStatus, hoursBetween, isReviewApprovedStatus, medianHours } from "./constants/listingStatuses";
 import { logger } from "./_core/logger";
 import { claimOnce } from "./_core/idempotency";
 import { listings, listingAnalyticsEvents, listingComments, bookings, reviews, users, favorites, commercialLeaseContracts, notifications, platformSettings, commissionTiers, escrowEntries, payoutRequests, disputes, disputeAttachments, supportTickets, payments, invoices, kycSubmissions, bookingVouchers, bookingMessages, auditLogs, refundRequests, transactions, partnerApplications, translations } from "../drizzle/schema";
-import { eq, and, lte, gte, lt, gt, asc, desc, count, isNull, inArray, ne, or, not, ilike, sql, getTableColumns, type SQL } from "drizzle-orm";
+import { eq, and, lte, gte, lt, gt, asc, desc, count, isNull, isNotNull, inArray, ne, or, not, ilike, sql, getTableColumns, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { fetchListingRatingBreakdown, fetchListingReviewSummary, normalizeSummary } from "./reviewStats";
 import { safeNotifyUser, buildEmailContent, sendWhatsAppText, normalizeWhatsAppNumber, alertAdmins } from "./notificationService";
@@ -73,6 +73,68 @@ function toPublicListing<T extends object>(row: T): T {
   delete safe.icalExportToken;
   delete safe.whatsappPhone;
   return safe as T;
+}
+
+/**
+ * Adds the derived review fields every listing row needs before it reaches a
+ * dashboard: the two facts `status` conflates (review + availability), whether
+ * the public catalog shows the row, and — while it waits — how long it has been
+ * waiting.
+ *
+ * `reviewSubmittedAt` is null on rows created before migration 0026, so the
+ * fallback is `createdAt`: the wait is then measured from the only timestamp
+ * that row has, which is what the agency experienced anyway.
+ */
+function withReviewState<T extends { status: string; reviewSubmittedAt?: Date | null; createdAt?: Date | null }>(row: T, now: Date = new Date()) {
+  const review = describeListingStatus(row.status);
+  return {
+    ...row,
+    review,
+    waitingHours: review.review === "pending" ? hoursBetween(row.reviewSubmittedAt ?? row.createdAt ?? null, now) : null,
+  };
+}
+
+/** How far back the measured review time looks. */
+const REVIEW_SAMPLE_WINDOW_DAYS = 90;
+
+/**
+ * The measured review time, for both the owner's queue and the agency's own
+ * dashboard.
+ *
+ * `medianReviewHours` is null until the platform has decided at least one
+ * listing. That is deliberate: a hard-coded "24 hours" would be a service
+ * promise nobody made, and a 0 would read as "instant". The screens say "no
+ * average yet" instead.
+ */
+async function computeReviewInfo(db: Awaited<ReturnType<typeof getDb>>, ownerId?: number) {
+  if (!db) {
+    return { windowDays: REVIEW_SAMPLE_WINDOW_DAYS, sampleSize: 0, medianReviewHours: null as number | null, pendingCount: 0, oldestWaitingHours: null as number | null };
+  }
+  const since = new Date(Date.now() - REVIEW_SAMPLE_WINDOW_DAYS * 86_400_000);
+  const now = new Date();
+  const ownerScope = ownerId === undefined ? undefined : eq(listings.ownerId, ownerId);
+
+  const decided = await db.select({ reviewedAt: listings.reviewedAt, reviewSubmittedAt: listings.reviewSubmittedAt, createdAt: listings.createdAt })
+    .from(listings)
+    .where(and(isNotNull(listings.reviewedAt), gte(listings.reviewedAt, since), ownerScope));
+  const durations = decided
+    .map((row) => hoursBetween(row.reviewSubmittedAt ?? row.createdAt, row.reviewedAt))
+    .filter((value): value is number => value !== null);
+
+  const pending = await db.select({ reviewSubmittedAt: listings.reviewSubmittedAt, createdAt: listings.createdAt })
+    .from(listings)
+    .where(and(eq(listings.status, "Pending"), ownerScope));
+  const waits = pending
+    .map((row) => hoursBetween(row.reviewSubmittedAt ?? row.createdAt, now))
+    .filter((value): value is number => value !== null);
+
+  return {
+    windowDays: REVIEW_SAMPLE_WINDOW_DAYS,
+    sampleSize: durations.length,
+    medianReviewHours: medianHours(durations),
+    pendingCount: pending.length,
+    oldestWaitingHours: waits.length ? Math.max(...waits) : null,
+  };
 }
 
 /**
@@ -312,22 +374,32 @@ export const appRouter = router({
     }),
     statusSummary: partnerProcedure.query(async ({ ctx }) => {
       const db = await getDb();
-      const empty = { counts: { pending: 0, published: 0, rejected: 0 }, total: 0, listings: [] as Array<{ id: number; title: string; city: string; category: string; status: string; normalizedStatus: "pending" | "published" | "rejected"; createdAt: Date | null }> };
-      if (!db) return empty;
-      const owned = await db.select({ id: listings.id, title: listings.title, city: listings.city, category: listings.category, status: listings.status, createdAt: listings.createdAt })
-        .from(listings).where(eq(listings.ownerId, ctx.user!.id)).orderBy(desc(listings.createdAt));
-      const result = owned.map((listing) => {
-        const normalizedStatus = listing.status === "Rejected" ? "rejected" : listing.status === "Pending" ? "pending" : "published";
-        return { ...listing, normalizedStatus };
-      });
+      // One return shape, whether or not the database answered: the client reads
+      // `listings` and the counts, and a second "empty" literal would let the two
+      // drift apart.
+      const owned = db
+        ? await db.select({
+          id: listings.id, title: listings.title, city: listings.city, category: listings.category, status: listings.status,
+          reviewSubmittedAt: listings.reviewSubmittedAt, reviewedAt: listings.reviewedAt, reviewNotes: listings.reviewNotes, createdAt: listings.createdAt,
+        })
+          .from(listings).where(eq(listings.ownerId, ctx.user!.id)).orderBy(desc(listings.createdAt))
+        : [];
+      const now = new Date();
+      const rows = owned.map((listing) => withReviewState(listing, now));
+      // Counts come from the same descriptor the badges render, so a listing can
+      // never be counted as "published" on one line and shown as "pending" on
+      // the next. `published` means "a visitor can see it"; an approved car that
+      // is booked or in maintenance is counted under `unavailable` instead.
       return {
-        total: result.length,
+        total: rows.length,
         counts: {
-          pending: result.filter((listing) => listing.normalizedStatus === "pending").length,
-          published: result.filter((listing) => listing.normalizedStatus === "published").length,
-          rejected: result.filter((listing) => listing.normalizedStatus === "rejected").length,
+          pending: rows.filter((listing) => listing.review.review === "pending").length,
+          published: rows.filter((listing) => listing.review.publiclyVisible).length,
+          rejected: rows.filter((listing) => listing.review.review === "rejected").length,
+          unavailable: rows.filter((listing) => listing.review.review === "approved" && !listing.review.publiclyVisible).length,
         },
-        listings: result,
+        reviewInfo: await computeReviewInfo(db, ctx.user!.id),
+        listings: rows,
       };
     }),
     updateSettings: partnerProcedure
@@ -1243,19 +1315,137 @@ export const appRouter = router({
           items,
         };
       }),
+    // Owner-facing review screen for listing submissions. Everything an owner
+    // needs to decide is in this one response: the photos (all of them, not just
+    // the cover), the listing's own fields, and the agency's registration
+    // details. It is admin-tier, which includes SUPER_ADMIN.
+    //
+    // Decisions are NOT here: they go through `moderateListing` below, so there
+    // is one write path with one audit record and one notification.
+    listingReview: router({
+      queue: adminProcedure
+        .input(z.object({ limit: z.number().int().min(1).max(50).default(20) }))
+        .query(async ({ input }) => {
+          const db = await getDb();
+          if (!db) {
+            return {
+              available: false as const,
+              counts: { pending: 0 },
+              reviewInfo: { windowDays: REVIEW_SAMPLE_WINDOW_DAYS, sampleSize: 0, medianReviewHours: null as number | null, pendingCount: 0, oldestWaitingHours: null as number | null },
+              items: [],
+            };
+          }
+          const [pendingCount] = await db.select({ value: count() }).from(listings).where(eq(listings.status, 'Pending'));
+          const rows = await db.select({
+            id: listings.id,
+            title: listings.title,
+            description: listings.description,
+            category: listings.category,
+            city: listings.city,
+            pricePerDay: listings.pricePerDay,
+            pricePerMonth: listings.pricePerMonth,
+            currency: listings.currency,
+            imageUrl: listings.imageUrl,
+            images: listings.images,
+            status: listings.status,
+            officeType: listings.officeType,
+            rentalPeriod: listings.rentalPeriod,
+            rooms: listings.rooms,
+            propertyType: listings.propertyType,
+            amenities: listings.amenities,
+            fuelType: listings.fuelType,
+            transmission: listings.transmission,
+            depositAmount: listings.depositAmount,
+            franchiseAmount: listings.franchiseAmount,
+            mileagePolicy: listings.mileagePolicy,
+            mileageKmPerDay: listings.mileageKmPerDay,
+            fuelPolicy: listings.fuelPolicy,
+            minDriverAge: listings.minDriverAge,
+            minLicenceYears: listings.minLicenceYears,
+            cancellationPolicy: listings.cancellationPolicy,
+            confirmationMode: listings.confirmationMode,
+            availability: listings.availability,
+            createdAt: listings.createdAt,
+            reviewSubmittedAt: listings.reviewSubmittedAt,
+            ownerId: listings.ownerId,
+            ownerName: users.name,
+            ownerEmail: users.email,
+            ownerCreatedAt: users.createdAt,
+            ownerAccountStatus: users.accountStatus,
+            ownerKycStatus: users.kycVerificationStatus,
+            agencyName: users.agencyName,
+            agencyPhone: users.agencyPhone,
+            agencyEmail: users.agencyEmail,
+            agencyAddress: users.agencyAddress,
+            agencyWebsite: users.agencyWebsite,
+            agencyHours: users.agencyHours,
+            commercialRegister: users.commercialRegister,
+          })
+            .from(listings)
+            .leftJoin(users, eq(listings.ownerId, users.id))
+            .where(eq(listings.status, 'Pending'))
+            // Oldest first: a newest-first queue starves the submission that has
+            // already been waiting longest.
+            .orderBy(asc(listings.reviewSubmittedAt), asc(listings.createdAt))
+            .limit(input.limit);
+          const now = new Date();
+          return {
+            available: true as const,
+            counts: { pending: Number(pendingCount?.value ?? 0) },
+            reviewInfo: await computeReviewInfo(db),
+            items: rows.map((row) => withReviewState(row, now)),
+          };
+        }),
+    }),
     moderateListing: adminProcedure
       .input(z.object({ listingId: z.number().int().positive(), status: z.enum(['Published', 'Approved', 'Rejected']), isFeatured: z.boolean().optional(), reason: z.string().trim().min(1).max(500).optional() }).refine((value) => value.status !== 'Rejected' || Boolean(value.reason), { message: 'سبب الرفض مطلوب عند رفض الإعلان.', path: ['reason'] }))
       .mutation(async ({ ctx, input }) => {
         const db = await getDb();
         if (!db) throw new Error('Database unavailable');
-        const [before] = await db.select({ status: listings.status, isFeatured: listings.isFeatured }).from(listings).where(eq(listings.id, input.listingId)).limit(1);
+        const [before] = await db.select({ status: listings.status, isFeatured: listings.isFeatured, title: listings.title, ownerId: listings.ownerId }).from(listings).where(eq(listings.id, input.listingId)).limit(1);
         if (!before) throw new TRPCError({ code: 'NOT_FOUND', message: 'الإعلان غير موجود.' });
-        await db.update(listings).set({ status: input.status, ...(input.isFeatured === undefined ? {} : { isFeatured: input.isFeatured }) }).where(eq(listings.id, input.listingId));
+        const reviewedAt = new Date();
+        const rejected = input.status === 'Rejected';
+        const reviewNotes = rejected ? (input.reason ?? null) : null;
+        const statusChanged = before.status !== input.status;
+        await db.update(listings).set({
+          status: input.status,
+          ...(input.isFeatured === undefined ? {} : { isFeatured: input.isFeatured }),
+          // The decision itself, so the agency's dashboard can state the outcome
+          // and the reason without reading the audit log. Written only when the
+          // status actually moved: a feature toggle must not overwrite the date
+          // of the decision, or the measured review time would drift.
+          ...(statusChanged ? { reviewedAt, reviewNotes } : {}),
+        }).where(eq(listings.id, input.listingId));
         // The unpublish path reuses this mutation with status 'Rejected', so a reason is
         // mandatory here too: without one the audit trail recorded a moderation decision
         // that nobody could later justify.
-        await writeAuditLog({ actorId: ctx.user.id, action: 'listing.moderated', entityType: 'listing', entityId: input.listingId, beforeData: before, afterData: { status: input.status, isFeatured: input.isFeatured ?? before.isFeatured }, notes: input.reason ?? null });
-        return { success: true as const };
+        await writeAuditLog({ actorId: ctx.user.id, action: 'listing.moderated', entityType: 'listing', entityId: input.listingId, beforeData: before, afterData: { status: input.status, isFeatured: input.isFeatured ?? before.isFeatured }, notes: reviewNotes });
+        // Tell the agency — but only when the decision changed. This mutation is
+        // also used to toggle `isFeatured` and to re-save an unchanged status,
+        // and a "your listing is published" message sent because someone ticked
+        // a star would be its own small lie.
+        const [owner] = statusChanged
+          ? await db.select({ email: users.email }).from(users).where(eq(users.id, before.ownerId)).limit(1)
+          : [{ email: null as string | null }];
+        const notificationTitle = rejected ? 'تم رفض إعلانك / Annonce refusée' : 'تم نشر إعلانك / Annonce publiée';
+        const notificationMessage = rejected
+          ? `تم رفض الإعلان «${before.title}».\n\nالسبب: ${reviewNotes ?? ''}\n\nصحّح الإعلان وأعد إرساله من لوحة الوكالة.\n\nL'annonce «${before.title}» a été refusée.\nMotif : ${reviewNotes ?? ''}\nCorrigez l'annonce puis renvoyez-la depuis votre espace agence.`
+          : `تمت الموافقة على الإعلان «${before.title}» وهو الآن ظاهر للزوار.\n\nL'annonce «${before.title}» est validée et visible pour les visiteurs.`;
+        if (statusChanged) {
+          await safeNotifyUser({
+            userId: before.ownerId,
+            type: rejected ? 'listing_rejected' : 'listing_approved',
+            title: notificationTitle,
+            message: notificationMessage,
+            href: '/agency-dashboard',
+            entityType: 'listing',
+            entityId: input.listingId,
+            dedupeKey: `listing-decision:${input.listingId}:${reviewedAt.getTime()}`,
+            email: owner?.email ? { to: owner.email, subject: notificationTitle, ...buildEmailContent(notificationTitle, notificationMessage, '/agency-dashboard') } : undefined,
+          });
+        }
+        return { success: true as const, status: input.status, review: describeListingStatus(input.status), reviewedAt, reviewNotes };
       }),
     updateListing: adminProcedure
       .input(z.object({
@@ -1645,7 +1835,7 @@ export const appRouter = router({
           listingId: z.number().int().positive(),
           action: z.enum(['approve', 'reject']),
           reason: z.string().trim().max(500).optional(),
-        }))
+        }).refine((value) => value.action !== 'reject' || Boolean(value.reason), { message: 'سبب الرفض مطلوب: الوكالة تحتاج أن تعرف ما يجب تصحيحه.', path: ['reason'] }))
         .mutation(async ({ ctx, input }) => {
           const db = await getDb();
           if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'قاعدة البيانات غير متاحة.' });
@@ -1655,22 +1845,26 @@ export const appRouter = router({
             throw new TRPCError({ code: 'CONFLICT', message: `الإعلان محسوم بالفعل (${before.status}).` });
           }
           const nextStatus = input.action === 'approve' ? 'Approved' : 'Rejected';
-          await db.update(listings).set({ status: nextStatus }).where(eq(listings.id, input.listingId));
+          const reviewedAt = new Date();
+          const reviewNotes = input.action === 'reject' ? (input.reason ?? null) : null;
+          await db.update(listings).set({ status: nextStatus, reviewedAt, reviewNotes }).where(eq(listings.id, input.listingId));
           await writeAuditLog({
             actorId: ctx.user!.id, action: `listing.${input.action === 'approve' ? 'approved' : 'rejected'}`,
             entityType: 'listing', entityId: input.listingId,
             beforeData: { status: before.status }, afterData: { status: nextStatus },
             // An approval has no reason. A rejection's reason belongs in its own
             // column, not inside the JSON payload.
-            notes: input.action === 'reject' ? input.reason ?? null : null,
+            notes: reviewNotes,
           });
-          const reasonLabel = input.reason ? ` — ${input.reason}` : '';
+          const reasonLabel = reviewNotes ? ` — ${reviewNotes}` : '';
           await safeNotifyUser({
             userId: before.ownerId,
             type: input.action === 'approve' ? 'listing_approved' : 'listing_rejected',
             title: input.action === 'approve' ? 'تم نشر إعلانك / Annonce publiée' : 'تم رفض إعلانك / Annonce refusée',
             message: `${input.action === 'approve' ? 'تم نشر' : 'تم رفض'} الإعلان «${before.title}».${reasonLabel}`,
-            href: '/host', entityType: 'listing', entityId: input.listingId,
+            // Both moderation screens land the agency on the dashboard that now
+            // states the decision and, on a rejection, the reason to fix.
+            href: '/agency-dashboard', entityType: 'listing', entityId: input.listingId,
           });
           return { success: true as const, status: nextStatus };
         }),
@@ -2214,10 +2408,17 @@ export const appRouter = router({
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
         const owned = await db.select({ id: listings.id, status: listings.status }).from(listings).where(and(eq(listings.id, input.listingId), eq(listings.ownerId, ctx.user!.id))).limit(1);
         if (!owned[0]) throw new TRPCError({ code: "NOT_FOUND", message: "الإعلان غير موجود ضمن ممتلكاتك." });
+        // THE GATE. "Available" is a PUBLIC status, so without this guard an
+        // agency could publish its own unreviewed submission by flipping its
+        // availability: the review queue would never see it again (it only reads
+        // Pending) and the catalog would serve it to visitors.
+        if (!isReviewApprovedStatus(owned[0].status)) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "لا يمكن تغيير التوفر قبل موافقة الإدارة على الإعلان." });
+        }
         const status = input.available ? "Available" : "Rented";
         await db.update(listings).set({ status }).where(and(eq(listings.id, input.listingId), eq(listings.ownerId, ctx.user!.id)));
         await writeAuditLog({ actorId: ctx.user!.id, action: "listing.availability.updated", entityType: "listing", entityId: input.listingId, beforeData: { status: owned[0].status }, afterData: { status } });
-        return { success: true as const, status };
+        return { success: true as const, status, review: describeListingStatus(status) };
       }),
 
     setFleetStatus: partnerProcedure
@@ -2227,9 +2428,15 @@ export const appRouter = router({
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
         const owned = await db.select({ id: listings.id, status: listings.status }).from(listings).where(and(eq(listings.id, input.listingId), eq(listings.ownerId, ctx.user!.id))).limit(1);
         if (!owned[0]) throw new TRPCError({ code: "NOT_FOUND", message: "الإعلان غير موجود ضمن ممتلكاتك." });
+        // Same gate as toggleAvailability: this is the second door to the same
+        // bypass, and the fleet table on the agency dashboard is the one an
+        // agency actually uses.
+        if (!isReviewApprovedStatus(owned[0].status)) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "لا يمكن تغيير حالة الأسطول قبل موافقة الإدارة على الإعلان." });
+        }
         await db.update(listings).set({ status: input.status }).where(and(eq(listings.id, input.listingId), eq(listings.ownerId, ctx.user!.id)));
         await writeAuditLog({ actorId: ctx.user!.id, action: "listing.fleet_status.updated", entityType: "listing", entityId: input.listingId, beforeData: { status: owned[0].status }, afterData: { status: input.status } });
-        return { success: true as const, status: input.status };
+        return { success: true as const, status: input.status, review: describeListingStatus(input.status) };
       }),
 
     setAvailability: partnerProcedure
@@ -2362,6 +2569,10 @@ export const appRouter = router({
           cancellationPolicy: input.cancellationPolicy,
           confirmationMode: input.confirmationMode,
           status: "Pending",
+          // The queue measures the wait from here, not from `createdAt`: a
+          // resubmission after a rejection keeps the original row, and the
+          // agency is waiting since the resubmission.
+          reviewSubmittedAt: new Date(),
         }).returning({ insertId: listings.id });
         const listingId = Number(inserted.insertId);
         const notificationTitle = "تم استلام إعلانك للمراجعة / Annonce reçue pour examen";
@@ -2387,7 +2598,7 @@ export const appRouter = router({
           entityId: listingId,
           dedupeKey: `listing-submitted:${listingId}`,
         });
-        return { success: true, listingId };
+        return { success: true, listingId, status: "Pending" as const, review: describeListingStatus("Pending") };
       }),
 
     update: partnerProcedure
@@ -2420,35 +2631,63 @@ export const appRouter = router({
         minLicenceYears: z.number().int().min(0).max(40).optional(),
         cancellationPolicy: z.enum(["flexible", "moderate", "strict"]).optional(),
         confirmationMode: z.enum(["request", "instant"]).optional(),
+        /**
+         * Explicit "fix and send it back". Only valid on a Rejected listing, and
+         * only when the agency asks for it: an ordinary edit of a rejected
+         * listing keeps it rejected, so a typo fix does not silently re-enter
+         * the queue.
+         */
+        resubmit: z.boolean().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         const db = await getDb();
         if (!db) throw new Error('Database unavailable');
-        const { id, amenities, imageVerificationProof, ...fields } = input;
+        const { id, amenities, imageVerificationProof, resubmit, ...fields } = input;
         const owned = await db.select({ id: listings.id, imageUrl: listings.imageUrl, status: listings.status, pricePerDay: listings.pricePerDay }).from(listings)
           .where(and(eq(listings.id, id), eq(listings.ownerId, ctx.user!.id))).limit(1);
         if (!owned[0]) throw new Error('الإعلان غير موجود ضمن ممتلكاتك.');
         if (fields.imageUrl !== undefined && (!imageVerificationProof || !verifyImageVerificationProof({ proof: imageVerificationProof, ownerId: ctx.user!.id, url: fields.imageUrl }))) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "يجب إعادة رفع الصورة عبر أداة الفحص الآمن قبل تعديلها." });
         }
-        // A Pending listing must stay Pending when its owner edits it: promoting it to
-        // "Published" here would let any single edit bypass the moderation review that
-        // listings.create deliberately routes the submission through. Only the owner
-        // (or an admin via admin.moderateListing) may move a listing to Published.
-        const nextStatus = owned[0].status === "Rejected" ? "Rejected"
-          : owned[0].status === "Pending" ? "Pending"
-          : "Published";
-        await db.update(listings).set({ ...fields, ...(amenities ? { amenities: amenities.join(',') } : {}), status: nextStatus }).where(eq(listings.id, id));
+        // An edit never moves the review state by itself. It used to promote
+        // every non-Pending/non-Rejected row to "Published", which quietly
+        // turned an approved-but-booked car into a published one and turned a
+        // maintenance row into a live listing. The two explicit transitions are
+        // resubmission (below) and the owner's decision in the review queue.
+        if (resubmit && owned[0].status !== "Rejected") {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "يمكن إعادة إرسال الإعلانات المرفوضة فقط." });
+        }
+        const nextStatus = resubmit ? "Pending" : owned[0].status;
+        const reviewedAt = new Date();
+        await db.update(listings).set({
+          ...fields,
+          ...(amenities ? { amenities: amenities.join(',') } : {}),
+          status: nextStatus,
+          ...(resubmit ? { reviewSubmittedAt: reviewedAt, reviewedAt: null, reviewNotes: null } : {}),
+        }).where(eq(listings.id, id));
         const priceChanged = fields.pricePerDay !== undefined && fields.pricePerDay !== owned[0].pricePerDay;
         await writeAuditLog({
           actorId: ctx.user!.id,
           action: priceChanged ? "listing.price_changed" : "listing.updated",
           entityType: "listing",
           entityId: id,
-          beforeData: { pricePerDay: owned[0].pricePerDay },
-          afterData: { pricePerDay: fields.pricePerDay ?? owned[0].pricePerDay, title: fields.title ?? null, transmission: fields.transmission ?? null, fuelType: fields.fuelType ?? null },
+          beforeData: { pricePerDay: owned[0].pricePerDay, status: owned[0].status },
+          afterData: { pricePerDay: fields.pricePerDay ?? owned[0].pricePerDay, title: fields.title ?? null, transmission: fields.transmission ?? null, fuelType: fields.fuelType ?? null, status: nextStatus },
         });
-        return { success: true, status: nextStatus };
+        if (resubmit) {
+          // A resubmission is a new item in the owner's queue, so the owner is
+          // told about it exactly like a first submission.
+          await alertAdmins({
+            type: "system",
+            title: "إعلان أعيد إرساله للمراجعة / Annonce redéposée",
+            message: `صحّح ${ctx.user!.name ?? "شريك"} الإعلان #${id} وأعاده للمراجعة.`,
+            href: "/admin/review",
+            entityType: "listing",
+            entityId: id,
+            dedupeKey: `listing-resubmitted:${id}:${reviewedAt.getTime()}`,
+          });
+        }
+        return { success: true, status: nextStatus, review: describeListingStatus(nextStatus) };
       }),
 
     resubmitRejected: partnerProcedure
@@ -2476,19 +2715,20 @@ export const appRouter = router({
         if (!verifyImageVerificationProof({ proof: input.imageVerificationProof, ownerId: ctx.user!.id, url: input.imageUrl })) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "يجب رفع صورة أصلية واجتياز الفحص قبل إعادة الإرسال." });
         }
-        await db.update(listings).set({ title: input.title, description: input.description, pricePerDay: input.pricePerDay, city: input.city, imageUrl: input.imageUrl, officeType: input.officeType, rentalPeriod: input.rentalPeriod, amenities: input.amenities?.join(',') || null, status: "Pending" }).where(eq(listings.id, input.id));
+        const resubmittedAt = new Date();
+        await db.update(listings).set({ title: input.title, description: input.description, pricePerDay: input.pricePerDay, city: input.city, imageUrl: input.imageUrl, officeType: input.officeType, rentalPeriod: input.rentalPeriod, amenities: input.amenities?.join(',') || null, status: "Pending", reviewSubmittedAt: resubmittedAt, reviewedAt: null, reviewNotes: null }).where(eq(listings.id, input.id));
         await writeAuditLog({ actorId: ctx.user!.id, action: "listing.resubmitted", entityType: "listing", entityId: input.id, afterData: { status: "Pending" } });
         // Notify the admin inbox + operator accounts that a listing is back for review.
         await alertAdmins({
           type: "system",
           title: "إعلان أعيد إرساله للمراجعة / Annonce redéposée",
           message: `أعاد ${ctx.user!.name ?? "شريك"} إرسال «${input.title}» للمراجعة.`,
-          href: "/admin",
+          href: "/admin/review",
           entityType: "listing",
           entityId: input.id,
-          dedupeKey: `listing-resubmitted:${input.id}`,
+          dedupeKey: `listing-resubmitted:${input.id}:${resubmittedAt.getTime()}`,
         });
-        return { success: true as const, status: "Pending" as const };
+        return { success: true as const, status: "Pending" as const, review: describeListingStatus("Pending") };
       }),
 
     remove: partnerProcedure
@@ -2507,7 +2747,13 @@ export const appRouter = router({
       const db = await getDb();
       if (!db) return [];
       if (!['owner', 'admin', 'partner'].includes(ctx.user!.role)) throw new Error('هذه الصفحة مخصصة للملاك.');
-      return db.select().from(listings).where(eq(listings.ownerId, ctx.user!.id)).orderBy(desc(listings.createdAt));
+      const rows = await db.select().from(listings).where(eq(listings.ownerId, ctx.user!.id)).orderBy(desc(listings.createdAt));
+      // The agency's own rows, with the review facts attached. Without these the
+      // dashboard had only `status`, and mapped everything that was not
+      // Rented/Maintenance to a green "available" badge — including a submission
+      // nobody had looked at yet.
+      const now = new Date();
+      return rows.map((row) => withReviewState(row, now));
     }),
   }),
 

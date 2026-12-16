@@ -11,7 +11,9 @@ const count = (source: string, pattern: RegExp) => (source.match(pattern) ?? [])
 describe("super admin dashboard audit contracts", () => {
   it("computes overview KPIs split by category with live active-status counters and a pending queue", () => {
     const routers = read("server/routers.ts");
-    const statuses = read("server/constants/listingStatuses.ts");
+    // The public-status list moved to shared/listingReview.ts so the client can
+    // label a listing from the same constant the catalog filters on.
+    const statuses = read("shared/listingReview.ts");
     expect(routers).toContain("overviewKpis: superAdminProcedure.query");
     expect(routers).toContain("inArray(listings.status, PUBLIC_LISTING_STATUSES)");
     expect(statuses).toContain('"Published"');
@@ -35,7 +37,10 @@ describe("super admin dashboard audit contracts", () => {
     expect(routers).toContain("'approved' : 'rejected'");
     // The reason is its own column, not a key inside the afterData payload.
     expect(routers).toContain("afterData: { status: nextStatus },");
-    expect(routers).toContain("notes: input.action === 'reject' ? input.reason ?? null : null,");
+    // The reason goes into `notes` through the same variable the listing row and
+    // the notification use, so the audit entry cannot disagree with either.
+    expect(routers).toContain("const reviewNotes = input.action === 'reject' ? (input.reason ?? null) : null;");
+    expect(routers).toContain("notes: reviewNotes,");
   });
 
   it("notifies the listing owner with the decision and the rejection reason", () => {
