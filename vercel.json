@@ -152,5 +152,15 @@
       "source": "/(.*)",
       "destination": "/index.html"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/ical-sync",
+      "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/cron/lease-reminders",
+      "schedule": "30 7 * * *"
+    }
   ]
 }
