@@ -24,6 +24,9 @@ export default function DirectLogin() {
   const { direction, language } = useLanguage();
   const [mode, setMode] = useState<Mode>("loading");
   const [password, setPassword] = useState("");
+  // Operator bootstrap token, required by /api/auth/owner-setup. Typed here and
+  // never stored: it exists only for the one claim request.
+  const [setupToken, setSetupToken] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -51,6 +54,8 @@ export default function DirectLogin() {
         genericError: "حدث خطأ ما. يرجى إعادة المحاولة.",
         networkError: "خطأ في الشبكة. يرجى إعادة المحاولة.",
         newPasswordLabel: "كلمة المرور الجديدة",
+        setupTokenLabel: "رمز إعداد المالك",
+        setupTokenRequired: "أدخل رمز إعداد المالك.",
         passwordLabel: "كلمة المرور",
         confirmLabel: "تأكيد كلمة المرور",
         settingUp: "جاري الإعداد…",
@@ -80,6 +85,8 @@ export default function DirectLogin() {
         genericError: "Une erreur est survenue. Réessayez.",
         networkError: "Erreur réseau. Réessayez.",
         newPasswordLabel: "Nouveau mot de passe",
+        setupTokenLabel: "Jeton de configuration du propriétaire",
+        setupTokenRequired: "Saisissez le jeton de configuration.",
         passwordLabel: "Mot de passe",
         confirmLabel: "Confirmer le mot de passe",
         settingUp: "Configuration…",
@@ -109,6 +116,8 @@ export default function DirectLogin() {
         genericError: "Something went wrong. Please try again.",
         networkError: "Network error. Please try again.",
         newPasswordLabel: "New owner password",
+        setupTokenLabel: "Owner setup token",
+        setupTokenRequired: "Enter the owner setup token.",
         passwordLabel: "Owner password",
         confirmLabel: "Confirm password",
         settingUp: "Setting up…",
@@ -161,6 +170,10 @@ export default function DirectLogin() {
     if (loading) return;
 
     if (mode === "setup") {
+      if (!setupToken.trim()) {
+        setError(str("setupTokenRequired"));
+        return;
+      }
       if (password.length < 8) {
         setError(str("passwordShort"));
         return;
@@ -183,9 +196,13 @@ export default function DirectLogin() {
           // Redundant channel: serverless runtimes pre-parse the body, and the
           // header survives independently of body parsing.
           "x-owner-password": password,
+          // The claim endpoint is gated on the operator's bootstrap token, and the
+          // form had no way to send it, so the flow could not succeed even for
+          // the owner. Header and body, for the same reason as the password.
+          ...(mode === "setup" ? { "x-owner-setup-token": setupToken } : {}),
         },
         credentials: "include",
-        body: JSON.stringify({ password }),
+        body: JSON.stringify(mode === "setup" ? { password, setupToken } : { password }),
       });
       const payload = await readJson(response);
       if (!payload) {
@@ -249,6 +266,23 @@ export default function DirectLogin() {
             )
           ) : (
             <>
+              {isSetup && (
+                <>
+                  <label htmlFor="direct-setup-token" className="mt-6 block text-sm font-semibold text-slate-800">
+                    {str("setupTokenLabel")}
+                  </label>
+                  <input
+                    id="direct-setup-token"
+                    type="password"
+                    autoComplete="off"
+                    dir="ltr"
+                    value={setupToken}
+                    onChange={(event) => setSetupToken(event.target.value)}
+                    className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
+                    placeholder="OWNER_SETUP_TOKEN"
+                  />
+                </>
+              )}
               <label htmlFor="direct-password" className="mt-6 block text-sm font-semibold text-slate-800">
                 {isSetup ? str("newPasswordLabel") : str("passwordLabel")}
               </label>
