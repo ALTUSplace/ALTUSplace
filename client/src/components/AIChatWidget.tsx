@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Bot, X, Send, Car, Building2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -70,6 +70,25 @@ export default function AIChatWidget() {
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedCity, setSelectedCity] = useState('');
 
+  // The home hero's primary call-to-action row sits exactly where the assistant
+  // button floats, so at 360px the bubble covered "search" on first paint. The
+  // button is how a customer reaches support and must not be removed on phones,
+  // so on the home page it appears after a short scroll instead: the first
+  // screen stays clean, and everywhere else it is present immediately.
+  const isHome = /^\/(fr|en)?\/?$/.test(location);
+  const [scrolledPastHero, setScrolledPastHero] = useState(false);
+  useEffect(() => {
+    if (!isHome) {
+      setScrolledPastHero(true);
+      return;
+    }
+    const onScroll = () => setScrolledPastHero(window.scrollY > 120);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [isHome]);
+  const showBubble = !isHome || scrolledPastHero;
+
   // Detail pages render BookingWidget's own fixed mobile CTA bar. A second
   // floating control stacked above it covered page content, so the assistant
   // steps aside there (the same rule BottomNavGate applies to the bottom nav).
@@ -118,7 +137,7 @@ export default function AIChatWidget() {
     // it in the stack; from `md` up the nav is hidden and the old position is
     // restored.
     <div className="fixed left-6 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[46] md:bottom-6">
-      {!isOpen && (
+      {!isOpen && showBubble && (
         <button
           onClick={() => setIsOpen(true)}
           className="bg-[#1C1C1E] hover:bg-[#1C1C1E]/90 text-white p-4 rounded-full shadow-2xl flex items-center gap-3 transition-transform hover:scale-105 group border-2 border-accent-clay"
