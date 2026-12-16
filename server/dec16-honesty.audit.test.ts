@@ -1,0 +1,209 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { Fragment, createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import {
+  LEGAL_PENDING_NOTICE,
+  renderLegalMarkdown,
+  resolveLegalSection,
+  splitLegalSections,
+} from "../client/src/lib/legalDoc";
+
+/**
+ * Guards for the 2026-12-16 sweep: the terms page leaked an internal note,
+ * printed both languages, and showed bracketed placeholders; the tab titles,
+ * the assistant label and the refunds copy disagreed with the rest of the site.
+ *
+ * Every case below is a regression that was visible to a visitor.
+ */
+
+const root = resolve(import.meta.dirname, "..");
+const read = (relativePath: string) => readFileSync(resolve(root, relativePath), "utf8");
+
+const TERMS = read("legal/conditions-utilisation.md");
+
+function html(body: string, language: "ar" | "fr" | "en"): string {
+  return renderToStaticMarkup(createElement(Fragment, null, renderLegalMarkdown(body, language)));
+}
+
+describe("the terms page renders one clean document", () => {
+  it("keeps the internal note out of the rendered output", () => {
+    for (const language of ["ar", "fr", "en"] as const) {
+      const { body, shownLanguage } = resolveLegalSection(TERMS, language);
+      const markup = html(body, shownLanguage);
+      expect(markup).not.toContain("legal department");
+      expect(markup).not.toContain("Source:");
+      expect(markup).not.toContain("<!--");
+      expect(markup).not.toContain("{{");
+    }
+  });
+
+  it("never renders a bracketed placeholder", () => {
+    for (const language of ["ar", "fr", "en"] as const) {
+      const { body, shownLanguage } = resolveLegalSection(TERMS, language);
+      expect(html(body, shownLanguage)).not.toMatch(/\[[^\]]{1,60}\]/);
+    }
+  });
+
+  it("shows the 'details being finalised' line instead", () => {
+    for (const language of ["ar", "fr"] as const) {
+      const { body, shownLanguage } = resolveLegalSection(TERMS, language);
+      expect(html(body, shownLanguage)).toContain(LEGAL_PENDING_NOTICE[language].slice(0, 40));
+    }
+  });
+
+  it("renders only the language the visitor chose", () => {
+    const arabic = resolveLegalSection(TERMS, "ar");
+    expect(arabic.shownLanguage).toBe("ar");
+    expect(arabic.body).toContain("شروط الاستخدام");
+    expect(arabic.body).not.toContain("Conditions d'utilisation");
+
+    const french = resolveLegalSection(TERMS, "fr");
+    expect(french.shownLanguage).toBe("fr");
+    expect(french.body).toContain("Conditions d'utilisation");
+    expect(french.body).not.toContain("شروط الاستخدام");
+  });
+
+  it("falls back to French for English, and says so", () => {
+    const english = resolveLegalSection(TERMS, "en");
+    expect(english.shownLanguage).toBe("fr");
+    expect(english.requestedLanguage).toBe("en");
+  });
+
+  it("treats a document with no markers as one Arabic document", () => {
+    const sections = splitLegalSections("# عنوان\n\nنص.");
+    expect(Object.keys(sections)).toEqual(["ar"]);
+  });
+});
+
+describe("the legal documents carry no placeholder text at all", () => {
+  it.each([
+    "legal/conditions-utilisation.md",
+    "legal/politique-confidentialite.md",
+    "legal/mentions-legales.md",
+  ])("%s", (file) => {
+    const source = read(file);
+    const visible = source.replace(/<!--[\s\S]*?-->/g, "");
+    expect(visible).not.toMatch(/\[…\]/);
+    expect(visible).not.toMatch(/\[(nom|adresse|e-mail|téléphone|الاسم|العنوان|البريد|الهاتف)/);
+  });
+});
+
+describe("a link that promises a page opens a page", () => {
+  it("keeps /refunds-cancellations as a real route", () => {
+    const app = read("client/src/App.tsx");
+    expect(app).toContain('path="/refunds-cancellations"');
+    expect(app).not.toMatch(/path="\/refunds-cancellations">\{\(\) => <Redirect/);
+    expect(app).toContain("RefundsCancellationsPage");
+  });
+
+  it("serves /agency/login as the partner login, not an unknown agency", () => {
+    const app = read("client/src/App.tsx");
+    expect(app).toContain('path="/agency/login"');
+    expect(app).toContain('initialMode="login"');
+    // wouter matches in order: the login route must precede /agency/:id.
+    expect(app.indexOf('path="/agency/login"')).toBeLessThan(app.indexOf('path="/agency/:id"'));
+    // The edge classifier has to agree, or the URL 404s before React runs.
+    expect(read("shared/routes/spaPaths.ts")).toContain('"/agency/login"');
+  });
+});
+
+describe("mobile chrome does not collide", () => {
+  it("gives the bottom-nav label one line and a shrink rule", () => {
+    const css = read("client/src/index.css");
+    const block = css.slice(css.indexOf(".mobile-bottom-nav__label"));
+    const rule = block.slice(0, block.indexOf("}"));
+    expect(rule).toContain("white-space: nowrap");
+    expect(rule).toContain("text-overflow: ellipsis");
+    expect(rule).not.toContain("overflow-wrap: anywhere");
+  });
+
+  it("uses short dedicated tab labels instead of page headings", () => {
+    const nav = read("client/src/components/BottomNavigationBar.tsx");
+    expect(nav).toContain('"navBookings"');
+    expect(nav).toContain('"navProfile"');
+    expect(nav).not.toContain('"myBookings"');
+  });
+
+  it("bounds the badge row on a listing card so a long label wraps", () => {
+    expect(read("client/src/components/ui/ListingCard.tsx")).toContain("end-16 flex flex-wrap");
+  });
+
+  it("steps the assistant aside on detail pages that own the bottom bar", () => {
+    expect(read("client/src/components/AIChatWidget.tsx")).toContain("/^\\/(car|property)\\//");
+  });
+});
+
+describe("page chrome speaks the visitor's language", () => {
+  it("has no hardcoded Arabic assistant label", () => {
+    const widget = read("client/src/components/AIChatWidget.tsx");
+    expect(widget).not.toContain("مساعد ALTUSplace الذكي");
+    expect(widget).toContain('t(\'assistantLabel\')');
+  });
+
+  it("has no hardcoded Arabic back link on the legal page", () => {
+    expect(read("client/src/pages/LegalDocPage.tsx")).not.toContain("العودة إلى الرئيسية");
+    expect(read("client/src/pages/LegalDocPage.tsx")).toContain('t("backToHome")');
+  });
+
+  it.each([
+    ["client/src/pages/Home.tsx", "HOME_SEO[language]"],
+    ["client/src/pages/Search.tsx", "SEARCH_SEO[language]"],
+    ["client/src/pages/Login.tsx", 't("loginSeoTitle")'],
+    ["client/src/pages/About.tsx", "copy.seoTitle"],
+    ["client/src/pages/AgencyOnboarding.tsx", 't("partnerSeoTitle")'],
+  ])("%s picks its title from the language", (file, marker) => {
+    expect(read(file)).toContain(marker);
+  });
+
+  it("keeps the privacy and legal-notice headings translated", () => {
+    expect(read("client/src/pages/PolitiqueConfidentialite.tsx")).toContain("Politique de confidentialité");
+    expect(read("client/src/pages/MentionsLegales.tsx")).toContain("Mentions légales");
+  });
+});
+
+describe("the copy tells one story", () => {
+  const i18n = read("client/src/contexts/LanguageContext.tsx");
+
+  it("states the 48-hour cancellation window in all three languages", () => {
+    expect(i18n).toMatch(/faqAnswer4: "[^"]*48/);
+    expect(i18n.match(/faqAnswer4: "[^"]*48/g)?.length).toBe(3);
+    expect(i18n).not.toContain("24 ساعة");
+    expect(i18n).not.toContain("24 heures");
+    expect(i18n).not.toContain("24 hours");
+  });
+
+  it("states the same window on the booking bar, the checkout and the listing", () => {
+    expect(read("client/src/components/ui/BookingWidget.tsx").match(/48/g)?.length).toBe(3);
+    expect(read("client/src/pages/Checkout.tsx")).toContain("48 ساعة قبل الاستلام");
+    expect(read("client/src/pages/CarDetails.tsx")).toContain("48 ساعة قبل الاستلام");
+    expect(TERMS).toContain("48 ساعة");
+    expect(TERMS).toContain("48 heures");
+  });
+
+  it("claims no platform fee anywhere in the refunds copy", () => {
+    const disclosure = read("client/src/lib/legalDisclosure.ts");
+    // The old copy sold a "confirmation fee" the platform never charged.
+    expect(disclosure).not.toContain("rémunèrent le service technique");
+    expect(disclosure).not.toContain("رسوم الخدمة التقنية");
+    expect(disclosure).not.toContain("The confirmation fee paid on the platform");
+    expect(disclosure).toContain("aucune commission");
+  });
+
+  it("does not promise a CMI payment integration or insurance it does not run", () => {
+    expect(i18n).not.toContain("collaborons avec le CMI");
+    expect(i18n).not.toContain("كلها مؤمّنة");
+    expect(i18n).not.toContain("toutes assurées");
+    expect(i18n).not.toContain("all insured");
+  });
+});
+
+describe("the sitemap only advertises fresh pages", () => {
+  it("caches the listings sub-sitemap for an hour, not a day", () => {
+    const sitemap = read("server/_core/sitemap.ts");
+    expect(sitemap).toContain("s-maxage=3600");
+    expect(sitemap).not.toContain("s-maxage=86400");
+  });
+});

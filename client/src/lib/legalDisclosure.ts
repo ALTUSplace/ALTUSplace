@@ -37,7 +37,7 @@ export const legalDisclosure = {
       },
       {
         title: "المبالغ المدفوعة",
-        body: "يمثل مبلغ تأكيد الحجز رسوم الخدمة التقنية والربط البرمجي للمنصة، وتظهر شروط الإلغاء وعدم الاسترداد قبل الدفع. لا يُطبّق عدم الاسترداد إذا خالف ذلك حقاً قانونياً آمراً أو سياسة استرداد معلنة واجبة التطبيق.",
+        body: "لا تتقاضى ALTUSplace أي مبلغ ولا أي رسوم تأكيد: الثمن والضمان يُدفعان مباشرة إلى الشريك. سياسة الإلغاء الخاصة بكل إعلان معروضة قبل تأكيد الحجز، وتطبقها الوكالة وفق العقد المكتوب والحقوق التي يمنحها القانون للزبون.",
       },
       {
         title: "النزاعات والتعويضات",
@@ -59,7 +59,7 @@ export const legalDisclosure = {
       },
       {
         title: "Sommes payées",
-        body: "Le montant de confirmation de réservation constitue les frais du service technique et de mise en relation de la plateforme. Les conditions d'annulation et de non-remboursement sont affichées avant le paiement. La non-restitution ne s'applique pas lorsqu'elle contredit un droit impératif ou une politique de remboursement obligatoire.",
+        body: "ALTUSplace n'encaisse aucun montant et aucun frais de confirmation : le prix et la caution sont réglés directement au Partenaire. La politique d'annulation de chaque annonce est affichée avant la confirmation ; le Partenaire l'applique selon le contrat écrit et les droits reconnus au client par la loi.",
       },
       {
         title: "Litiges et remboursements",
@@ -81,7 +81,7 @@ export const legalDisclosure = {
       },
       {
         title: "Payments",
-        body: "The booking confirmation amount represents the platform's technical service and connection fee. Cancellation and non-refund terms are displayed before payment. Non-refundability does not apply where it conflicts with a mandatory legal right or binding refund policy.",
+        body: "ALTUSplace takes no payment and no confirmation fee: the price and the deposit are paid directly to the Partner. Each listing's cancellation policy is shown before the booking is confirmed, and the Partner applies it according to the written contract and the rights the law gives the client.",
       },
       {
         title: "Disputes and refunds",
@@ -94,29 +94,29 @@ export const legalDisclosure = {
 export const cancellationRefundPolicy = {
   ar: {
     title: "سياسة الإلغاء والاسترداد",
-    summary: "يظهر مبلغ تأكيد الحجز باعتباره رسوماً للخدمة التقنية والربط. قبل الدفع، يجب على الزبون مراجعة شروط الإلغاء الخاصة بالحجز.",
+    summary: "المنصة لا تحصّل أي مبلغ: الثمن والضمان يُدفعان مباشرة إلى الوكالة أو صاحب العقار، وسياسة الإلغاء هي سياسة الشريك المعروضة في كل إعلان قبل الحجز.",
     points: [
-      "يُعد مبلغ تأكيد الحجز المدفوع عبر المنصة رسوماً للخدمة التقنية والربط، وقد يكون غير مسترد عند إلغاء الزبون أو عدم الحضور، ما لم تنص سياسة الحجز أو قاعدة قانونية آمرة على خلاف ذلك.",
-      "إذا تعذر على الشريك تقديم الخدمة المتفق عليها رغم أداء الزبون للمبلغ، يمكن للزبون فتح نزاع، وتراجع المنصة الحالة وقد تعيد رسوم الخدمة وفق السياسة المعلنة وشروط العقد.",
-      "تخضع أي مبالغ إضافية أو ضمانات أو مصاريف إلغاء لشروط العقد المكتوب بين الشريك والزبون، ولا تُعد هذه الصفحة بديلاً عن العقد أو عن الحقوق القانونية الآمرة.",
+      "ALTUSplace مجانية للوكالات: لا عمولة، ولا رسوم تأكيد، ولا اشتراك. لا تستقبل المنصة أي مبلغ من الزبون ولا تحتفظ بأي ضمان.",
+      "كل إعلان يعرض سياسة الإلغاء الخاصة بالشريك قبل تأكيد الحجز. طلب الإلغاء أو الاسترداد يوجه إلى الشريك، ويُطبق وفق سياسة الإعلان والعقد المكتوب والحقوق التي يمنحها القانون المغربي للزبون.",
+      "إذا تعذر على الشريك تقديم الخدمة المتفق عليها، يمكن للزبون فتح شكاية من مركز الدعم، وتراجع المنصة الحالة ويمكنها تعليق أو حظر حساب الشريك، دون أن تكون طرفاً في الأداء.",
     ],
   },
   fr: {
     title: "Politique d'annulation et de remboursement",
-    summary: "Les frais de confirmation correspondent au service technique et à la mise en relation. Les conditions applicables sont affichées avant le paiement.",
+    summary: "La plateforme n'encaisse aucun montant : le prix et la caution se règlent directement à l'agence ou au propriétaire, et la politique d'annulation est celle du partenaire, affichée sur chaque annonce avant la réservation.",
     points: [
-      "Les frais de confirmation payés sur la plateforme rémunèrent le service technique et la mise en relation. Ils peuvent être non remboursables en cas d'annulation ou de non-présentation du Client, sauf disposition contraire de la réservation ou d'une règle impérative.",
-      "Si le Partenaire ne peut pas fournir le service convenu malgré le paiement du Client, celui-ci peut ouvrir un litige. La plateforme examine le dossier et peut rembourser les frais de service selon la politique publiée et le contrat.",
-      "Les autres montants, dépôts de garantie et frais d'annulation sont régis par le contrat écrit entre le Partenaire et le Client. Cette page ne remplace ni le contrat ni les droits impératifs applicables.",
+      "ALTUSplace est gratuite pour les agences : aucune commission, aucun frais de confirmation, aucun abonnement. La plateforme n'encaisse aucun montant du client et ne détient aucune caution.",
+      "Chaque annonce affiche la politique d'annulation du partenaire avant la confirmation. Toute demande d'annulation ou de remboursement est adressée au partenaire, qui l'applique selon la politique de l'annonce, le contrat écrit et les droits reconnus au consommateur par la loi marocaine.",
+      "Si le partenaire ne peut pas fournir le service convenu, le client peut ouvrir un litige depuis le centre d'aide ; la plateforme examine le dossier et peut suspendre ou bannir le partenaire, sans être partie au paiement.",
     ],
   },
   en: {
     title: "Cancellation and refund policy",
-    summary: "The confirmation fee covers the technical service and connection. Applicable conditions are displayed before payment.",
+    summary: "The platform takes no money: the price and the deposit are paid directly to the agency or owner, and the cancellation policy is the partner's, shown on each listing before booking.",
     points: [
-      "The confirmation fee paid on the platform remunerates the technical service and connection. It may be non-refundable if the Client cancels or does not attend, unless the booking terms or a mandatory legal rule provide otherwise.",
-      "If the Partner cannot provide the agreed service despite the Client's payment, the Client may open a dispute. The platform reviews the case and may refund the service fee according to the published policy and contract.",
-      "Other amounts, security deposits, and cancellation charges are governed by the written contract between the Partner and Client. This page does not replace the contract or applicable mandatory rights.",
+      "ALTUSplace is free for agencies: no commission, no confirmation fee, no subscription. The platform takes no payment from the client and holds no deposit.",
+      "Each listing shows the partner's cancellation policy before the booking is confirmed. Any cancellation or refund request goes to the partner, who applies it according to the listing's policy, the written contract and the rights Moroccan law gives the consumer.",
+      "If the partner cannot provide the agreed service, the client can open a dispute from the help centre; the platform reviews the case and may suspend or ban the partner, without being party to the payment.",
     ],
   },
 } as const;

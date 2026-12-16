@@ -192,7 +192,12 @@ export default function PropertyDetailWithVideo() {
 
   // SEO runs before the loading/not-found early returns so stale or invalid
   // listing ids still get a canonical + noindex instead of inheriting the hub's.
-  const seoTitle = listing ? `${title} — ${listing.city} | ALTUSplace` : "ALTUSplace";
+  // A missing or unpublished listing still needs a real tab title: it used to
+  // fall through to the bare brand name (and, with an empty listing title, to
+  // " — city | ALTUSplace").
+  const seoTitle = listing && title.trim()
+    ? `${title.trim()} — ${listing.city} | ALTUSplace`
+    : `${t("listingUnavailableTitle")} | ALTUSplace`;
   const seoDescription = listing
     ? description
     : language === "fr"

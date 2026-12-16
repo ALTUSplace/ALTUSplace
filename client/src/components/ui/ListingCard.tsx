@@ -151,7 +151,10 @@ export function ListingCard(props: ListingCardProps) {
         </div>
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-primary/35 via-transparent to-transparent" />
         {(providerVerified || isDemo || (badges && badges.length > 0)) && (
-          <div className="absolute start-3 top-3 flex flex-wrap gap-1.5">
+          // `end-16` bounds the row so a long badge ("Annonce de démonstration")
+          // wraps onto a second line instead of being clipped by the card's
+          // rounded corner, and keeps clear of the favourite button.
+          <div className="absolute start-3 top-3 end-16 flex flex-wrap items-center gap-1.5">
             {providerVerified && <PartnerVerifiedBadge />}
             {isDemo && <DemoListingBadge />}
             {badges && badges.length > 0 && badges.slice(0, 2).map((badge) => {
@@ -206,7 +209,7 @@ export function ListingCard(props: ListingCardProps) {
         )}
         {specs && type === "property" && (specs.rooms || specs.area) && (
           <div className="flex flex-wrap gap-2 text-[11px] text-ink-tertiary">
-            {specs.rooms && specs.rooms > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-bg-muted px-2 py-0.5"><Home className="h-3 w-3" /> {specs.rooms} {t("roomsShort")}</span>}
+            {specs.rooms && specs.rooms > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-bg-muted px-2 py-0.5"><Home className="h-3 w-3" /> {specs.rooms} {specs.rooms === 1 ? t("roomsShortOne") : t("roomsShort")}</span>}
             {specs.area && <span className="inline-flex items-center gap-1 rounded-full bg-bg-muted px-2 py-0.5"><Ruler className="h-3 w-3" /> {specs.area}</span>}
           </div>
         )}
@@ -226,7 +229,7 @@ export function ListingCard(props: ListingCardProps) {
                 {reviewCount ? <span className="text-ink-tertiary">({reviewCount})</span> : null}
               </div>
             ) : (
-              <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-bg-muted px-2 py-0.5 text-[10px] font-semibold text-ink-tertiary">{t("reviewsNewEmpty")}</span>
+              <span className="inline-flex min-w-0 items-center gap-1 rounded-full bg-bg-muted px-2 py-0.5 text-[10px] font-semibold leading-tight text-ink-tertiary">{t("reviewsNewEmpty")}</span>
             )}
           </div>
           {/* Explicit CTA. The whole card is already clickable, but a labelled

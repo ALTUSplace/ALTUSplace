@@ -69,7 +69,12 @@ export function buildCompaniesSitemap(): string {
 
 function sendXml(res: Response, body: string): void {
   res.setHeader("Content-Type", "application/xml; charset=utf-8");
-  res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400");
+  // One hour at the edge, not a day. The listings sub-sitemap is built from the
+  // database, so a listing deleted or unpublished after the response was cached
+  // kept being advertised for up to 24 hours — and every one of those URLs
+  // answers "listing unavailable". One hour bounds that window to the same
+  // freshness as the browser cache.
+  res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=3600");
   res.status(200).send(body);
 }
 

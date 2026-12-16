@@ -1,12 +1,11 @@
+<!-- lang:ar -->
 # شروط الاستخدام
 
-آخر تحديث: […]
+{{legal-pending}}
 
 ## 1. من نحن
 
 ALTUSplace منصة إلكترونية مغربية للوساطة الإعلانية والتقنية، تربط بين وكالات كراء السيارات وأصحاب العقارات من جهة، والزبناء من جهة أخرى.
-المسؤول عن المنصة: [الاسم الكامل أو الشركة]، [العنوان]، [البريد الإلكتروني]، [الهاتف].
-تصريح / إذن اللجنة الوطنية CNDP رقم: […].
 
 ## 2. دور المنصة
 
@@ -27,7 +26,7 @@ ALTUSplace منصة إلكترونية مغربية للوساطة الإعلا�
 
 ## 5. الإلغاء
 
-كل إعلان يبين سياسة الإلغاء الخاصة به قبل تأكيد الحجز (مرنة، متوسطة، صارمة، أو غير قابلة للإلغاء بعد التأكيد).
+كل إعلان يبين سياسة الإلغاء الخاصة به قبل تأكيد الحجز (مرنة، متوسطة، صارمة، أو غير قابلة للإلغاء بعد التأكيد). القاعدة الافتراضية للمنصة: إلغاء مجاني حتى 48 ساعة قبل الاستلام. وإذا نص إعلان على شرط مختلف، يُطبق شرط الإعلان مع العقد المكتوب بين الشريك والزبون.
 المنصة لا تعيد أي مبلغ، لأنها لا تحصّل أي مبلغ. كل طلب استرداد يوجه إلى الشريك الذي يطبقه وفق سياسته ووفق الحقوق التي يمنحها القانون للزبون.
 في حالة خلاف، يمكن للزبون فتح شكاية من مركز الدعم، وتتوسط المنصة بين الطرفين دون أن تكون طرفاً في الأداء.
 
@@ -43,7 +42,7 @@ ALTUSplace منصة إلكترونية مغربية للوساطة الإعلا�
 ## 8. المعطيات الشخصية
 
 تعالج المعطيات وفق القانون رقم 09-08 المتعلق بحماية الأشخاص الذاتيين في مجال معالجة المعطيات ذات الطابع الشخصي.
-للزبون حق الاطلاع، والتصحيح (جواب خلال 10 أيام)، والاعتراض، عن طريق [البريد الإلكتروني].
+للزبون حق الاطلاع، والتصحيح (جواب خلال 10 أيام)، والاعتراض، عبر مركز الدعم في المنصة.
 قد تخزن المعطيات خارج المغرب، وهذا التحويل مصرح به لدى CNDP.
 
 ## 9. تعديل الشروط
@@ -54,18 +53,14 @@ ALTUSplace منصة إلكترونية مغربية للوساطة الإعلا�
 
 تخضع هذه الشروط للقانون المغربي، وتنظر النزاعات أمام المحاكم المغربية المختصة.
 
----
-
-
+<!-- lang:fr -->
 # Conditions d'utilisation
 
-Dernière mise à jour : […]
+{{legal-pending}}
 
 ## 1. Qui nous sommes
 
 ALTUSplace est une plateforme marocaine d'intermédiation publicitaire et technique entre des agences de location de voitures et des propriétaires de biens immobiliers, d'une part, et des clients, d'autre part.
-Responsable de la plateforme : [nom complet ou société], [adresse], [e-mail], [téléphone].
-Déclaration / autorisation CNDP n° : […].
 
 ## 2. Rôle de la plateforme
 
@@ -86,7 +81,7 @@ Les prix affichés sont ceux du partenaire, en dirhams ; le partenaire est seul 
 
 ## 5. Annulation
 
-Chaque annonce affiche sa politique d'annulation avant la confirmation de la réservation (flexible, modérée, stricte, ou non annulable après confirmation).
+Chaque annonce affiche sa politique d'annulation avant la confirmation de la réservation (flexible, modérée, stricte, ou non annulable après confirmation). La règle par défaut de la plateforme est l'annulation gratuite jusqu'à 48 heures avant la prise en charge. Si une annonce prévoit une condition différente, c'est celle de l'annonce qui s'applique, avec le contrat écrit entre le partenaire et le client.
 La plateforme ne rembourse aucun montant puisqu'elle n'en encaisse aucun. Toute demande de remboursement est adressée au partenaire, qui l'applique selon sa politique et selon les droits reconnus au consommateur par la loi.
 En cas de désaccord, le client peut ouvrir un litige depuis le centre d'aide ; la plateforme facilite la résolution sans être partie au paiement.
 
@@ -102,7 +97,7 @@ La plateforme n'est pas responsable, dans les limites permises par le droit maro
 ## 8. Données personnelles
 
 Les données sont traitées conformément à la loi n° 09-08 relative à la protection des personnes physiques à l'égard du traitement des données à caractère personnel.
-Le client dispose des droits d'accès, de rectification (réponse sous 10 jours) et d'opposition, à l'adresse [e-mail].
+Le client dispose des droits d'accès, de rectification (réponse sous 10 jours) et d'opposition, via le centre d'aide de la plateforme.
 Les données peuvent être hébergées hors du Maroc ; ce transfert est déclaré à la CNDP.
 
 ## 9. Modification des conditions
@@ -113,8 +108,13 @@ La plateforme peut modifier les présentes conditions. Les modifications s'appli
 
 Les présentes conditions sont soumises au droit marocain et les litiges relèvent des tribunaux marocains compétents.
 
-<!-- Source: legal department text of 2026-12-15. This one page replaces /terms,
-     /conditions-utilisation and /refunds-cancellations. Article 6 is the upload
-     variant: the site still uploads the licence and the CIN. The bracketed
-     placeholders are the owner's identity details and stay visible until he
-     supplies them. -->
+<!--
+  Source: legal department text of 2026-12-15. This page replaces /terms,
+  /conditions-utilisation and /refunds-cancellations. Article 6 is the upload
+  variant: the site still uploads the licence and the CIN.
+
+  PENDING (owner's details, deliberately not rendered): full name or company,
+  address, e-mail, phone, CNDP declaration number, and the last-updated date.
+  They are replaced on the page by the {{legal-pending}} line until the owner
+  supplies them; fill them in here and delete that token.
+-->
