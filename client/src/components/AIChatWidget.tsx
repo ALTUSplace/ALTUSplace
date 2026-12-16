@@ -111,7 +111,7 @@ export default function AIChatWidget() {
               // gap, so a wider box would sit on top of the title text — the
               // `after` expander grows only the hit area (28 + 8 + 8 = 44px)
               // and paints nothing.
-              className="relative text-slate-300 dark:ink-secondary hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors after:absolute after:-inset-[8px] after:content-['']"
+              className="relative text-slate-300 dark:text-ink-secondary hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors after:absolute after:-inset-[8px] after:content-['']"
             >
               <X className="w-5 h-5" />
             </button>
