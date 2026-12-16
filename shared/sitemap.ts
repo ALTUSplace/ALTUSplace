@@ -97,6 +97,7 @@ export const STATIC_PAGES: ReadonlyArray<StaticPage> = [
   { path: "/become-partner/car-rental", changefreq: "monthly", priority: "0.6" },
   { path: "/become-partner/real-estate", changefreq: "monthly", priority: "0.6" },
   { path: "/become-agency", changefreq: "monthly", priority: "0.6" },
+  { path: "/faq", changefreq: "monthly", priority: "0.6" },
   { path: "/about", changefreq: "monthly", priority: "0.5" },
   { path: "/dispute-resolution", changefreq: "monthly", priority: "0.4" },
   { path: "/privacy", changefreq: "yearly", priority: "0.3" },
