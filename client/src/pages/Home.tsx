@@ -83,28 +83,35 @@ function isoDaysFromNow(days: number): string {
   return `${y}-${m}-${day}`;
 }
 
+/** Route metadata per language — English used to inherit the Arabic title. */
+const HOME_SEO: Record<'ar' | 'fr' | 'en', { title: string; description: string }> = {
+  ar: {
+    title: 'كراء السيارات والعقارات في المغرب',
+    description: 'احجز سيارات وعقارات للكراء في المغرب بضمان المنصة ودفع آمن: أسعار واضحة ووكالات محلية موثوقة.',
+  },
+  fr: {
+    title: 'Location de voitures et de biens au Maroc',
+    description:
+      'Réservez voitures et logements au Maroc avec la garantie de la plateforme et un paiement sécurisé : prix clairs et agences locales de confiance.',
+  },
+  en: {
+    title: 'Car and property rental in Morocco',
+    description:
+      'Book cars and holiday homes in Morocco with platform protection and secure payment: clear prices and trusted local agencies.',
+  },
+};
+
 export default function Home() {
   const [, setLocation] = useLocation();
   const { t, direction, language } = useLanguage();
   const favorites = useFavorites();
   const { formatPrice } = useCurrency();
 
-  useSEO(
-    language === 'fr'
-      ? {
-          title: 'Location de voitures et de biens au Maroc | ALTUSplace',
-          description:
-            'Réservez voitures et logements au Maroc avec la garantie de la plateforme et un paiement sécurisé : prix clairs et agences locales de confiance.',
-          path: '/',
-          type: 'website',
-        }
-      : {
-          title: 'كراء السيارات والعقارات في المغرب | ALTUSplace',
-          description: 'احجز سيارات وعقارات للكراء في المغرب بضمان المنصة ودفع آمن: أسعار واضحة ووكالات محلية موثوقة.',
-          path: '/',
-          type: 'website',
-        },
-  );
+  useSEO({
+    ...HOME_SEO[language],
+    path: '/',
+    type: 'website',
+  });
 
   // Normalise the shared catalogue once, then split it into the two bookable rails.
   const { data: rawMarketInventory = [] } = trpc.listings.list.useQuery();
@@ -241,7 +248,10 @@ export default function Home() {
                       aria-hidden="true"
                       className="absolute inset-0 bg-gradient-to-t from-[#0A192F]/60 via-transparent to-transparent"
                     />
-                    <span className="absolute start-5 top-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#0A192F]/55 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.22em] text-white backdrop-blur-md">
+                    {/* Centred on the top edge: at `start-5 top-5` the badge
+                        sat inside the 6rem arch of the frame's start-start
+                        corner, which cut its start side off. */}
+                    <span className="absolute start-1/2 top-5 inline-flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-white/20 bg-[#0A192F]/55 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.22em] text-white backdrop-blur-md">
                       <Award className="h-3.5 w-3.5" aria-hidden="true" />
                       ALTUS SELECT
                     </span>
