@@ -45,7 +45,8 @@ export default function Login() {
         unreachable: "تعذّر الاتصال بالخادم. يرجى تحديث الصفحة وإعادة المحاولة.",
         genericError: "حدث خطأ ما. حاول مرة أخرى.",
         networkError: "خطأ في الشبكة. حاول مرة أخرى.",
-        ownerLogin: "دخول المالكين والشركاء",
+        ownerLogin: "دخول المالك",
+        agencyLogin: "دخول الوكالات والشركاء",
         register: "ليس لديك حساب؟ أنشئ حساباً",
         back: "العودة إلى الرئيسية",
       },
@@ -64,7 +65,8 @@ export default function Login() {
         unreachable: "Impossible de joindre le serveur. Actualisez la page.",
         genericError: "Une erreur est survenue. Réessayez.",
         networkError: "Erreur réseau. Réessayez.",
-        ownerLogin: "Connexion propriétaires et partenaires",
+        ownerLogin: "Connexion propriétaire",
+        agencyLogin: "Connexion agences et partenaires",
         register: "Pas de compte ? Créez-en un",
         back: "Retour à l'accueil",
       },
@@ -83,7 +85,8 @@ export default function Login() {
         unreachable: "Could not reach the server. Please refresh the page and try again.",
         genericError: "Something went wrong. Please try again.",
         networkError: "Network error. Please try again.",
-        ownerLogin: "Owner & partner login",
+        ownerLogin: "Owner login",
+        agencyLogin: "Agency & partner login",
         register: "No account? Create one",
         back: "Back to home",
       },
@@ -208,9 +211,15 @@ export default function Login() {
             <Link href="/register" className="text-sm font-bold text-amber-700 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-300">
               {str("register")}
             </Link>
+            {/* Two doors, not one. This button used to say "owners and partners"
+                and lead to /owner-login, which is the owner-setup form: an agency
+                that followed it landed on a form that could never accept it. */}
             <button type="button" onClick={() => startOwnerLogin()} className="text-sm font-semibold text-[#1C1C1E] dark:text-[#A8ABB2] hover:text-amber-700 dark:hover:text-[#F2B441]">
               {str("ownerLogin")}
             </button>
+            <Link href="/become-agency" className="text-sm font-semibold text-[#1C1C1E] dark:text-[#A8ABB2] hover:text-amber-700 dark:hover:text-[#F2B441]">
+              {str("agencyLogin")}
+            </Link>
           </div>
         </form>
 
