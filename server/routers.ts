@@ -39,6 +39,7 @@ import { getKycStatusPayload } from "./verification/eligibility";
 import { assertKycEligibleToBook } from "./verification/eligibility";
 import { maskDocumentNumber, normalizeBookingCategory } from "./verification/requirements";
 import { listingOwnerFlags } from "./listingOwnerFlags";
+import { attachListingTranslations } from "./listingTranslations";
 import { ADDONS_CATALOG, calculateAddOnsTotal, CAR_ADDON_IDS, isAddOnId, PROPERTY_ADDON_IDS } from "./addons";
 import { createEscrowEntry, freezeEscrowEntry, getGlobalCommission, getTierCommission, mediateEscrowEntry, releaseEscrowEntry, resolveEffectiveCommission, upsertGlobalCommission, upsertTierCommission, VENDOR_TIERS } from "./escrow";
 import { createProviderCharge, gatewaySupportsCurrency, type GatewayCode } from "./payments/providers";
@@ -1910,7 +1911,7 @@ export const appRouter = router({
         const reviewStats = new Map(reviewAgg.map((row) => [row.listingId, row]));
 
         // Dynamic Pricing Engine calculation
-        return allListings.filter(({ listing: item }) => {
+        const publicRows = allListings.filter(({ listing: item }) => {
           if (!requestedRange) return true;
           const blockedRanges = [
             ...parseBlockedRanges(item.availability),
@@ -1947,6 +1948,9 @@ export const appRouter = router({
             reviewCount: reviewStats.get(item.id)?.count ?? 0,
           });
         });
+        // Localized copy (curated for our demo catalogue, cached for agency
+        // listings) so a French or English page never falls back to Arabic.
+        return attachListingTranslations(db, publicRows);
       }),
 
     search: publicProcedure
@@ -2075,7 +2079,7 @@ export const appRouter = router({
         else if (input?.sort === "distance") enriched.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
 
         const start = (page - 1) * pageSize;
-        const items = enriched.slice(start, start + pageSize);
+        const items = await attachListingTranslations(db, enriched.slice(start, start + pageSize));
         return { items, total: enriched.length, page, pageSize, hasMore: start + items.length < enriched.length };
       }),
 
@@ -2158,9 +2162,10 @@ export const appRouter = router({
             targetLanguage,
             sourceLanguage
           );
+          const [translatedRow] = await attachListingTranslations(db, [{ ...listing, ...ownerFlags }]);
           return {
             ...toPublicListing({
-              ...listing,
+              ...translatedRow,
               title: translated.title ?? listing.title,
               description: translated.description ?? listing.description,
               _translationMeta: {
@@ -2183,8 +2188,9 @@ export const appRouter = router({
           };
         }
 
+        const [localizedListing] = await attachListingTranslations(db, [{ ...listing, ...ownerFlags }]);
         return {
-          ...toPublicListing({ ...listing, _translationMeta: null, ownerName, ownerRole, ...ownerFlags, agencyName, agencyPhone, whatsappNumber, averageRating: reviewSummary.average, reviewCount: reviewSummary.count, ratingBreakdown }),
+          ...toPublicListing({ ...localizedListing, _translationMeta: null, ownerName, ownerRole, ...ownerFlags, agencyName, agencyPhone, whatsappNumber, averageRating: reviewSummary.average, reviewCount: reviewSummary.count, ratingBreakdown }),
           ...privateContactFields,
         };
       }),
