@@ -374,7 +374,7 @@ function FinancialAnalytics({ bookings }: { bookings: OwnerBookingRow[] }) {
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-3xl border bg-card p-5 shadow-sm">
           <div className="mb-3 flex items-center gap-2">
-            <TrendingUp className="h-5 w-5 text-[#0e5b52]" />
+            <TrendingUp className="h-5 w-5 text-[var(--accent-green)]" />
             <div>
               <h3 className="font-bold">الإيرادات الشهرية (درهم)</h3>
               <p className="text-xs text-muted-foreground">آخر 6 أشهر حسب بداية فترة الحجز المؤكدة</p>
@@ -401,7 +401,7 @@ function FinancialAnalytics({ bookings }: { bookings: OwnerBookingRow[] }) {
 
         <div className="rounded-3xl border bg-card p-5 shadow-sm">
           <div className="mb-3 flex items-center gap-2">
-            <BarChart3 className="h-5 w-5 text-[#0e5b52]" />
+            <BarChart3 className="h-5 w-5 text-[var(--accent-green)]" />
             <div>
               <h3 className="font-bold">مكتملة مقابل قيد الانتظار</h3>
               <p className="text-xs text-muted-foreground">تفصيل حسب حالة الطلب</p>
@@ -522,7 +522,7 @@ function ScheduleCalendar({
     <div className="rounded-3xl border bg-card p-5 shadow-sm">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <CalendarRange className="h-5 w-5 text-[#0e5b52]" />
+          <CalendarRange className="h-5 w-5 text-[var(--accent-green)]" />
           <div>
             <h3 className="font-bold">جدول الحجوزات التفاعلي</h3>
             <p className="text-xs text-muted-foreground">مؤكد (أخضر) · قيد الانتظار (كهرماني) · تعارض محتمل (أحمر) · صيانة محجوبة (بنفسجي) · محجوب من الوكالة (كهرماني فاتح)</p>
@@ -561,7 +561,7 @@ function ScheduleCalendar({
                       <div className={`text-[11px] font-black ${weekend(date) ? "text-ink-secondary" : "text-slate-600"}`}>
                         {date.getDate()}
                       </div>
-                      <div className={`text-[8px] leading-tight ${isTodayHeader ? "font-bold text-[#0e5b52]" : "text-slate-300"}`}>
+                      <div className={`text-[8px] leading-tight ${isTodayHeader ? "font-bold text-[var(--accent-green)]" : "text-slate-300"}`}>
                         {WEEKDAY_SHORT[date.getDay()]}
                       </div>
                     </div>
@@ -608,7 +608,7 @@ function ScheduleCalendar({
                         titleText = "محجوب من الوكالة — ما كاين حتى حجز، التاريخ محجوب بيد الوكالة";
                       }
                       if (isWeekend && !slot && !isMaintenance && !isAgencyBlocked) cellClass = "bg-slate-100/60 text-slate-300";
-                      if (isToday) cellClass += " ring-2 ring-inset ring-[#0e5b52]/60";
+                      if (isToday) cellClass += " ring-2 ring-inset ring-[var(--accent-green)]/60";
                       return (
                         <div
                           key={dayKey(date)}
@@ -633,7 +633,7 @@ function ScheduleCalendar({
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-rose-500" /> تعارض (تداخل)</span>
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-violet-400" /> في الصيانة (محجوب)</span>
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-amber-100 ring-1 ring-amber-300" /> محجوب من الوكالة</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded border-2 border-[#0e5b52]/50" /> اليوم</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded border-2 border-[var(--accent-green)]/50" /> اليوم</span>
       </div>
     </div>
   );
@@ -685,7 +685,7 @@ function ActivityLog({ items }: { items: ActivityItem[] }) {
   return (
     <div className="rounded-3xl border bg-card p-5 shadow-sm">
       <div className="mb-4 flex items-center gap-2">
-        <Activity className="h-5 w-5 text-[#0e5b52]" />
+        <Activity className="h-5 w-5 text-[var(--accent-green)]" />
         <div>
           <h3 className="font-bold">سجل نشاط الوكالة</h3>
           <p className="text-xs text-muted-foreground">قرارات الحجوزات وتغييرات الأسعار ومراجعات الوثائق</p>
