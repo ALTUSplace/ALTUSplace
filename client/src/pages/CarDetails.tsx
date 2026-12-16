@@ -162,7 +162,7 @@ const CAR_DETAILS_COPY = {
     termsCancellationStrict: 'Non annulable après confirmation',
     termsConfirmationInstant: 'Confirmation immédiate — la réservation est validée tout de suite',
     termsConfirmationRequest: 'Demande de réservation — l’agence confirme avant la remise',
-    termsNote: 'Ces conditions sont celles de l’agence qui loue le véhicule. Le paiement et la caution se règlent directement avec elle : ALTUSplace est gratuit pour les agences — 0 dirham, aucune commission, aucun abonnement, et la plateforme ne détient pas l’argent.',
+    termsNote: 'Ces conditions sont celles de l’agence qui loue le véhicule. Le paiement et la caution se règlent directement avec elle : ALTUSplace est gratuit pour les agences — 0 MAD, aucune commission, aucun abonnement, et la plateforme ne détient pas l’argent.',
     termsAgencyLink: 'Voir la page de l’agence',
   },
   en: {
@@ -229,7 +229,7 @@ const CAR_DETAILS_COPY = {
     termsCancellationStrict: 'Not cancellable once confirmed',
     termsConfirmationInstant: 'Instant confirmation — the booking is confirmed straight away',
     termsConfirmationRequest: 'Request to book — the agency confirms before handover',
-    termsNote: 'These terms are the renting agency’s. Payment and the deposit are settled directly with the agency: ALTUSplace is free for agencies — 0 dirham, no commission, no subscription, and the platform never holds the money.',
+    termsNote: 'These terms are the renting agency’s. Payment and the deposit are settled directly with the agency: ALTUSplace is free for agencies — 0 MAD, no commission, no subscription, and the platform never holds the money.',
     termsAgencyLink: 'See the agency page',
   },
 } as const;
