@@ -71,6 +71,7 @@ const RegisterPage = lazy(() => import("./pages/Register"));
 const LoginPage = lazy(() => import("./pages/Login"));
 const DirectLoginPage = lazy(() => import("./pages/DirectLogin"));
 const AgencyOnboardingPage = lazy(() => import("./pages/AgencyOnboarding"));
+const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage"));
 const PartnerWithUsPage = lazy(() => import("./pages/PartnerWithUs"));
 const PartnerApplyPage = lazy(() => import("./pages/PartnerApply"));
 const LocationLandingPage = lazy(() => import("./pages/LocationLanding"));
@@ -241,6 +242,7 @@ function Router({ location }: { location: string }) {
       <Route path="/become-partner/car-rental">{() => <Suspense fallback={<PageLoader />}><PartnerApplyPage /></Suspense>}</Route>
       <Route path="/become-partner/real-estate">{() => <Suspense fallback={<PageLoader />}><PartnerApplyPage /></Suspense>}</Route>
       <Route path="/become-agency">{() => <Suspense fallback={<PageLoader />}><AgencyOnboardingPage /></Suspense>}</Route>
+      <Route path="/verify-email">{() => <Suspense fallback={<PageLoader />}><VerifyEmailPage /></Suspense>}</Route>
       <Route path="/privacy" component={PrivacyPage} />
       <Route path="/host">{() => <AccessGuard area="host"><HostDashboard /></AccessGuard>}</Route>
       <Route path="/host-dashboard">{() => <AccessGuard area="host"><HostDashboard /></AccessGuard>}</Route>
