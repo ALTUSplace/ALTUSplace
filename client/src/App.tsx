@@ -54,6 +54,7 @@ const BlogArticleBookingStepsPage = lazy(() =>
 const BlogArticleAgencyPrepPage = lazy(() =>
   import("./pages/BlogArticleAgencyPrep")
 );
+const FaqPage = lazy(() => import("./pages/Faq"));
 const CarDetailsPage = lazy(() => import("./pages/CarDetails"));
 const AgencyProfilePage = lazy(() => import("./pages/AgencyProfile"));
 const SuccessPage = lazy(() => import("./pages/Success"));
@@ -259,6 +260,9 @@ function Router({ location }: { location: string }) {
       <Route path={"/support-tickets"}>{() => <AccessGuard area="authenticated"><SupportTicketsPage /></AccessGuard>}</Route>
       <Route path={"/notifications"} component={NotificationsPage} />
       <Route path={"/favorites"} component={FavoritesPage} />
+      <Route path={"/faq"}>
+        <FaqPage />
+      </Route>
       <Route path={"/about"}>
         <AboutPage />
       </Route>
