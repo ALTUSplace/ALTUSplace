@@ -229,7 +229,7 @@ export default function Register() {
             <Link href="/login" className="text-sm font-bold text-amber-700 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-300">
               {str("login")}
             </Link>
-            <button type="button" onClick={() => startOwnerLogin()} className="text-sm font-semibold text-ink-primary dark:ink-tertiary hover:text-amber-700 dark:hover:text-[var(--accent-amber)]">
+            <button type="button" onClick={() => startOwnerLogin()} className="text-sm font-semibold text-ink-primary dark:text-ink-tertiary hover:text-amber-700 dark:hover:text-[var(--accent-amber)]">
               {str("ownerLogin")}
             </button>
             <button type="button" onClick={() => window.location.assign("/terms")} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-700">
@@ -239,7 +239,7 @@ export default function Register() {
           </div>
         </form>
 
-        <Link href="/" className="inline-flex items-center gap-2 text-sm font-bold text-ink-primary dark:ink-tertiary hover:text-amber-700 dark:hover:text-[var(--accent-amber)]">
+        <Link href="/" className="inline-flex items-center gap-2 text-sm font-bold text-ink-primary dark:text-ink-tertiary hover:text-amber-700 dark:hover:text-[var(--accent-amber)]">
           <ArrowLeft className="h-4 w-4" />
           {str("back")}
         </Link>
