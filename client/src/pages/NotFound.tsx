@@ -83,7 +83,7 @@ export default function NotFound() {
   return (
     <div
       dir={direction}
-      className="min-h-screen w-full flex items-center justify-center bg-[var(--surface-inverse)] ink-secondary px-4"
+      className="min-h-screen w-full flex items-center justify-center bg-[var(--surface-inverse)] text-ink-secondary px-4"
     >
       <Card className="w-full max-w-lg mx-4 shadow-2xl border border-border bg-[var(--surface-inverse)]/90 backdrop-blur-sm">
         <CardContent className="pt-8 pb-8 text-center">
@@ -103,9 +103,9 @@ export default function NotFound() {
               theme and left "404" almost invisible on it. */}
           <h1 className="text-5xl font-black text-[#D8BE93] mb-2">404</h1>
 
-          <h2 className="text-xl font-semibold ink-secondary mb-4">{copy.heading}</h2>
+          <h2 className="text-xl font-semibold text-ink-secondary mb-4">{copy.heading}</h2>
 
-          <p className="ink-tertiary mb-6 leading-relaxed">{copy.body}</p>
+          <p className="text-ink-tertiary mb-6 leading-relaxed">{copy.body}</p>
 
           <form onSubmit={submitSearch} role="search" className="flex items-center justify-center gap-2 mb-6">
             <label htmlFor="not-found-search" className="sr-only">
@@ -117,7 +117,7 @@ export default function NotFound() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={copy.searchPlaceholder}
-              className="w-full max-w-xs bg-[var(--surface-inverse)] border border-strong rounded-xl px-4 py-2.5 text-sm ink-secondary placeholder:ink-tertiary focus:outline-none focus:border-accent-clay"
+              className="w-full max-w-xs bg-[var(--surface-inverse)] border border-strong rounded-xl px-4 py-2.5 text-sm text-ink-secondary placeholder:text-ink-tertiary focus:outline-none focus:border-accent-clay"
             />
             <Button
               type="submit"
@@ -141,21 +141,21 @@ export default function NotFound() {
             </Button>
             <Link
               href="/search?type=car"
-              className="inline-flex items-center justify-center gap-2 border border-strong ink-secondary hover:bg-[var(--surface-inverse)] px-6 py-2.5 rounded-xl text-sm font-semibold transition-all"
+              className="inline-flex items-center justify-center gap-2 border border-strong text-ink-secondary hover:bg-[var(--surface-inverse)] px-6 py-2.5 rounded-xl text-sm font-semibold transition-all"
             >
               <Car className="w-4 h-4" />
               {copy.browseCars}
             </Link>
             <Link
               href="/search?type=property"
-              className="inline-flex items-center justify-center gap-2 border border-strong ink-secondary hover:bg-[var(--surface-inverse)] px-6 py-2.5 rounded-xl text-sm font-semibold transition-all"
+              className="inline-flex items-center justify-center gap-2 border border-strong text-ink-secondary hover:bg-[var(--surface-inverse)] px-6 py-2.5 rounded-xl text-sm font-semibold transition-all"
             >
               <Building2 className="w-4 h-4" />
               {copy.browseProperties}
             </Link>
           </div>
 
-          <p className="mt-6 flex items-center justify-center gap-2 text-xs ink-tertiary">
+          <p className="mt-6 flex items-center justify-center gap-2 text-xs text-ink-tertiary">
             <AlertCircle className="h-3.5 w-3.5" />
             Error 404 — ALTUSplace
           </p>
