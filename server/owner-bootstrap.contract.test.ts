@@ -8,17 +8,21 @@ import { resolve } from "node:path";
  * The endpoint has been token-gated for a while, but the page still offered a
  * claim form whenever no owner password existed, because /api/auth/owner-status
  * only reported `configured`. That reads to any visitor as "fill this and you
- * own the platform". These assertions keep both halves honest: the server says
- * whether the bootstrap is actually available, and the page never renders a
- * claim form when it is not.
+ * own the platform". These assertions keep both halves honest: an anonymous
+ * request is told nothing beyond `configured`, the claim form renders only in
+ * setup mode, and the token value never reaches a client.
  */
 describe("owner bootstrap contract", () => {
   const serverSource = readFileSync(resolve(process.cwd(), "server/_core/directAuth.ts"), "utf8");
   const page = readFileSync(resolve(process.cwd(), "client/src/pages/DirectLogin.tsx"), "utf8");
 
   it("reports whether the bootstrap is available, without leaking the token", () => {
-    expect(serverSource).toMatch(/setupAvailable: Boolean\(normalizeSecret\(ENV\.ownerSetupToken\)\)/);
-    expect(serverSource).toMatch(/res\.json\(\{ configured: await isOwnerConfigured\(\), setupAvailable \}\)/);
+    // Only a request carrying the operator's intent cookie learns whether the
+    // bootstrap is available. A stranger gets `configured` and nothing else.
+    expect(serverSource).toMatch(
+      /const setupAvailable = hasAuthIntent && Boolean\(normalizeSecret\(ENV\.ownerSetupToken\)\);/,
+    );
+    expect(serverSource).toMatch(/res\.json\(hasAuthIntent \? \{ configured, setupAvailable \} : \{ configured \}\);/);
     // The token VALUE must never be serialised to a client; only the boolean is.
     expect(serverSource).not.toMatch(/res\.json\([^)]*(?:expectedToken|providedToken)/);
   });
