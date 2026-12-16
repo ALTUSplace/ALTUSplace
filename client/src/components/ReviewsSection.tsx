@@ -6,6 +6,7 @@ import { Star, MessageSquare, CheckCircle2, User, Loader2, ShieldCheck } from 'l
 import { toast } from 'sonner';
 import { trpc } from '@/lib/trpc';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { formatDate } from '@/lib/i18n/format';
 
 type ReviewsSectionProps = {
   listingId?: number;
@@ -13,7 +14,7 @@ type ReviewsSectionProps = {
 };
 
 export default function ReviewsSection({ listingId, bookingId }: ReviewsSectionProps) {
-  const { t, direction } = useLanguage();
+  const { t, direction, language } = useLanguage();
   const [newRating, setNewRating] = useState(0);
   const [newComment, setNewComment] = useState('');
   const reviewsQuery = trpc.reviews.listByListing.useQuery(
@@ -105,10 +106,10 @@ export default function ReviewsSection({ listingId, bookingId }: ReviewsSectionP
                         </span>
                       )}
                     </h4>
-                    <span className="text-xs text-muted-foreground">{new Date(review.createdAt).toLocaleDateString('ar-MA')}</span>
+                    <span className="text-xs text-muted-foreground">{formatDate(review.createdAt, language)}</span>
                   </div>
                 </div>
-                <div className="flex text-amber-400" aria-label={`التقييم ${review.rating} من 5`}>
+                <div className="flex text-amber-400" aria-label={t("ratingAria").replace("{rating}", String(review.rating))}>
                   {Array.from({ length: review.rating }).map((_, index) => (
                     <Star key={index} className="h-4 w-4 fill-amber-400" />
                   ))}
@@ -130,11 +131,11 @@ export default function ReviewsSection({ listingId, bookingId }: ReviewsSectionP
               <label htmlFor="review-rating" className="mb-1 block text-sm font-medium">{t("reviewRatingLabel")}</label>
               <select id="review-rating" value={newRating} onChange={(event) => setNewRating(Number(event.target.value))} className="w-full rounded-xl border border-border bg-background p-3 text-sm" required>
                 <option value={0} disabled>{t("reviewRateFirst")}</option>
-                <option value={5}>5 / 5 — ممتاز</option>
-                <option value={4}>4 / 5 — جيد جداً</option>
-                <option value={3}>3 / 5 — مقبول</option>
-                <option value={2}>2 / 5 — دون المتوسط</option>
-                <option value={1}>1 / 5 — ضعيف</option>
+                <option value={5}>5 / 5 — {t("ratingExcellent")}</option>
+                <option value={4}>4 / 5 — {t("ratingVeryGood")}</option>
+                <option value={3}>3 / 5 — {t("ratingAverage")}</option>
+                <option value={2}>2 / 5 — {t("ratingBelowAverage")}</option>
+                <option value={1}>1 / 5 — {t("ratingPoor")}</option>
               </select>
             </div>
             <div>
