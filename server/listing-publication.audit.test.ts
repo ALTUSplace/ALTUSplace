@@ -27,8 +27,8 @@ describe("listing publication contracts", () => {
     const createStart = routers.indexOf("confirmationMode: input.confirmationMode,");
     const createBlock = routers.slice(createStart, routers.indexOf("returning({ insertId: listings.id })", createStart));
     expect(createStart).toBeGreaterThan(0);
-    expect(createBlock).toContain('status: "Available"');
-    expect(createBlock).not.toContain('status: "Pending"');
+    // Published on create once the address is confirmed; a draft before that.
+    expect(createBlock).toContain('status: ctx.user!.emailVerifiedAt ? "Available" : "Pending"');
   });
 
   it("never changes a listing's status on edit", () => {
