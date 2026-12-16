@@ -9,7 +9,7 @@ import { getSessionCookieOptions } from "./cookies";
 import { logger } from "./logger";
 import { sdk } from "./sdk";
 import { sanitizeUserContent } from "./security";
-import { alertAdmins } from "../notificationService";
+import { alertAdmins, sendTransactionalEmail } from "../notificationService";
 import { normalizeWhatsAppNumber } from "../whatsappNumber";
 import { normalizeWaNumber } from "../../shared/whatsapp";
 
@@ -56,6 +56,40 @@ async function issuePartnerSession(req: Request, res: Response, openId: string, 
 
 function fail(res: Response, status: number, message: string, reason: string): void {
   res.status(status).json({ error: message, reason });
+}
+
+/** Public origin of the request, so the confirmation link points back at the site the user is on. */
+function appOrigin(req: Request): string {
+  const forwardedProto = (req.headers["x-forwarded-proto"] as string | undefined)?.split(",")[0]?.trim();
+  const proto = forwardedProto || req.protocol || "https";
+  const host = (req.headers["x-forwarded-host"] as string | undefined) || req.headers.host || "altusplace.vercel.app";
+  return `${proto}://${host}`;
+}
+
+function hashVerificationToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+/**
+ * Issue a fresh confirmation link and email it. Only the SHA-256 hash of the
+ * token is stored, so a database leak cannot be turned into working links.
+ * Returns whether the provider accepted the message: the caller has to be honest
+ * with the agency when it did not.
+ */
+export async function sendPartnerVerificationEmail(userId: number, email: string, origin: string): Promise<boolean> {
+  const db = await getDb();
+  if (!db) return false;
+  const token = randomBytes(32).toString("hex");
+  await db
+    .update(users)
+    .set({ emailVerificationTokenHash: hashVerificationToken(token), emailVerificationSentAt: new Date() })
+    .where(eq(users.id, userId));
+  const link = `${origin}/verify-email?token=${token}`;
+  const subject = "أكد بريدك الإلكتروني / Confirmez votre adresse e-mail";
+  const text = `أكد بريدك الإلكتروني باش تقدر تنشر إعلاناتك:\n${link}\n\nConfirmez votre adresse e-mail pour publier vos annonces :\n${link}`;
+  const html = `<p>أكد بريدك الإلكتروني باش تقدر تنشر إعلاناتك:</p><p><a href="${link}">${link}</a></p><p>Confirmez votre adresse e-mail pour publier vos annonces :</p><p><a href="${link}">${link}</a></p>`;
+  const delivery = await sendTransactionalEmail({ to: email, subject, text, html });
+  return delivery.status === "sent";
 }
 
 /**
@@ -157,6 +191,20 @@ export function registerPartnerAuthRoutes(app: Express) {
     }
 
     await issuePartnerSession(req, res, partnerOpenId(email), storedName);
+    // The account is usable immediately (it can sign in and prepare its page), but
+    // nothing it publishes goes public until this address is confirmed. A failed
+    // send is reported to the caller rather than swallowed: an agency that never
+    // got the mail must not be left guessing why publishing is blocked.
+    let verificationEmailSent = false;
+    if (registeredUserId) {
+      try {
+        verificationEmailSent = await sendPartnerVerificationEmail(registeredUserId, email, appOrigin(req));
+      } catch (error) {
+        logger.error("[PartnerAuth] verification email failed", {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
     // Notify the admin inbox + operator accounts (never blocks registration).
     await alertAdmins({
       type: "system",
@@ -168,7 +216,13 @@ export function registerPartnerAuthRoutes(app: Express) {
       dedupeKey: `partner-registered:${email}`,
     });
     logger.warn("[PartnerAuth] new partner registered");
-    res.json({ success: true, role: "partner", redirectTo: "/agency-dashboard" });
+    res.json({
+      success: true,
+      role: "partner",
+      redirectTo: "/agency-dashboard",
+      emailVerified: false,
+      verificationEmailSent,
+    });
   });
 
   app.post("/api/auth/partner/login", async (req: Request, res: Response) => {
@@ -198,6 +252,7 @@ export function registerPartnerAuthRoutes(app: Express) {
           accountStatus: users.accountStatus,
           passwordHash: users.passwordHash,
           passwordSalt: users.passwordSalt,
+          emailVerifiedAt: users.emailVerifiedAt,
         })
         .from(users)
         .where(eq(users.email, email))
@@ -226,12 +281,97 @@ export function registerPartnerAuthRoutes(app: Express) {
       }
       await db.update(users).set({ lastSignedIn: new Date() }).where(eq(users.openId, row.openId));
       await issuePartnerSession(req, res, row.openId, row.name ?? "");
-      res.json({ success: true, role: "partner", redirectTo: "/agency-dashboard" });
+      res.json({
+        success: true,
+        role: "partner",
+        redirectTo: "/agency-dashboard",
+        emailVerified: Boolean(row.emailVerifiedAt),
+      });
     } catch (error) {
       logger.error("[PartnerAuth] login failed", {
         error: error instanceof Error ? error.message : String(error),
       });
       fail(res, 500, "تعذر تسجيل الدخول. حاول مرة أخرى.", "server_error");
+    }
+  });
+
+  /**
+   * Confirm an address from the emailed link. The token is single-use: on success
+   * the stored hash is cleared, so a replayed link reports that it is spent
+   * instead of silently succeeding.
+   */
+  app.post("/api/auth/partner/verify-email", async (req: Request, res: Response) => {
+    const parsed = z.object({ token: z.string().trim().min(32).max(200) }).safeParse(
+      (req as unknown as { body?: unknown }).body ?? {},
+    );
+    if (!parsed.success) {
+      fail(res, 400, "رابط التأكيد غير صالح.", "invalid_input");
+      return;
+    }
+    try {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable");
+      const rows = await db
+        .select({ id: users.id, emailVerifiedAt: users.emailVerifiedAt })
+        .from(users)
+        .where(eq(users.emailVerificationTokenHash, hashVerificationToken(parsed.data.token)))
+        .limit(1);
+      const row = rows[0];
+      if (!row) {
+        fail(res, 400, "هذا الرابط غير صالح أو مستعمل من قبل. اطلب رابطاً جديداً من لوحة الوكالة.", "invalid_token");
+        return;
+      }
+      await db
+        .update(users)
+        .set({ emailVerifiedAt: row.emailVerifiedAt ?? new Date(), emailVerificationTokenHash: null })
+        .where(eq(users.id, row.id));
+      res.json({ success: true, emailVerified: true });
+    } catch (error) {
+      logger.error("[PartnerAuth] verify-email failed", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      fail(res, 500, "تعذر تأكيد البريد الآن. حاول مرة أخرى.", "server_error");
+    }
+  });
+
+  /**
+   * Send a new confirmation link to the signed-in partner. One request a minute,
+   * so a stuck agency can retry without turning the endpoint into a mail cannon.
+   */
+  app.post("/api/auth/partner/resend-verification", async (req: Request, res: Response) => {
+    try {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable");
+      const user = await sdk.authenticateRequest(req);
+      const rows = await db
+        .select({ id: users.id, email: users.email, emailVerifiedAt: users.emailVerifiedAt, sentAt: users.emailVerificationSentAt })
+        .from(users)
+        .where(eq(users.id, user.id))
+        .limit(1);
+      const row = rows[0];
+      if (!row || !row.email) {
+        fail(res, 400, "لا يوجد بريد على هذا الحساب.", "no_email");
+        return;
+      }
+      if (row.emailVerifiedAt) {
+        res.json({ success: true, alreadyVerified: true });
+        return;
+      }
+      if (row.sentAt && Date.now() - row.sentAt.getTime() < 60_000) {
+        fail(res, 429, "بعثنا رابطاً قبل قليل. عاود المحاولة بعد دقيقة.", "rate_limited");
+        return;
+      }
+      const sent = await sendPartnerVerificationEmail(row.id, row.email, appOrigin(req));
+      if (!sent) {
+        fail(res, 503, "ما قدرناش نبعثو البريد الآن. عاود المحاولة من بعد.", "email_provider_unavailable");
+        return;
+      }
+      res.json({ success: true });
+    } catch (error) {
+      logger.error("[PartnerAuth] resend-verification failed", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      fail(res, 500, "تعذر إرسال رابط التأكيد الآن. حاول مرة أخرى.", "server_error");
     }
   });
 }
