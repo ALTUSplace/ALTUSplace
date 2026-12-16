@@ -555,7 +555,7 @@ export default function Navbar() {
 
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-[60] 2xl:hidden" role="presentation">
-          <button type="button" className="absolute inset-0 bg-ink-primary/40 dark:bg-[#1C1C1E]/40 backdrop-blur-[2px] animate-in fade-in duration-200" aria-label={t("close")} onClick={() => setMobileMenuOpen(false)} />
+          <button type="button" className="absolute inset-0 bg-ink-primary/40 dark:bg-bg-surface/40 backdrop-blur-[2px] animate-in fade-in duration-200" aria-label={t("close")} onClick={() => setMobileMenuOpen(false)} />
           {/* Drawer: 88vw side panel that slides in from the inline-start edge
               (`slide-in-from-start` reads `:dir()`, so it enters from the right
               in Arabic and the left in French/English). Reduced-motion users get

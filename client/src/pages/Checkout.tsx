@@ -649,7 +649,7 @@ export default function CheckoutPage() {
               <Button
                 type="button"
                 size="lg"
-                className="w-full bg-emerald-700 dark:bg-[#047857] text-white hover:bg-emerald-800 dark:hover:bg-[#065F46]"
+                className="w-full bg-emerald-700 dark:bg-[var(--accent-green)] text-white hover:bg-emerald-800 dark:hover:bg-[var(--accent-green)]"
                 onClick={() => window.open(createdBooking.whatsappUrl, '_blank')}
               >
                 <MessageCircle className="me-2 h-5 w-5" />
@@ -893,7 +893,7 @@ export default function CheckoutPage() {
                   type="submit"
                   size="lg"
                   disabled={!canSubmit || isSubmitting}
-                  className="w-full bg-emerald-700 dark:bg-[#047857] text-white hover:bg-emerald-800 dark:hover:bg-[#065F46] disabled:pointer-events-auto disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:opacity-100 disabled:hover:bg-slate-300"
+                  className="w-full bg-emerald-700 dark:bg-[var(--accent-green)] text-white hover:bg-emerald-800 dark:hover:bg-[var(--accent-green)] disabled:pointer-events-auto disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:opacity-100 disabled:hover:bg-slate-300"
                 >
                   {isSubmitting ? <Loader2 className="me-2 h-5 w-5 animate-spin" /> : <MessageCircle className="me-2 h-5 w-5" />}
                   {isSubmitting ? t('checkoutSubmitting') : t('checkoutConfirmViaWhatsapp')}
@@ -1009,7 +1009,7 @@ export default function CheckoutPage() {
                         {t('checkoutDocsReadyShort')}
                       </p>
                     ))}
-                    <Button type="submit" size="lg" disabled={!canSubmit || isSubmitting} className="w-full bg-emerald-700 dark:bg-[#047857] text-white hover:bg-emerald-800 dark:hover:bg-[#065F46] disabled:pointer-events-auto disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:opacity-100 disabled:hover:bg-slate-300">
+                    <Button type="submit" size="lg" disabled={!canSubmit || isSubmitting} className="w-full bg-emerald-700 dark:bg-[var(--accent-green)] text-white hover:bg-emerald-800 dark:hover:bg-[var(--accent-green)] disabled:pointer-events-auto disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:opacity-100 disabled:hover:bg-slate-300">
                       {isSubmitting ? <Loader2 className="me-2 h-5 w-5 animate-spin" /> : <MessageCircle className="me-2 h-5 w-5" />}
                       {isSubmitting ? t('checkoutSubmitting') : isGuest ? t('checkoutConfirmViaWhatsappWithTotal').replace('{total}', showTotalDisplay) : t('checkoutConfirmRequest')}
                     </Button>

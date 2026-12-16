@@ -54,7 +54,7 @@ export default function BlogPage() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 py-12 px-4" dir={direction}>
       <div className="container mx-auto max-w-4xl space-y-10">
-        <div className="bg-[#1C1C1E] text-white rounded-3xl p-8 md:p-12 shadow-2xl relative overflow-hidden">
+        <div className="bg-[var(--surface-inverse)] text-white rounded-3xl p-8 md:p-12 shadow-2xl relative overflow-hidden">
           <div className="absolute left-0 bottom-0 w-96 h-96 bg-accent-clay-soft rounded-full blur-3xl pointer-events-none"></div>
           <div className="relative z-10 max-w-2xl space-y-4">
             <span className="bg-accent-clay text-[var(--primary-ink)] text-xs font-bold px-3 py-1 rounded-full uppercase tracking-widest inline-block">

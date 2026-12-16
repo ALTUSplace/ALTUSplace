@@ -95,7 +95,7 @@ export default function AddCar() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 dark:bg-[#111113] text-slate-100 dark:text-[#F1F1F3] py-12 px-4" dir={direction}>
+    <div className="min-h-screen bg-slate-950 dark:bg-bg-page text-slate-100 dark:text-ink-primary py-12 px-4" dir={direction}>
       <div className="container mx-auto max-w-2xl">
         <button
           onClick={() => setLocation('/host')}
@@ -105,7 +105,7 @@ export default function AddCar() {
           <span>العودة إلى لوحة تحكم المالك</span>
         </button>
 
-        <div className="bg-slate-900 dark:bg-[#1C1C1E] border border-slate-800 dark:border-[#2C2C2E] p-8 rounded-3xl shadow-2xl space-y-8 relative overflow-hidden">
+        <div className="bg-slate-900 dark:bg-bg-surface border border-slate-800 dark:border-default p-8 rounded-3xl shadow-2xl space-y-8 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-48 h-48 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
           <div className="space-y-2">
@@ -113,7 +113,7 @@ export default function AddCar() {
               <Car className="w-4 h-4" /> إدارة السيارات والإعلانات
             </span>
             <h1 className="text-3xl font-black text-white">إضافة سيارة جديدة إلى إعلاناتك</h1>
-            <p className="text-ink-secondary dark:text-[#B0B0B8] text-xs leading-relaxed">
+            <p className="text-ink-secondary dark:text-ink-secondary text-xs leading-relaxed">
               أدخل تفاصيل المركبة والمواصفات والسعر. سيُنشر الإعلان مباشرة بعد اجتياز فحص الصور الأصلية والواقعية.
             </p>
           </div>
@@ -122,41 +122,41 @@ export default function AddCar() {
             <div className="bg-emerald-500/15 border border-emerald-500/30 p-8 rounded-2xl text-center space-y-4">
               <CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto animate-bounce" />
               <h2 className="text-xl font-bold text-white">تم نشر المركبة مباشرة بنجاح!</h2>
-              <p className="text-slate-300 dark:text-[#D6D6DB] text-xs">جاري تحويلك إلى لوحة تحكم المالك...</p>
+              <p className="text-slate-300 dark:text-ink-secondary text-xs">جاري تحويلك إلى لوحة تحكم المالك...</p>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-2 text-end">
-                <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">اسم السيارة / الموديل <span className="text-amber-500">*</span></label>
+                <label className="text-xs font-bold text-slate-300 dark:text-ink-secondary">اسم السيارة / الموديل <span className="text-amber-500">*</span></label>
                 <input
                   type="text"
                   required
                   placeholder="مثال: Range Rover Velar Autobiography 2026"
                   value={carName}
                   onChange={(e) => setCarName(e.target.value)}
-                  className="w-full bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="w-full bg-slate-950 dark:bg-bg-page border border-slate-800 dark:border-default rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
                 />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2 text-end">
-                  <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">الماركة (Brand) <span className="text-amber-500">*</span></label>
+                  <label className="text-xs font-bold text-slate-300 dark:text-ink-secondary">الماركة (Brand) <span className="text-amber-500">*</span></label>
                   <input
                     type="text"
                     required
                     placeholder="مثال: Land Rover"
                     value={brand}
                     onChange={(e) => setBrand(e.target.value)}
-                    className="w-full bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-slate-950 dark:bg-bg-page border border-slate-800 dark:border-default rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
                   />
                 </div>
 
                 <div className="space-y-2 text-end">
-                  <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">فئة المركبة</label>
+                  <label className="text-xs font-bold text-slate-300 dark:text-ink-secondary">فئة المركبة</label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-slate-950 dark:bg-bg-page border border-slate-800 dark:border-default rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
                   >
                     <option value="SUV / سيارة رباعية">SUV / سيارة رباعية دفع رباعي</option>
                     <option value="سيارة فاخرة / Luxury">سيارة فاخرة / Luxury</option>
@@ -168,31 +168,31 @@ export default function AddCar() {
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2 text-end">
-                  <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">السعر اليومي (درهم) <span className="text-amber-500">*</span></label>
+                  <label className="text-xs font-bold text-slate-300 dark:text-ink-secondary">السعر اليومي (درهم) <span className="text-amber-500">*</span></label>
                   <input
                     type="number"
                     required
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
-                    className="w-full bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-slate-950 dark:bg-bg-page border border-slate-800 dark:border-default rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
                   />
                 </div>
 
                 <div className="space-y-2 text-end">
-                  <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">المدينة</label>
+                  <label className="text-xs font-bold text-slate-300 dark:text-ink-secondary">المدينة</label>
                   <CitySelect
                     value={city}
                     onChange={setCity}
-                    className="w-full bg-slate-950 dark:bg-[#111113] border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-slate-950 dark:bg-bg-page border-slate-800 dark:border-default rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
                   />
                 </div>
 
                 <div className="space-y-2 text-end">
-                  <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">ناقل الحركة</label>
+                  <label className="text-xs font-bold text-slate-300 dark:text-ink-secondary">ناقل الحركة</label>
                   <select
                     value={transmission}
                     onChange={(e) => setTransmission(e.target.value)}
-                    className="w-full bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-slate-950 dark:bg-bg-page border border-slate-800 dark:border-default rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
                   >
                     <option value="أوتوماتيك">أوتوماتيك</option>
                     <option value="عادي">عادي</option>
@@ -202,68 +202,68 @@ export default function AddCar() {
 
               {/* Rental terms: the numbers the customer sees on the car page
                   and the agency hands over against at the counter. */}
-              <div className="space-y-4 rounded-2xl border border-slate-800 dark:border-[#2C2C2E] bg-slate-950/60 dark:bg-[#111113]/60 p-4">
+              <div className="space-y-4 rounded-2xl border border-slate-800 dark:border-default bg-slate-950/60 dark:bg-bg-page/60 p-4">
                 <div className="space-y-1 text-end">
                   <h2 className="text-sm font-black text-white">شروط الكراء</h2>
-                  <p className="text-[11px] leading-relaxed text-ink-secondary dark:text-[#B0B0B8]">
+                  <p className="text-[11px] leading-relaxed text-ink-secondary dark:text-ink-secondary">
                     هاد الشروط كتبان للزبون فصفحة السيارة قبل ما يحجز. الدفع والضمان كيتمو مباشرة بيناتكم.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2 text-end">
-                    <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">الضمان (درهم)</label>
+                    <label className="text-xs font-bold text-slate-300 dark:text-ink-secondary">الضمان (درهم)</label>
                     <input
                       type="number"
                       min={0}
                       value={deposit}
                       onChange={(e) => setDeposit(e.target.value)}
-                      className="w-full bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-slate-950 dark:bg-bg-page border border-slate-800 dark:border-default rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
                     />
-                    <p className="text-[10px] text-ink-secondary dark:text-[#B0B0B8]">مبلغ مسترد كيتخلص عند الوكالة.</p>
+                    <p className="text-[10px] text-ink-secondary dark:text-ink-secondary">مبلغ مسترد كيتخلص عند الوكالة.</p>
                   </div>
                   <div className="space-y-2 text-end">
-                    <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">الفرانشيز (درهم)</label>
+                    <label className="text-xs font-bold text-slate-300 dark:text-ink-secondary">الفرانشيز (درهم)</label>
                     <input
                       type="number"
                       min={0}
                       value={franchise}
                       onChange={(e) => setFranchise(e.target.value)}
-                      className="w-full bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-slate-950 dark:bg-bg-page border border-slate-800 dark:border-default rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
                     />
-                    <p className="text-[10px] text-ink-secondary dark:text-[#B0B0B8]">أقصى مبلغ كيبقى على الزبون فحالة حادث.</p>
+                    <p className="text-[10px] text-ink-secondary dark:text-ink-secondary">أقصى مبلغ كيبقى على الزبون فحالة حادث.</p>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-2 text-end">
-                    <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">الكيلومتراج</label>
+                    <label className="text-xs font-bold text-slate-300 dark:text-ink-secondary">الكيلومتراج</label>
                     <select
                       value={mileagePolicy}
                       onChange={(e) => setMileagePolicy(e.target.value === 'unlimited' ? 'unlimited' : 'limited')}
-                      className="w-full bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-slate-950 dark:bg-bg-page border border-slate-800 dark:border-default rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
                     >
                       <option value="limited">محدود بالكيلومتر فالنهار</option>
                       <option value="unlimited">بلا حدود</option>
                     </select>
                   </div>
                   <div className="space-y-2 text-end">
-                    <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">كلم فالنهار</label>
+                    <label className="text-xs font-bold text-slate-300 dark:text-ink-secondary">كلم فالنهار</label>
                     <input
                       type="number"
                       min={0}
                       disabled={mileagePolicy === 'unlimited'}
                       value={mileageKmPerDay}
                       onChange={(e) => setMileageKmPerDay(e.target.value)}
-                      className="w-full bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500 disabled:opacity-50"
+                      className="w-full bg-slate-950 dark:bg-bg-page border border-slate-800 dark:border-default rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500 disabled:opacity-50"
                     />
                   </div>
                   <div className="space-y-2 text-end">
-                    <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">سياسة الوقود</label>
+                    <label className="text-xs font-bold text-slate-300 dark:text-ink-secondary">سياسة الوقود</label>
                     <select
                       value={fuelPolicy}
                       onChange={(e) => setFuelPolicy(e.target.value === 'same_level' ? 'same_level' : 'full_to_full')}
-                      className="w-full bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-slate-950 dark:bg-bg-page border border-slate-800 dark:border-default rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
                     >
                       <option value="full_to_full">مليان / مليان</option>
                       <option value="same_level">نفس المستوى</option>
@@ -273,34 +273,34 @@ export default function AddCar() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2 text-end">
-                    <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">السن الأدنى للسائق</label>
+                    <label className="text-xs font-bold text-slate-300 dark:text-ink-secondary">السن الأدنى للسائق</label>
                     <input
                       type="number"
                       min={18}
                       value={minDriverAge}
                       onChange={(e) => setMinDriverAge(e.target.value)}
-                      className="w-full bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-slate-950 dark:bg-bg-page border border-slate-800 dark:border-default rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
                     />
                   </div>
                   <div className="space-y-2 text-end">
-                    <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">أقدمية رخصة السياقة (سنين)</label>
+                    <label className="text-xs font-bold text-slate-300 dark:text-ink-secondary">أقدمية رخصة السياقة (سنين)</label>
                     <input
                       type="number"
                       min={0}
                       value={minLicenceYears}
                       onChange={(e) => setMinLicenceYears(e.target.value)}
-                      className="w-full bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-slate-950 dark:bg-bg-page border border-slate-800 dark:border-default rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2 text-end">
-                    <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">سياسة الإلغاء</label>
+                    <label className="text-xs font-bold text-slate-300 dark:text-ink-secondary">سياسة الإلغاء</label>
                     <select
                       value={cancellationPolicy}
                       onChange={(e) => setCancellationPolicy(e.target.value === 'strict' ? 'strict' : e.target.value === 'moderate' ? 'moderate' : 'flexible')}
-                      className="w-full bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-slate-950 dark:bg-bg-page border border-slate-800 dark:border-default rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
                     >
                       <option value="flexible">مرنة — إلغاء مجاني حتى 48 ساعة</option>
                       <option value="moderate">متوسطة — إلغاء مجاني حتى 7 أيام</option>
@@ -308,11 +308,11 @@ export default function AddCar() {
                     </select>
                   </div>
                   <div className="space-y-2 text-end">
-                    <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">طريقة التأكيد</label>
+                    <label className="text-xs font-bold text-slate-300 dark:text-ink-secondary">طريقة التأكيد</label>
                     <select
                       value={confirmationMode}
                       onChange={(e) => setConfirmationMode(e.target.value === 'instant' ? 'instant' : 'request')}
-                      className="w-full bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-slate-950 dark:bg-bg-page border border-slate-800 dark:border-default rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
                     >
                       <option value="request">طلب حجز — أنا كنأكد</option>
                       <option value="instant">تأكيد فوري</option>
@@ -322,15 +322,15 @@ export default function AddCar() {
               </div>
 
               <div className="space-y-2 text-end">
-                <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">صورة السيارة الرئيسية</label>
+                <label className="text-xs font-bold text-slate-300 dark:text-ink-secondary">صورة السيارة الرئيسية</label>
                 <AdvancedMediaUpload onImagesUploaded={(images) => { const first = images[0]; setImageUrl(first?.url ?? ''); setImageVerificationProof(first?.verificationProof ?? ''); }} />
               </div>
 
-              <div className="flex items-start gap-3 rounded-xl border border-slate-700 dark:border-[#48484D] bg-slate-950/70 dark:bg-[#111113]/70 p-4 text-end">
+              <div className="flex items-start gap-3 rounded-xl border border-slate-700 dark:border-strong bg-slate-950/70 dark:bg-bg-page/70 p-4 text-end">
                 <Checkbox id="listing-legal-consent" checked={acceptedLegal} onCheckedChange={(value) => setAcceptedLegal(value === true)} className="mt-1 border-slate-500 data-[state=checked]:bg-amber-500 data-[state=checked]:text-slate-950" />
-                <label htmlFor="listing-legal-consent" className="text-xs leading-6 text-slate-300 dark:text-[#D6D6DB] cursor-pointer">
+                <label htmlFor="listing-legal-consent" className="text-xs leading-6 text-slate-300 dark:text-ink-secondary cursor-pointer">
                   أوافق على الشروط والأحكام وسياسة الخصوصية الخاصين بـ ALTUSplace، وأقر بأن معلومات العرض وصوره أصلية ودقيقة.
-                  <span className="block mt-1 text-ink-secondary dark:text-[#B0B0B8]"><Link href="/conditions-utilisation" className="text-amber-400 hover:underline">الشروط والأحكام</Link>{' '}و{' '}<Link href="/privacy" className="text-amber-400 hover:underline">سياسة الخصوصية</Link></span>
+                  <span className="block mt-1 text-ink-secondary dark:text-ink-secondary"><Link href="/conditions-utilisation" className="text-amber-400 hover:underline">الشروط والأحكام</Link>{' '}و{' '}<Link href="/privacy" className="text-amber-400 hover:underline">سياسة الخصوصية</Link></span>
                 </label>
               </div>
 

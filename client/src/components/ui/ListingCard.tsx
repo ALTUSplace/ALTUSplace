@@ -49,7 +49,7 @@ const BADGE_CONFIG: Record<
   string,
   { labelKey: string; icon: typeof Award; className: string }
 > = {
-  "top-host": { labelKey: "badgeTopHost", icon: Award, className: "bg-ink-primary/85 dark:bg-[#1C1C1E]/85 text-white" },
+  "top-host": { labelKey: "badgeTopHost", icon: Award, className: "bg-ink-primary/85 dark:bg-bg-surface/85 text-white" },
   premium: { labelKey: "badgePremium", icon: Star, className: "bg-accent-clay/90 text-[var(--primary-ink)]" },
   "instant-book": { labelKey: "badgeInstant", icon: Zap, className: "bg-accent-green/90 text-[var(--brand-navy)]" },
   featured: { labelKey: "badgeFeatured", icon: CheckCircle2, className: "bg-brand-gold-light text-brand-gold-dark" },
@@ -191,7 +191,7 @@ export function ListingCard(props: ListingCardProps) {
         </>)}
       </div>
       <div className="flex flex-1 flex-col gap-2 p-6 sm:p-8">
-        <h3 className="line-clamp-2 text-[15px] font-bold leading-snug text-ink-primary transition-colors group-hover:text-accent-clay" title={displayTitle}>{displayTitle}</h3>
+        <h3 className="line-clamp-3 min-h-[calc(2*1.3em)] text-[15px] font-bold leading-[1.3] text-ink-primary transition-colors group-hover:text-accent-clay" title={displayTitle}>{displayTitle}</h3>
         <div className="flex items-center gap-1 text-xs text-ink-secondary"><MapPin className="h-3 w-3 text-ink-tertiary" /><span className="line-clamp-1">{city}</span></div>
         {/* The car columns exist on every listing row (the schema gives them
             defaults), so a property card used to advertise "أوتوماتيك ديزل".

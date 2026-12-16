@@ -155,7 +155,7 @@ export default function Home() {
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -end-32 -top-44 -z-10 h-[30rem] w-[30rem] rounded-full bg-accent-warm/25 blur-3xl"
+          className="pointer-events-none absolute -end-32 -top-44 -z-10 h-[30rem] w-[30rem] rounded-full bg-accent-warm/25 dark:bg-accent-warm/[0.06] blur-3xl"
         />
         <div
           aria-hidden="true"
@@ -226,7 +226,7 @@ export default function Home() {
               <figure className="animate-hero-image group relative mx-auto w-full max-w-[32rem] lg:me-[-1.5rem] lg:ms-auto xl:me-[-2.5rem]">
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -inset-y-4 -start-4 -end-2 rounded-ss-[8rem] rounded-se-[2.5rem] rounded-es-[2.5rem] rounded-ee-[2.5rem] border border-accent-warm/45 md:rounded-ss-[11rem]"
+                  className="pointer-events-none absolute -inset-y-4 -start-4 -end-2 rounded-ss-[8rem] rounded-se-[2.5rem] rounded-es-[2.5rem] rounded-ee-[2.5rem] border border-accent-warm/45 dark:border-accent-warm/20 md:rounded-ss-[11rem]"
                 />
                 <div className="relative overflow-hidden rounded-ss-[6rem] rounded-se-[2rem] rounded-es-[2rem] rounded-ee-[2rem] border border-border-subtle bg-bg-surface shadow-[0_50px_100px_-48px_rgba(10,25,47,0.55)] md:rounded-ss-[9rem] dark:shadow-[0_50px_100px_-48px_rgba(0,0,0,0.8)]">
                   <div className="relative aspect-[4/5] w-full overflow-hidden sm:aspect-[5/6]">
@@ -401,7 +401,7 @@ export default function Home() {
 
         {/* Asymmetric bento: full-width fleet panel */}
         <div className="grid grid-cols-1 gap-5">
-          <Link href="/search?type=car" className="md:col-span-3 group relative flex flex-col justify-between overflow-hidden bg-ink-primary dark:bg-[#1C1C1E] text-white p-6 md:p-9 rounded-lg shadow-lg min-h-[26rem]">
+          <Link href="/search?type=car" className="md:col-span-3 group relative flex flex-col justify-between overflow-hidden bg-ink-primary dark:bg-bg-surface text-white p-6 md:p-9 rounded-lg shadow-lg min-h-[26rem]">
             <div className="absolute -right-16 -top-16 h-56 w-56 rotate-12 corner-cut-sm bg-accent-clay/15" aria-hidden="true" />
             <div className="relative z-10 space-y-5 max-w-lg">
               <div className="w-12 h-12 corner-cut-sm bg-accent-clay flex items-center justify-center text-[var(--primary-ink)] shadow-[var(--shadow-clay)]">
@@ -572,7 +572,7 @@ export default function Home() {
       <FAQSection />
 
       {/* Trust & Features Banner */}
-      <section className="py-12 md:py-16 bg-ink-primary dark:bg-[#1C1C1E] text-white">
+      <section className="py-12 md:py-16 bg-ink-primary dark:bg-bg-surface text-white">
         <div className="container mx-auto max-w-6xl px-4">
           <div className="mb-8 text-center md:mb-12">
             <span className="section-index justify-center text-white/60">ALTUSplace</span>

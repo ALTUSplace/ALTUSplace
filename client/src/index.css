@@ -102,6 +102,10 @@
     --bg-muted:        #F4F1EA;  /* warm parchment tint */
     --bg-elevated:     #FFFFFF;
 
+    /* Inverse surface — a near-black fill (dark button, dark panel) that must
+       stay dark in both themes; ink-primary flips, this does not. */
+    --surface-inverse: #1A1A1A;
+
     /* Ink Tokens — warm charcoal scale */
     --ink-primary:     #1A1A1A;  /* charcoal headings + body */
     --ink-secondary:   #5C5A55;  /* AA-safe warm grey for body/subtitles */
@@ -272,6 +276,7 @@
     --bg-surface:     #101724;
     --bg-muted:       #161E2D;
     --bg-elevated:    #1A2334;
+    --surface-inverse: #1E2127;
 
     --ink-primary:    #F2EFE9;
     --ink-secondary:  #B3AEA4;
@@ -355,6 +360,7 @@
   --color-bg-surface:       hsl(from var(--bg-surface) h s l / alpha);
   --color-bg-muted:         hsl(from var(--bg-muted) h s l / alpha);
   --color-bg-elevated:      hsl(from var(--bg-elevated) h s l / alpha);
+  --color-surface-inverse:  hsl(from var(--surface-inverse) h s l / alpha);
   --color-ink-primary:      hsl(from var(--ink-primary) h s l / alpha);
   --color-ink-secondary:    hsl(from var(--ink-secondary) h s l / alpha);
   --color-ink-tertiary:     hsl(from var(--ink-tertiary) h s l / alpha);

@@ -288,14 +288,14 @@ export default function DirectLogin() {
           ) : null}
 
           {mode !== "loading" && mode !== "unavailable" ? (
-            <Button type="submit" disabled={!canSubmit || loading} className="mt-5 w-full gap-2 bg-[#1C1C1E] text-white hover:bg-accent-clay-hover hover:text-[var(--primary-ink)]">
+            <Button type="submit" disabled={!canSubmit || loading} className="mt-5 w-full gap-2 bg-[var(--surface-inverse)] text-white hover:bg-accent-clay-hover hover:text-[var(--primary-ink)]">
               <KeyRound className="h-4 w-4" />
               {loading ? (isSetup ? str("settingUp") : str("signingIn")) : isSetup ? str("setupButton") : str("signInButton")}
             </Button>
           ) : null}
         </form>
 
-        <Link href="/" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#1C1C1E] hover:text-amber-700">
+        <Link href="/" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-ink-primary hover:text-amber-700">
           <ArrowLeft className="h-4 w-4" />
           {str("back")}
         </Link>

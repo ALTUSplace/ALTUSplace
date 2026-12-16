@@ -155,7 +155,7 @@ export default function PropertiesForRent() {
   return (
     <div className="min-h-screen bg-slate-50 px-4 py-12" dir={isArabic ? "rtl" : "ltr"}>
       <div className="mx-auto max-w-5xl space-y-8">
-        <section className="rounded-3xl bg-[#1C1C1E] p-8 text-white shadow-xl md:p-12">
+        <section className="rounded-3xl bg-[var(--surface-inverse)] p-8 text-white shadow-xl md:p-12">
           <div className="mb-4 flex flex-wrap items-center gap-2 text-amber-300">
             <Building2 className="h-5 w-5" aria-hidden="true" />
             <span>ALTUSplace Morocco</span>
@@ -293,7 +293,7 @@ export default function PropertiesForRent() {
               <p className="mx-auto mt-2 max-w-md text-sm text-ink-secondary">{copy.emptyBody}</p>
               <Link
                 href="/search"
-                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#1C1C1E] px-5 py-3 text-sm font-bold text-white hover:opacity-90"
+                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[var(--surface-inverse)] px-5 py-3 text-sm font-bold text-white hover:opacity-90"
               >
                 {copy.browseAll}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />

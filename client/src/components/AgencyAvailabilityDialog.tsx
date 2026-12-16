@@ -238,7 +238,7 @@ export function AgencyAvailabilityDialog({
           <TabsContent value="ical" className="space-y-4 pt-4">
             <section className="space-y-2">
               <h3 className="flex items-center gap-1.5 text-sm font-bold">
-                <Link2 className="h-4 w-4 text-[#0e5b52]" />
+                <Link2 className="h-4 w-4 text-[var(--accent-green)]" />
                 التصدير — حجوزات ALTUSplace فتقويم الوكالة
               </h3>
               <p className="text-xs leading-relaxed text-muted-foreground">
@@ -267,7 +267,7 @@ export function AgencyAvailabilityDialog({
 
             <section className="space-y-2 border-t pt-4">
               <h3 className="flex items-center gap-1.5 text-sm font-bold">
-                <RefreshCw className="h-4 w-4 text-[#0e5b52]" />
+                <RefreshCw className="h-4 w-4 text-[var(--accent-green)]" />
                 الاستيراد — تقويم خارجي كيحجب التواريخ
               </h3>
               <p className="text-xs leading-relaxed text-muted-foreground">
