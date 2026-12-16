@@ -306,7 +306,7 @@ export default function AgencyOnboarding() {
                       <Sparkles className="h-4 w-4" />
                       ALTUSplace — فضاء الشركاء
                     </span>
-                    <h1 className="mt-5 font-serif text-3xl leading-[1.12] text-brand-panel-ink sm:text-4xl lg:text-[2.75rem]">سجل عقارك مجاناً</h1>
+                    <h1 className="mt-5 font-serif text-3xl leading-[1.12] text-brand-panel-ink sm:text-4xl lg:text-[2.75rem]">سجّل وكالتك مجاناً</h1>
                     <p className="mt-3 max-w-md text-sm leading-relaxed text-brand-panel-ink-2 sm:text-base">
                       انضم إلى ALTUSplace واعرض سياراتك وعقاراتك للكراء أمام آلاف الباحثين في المغرب — بدون رسوم إدراج.
                     </p>
@@ -379,6 +379,8 @@ export default function AgencyOnboarding() {
                             <label htmlFor="agency-phone" className="block text-sm font-semibold text-ink-primary">رقم الهاتف <span className="font-normal text-ink-secondary">(بالصيغة الدولية)</span></label>
                             <input
                               id="agency-phone"
+                              dir="ltr"
+                              inputMode="tel"
                               className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
                               placeholder="مثال: +212612345678"
                               value={phone}
@@ -391,6 +393,7 @@ export default function AgencyOnboarding() {
                             <label htmlFor="agency-whatsapp" className="block text-sm font-semibold text-ink-primary">رقم الواتساب <span className="font-normal text-ink-secondary">(اختياري — للتواصل المباشر مع زبنائك)</span></label>
                             <input
                               id="agency-whatsapp"
+                              inputMode="tel"
                               className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
                               placeholder="مثال: 06XXXXXXXX أو +2126XXXXXXXX"
                               value={whatsappNumber}
