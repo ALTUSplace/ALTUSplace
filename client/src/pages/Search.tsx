@@ -18,7 +18,9 @@ import { isCarCategory, isPropertyCategory } from '@/lib/categories';
 import { CitySelect } from '@/components/CitySelect';
 import { SearchBar, type SearchBarValues } from '@/components/SearchBar';
 import { toListingItem, type MappedListingItem } from '@/lib/listingMappers';
-import { cityLabelFr, matchListingCity, nearbyCitiesFor, resolveCitySlug } from '@/data/moroccoCities';
+import { cityLabel, matchListingCity, nearbyCitiesFor, resolveCitySlug } from '@/data/moroccoCities';
+import { localizedTitle, localizedDescription, originalLanguageProps } from '@/lib/i18n/listingContent';
+import { formatNumber } from '@/lib/i18n/format';
 import { buildSupportWhatsAppUrl } from '@/lib/whatsapp';
 import { useSEO } from '@/lib/seo';
 import { filterMarketplaceListings } from '@/lib/listingFilters';
@@ -160,14 +162,14 @@ export default function Search() {
   const toggleCompare = (item: MappedListingItem) => {
     if (compareList.find(c => c.id === item.id)) {
       setCompareList(compareList.filter(c => c.id !== item.id));
-      toast.info('تمت إزالة العنصر من قائمة المقارنة');
+      toast.info(t('compareRemoved'));
     } else {
       if (compareList.length >= 2) {
-        toast.error('يمكنك مقارنة عنصرين كحد أقصى في نفس الوقت');
+        toast.error(t('compareLimit'));
         return;
       }
       setCompareList([...compareList, item]);
-      toast.success('تمت إضافة العنصر إلى قائمة المقارنة');
+      toast.success(t('compareAdded'));
     }
   };
 
@@ -233,10 +235,14 @@ export default function Search() {
   useSEO({
     title: language === 'fr'
       ? 'Location de voitures et immobilier au Maroc | ALTUSplace'
-      : 'كراء السيارات والعقارات في المغرب | ALTUSplace',
+      : language === 'en'
+        ? 'Car rental and property in Morocco | ALTUSplace'
+        : 'كراء السيارات والعقارات في المغرب | ALTUSplace',
     description: language === 'fr'
       ? 'Comparez les voitures et biens à louer dans toutes les villes du Maroc, avec prix transparents et réservation en ligne sécurisée.'
-      : 'قارن عروض كراء السيارات والعقارات في جميع مدن المغرب بأسعار واضحة وحجز آمن عبر الإنترنت.',
+      : language === 'en'
+        ? 'Compare cars and properties to rent in every Moroccan city, with clear prices and secure online booking.'
+        : 'قارن عروض كراء السيارات والعقارات في جميع مدن المغرب بأسعار واضحة وحجز آمن عبر الإنترنت.',
     path: '/search',
     canonicalPath: '/search',
     language,
@@ -334,7 +340,7 @@ export default function Search() {
   // notification/alert backend, so "Set Alert" stores the city locally under
   // altusplace_city_alerts (no phantom promise of real-time push), and the
   // support CTA opens the concierge WhatsApp line with a pre-filled message.
-  const cityDisplay = language === 'fr' ? cityLabelFr(cityFilter) : cityFilter;
+  const cityDisplay = cityLabel(cityFilter, language);
   const nearbyCities = nearbyCitiesFor(cityFilter, 3);
 
   const saveCityAlert = () => {
@@ -384,7 +390,7 @@ export default function Search() {
           <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-bg-elevated/95 backdrop-blur-xl border border-accent-clay/40 p-4 rounded-2xl shadow-2xl flex items-center gap-4 animate-in fade-in-50">
             <div className="flex items-center gap-2">
               <Scale className="w-5 h-5 text-accent-clay" />
-              <span className="text-xs font-bold text-ink-primary">المقارنة ({compareList.length}/2):</span>
+              <span className="text-xs font-bold text-ink-primary">{t('compareBarTitle')} ({compareList.length}/2):</span>
             </div>
             <div className="flex items-center gap-2">
               {compareList.map(c => (
@@ -399,7 +405,7 @@ export default function Search() {
                 onClick={() => setShowCompareModal(true)}
                 className="bg-accent-clay hover:bg-accent-clay-hover text-[var(--primary-ink)] font-bold text-xs px-4 py-2 rounded-xl shadow-lg"
               >
-                قارن الآن
+                {t('compareNow')}
               </Button>
             )}
           </div>
@@ -511,7 +517,7 @@ export default function Search() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-semibold text-ink-secondary">النوع</label>
+                <label className="text-xs font-semibold text-ink-secondary">{t('filterCategory')}</label>
                 <div className="grid grid-cols-3 gap-1.5 bg-bg-muted border border-border-default rounded-xl p-1.5">
                   {([['all', t('catAll')], ['car', t('cars')], ['property', t('properties')]] as const).map(([value, label]) => (
                     <button
@@ -532,7 +538,7 @@ export default function Search() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-semibold text-ink-secondary">{t('maxPrice')}</span>
-                  <span className="text-accent-clay font-bold">{maxPrice} درهم</span>
+                  <span className="text-accent-clay font-bold">{formatNumber(maxPrice, language)} {t('madUnit')}</span>
                 </div>
                 <input
                   type="range"
@@ -653,7 +659,7 @@ export default function Search() {
                           onClick={() => applyCityFilter(c)}
                           className="rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold text-accent-clay transition-colors hover:border-accent-clay hover:bg-accent-clay hover:text-[var(--primary-ink)]"
                         >
-                          {language === 'fr' ? cityLabelFr(c) : c}
+                          {cityLabel(c, language)}
                         </button>
                       ))}
                     </div>
@@ -671,6 +677,7 @@ export default function Search() {
                     id={String(item.id)}
                     title={item.title}
                     titleFr={item.titleFr}
+                titleEn={item.titleEn}
                     providerVerified={item.providerVerified}
                     isDemo={item.isDemo}
                     city={item.city}
@@ -768,7 +775,7 @@ export default function Search() {
                       {t('mapResultsTitle')} — <span className="text-accent-clay">{mapSearch.data?.total ?? 0}</span>
                     </div>
                     {mapSearch.isLoading && (
-                      <div className="flex items-center justify-center py-8 text-xs text-ink-secondary">جاري البحث في المنطقة…</div>
+                      <div className="flex items-center justify-center py-8 text-xs text-ink-secondary">{t('mapSearchingArea')}</div>
                     )}
                     {!mapSearch.isLoading && (mapSearch.data?.total ?? 0) === 0 && (
                       <p className="text-xs text-ink-secondary leading-relaxed">{t('mapNoResults')}</p>
@@ -838,7 +845,7 @@ export default function Search() {
                 className="w-full h-full object-cover"
               />
               <div className="absolute top-4 right-4 bg-accent-clay text-[var(--primary-ink)] px-3 py-1 rounded-full text-xs font-bold">
-                {quickViewItem.city}
+                {cityLabel(quickViewItem.city, language)}
               </div>
             </div>
 
@@ -846,15 +853,15 @@ export default function Search() {
               <div className="flex items-center justify-between">
                 <div>
                   <span className="text-xs text-accent-clay font-bold">{quickViewItem.providerName}</span>
-                  <h2 className="text-xl font-black text-ink-primary">{quickViewItem.title}</h2>
+                  <h2 className="text-xl font-black text-ink-primary" {...originalLanguageProps(localizedTitle(quickViewItem, language).isOriginal)}>{localizedTitle(quickViewItem, language).text}</h2>
                 </div>
                 <div className="text-start">
                   <div className="text-2xl font-black text-accent-clay">{priceText(quickViewItem)}</div>
-                  <div className="text-xs text-ink-tertiary">التقييمات الموثقة تظهر في صفحة الإعلان بعد توفرها</div>
+                  <div className="text-xs text-ink-tertiary">{t('quickViewRatingNote')}</div>
                 </div>
               </div>
 
-              <p className="text-xs text-ink-secondary leading-relaxed">{quickViewItem.description}</p>
+              <p className="text-xs text-ink-secondary leading-relaxed" {...originalLanguageProps(localizedDescription(quickViewItem, language).isOriginal)}>{localizedDescription(quickViewItem, language).text}</p>
 
               <div className="flex flex-wrap gap-2">
                 {quickViewItem.features.map((f, i) => (
@@ -866,38 +873,43 @@ export default function Search() {
 
               <div className="flex flex-wrap items-center justify-between pt-4 border-t border-border-subtle">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-ink-tertiary">مشاركة:</span>
+                  <span className="text-xs text-ink-tertiary">{t('quickViewShare')}</span>
                   <button
                     onClick={() => {
-                      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(`شاهد هذا العرض الرائع: ${quickViewItem.title} - ${priceText(quickViewItem)} في ${quickViewItem.city} عبر منصة ALTUSplace: ${window.location.href}`)}`, '_blank');
+                      const shareMessage = t('shareListingMessage')
+                        .replace('{title}', localizedTitle(quickViewItem, language).text)
+                        .replace('{price}', priceText(quickViewItem))
+                        .replace('{city}', cityLabel(quickViewItem.city, language))
+                        .replace('{url}', window.location.href);
+                      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareMessage)}`, '_blank');
                     }}
                     className="bg-accent-green-soft hover:bg-[var(--accent-green-s)] text-emerald-700 p-2 rounded-full text-xs flex items-center gap-1 transition-colors"
-                    title="مشاركة عبر واتساب"
+                    title={t('shareWhatsapp')}
                   >
-                    واتساب
+                    {t('shareWhatsapp')}
                   </button>
                   <button
                     onClick={() => {
                       navigator.clipboard.writeText(window.location.href);
-                      toast.success('تم نسخ رابط العرض بنجاح!');
+                      toast.success(t('shareCopied'));
                     }}
                     className="bg-bg-muted hover:bg-border-default text-ink-secondary p-2 rounded-full text-xs transition-colors"
-                    title="نسخ الرابط"
+                    title={t('shareCopyLink')}
                   >
-                    نسخ الرابط
+                    {t('shareCopyLink')}
                   </button>
                 </div>
                 <Button
                   onClick={() => setQuickViewItem(null)}
                   className="bg-bg-muted hover:bg-border-default text-ink-primary font-bold px-4 py-2.5 rounded-full text-xs"
                 >
-                  إغلاق
+                  {t('quickViewClose')}
                 </Button>
                 <Button
                   onClick={() => setLocation(listingRoute(quickViewItem))}
                   className="bg-accent-clay hover:bg-accent-clay-hover text-[var(--primary-ink)] font-bold px-6 py-2.5 rounded-full text-xs shadow-lg"
                 >
-                  الانتقال لصفحة الحجز الكاملة
+                  {t('quickViewFullPage')}
                 </Button>
               </div>
             </div>
@@ -917,8 +929,8 @@ export default function Search() {
               <X className="w-5 h-5" />
             </button>
             <div className="text-center space-y-2">
-              <span className="text-accent-clay text-xs font-bold uppercase tracking-widest">مقارنة تفصيلية</span>
-              <h2 className="text-2xl font-black text-ink-primary">مقارنة جنباً إلى جنب</h2>
+              <span className="text-accent-clay text-xs font-bold uppercase tracking-widest">{t('compareTitle')}</span>
+              <h2 className="text-2xl font-black text-ink-primary">{t('compareSideBySide')}</h2>
             </div>
 
             <div className="grid grid-cols-2 gap-6">
@@ -935,18 +947,18 @@ export default function Search() {
                     height={256}
                     className="w-full h-40 object-cover rounded-xl"
                   />
-                  <h3 className="text-lg font-bold text-ink-primary text-center">{c.title}</h3>
+                  <h3 className="text-lg font-bold text-ink-primary text-center" {...originalLanguageProps(localizedTitle(c, language).isOriginal)}>{localizedTitle(c, language).text}</h3>
                   <div className="space-y-2 text-xs text-ink-secondary">
                     <div className="flex justify-between py-2 border-b border-border-subtle">
-                      <span className="text-ink-tertiary">السعر:</span>
+                      <span className="text-ink-tertiary">{t('priceLabelColon')}</span>
                       <span className="font-extrabold text-accent-clay">{priceText(c)}</span>
                     </div>
                     <div className="flex justify-between py-2 border-b border-border-subtle">
-                      <span className="text-ink-tertiary">المدينة:</span>
-                      <span className="font-bold">{c.city}</span>
+                      <span className="text-ink-tertiary">{t('city')}:</span>
+                      <span className="font-bold">{cityLabel(c.city, language)}</span>
                     </div>
                     <div className="flex justify-between py-2">
-                      <span className="text-ink-tertiary">المزود:</span>
+                      <span className="text-ink-tertiary">{t('providerLabel')}</span>
                       <span className="font-bold">{c.providerName}</span>
                     </div>
                   </div>
@@ -959,7 +971,7 @@ export default function Search() {
                 onClick={() => setShowCompareModal(false)}
                 className="bg-accent-clay hover:bg-accent-clay-hover text-[var(--primary-ink)] font-bold px-8 py-2.5 rounded-full text-xs"
               >
-                إنهاء المقارنة
+                {t('compareEnd')}
               </Button>
             </div>
           </div>
