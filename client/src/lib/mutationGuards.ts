@@ -1,6 +1,8 @@
+import { getStoredLanguage, getTranslation } from "@/contexts/LanguageContext";
+
 export class OperationTimeoutError extends Error {
   constructor() {
-    super("انتهت مهلة العملية — تحقق من اتصالك بالإنترنت وحاول مجدداً.");
+    super(getTranslation(getStoredLanguage(), "errorTimeout"));
     this.name = "OperationTimeoutError";
   }
 }
@@ -21,5 +23,5 @@ export function withTimeout<T>(promise: Promise<T>, ms = 20_000): Promise<T> {
 
 export function operationError(error: unknown): string {
   if (error instanceof Error) return error.message;
-  return "حدث خطأ غير متوقع — حاول مجدداً.";
+  return getTranslation(getStoredLanguage(), "errorUnexpected");
 }
