@@ -138,6 +138,25 @@ function propertiesHubJsonLd() {
   };
 }
 
+/** Structured data for the agency-prep article (third post). */
+function agencyPrepJsonLd() {
+  const url = `${SITE_URL}/blog/preparer-agence-location-altusplace`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: "شنو خاصك تحضر قبل ما تسجل وكالتك",
+    description:
+      "المعلومات اللي خاص الوكالة تحضرها قبل التسجيل: معلومات الوكالة، شروط كل سيارة، وأدوات لوحة الوكالة.",
+    inLanguage: "ar-MA",
+    datePublished: "2026-12-16",
+    dateModified: "2026-12-16",
+    author: { "@type": "Organization", name: "ALTUSplace", url: `${SITE_URL}/` },
+    publisher: { "@id": `${SITE_URL}/#organization` },
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
+    url,
+  };
+}
+
 /** Structured data for the booking-steps article (second post). */
 function bookingStepsJsonLd() {
   const url = `${SITE_URL}/blog/reserver-voiture-en-ligne-maroc`;
@@ -254,6 +273,14 @@ const STATIC_ROUTES = [
     description:
       "دليل عملي لخطوات الحجز فـ ALTUSplace: اختيار السيارة والتواريخ، قراية الشروط، رفع الوثائق، التأكيد الفوري ولا طلب الحجز، والضمان اللي كيتخلص عند الوكالة.",
     jsonLd: bookingStepsJsonLd(),
+  },
+  {
+    path: "/blog/preparer-agence-location-altusplace",
+    file: "blog/preparer-agence-location-altusplace/index.html",
+    title: "شنو خاصك تحضر قبل ما تسجل وكالتك | ALTUSplace",
+    description:
+      "لائحة عملية للوكالة: المعلومات ديال الوكالة، وشنو خاصك لكل سيارة (الثمن، الضمان، الكيلومترات، الوقود، السن، الإلغاء)، وشنو كتلقى فلوحة الوكالة.",
+    jsonLd: agencyPrepJsonLd(),
   },
 ];
 
