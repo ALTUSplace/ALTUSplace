@@ -89,6 +89,7 @@ export default function Footer() {
             <Link href="/politique-confidentialite" className="text-ink-secondary hover:text-accent-clay transition-colors font-semibold">{t("privacyPolicy")}</Link>
             <Link href="/mentions-legales" className="text-ink-secondary hover:text-accent-clay transition-colors font-semibold">{t("mentionsLegales")}</Link>
             <Link href="/refunds-cancellations" className="text-ink-secondary hover:text-accent-clay transition-colors font-semibold">{t("refundsCancellations")}</Link>
+            <Link href="/faq" className="text-ink-secondary hover:text-accent-clay transition-colors font-semibold">{language === "ar" ? "الأسئلة الشائعة" : language === "fr" ? "Questions fréquentes" : "FAQ"}</Link>
             <Link href="/about" className="text-ink-secondary hover:text-accent-clay transition-colors font-semibold">{language === "ar" ? "من نحن" : language === "fr" ? "À propos" : "About"}</Link>
           </nav>
         </div>
