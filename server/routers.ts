@@ -131,6 +131,7 @@ export const appRouter = router({
         agencyEmail: user.agencyEmail,
         agencyAddress: user.agencyAddress,
         agencyCity: user.agencyCity,
+        emailVerified: Boolean(user.emailVerifiedAt),
         agencyWebsite: user.agencyWebsite,
         loginMethod: user.loginMethod,
         role: user.role,
@@ -2362,17 +2363,20 @@ export const appRouter = router({
           minLicenceYears: input.minLicenceYears,
           cancellationPolicy: input.cancellationPolicy,
           confirmationMode: input.confirmationMode,
-          // A listing a registered agency creates goes live immediately: we are
-          // supply-constrained, agencies are signed up in person, and a queue
-          // that hides new inventory teaches every new agency that the platform
-          // does not work. Taking a listing down stays possible through
-          // admin.moderateListing (status Rejected), which is the control that
-          // matters once a bad listing exists.
-          status: "Available",
+          // A listing goes public the moment it is created, once the agency has
+          // confirmed its email address. Before that it is saved as a draft: the
+          // agency can prepare everything, the dashboard says plainly why it is
+          // not live and how to confirm, and listings.publish turns it public.
+          status: ctx.user!.emailVerifiedAt ? "Available" : "Pending",
         }).returning({ insertId: listings.id });
         const listingId = Number(inserted.insertId);
-        const notificationTitle = "إعلانك منشور الآن / Votre annonce est publiée";
-        const notificationMessage = `إعلان «${input.title}» منشور الآن ويظهر للزبناء في البحث وعلى صفحته الخاصة.\n\nL'annonce «${input.title}» est publiée : elle apparaît dans la recherche et sur sa page.`;
+        const listingIsPublic = Boolean(ctx.user!.emailVerifiedAt);
+        const notificationTitle = listingIsPublic
+          ? "إعلانك منشور الآن / Votre annonce est publiée"
+          : "إعلانك محفوظ كمسودة — أكد بريدك باش ينشر / Annonce enregistrée en brouillon";
+        const notificationMessage = listingIsPublic
+          ? `إعلان «${input.title}» منشور الآن ويظهر للزبناء في البحث وعلى صفحه الخاصة.\n\nL'annonce «${input.title}» est publiée : elle apparaît dans la recherche et sur sa page.`
+          : `إعلان «${input.title}» محفوظ كمسودة. باش يظهر للزبناء، أكد بريدك الإلكتروني من لوحة الوكالة.\n\nL'annonce «${input.title}» est enregistrée en brouillon. Confirmez votre adresse e-mail depuis le tableau de bord pour la publier.`;
         await safeNotifyUser({
           userId: ctx.user!.id,
           type: "system",
@@ -2395,6 +2399,30 @@ export const appRouter = router({
           dedupeKey: `listing-submitted:${listingId}`,
         });
         return { success: true, listingId };
+      }),
+
+    /**
+     * Turn an agency's own draft public. Refused until the address is confirmed,
+     * and refused for anything an admin hid: a rejection is only lifted by
+     * resubmitRejected, which sends the listing back through review.
+     */
+    publish: partnerProcedure
+      .input(z.object({ id: z.number().int().positive() }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await getDb();
+        if (!db) throw new Error('Database unavailable');
+        if (!ctx.user!.emailVerifiedAt) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "أكد بريدك الإلكتروني قبل نشر الإعلان. الرابط فـ بريدك، وتقدر تعاود تبعثو من لوحة الوكالة." });
+        }
+        const owned = await db.select({ id: listings.id, status: listings.status }).from(listings)
+          .where(and(eq(listings.id, input.id), eq(listings.ownerId, ctx.user!.id))).limit(1);
+        if (!owned[0]) throw new TRPCError({ code: "NOT_FOUND", message: "الإعلان غير موجود ضمن ممتلكاتك." });
+        if (owned[0].status === "Rejected") {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "هذا الإعلان موقوف من الإدارة. عدّلو وأعد إرسالو للمراجعة." });
+        }
+        await db.update(listings).set({ status: "Available" }).where(eq(listings.id, input.id));
+        await writeAuditLog({ actorId: ctx.user!.id, action: "listing.published", entityType: "listing", entityId: input.id, afterData: { status: "Available" } });
+        return { success: true as const, status: "Available" as const };
       }),
 
     update: partnerProcedure
