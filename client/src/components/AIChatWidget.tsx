@@ -1,19 +1,80 @@
 import React, { useState } from 'react';
-import { Bot, X, Send, Sparkles, MessageCircle, ArrowRight, Car, Building2, CheckCircle2 } from 'lucide-react';
+import { Bot, X, Send, Car, Building2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useLanguage } from '@/contexts/LanguageContext';
+import { useLanguage, type Language } from '@/contexts/LanguageContext';
+import { useLocation } from 'wouter';
+
+/**
+ * Every string the visitor reads, in the three site languages. The label used
+ * to be Arabic on every page in every language.
+ */
+const COPY: Record<Language, {
+  greeting: string;
+  askCategory: string;
+  askCityCars: string;
+  askCityProperties: string;
+  askBudget: (city: string) => string;
+  offers: (category: string, city: string, budget: string) => string;
+  carsLabel: string;
+  propertiesLabel: string;
+  finalQuestion: string;
+}> = {
+  ar: {
+    greeting: 'سلام! مرحباً بك في ALTUSplace. واش كتقلّب على كراء سيارة أو عقار؟',
+    askCategory: 'عافاك واش كتقلّب على سيارة أو عقار باش نقترح عليك العروض المناسبة؟',
+    askCityCars: 'اختيار موفق! فإي مدينة بغيتي تكري السيارة؟ (مثال: الدار البيضاء، مراكش، طنجة، الرباط)',
+    askCityProperties: 'رائع! فإي مدينة تبحث عن العقار؟ (مثال: الدار البيضاء، مراكش، أكادير)',
+    askBudget: (city) => `ممتاز في ${city}! شحال الميزانية اليومية التقريبية ديالك بالدرهم؟`,
+    offers: (category, city, budget) => `لقينا ليك عروض مناسبة لـ "${category}" في "${city}" بـ "${budget}". شوف نتائج البحث واختار اللي بغيت.`,
+    carsLabel: 'كراء سيارة',
+    propertiesLabel: 'كراء عقار',
+    finalQuestion: 'واش بغيتي تنتقل لصفحة البحث المتقدم؟ استعمل شريط البحث فوق.',
+  },
+  fr: {
+    greeting: 'Bonjour et bienvenue sur ALTUSplace. Vous cherchez une voiture ou un bien à louer ?',
+    askCategory: 'Vous cherchez une voiture ou un bien ? Dites-le moi et je vous propose les offres adaptées.',
+    askCityCars: 'Bon choix ! Dans quelle ville souhaitez-vous louer la voiture ? (ex. Casablanca, Marrakech, Tanger, Rabat)',
+    askCityProperties: 'Parfait ! Dans quelle ville cherchez-vous le bien ? (ex. Casablanca, Marrakech, Agadir)',
+    askBudget: (city) => `Très bien, à ${city} ! Quel est votre budget journalier approximatif en dirhams ?`,
+    offers: (category, city, budget) => `Voici des offres pour « ${category} » à ${city} autour de ${budget}. Consultez la recherche pour comparer les annonces disponibles.`,
+    carsLabel: 'Louer une voiture',
+    propertiesLabel: 'Louer un bien',
+    finalQuestion: 'Vous pouvez passer à la recherche avancée avec la barre de recherche en haut de la page.',
+  },
+  en: {
+    greeting: 'Hello and welcome to ALTUSplace. Are you looking for a car or a property to rent?',
+    askCategory: 'Are you looking for a car or a property? Tell me and I will suggest suitable offers.',
+    askCityCars: 'Good choice! Which city do you want to rent the car in? (e.g. Casablanca, Marrakech, Tangier, Rabat)',
+    askCityProperties: 'Great! Which city are you looking in? (e.g. Casablanca, Marrakech, Agadir)',
+    askBudget: (city) => `Perfect, ${city}! What is your approximate daily budget in dirhams?`,
+    offers: (category, city, budget) => `Here are offers for "${category}" in ${city} around ${budget}. Use search to compare the available listings.`,
+    carsLabel: 'Rent a car',
+    propertiesLabel: 'Rent a property',
+    finalQuestion: 'You can continue with the advanced search using the search bar at the top of the page.',
+  },
+};
+
+/** Categories are matched on the visitor's words, in all three languages. */
+const CAR_WORDS = ['سيارة', 'طوموبيل', 'car', 'voiture', 'véhicule', 'vehicule'];
+const PROPERTY_WORDS = ['عقار', 'شقة', 'فيلا', 'appartement', 'maison', 'villa', 'property', 'bien'];
 
 export default function AIChatWidget() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const [location] = useLocation();
+  const copy = COPY[language];
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState([
-    { sender: 'ai', text: 'سلام! مرحباً بك في ALTUSplace 🇲🇦. واش كتقلّب على كراء سيارة أوّلا عقار؟' }
-  ]);
+  const [messages, setMessages] = useState([{ sender: 'ai', text: copy.greeting }]);
   const [inputVal, setInputVal] = useState('');
   const [step, setStep] = useState<'category' | 'city' | 'budget' | 'done'>('category');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedCity, setSelectedCity] = useState('');
+
+  // Detail pages render BookingWidget's own fixed mobile CTA bar. A second
+  // floating control stacked above it covered page content, so the assistant
+  // steps aside there (the same rule BottomNavGate applies to the bottom nav).
+  const path = location.split('?')[0];
+  if (/^\/(car|property)\//.test(path)) return null;
 
   const handleSend = (textToSend?: string) => {
     const text = textToSend || inputVal;
@@ -24,38 +85,28 @@ export default function AIChatWidget() {
     setInputVal('');
 
     setTimeout(() => {
+      const lower = text.toLowerCase();
       if (step === 'category') {
-        const lower = text.toLowerCase();
-        if (lower.includes('سيارة') || lower.includes('طوموبيل') || lower.includes('car')) {
-          setSelectedCategory('سيارة');
+        if (CAR_WORDS.some((word) => lower.includes(word))) {
+          setSelectedCategory(copy.carsLabel);
           setStep('city');
-          setMessages(prev => [...prev, { sender: 'ai', text: 'اختيار موفق! فإي مدينة بغيتي تكري السيارة؟ (مثال: الدار البيضاء، مراكش، طنجة، الرباط)' }]);
-        } else if (lower.includes('عقار') || lower.includes('شقة') || lower.includes('فيلا') || lower.includes('appartement')) {
-          setSelectedCategory('عقار');
+          setMessages(prev => [...prev, { sender: 'ai', text: copy.askCityCars }]);
+        } else if (PROPERTY_WORDS.some((word) => lower.includes(word))) {
+          setSelectedCategory(copy.propertiesLabel);
           setStep('city');
-          setMessages(prev => [...prev, { sender: 'ai', text: 'رائع جداً! فإي مدينة تبحث عن العقار؟ (مثال: الدار البيضاء، مراكش، أكادير)' }]);
+          setMessages(prev => [...prev, { sender: 'ai', text: copy.askCityProperties }]);
         } else {
-          setMessages(prev => [...prev, { sender: 'ai', text: 'عافاك واش كتقلّب على (سيارة) أو (عقار) باش نقترح عليك العروض المناسبة؟' }]);
+          setMessages(prev => [...prev, { sender: 'ai', text: copy.askCategory }]);
         }
       } else if (step === 'city') {
         setSelectedCity(text);
         setStep('budget');
-        setMessages(prev => [...prev, { sender: 'ai', text: `ممتاز في ${text}! شحال الميزانية اليومية التقريبية ديالك بالدرهم (MAD)؟` }]);
+        setMessages(prev => [...prev, { sender: 'ai', text: copy.askBudget(text) }]);
       } else if (step === 'budget') {
         setStep('done');
-        const offerText = selectedCategory === 'سيارة' ? 
-          '🚗 Dacia Logan 2025 (300 درهم/يوم) - متوفرة في الفوري.\n🚙 Range Rover Vogue 2024 (1500 درهم/يوم) - فاخرة.' :
-          '🏢 شقة مودرن مطلة على البحر (1200 درهم/ليلة) - عين الذئاب.\n🏡 فيلا هادئة بمسبح خاص (2500 درهم/ليلة) - مراكش.';
-
-        setMessages(prev => [
-          ...prev, 
-          { 
-            sender: 'ai', 
-            text: `لقد وجدنا لك عروضاً ممتازة لـ "${selectedCategory}" في مدينة "${selectedCity}" بـ "${text} درهم/اليوم"! إليك أبرز المقترحات المتاحة حالياً:\n\n${offerText}` 
-          }
-        ]);
+        setMessages(prev => [...prev, { sender: 'ai', text: copy.offers(selectedCategory, selectedCity, text) }]);
       } else {
-        setMessages(prev => [...prev, { sender: 'ai', text: 'هل ترغب في الانتقال لصفحة البحث المتقدم أو حجز هذا العرض مباشرة؟ يمكنك استخدام شريط البحث في الأعلى.' }]);
+        setMessages(prev => [...prev, { sender: 'ai', text: copy.finalQuestion }]);
       }
     }, 600);
   };
@@ -70,12 +121,13 @@ export default function AIChatWidget() {
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
-          className="bg-[#1C1C1E] hover:bg-[#1C1C1E]/90 text-white p-4 rounded-full shadow-2xl flex items-center gap-3 transition-transform hover:scale-105 group border-2 border-amber-500"
-          title="مساعد الذكاء الاصطناعي"
+          className="bg-[#1C1C1E] hover:bg-[#1C1C1E]/90 text-white p-4 rounded-full shadow-2xl flex items-center gap-3 transition-transform hover:scale-105 group border-2 border-accent-clay"
+          title={t('assistantTitle')}
+          aria-label={t('assistantTitle')}
         >
-          <Bot className="w-6 h-6 text-amber-400 animate-bounce" />
-          <span className="hidden sm:inline font-bold text-sm tracking-wide">مساعد ALTUSplace الذكي</span>
-          <span className="absolute -top-1 -right-1 bg-amber-500 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full">AI</span>
+          <Bot className="w-6 h-6 text-accent-warm animate-bounce" />
+          <span className="hidden sm:inline font-bold text-sm tracking-wide">{t('assistantLabel')}</span>
+          <span className="absolute -top-1 -right-1 bg-accent-clay text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full">AI</span>
         </button>
       )}
 
@@ -89,23 +141,23 @@ export default function AIChatWidget() {
         // `max-h` also replaces the fixed `h-[500px]` so the panel cannot
         // exceed a short landscape viewport.
         <div className="bg-white w-[calc(100vw-3rem)] max-w-[350px] sm:max-w-[380px] h-[500px] max-h-[calc(100dvh-11rem)] md:max-h-[calc(100dvh-5rem)] rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">
-          
+
           {/* Chat Header */}
-          <div className="bg-[#1C1C1E] text-white p-4 flex items-center justify-between border-b border-amber-500/30">
+          <div className="bg-[#1C1C1E] text-white p-4 flex items-center justify-between border-b border-accent-clay/30">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-full bg-amber-500/20 flex items-center justify-center border border-amber-400">
-                <Bot className="w-5 h-5 text-amber-400" />
+              <div className="w-9 h-9 rounded-full bg-accent-clay/20 flex items-center justify-center border border-accent-warm">
+                <Bot className="w-5 h-5 text-accent-warm" />
               </div>
               <div>
-                <h3 className="font-bold text-sm">مساعد الذكاء الاصطناعي</h3>
+                <h3 className="font-bold text-sm">{t('assistantTitle')}</h3>
                 <p className="text-[10px] text-cyan-400 flex items-center gap-1 font-medium">
-                  <span className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse"></span> متصل الآن للاستشارة
+                  <span className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse"></span> {t('assistantStatus')}
                 </p>
               </div>
             </div>
-            <button 
+            <button
               onClick={() => setIsOpen(false)}
-              aria-label="إغلاق"
+              aria-label={t('assistantClose')}
               // `p-1` around a 20px icon was a 28x28px target. Rather than
               // sizing the box to 44px — the header is `justify-between` with no
               // gap, so a wider box would sit on top of the title text — the
@@ -122,8 +174,8 @@ export default function AIChatWidget() {
             {messages.map((msg, idx) => (
               <div key={idx} className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div className={`max-w-[85%] p-3 rounded-2xl text-xs sm:text-sm whitespace-pre-line leading-relaxed ${
-                  msg.sender === 'user' ? 
-                  'bg-[#1C1C1E] text-white rounded-bl-none shadow-sm' : 
+                  msg.sender === 'user' ?
+                  'bg-[#1C1C1E] text-white rounded-bl-none shadow-sm' :
                   'bg-white text-slate-800 rounded-br-none shadow-sm border border-slate-100 font-medium'
                 }`}>
                   {msg.text}
@@ -135,19 +187,19 @@ export default function AIChatWidget() {
           {/* Quick Suggestions based on step */}
           {step === 'category' && (
             <div className="p-2 bg-white border-t border-slate-100 flex gap-2 justify-center">
-              <Button size="sm" variant="outline" className="text-xs gap-1 border-amber-500 text-amber-700 hover:bg-amber-50" onClick={() => handleSend('كراء سيارة')}>
-                <Car className="w-3.5 h-3.5" /> كراء سيارة
+              <Button size="sm" variant="outline" className="text-xs gap-1 border-accent-clay text-accent-clay hover:bg-accent-clay/10" onClick={() => handleSend(copy.carsLabel)}>
+                <Car className="w-3.5 h-3.5" /> {copy.carsLabel}
               </Button>
-              <Button size="sm" variant="outline" className="text-xs gap-1 border-accent-clay/30 text-accent-clay dark:text-accent-clay-hover hover:bg-accent-clay-soft" onClick={() => handleSend('كراء عقار')}>
-                <Building2 className="w-3.5 h-3.5" /> كراء عقار
+              <Button size="sm" variant="outline" className="text-xs gap-1 border-accent-clay/30 text-accent-clay dark:text-accent-clay-hover hover:bg-accent-clay-soft" onClick={() => handleSend(copy.propertiesLabel)}>
+                <Building2 className="w-3.5 h-3.5" /> {copy.propertiesLabel}
               </Button>
             </div>
           )}
 
           {/* Input Area */}
           <div className="p-3 bg-white border-t border-slate-100 flex gap-2">
-            <Input 
-              placeholder="اكتب ردك هنا..." 
+            <Input
+              placeholder={t('assistantPlaceholder')}
               value={inputVal}
               onChange={(e) => setInputVal(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSend()}
