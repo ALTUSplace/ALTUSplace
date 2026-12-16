@@ -32,6 +32,7 @@ import { verifyCron, verifyScheduledTask } from "../middleware/cronAuth";
 import { icalSyncHandler } from "../cron/icalSync";
 import { leaseRemindersHandler } from "../cron/leaseReminders";
 import { demoCleanupHandler } from "../cron/demoCleanup";
+import { readCronHeartbeats, withCronHeartbeat } from "../cron/heartbeat";
 import { logger } from "./logger";
 import { getDb } from "../db";
 import { sql } from "drizzle-orm";
@@ -168,9 +169,18 @@ export function createApp() {
   // Vercel Cron endpoints — guarded by verifyCron, which accepts only the
   // CRON_SECRET bearer Vercel attaches to its own scheduled calls. The
   // x-vercel-cron header is client-spoofable and is not a credential.
-  app.post("/api/cron/ical-sync", verifyCron, icalSyncHandler);
-  app.post("/api/cron/lease-reminders", verifyCron, leaseRemindersHandler);
-  app.post("/api/cron/demo-cleanup", verifyCron, demoCleanupHandler);
+  // Vercel Cron issues a GET, not a POST, so each scheduled path answers both;
+  // verifyCron guards either method. Each run is wrapped so it leaves a
+  // heartbeat row even when it throws or has nothing to do (cron/heartbeat.ts).
+  const icalSyncRun = withCronHeartbeat("ical-sync", icalSyncHandler);
+  const leaseRemindersRun = withCronHeartbeat("lease-reminders", leaseRemindersHandler);
+  const demoCleanupRun = withCronHeartbeat("demo-cleanup", demoCleanupHandler);
+  app.get("/api/cron/ical-sync", verifyCron, icalSyncRun);
+  app.post("/api/cron/ical-sync", verifyCron, icalSyncRun);
+  app.get("/api/cron/lease-reminders", verifyCron, leaseRemindersRun);
+  app.post("/api/cron/lease-reminders", verifyCron, leaseRemindersRun);
+  app.get("/api/cron/demo-cleanup", verifyCron, demoCleanupRun);
+  app.post("/api/cron/demo-cleanup", verifyCron, demoCleanupRun);
   // A health check that answers "ok" without touching the database is worse
   // than no health check: an uptime monitor stays green while the app cannot
   // serve a single page that needs data. One cheap round-trip, a 503 when it
@@ -192,9 +202,13 @@ export function createApp() {
     }
     const healthy = database.status === "up";
     res.setHeader("Cache-Control", "no-store");
+    // Scheduled jobs report here too: a job that stops running is a silent
+    // failure, and this is the one endpoint the daily health pass reads.
+    const crons = await readCronHeartbeats();
     res.status(healthy ? 200 : 503).json({
       status: healthy ? "ok" : "degraded",
       database,
+      crons,
       timestamp: new Date().toISOString(),
     });
   });
