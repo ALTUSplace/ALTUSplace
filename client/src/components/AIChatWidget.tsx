@@ -71,10 +71,10 @@ export default function AIChatWidget() {
         <button
           onClick={() => setIsOpen(true)}
           className="bg-[#1C1C1E] hover:bg-[#1C1C1E]/90 text-white p-4 rounded-full shadow-2xl flex items-center gap-3 transition-transform hover:scale-105 group border-2 border-amber-500"
-          title="مساعد الذكاء الاصطناعي"
+          title={t("aiAssistantLabel")}
         >
           <Bot className="w-6 h-6 text-amber-400 animate-bounce" />
-          <span className="hidden sm:inline font-bold text-sm tracking-wide">مساعد ALTUSplace الذكي</span>
+          <span className="hidden sm:inline font-bold text-sm tracking-wide">{t("aiAssistantLabel")}</span>
           <span className="absolute -top-1 -right-1 bg-amber-500 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full">AI</span>
         </button>
       )}
