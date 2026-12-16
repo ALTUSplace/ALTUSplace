@@ -1,6 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { ChevronLeft, Home } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { classifySpaPath } from "@shared/routes/spaPaths";
 
 const routeNames: Record<string, Record<string, string>> = {
   "/": {
@@ -176,14 +177,20 @@ export default function BreadcrumbNav() {
   if (location === "/") return null;
 
   const pathSegments = location.split("/").filter(Boolean);
-  const items = [{ label: t("home"), path: "/" }];
+  const items: Array<{ label: string; path: string | null }> = [{ label: t("home"), path: "/" }];
   let currentPath = "";
 
   pathSegments.forEach((segment) => {
     currentPath += `/${segment}`;
+    // A crumb is a link, so it has to lead somewhere. Two shapes produced dead
+    // links: the locale prefix on its own (/fr, which only exists combined with
+    // a route) and any intermediate segment with no page of its own (/route).
+    // The label still shows for the last segment, which is not a link.
+    const isLocalePrefix = items.length === 1 && /^(fr|en)$/.test(segment);
+    const hasPage = !isLocalePrefix && classifySpaPath(currentPath) === "known";
     items.push({
       label: routeNames[currentPath]?.[language] || dynamicLabel(currentPath, segment, language),
-      path: currentPath,
+      path: hasPage ? currentPath : null,
     });
   });
 
@@ -195,7 +202,7 @@ export default function BreadcrumbNav() {
           return (
             <li key={item.path} className="flex items-center space-x-2 space-x-reverse">
               {index > 0 && <ChevronLeft className="w-4 h-4 text-muted-foreground/60 mx-1" />}
-              {isLast ? (
+              {isLast || !item.path ? (
                 <span className="font-semibold text-primary flex items-center gap-1">
                   {index === 0 && <Home className="w-3.5 h-3.5" />}
                   {item.label}
