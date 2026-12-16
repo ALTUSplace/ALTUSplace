@@ -170,12 +170,63 @@ function dynamicLabel(path: string, segment: string, language: string) {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+/**
+ * Page families that own a breadcrumb. Anything else is an unknown URL — the
+ * 404 page — and a trail made of the raw slug ("Xyz Slug") only made the dead
+ * end look worse, so those render no breadcrumb at all.
+ */
+const KNOWN_ROOTS = new Set<string>([
+  ...Object.keys(routeNames).map((path) => path.split("/").filter(Boolean)[0] ?? ""),
+  "car",
+  "property",
+  "properties",
+  "agency",
+  "city",
+  "locations",
+  "route",
+  "fr",
+  "en",
+  "blog",
+  "about",
+  "dispute-resolution",
+  "privacy",
+  "conditions-utilisation",
+  "politique-confidentialite",
+  "mentions-legales",
+  "refunds-cancellations",
+  "become-partner",
+  "become-agency",
+  "login",
+  "register",
+  "owner-login",
+  "profile",
+  "my-bookings",
+  "favorites",
+  "checkout",
+  "success",
+  "support-tickets",
+  "notifications",
+  "kyc",
+  "add-car",
+  "dashboard",
+  "host",
+  "host-dashboard",
+  "agency-dashboard",
+  "partner",
+  "partner-dashboard",
+  "admin",
+  "voucher",
+  "messages",
+  "booking",
+]);
+
 export default function BreadcrumbNav() {
   const [location] = useLocation();
   const { t, language } = useLanguage();
   if (location === "/") return null;
 
   const pathSegments = location.split("/").filter(Boolean);
+  if (!KNOWN_ROOTS.has(pathSegments[0] ?? "")) return null;
   const items = [{ label: t("home"), path: "/" }];
   let currentPath = "";
 
