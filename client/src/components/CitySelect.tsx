@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { cn } from "@/lib/utils";
-import { MOROCCO_REGIONS, cityLabelFr } from "@/data/moroccoCities";
+import { MOROCCO_REGIONS, cityLabel, regionLabel } from "@/data/moroccoCities";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 type CitySelectProps = {
@@ -29,14 +29,15 @@ export function CitySelect({
   allLabel,
   disabled,
 }: CitySelectProps) {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const generatedId = useId();
   const selectId = id ?? generatedId;
-  const isFr = language === "fr";
-  const labelFor = (city: string) => (isFr ? cityLabelFr(city) : city);
+  // Arabic stays the option VALUE (the canonical stored name); only the visible
+  // label follows the interface language, so a French or English visitor never
+  // reads an Arabic city name in the picker.
+  const labelFor = (city: string) => cityLabel(city, language);
 
-  const allLabelText =
-    allLabel ?? (isFr ? "Toutes les villes" : language === "ar" ? "جميع المدن" : "All cities");
+  const allLabelText = allLabel ?? t("allCities");
 
   return (
     <select
@@ -49,7 +50,7 @@ export function CitySelect({
     >
       {includeAll && <option value="all">{allLabelText}</option>}
       {MOROCCO_REGIONS.map((region) => (
-        <optgroup key={region.name} label={isFr ? region.nameFr : region.name}>
+        <optgroup key={region.name} label={regionLabel(region, language)}>
           {region.cities.map((city) => (
             <option key={city} value={city}>
               {labelFor(city)}
