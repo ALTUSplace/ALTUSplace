@@ -47,22 +47,28 @@ describe("legal pages audit", () => {
     // The page is a single-source-of-truth wrapper around the markdown file.
     expect(page).toContain(`../../../legal`);
     expect(page).toMatch(/\.md\?raw/);
-    expect(page).toContain(`title="${title}"`);
+    // The page passes one metadata record per language, so the tab title is
+    // the visitor's language instead of Arabic everywhere.
+    expect(page).toContain(`ar: "${heading}"`);
     expect(page).toContain(`path="${route}"`);
     expect(page).toContain("LegalDocPage");
 
     const source = read(md);
-    expect(source.startsWith(`# ${heading}`)).toBe(true);
+    // Language markers and maintainer comments may precede the title; the first
+    // thing a visitor reads is still the document's own H1.
+    const visible = source.replace(/<!--[\s\S]*?-->/g, "").trimStart();
+    expect(visible.startsWith(`# ${heading}`)).toBe(true);
     // Legal pages must never fabricate registration data (RC/ICE/IF).
     expect(source).not.toMatch(/RC\s*[:：]?\s*\d/i);
     expect(source).not.toMatch(/ICE\s*[:：]?\s*\d/i);
   });
 
-  it("shares one LegalDocPage that renders an h1 and sets SEO", () => {
+  it("shares one LegalDocPage that renders an h1 and sets SEO per language", () => {
     const component = read("client/src/pages/LegalDocPage.tsx");
     expect(component).toContain("useSEO(");
     expect(component).toContain("<h1");
-    expect(component).toContain('useSEO({ title, description, path, language: "ar" })');
+    expect(component).toContain("titles[language]");
+    expect(component).toContain("descriptions[language]");
   });
 
   it.each(LEGAL_PAGES)("registers $route in the SPA router", ({ route }) => {
