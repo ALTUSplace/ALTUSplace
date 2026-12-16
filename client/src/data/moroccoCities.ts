@@ -11,61 +11,73 @@ export const MOROCCO_REGIONS = [
   {
     name: 'طنجة تطوان الحسيمة',
     nameFr: 'Tanger-Tétouan-Al Hoceïma',
+    nameEn: 'Tanger-Tetouan-Al Hoceima',
     cities: ['طنجة', 'تطوان', 'شفشاون', 'العرائش', 'وزان', 'الحسيمة', 'المضيق'],
   },
   {
     name: 'الشرق',
     nameFr: "L'Oriental",
+    nameEn: 'Oriental',
     cities: ['وجدة', 'الناظور', 'بركان', 'تاوريرت', 'جرسيف', 'جرادة'],
   },
   {
     name: 'فاس مكناس',
     nameFr: 'Fès-Meknès',
+    nameEn: 'Fes-Meknes',
     cities: ['فاس', 'مكناس', 'صفرو', 'إفران', 'تاونات', 'الحاجب'],
   },
   {
     name: 'الرباط سلا القنيطرة',
     nameFr: 'Rabat-Salé-Kénitra',
+    nameEn: 'Rabat-Sale-Kenitra',
     cities: ['الرباط', 'سلا', 'تمارة', 'القنيطرة', 'الخميسات', 'سيدي سليمان', 'سيدي قاسم'],
   },
   {
     name: 'الدار البيضاء سطات',
     nameFr: 'Casablanca-Settat',
+    nameEn: 'Casablanca-Settat',
     cities: ['الدار البيضاء', 'المحمدية', 'الجديدة', 'برشيد', 'سطات', 'سيدي بنور', 'ابن سليمان'],
   },
   {
     name: 'مراكش آسفي',
     nameFr: 'Marrakech-Safi',
+    nameEn: 'Marrakech-Safi',
     cities: ['مراكش', 'آسفي', 'الصويرة', 'اليوسفية', 'شيشاوة'],
   },
   {
     name: 'بني ملال خنيفرة',
     nameFr: 'Béni Mellal-Khénifra',
+    nameEn: 'Beni Mellal-Khenifra',
     cities: ['بني ملال', 'خريبكة', 'خنيفرة', 'الفقيه بن صالح', 'أزيلال'],
   },
   {
     name: 'درعة تافيلالت',
     nameFr: 'Drâa-Tafilalet',
+    nameEn: 'Draa-Tafilalet',
     cities: ['الرشيدية', 'ورزازات', 'تنغير', 'زاكورة', 'ميدلت'],
   },
   {
     name: 'سوس ماسة',
     nameFr: 'Souss-Massa',
+    nameEn: 'Souss-Massa',
     cities: ['أغادير', 'إنزكان', 'آيت ملول', 'تارودانت', 'تيزنيت'],
   },
   {
     name: 'كلميم واد نون',
     nameFr: 'Guelmim-Oued Noun',
+    nameEn: 'Guelmim-Oued Noun',
     cities: ['كلميم', 'طانطان', 'سيدي إفني'],
   },
   {
     name: 'العيون الساقية الحمراء',
     nameFr: 'Laâyoune-Sakia El Hamra',
+    nameEn: 'Laayoune-Sakia El Hamra',
     cities: ['العيون', 'السمارة', 'بوجدور', 'طرفاية'],
   },
   {
     name: 'الداخلة وادي الذهب',
     nameFr: 'Dakhla-Oued Ed-Dahab',
+    nameEn: 'Dakhla-Oued Ed-Dahab',
     cities: ['الداخلة'],
   },
 ] as const;
@@ -196,6 +208,78 @@ export const MOROCCO_CITY_LABELS_FR: Record<string, string> = {
   'الداخلة': 'Dakhla',
 };
 
+
+/**
+ * English labels for the FR/EN interfaces. Arabic stays the canonical value
+ * stored on listings and matched by the filters; this map only decides what a
+ * visitor reading English sees in a city picker, a chip or a card.
+ */
+export const MOROCCO_CITY_LABELS_EN: Record<string, string> = {
+  'جميع المدن': "All cities",
+  'طنجة': "Tangier",
+  'تطوان': "Tetouan",
+  'شفشاون': "Chefchaouen",
+  'العرائش': "Larache",
+  'وزان': "Ouazzane",
+  'الحسيمة': "Al Hoceima",
+  'المضيق': "M’Diq",
+  'وجدة': "Oujda",
+  'الناظور': "Nador",
+  'بركان': "Berkane",
+  'تاوريرت': "Taourirt",
+  'جرسيف': "Guercif",
+  'جرادة': "Jerada",
+  'فاس': "Fez",
+  'مكناس': "Meknes",
+  'صفرو': "Sefrou",
+  'إفران': "Ifrane",
+  'تاونات': "Taounate",
+  'الحاجب': "El Hajeb",
+  'الرباط': "Rabat",
+  'سلا': "Sale",
+  'تمارة': "Temara",
+  'القنيطرة': "Kenitra",
+  'الخميسات': "Khemisset",
+  'سيدي سليمان': "Sidi Slimane",
+  'سيدي قاسم': "Sidi Kacem",
+  'الدار البيضاء': "Casablanca",
+  'المحمدية': "Mohammedia",
+  'الجديدة': "El Jadida",
+  'برشيد': "Berrechid",
+  'سطات': "Settat",
+  'سيدي بنور': "Sidi Bennour",
+  'ابن سليمان': "Benslimane",
+  'مراكش': "Marrakech",
+  'آسفي': "Safi",
+  'الصويرة': "Essaouira",
+  'اليوسفية': "Youssoufia",
+  'شيشاوة': "Chichaoua",
+  'بني ملال': "Beni Mellal",
+  'خريبكة': "Khouribga",
+  'خنيفرة': "Khenifra",
+  'الفقيه بن صالح': "Fquih Ben Salah",
+  'أزيلال': "Azilal",
+  'الرشيدية': "Errachidia",
+  'ورزازات': "Ouarzazate",
+  'تنغير': "Tinghir",
+  'زاكورة': "Zagora",
+  'ميدلت': "Midelt",
+  'أغادير': "Agadir",
+  'إنزكان': "Inezgane",
+  'آيت ملول': "Ait Melloul",
+  'تارودانت': "Taroudant",
+  'تيزنيت': "Tiznit",
+  'كلميم': "Guelmim",
+  'طانطان': "Tan-Tan",
+  'سيدي إفني': "Sidi Ifni",
+  'العيون': "Laayoune",
+  'السمارة': "Smara",
+  'بوجذور': "Boujdour",
+  'بوجدور': "Boujdour",
+  'طرفاية': "Tarfaya",
+  'الداخلة': "Dakhla",
+};
+
 /** Canonical latin URL slug per Moroccan city, used by /locations/<slug> pages. */
 export const MOROCCO_CITY_SLUGS: Record<string, string> = {
   'طنجة': 'tangier',
@@ -279,6 +363,28 @@ export function resolveCitySlug(value: string): string {
 
 export function cityLabelFr(city: string): string {
   return MOROCCO_CITY_LABELS_FR[city] ?? city;
+}
+
+/** A region as it appears in MOROCCO_REGIONS. */
+export type MoroccoRegion = (typeof MOROCCO_REGIONS)[number];
+
+/**
+ * The city name in the interface language. Arabic is the canonical stored
+ * value; French and English fall back to the stored value only when a city is
+ * missing from the map, so an unknown name still renders instead of vanishing.
+ */
+export function cityLabel(city: string, language: 'ar' | 'fr' | 'en'): string {
+  if (!city) return '';
+  if (language === 'fr') return cityLabelFr(city);
+  if (language === 'en') return MOROCCO_CITY_LABELS_EN[city] ?? city;
+  return city;
+}
+
+/** The administrative region name in the interface language. */
+export function regionLabel(region: MoroccoRegion, language: 'ar' | 'fr' | 'en'): string {
+  if (language === 'fr') return region.nameFr;
+  if (language === 'en') return region.nameEn;
+  return region.name;
 }
 
 /**
