@@ -41,7 +41,7 @@ export default function SuperDashboard() {
         <div className="max-w-md space-y-3">
           <ShieldCheck className="mx-auto h-12 w-12 text-rose-500" />
           <h1 className="text-2xl font-black text-slate-100 dark:text-ink-primary">الوصول مقيّد</h1>
-          <p className="text-sm text-ink-secondary dark:ink-secondary">هذه اللوحة متاحة حصرياً لحسابات SUPER_ADMIN.</p>
+          <p className="text-sm text-ink-secondary dark:text-ink-secondary">هذه اللوحة متاحة حصرياً لحسابات SUPER_ADMIN.</p>
         </div>
       </div>
     );
@@ -61,7 +61,7 @@ export default function SuperDashboard() {
               <span className="text-xs font-bold uppercase tracking-[0.25em]">ALTUSplace / SUPER DASHBOARD / EXECUTIVE</span>
             </div>
             <h1 className="text-3xl font-black tracking-tight text-white">لوحة القيادة التنفيذية للتمويل</h1>
-            <p className="mt-2 flex max-w-xl items-center gap-2 text-sm text-ink-secondary dark:ink-secondary">
+            <p className="mt-2 flex max-w-xl items-center gap-2 text-sm text-ink-secondary dark:text-ink-secondary">
               <LayoutDashboard className="h-3.5 w-3.5 text-emerald-400" />
               التحليلات المالية، التحكم الديناميكي بالعمولة، ومراقبة الإسكرو عبر Stripe Connect.
             </p>
@@ -74,22 +74,22 @@ export default function SuperDashboard() {
         {waiting ? (
           <DashboardSkeleton />
         ) : !overviewData ? (
-          <div className="rounded-2xl border border-slate-800 dark:border-default bg-slate-900/70 dark:bg-surface/70 p-10 text-center text-sm text-ink-secondary dark:ink-secondary">تعذر تحميل البيانات المالية حالياً. حاول التحديث لاحقاً.</div>
+          <div className="rounded-2xl border border-slate-800 dark:border-default bg-slate-900/70 dark:bg-bg-surface/70 p-10 text-center text-sm text-ink-secondary dark:text-ink-secondary">تعذر تحميل البيانات المالية حالياً. حاول التحديث لاحقاً.</div>
         ) : (
           <>
             <MetricCards data={overviewData} />
 
             <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-              <section className="rounded-2xl border border-slate-800 dark:border-default bg-slate-900/70 dark:bg-surface/70 p-5 shadow-lg shadow-black/20 xl:col-span-2">
+              <section className="rounded-2xl border border-slate-800 dark:border-default bg-slate-900/70 dark:bg-bg-surface/70 p-5 shadow-lg shadow-black/20 xl:col-span-2">
                 {series.isPending ? (
-                  <div className="h-72 animate-pulse rounded-xl bg-slate-800/50 dark:bg-elevated/50" />
+                  <div className="h-72 animate-pulse rounded-xl bg-slate-800/50 dark:bg-bg-elevated/50" />
                 ) : (
                   <RevenueChart data={seriesData} />
                 )}
               </section>
-              <section className="rounded-2xl border border-slate-800 dark:border-default bg-slate-900/70 dark:bg-surface/70 p-5 shadow-lg shadow-black/20">
+              <section className="rounded-2xl border border-slate-800 dark:border-default bg-slate-900/70 dark:bg-bg-surface/70 p-5 shadow-lg shadow-black/20">
                 {commission.isPending ? (
-                  <div className="h-72 animate-pulse rounded-xl bg-slate-800/50 dark:bg-elevated/50" />
+                  <div className="h-72 animate-pulse rounded-xl bg-slate-800/50 dark:bg-bg-elevated/50" />
                 ) : (
                   <CommissionController
                     global={commission.data!.global}
@@ -102,7 +102,7 @@ export default function SuperDashboard() {
               </section>
             </div>
 
-            <section className="rounded-2xl border border-slate-800 dark:border-default bg-slate-900/70 dark:bg-surface/70 p-5 shadow-lg shadow-black/20">
+            <section className="rounded-2xl border border-slate-800 dark:border-default bg-slate-900/70 dark:bg-bg-surface/70 p-5 shadow-lg shadow-black/20">
               {ledger.isPending ? (
                 <TableSkeletonBlock />
               ) : (
@@ -119,14 +119,14 @@ export default function SuperDashboard() {
 function TableSkeletonBlock() {
   return (
     <div>
-      <div className="mb-4 h-5 w-1/3 animate-pulse rounded bg-slate-800/60 dark:bg-elevated/60" />
+      <div className="mb-4 h-5 w-1/3 animate-pulse rounded bg-slate-800/60 dark:bg-bg-elevated/60" />
       <div className="overflow-hidden rounded-xl border border-slate-800 dark:border-default">
-        <div className="flex gap-6 border-b border-slate-800 dark:border-default bg-slate-900/60 dark:bg-surface/60 px-4 py-3">
-          {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-4 flex-1 animate-pulse rounded bg-slate-800/60 dark:bg-elevated/60" />)}
+        <div className="flex gap-6 border-b border-slate-800 dark:border-default bg-slate-900/60 dark:bg-bg-surface/60 px-4 py-3">
+          {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-4 flex-1 animate-pulse rounded bg-slate-800/60 dark:bg-bg-elevated/60" />)}
         </div>
         {Array.from({ length: 6 }).map((_, row) => (
           <div key={row} className="flex gap-6 border-b border-slate-800/70 dark:border-default/70 px-4 py-4 last:border-0">
-            {Array.from({ length: 8 }).map((_, col) => <div key={col} className="h-4 flex-1 animate-pulse rounded bg-slate-800/50 dark:bg-elevated/50" />)}
+            {Array.from({ length: 8 }).map((_, col) => <div key={col} className="h-4 flex-1 animate-pulse rounded bg-slate-800/50 dark:bg-bg-elevated/50" />)}
           </div>
         ))}
       </div>
