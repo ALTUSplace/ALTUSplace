@@ -267,7 +267,7 @@ export default function BlogArticleAgencyPrepPage() {
     >
       <div className="container mx-auto max-w-3xl space-y-8">
         <article className="space-y-8">
-          <header className="relative overflow-hidden rounded-3xl bg-[#1C1C1E] p-8 text-white shadow-2xl md:p-12">
+          <header className="relative overflow-hidden rounded-3xl bg-[var(--surface-inverse)] p-8 text-white shadow-2xl md:p-12">
             <div className="pointer-events-none absolute bottom-0 left-0 h-96 w-96 rounded-full bg-accent-clay-soft blur-3xl" />
             <div className="relative z-10 space-y-4">
               <span className="inline-block rounded-full bg-accent-clay px-3 py-1 text-xs font-bold uppercase tracking-widest text-[var(--primary-ink)]">
@@ -361,10 +361,10 @@ export default function BlogArticleAgencyPrepPage() {
               </Link>
             </div>
             <nav className="mt-6 flex flex-wrap items-center justify-center gap-3 text-sm">
-              <Link href="/blog/conditions-location-voiture-maroc" className="text-[#1C1C1E] underline">
+              <Link href="/blog/conditions-location-voiture-maroc" className="text-ink-primary underline">
                 {lang === "ar" ? "دليل الشروط" : lang === "fr" ? "Guide des conditions" : "Terms guide"}
               </Link>
-              <Link href="/blog/reserver-voiture-en-ligne-maroc" className="text-[#1C1C1E] underline">
+              <Link href="/blog/reserver-voiture-en-ligne-maroc" className="text-ink-primary underline">
                 {lang === "ar" ? "دليل الحجز" : lang === "fr" ? "Guide réservation" : "Booking guide"}
               </Link>
             </nav>
