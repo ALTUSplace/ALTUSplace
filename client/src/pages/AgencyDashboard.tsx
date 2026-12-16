@@ -753,6 +753,26 @@ export default function AgencyDashboard() {
       toast.success("تم تحديث بيانات الإعلان.");
     },
   });
+  const publishListing = trpc.listings.publish.useMutation({
+    onSuccess: async () => {
+      await Promise.all([fleet.refetch(), overview.refetch()]);
+      toast.success("الإعلان تنشر.");
+    },
+    onError: (error) => toast.error(error.message || "تعذر نشر الإعلان."),
+  });
+  const [resendState, setResendState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
+  const resendVerification = async () => {
+    setResendState("sending");
+    try {
+      const response = await fetch("/api/auth/partner/resend-verification", { method: "POST" });
+      setResendState(response.ok ? "sent" : "failed");
+      if (response.ok) toast.success("بعثنا ليك رابط التأكيد.");
+      else toast.error("ما قدرناش نبعثو الرابط. عاود المحاولة.");
+    } catch {
+      setResendState("failed");
+      toast.error("تعذر الاتصال بالخادم.");
+    }
+  };
   const setFleetStatus = trpc.listings.setFleetStatus.useMutation({
     onSuccess: () => {
       fleet.refetch();
@@ -1374,6 +1394,19 @@ export default function AgencyDashboard() {
           <section className="rounded-3xl border bg-card p-5 shadow-sm">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div>
+                {user && !user.emailVerified && (
+                  <div role="status" className="mb-4 flex flex-col gap-3 rounded-2xl border border-amber-400/50 bg-amber-50 p-4 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="font-bold">بريدك الإلكتروني مازال ما تأكدش.</p>
+                      <p className="mt-1">
+                        تقدر توجد إعلاناتك وتحفظها، ولكن ما غاديش تظهر للزبناء حتى تأكد البريد. الرابط تصيفطنا ليك فـ بريدك ملي سجلت.
+                      </p>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={resendVerification} disabled={resendState === "sending"}>
+                      {resendState === "sending" ? "كنبعثو..." : resendState === "sent" ? "تبعث الرابط" : "عاود بعث رابط التأكيد"}
+                    </Button>
+                  </div>
+                )}
                 <h2 className="text-xl font-bold">الأسطول والأسعار اليومية</h2>
                 <p className="text-sm text-muted-foreground">
                   {cars.length} سيارة · متوسط السعر <span className="font-bold text-foreground">{money(avgPrice)}</span> في اليوم
@@ -1458,7 +1491,19 @@ export default function AgencyDashboard() {
                               {publicationState(car.status) === "hidden" ? (
                                 <Badge variant="destructive">{publicationLabel.hidden}</Badge>
                               ) : publicationState(car.status) === "pending" ? (
-                                <Badge className="bg-amber-500 text-white">{publicationLabel.pending}</Badge>
+                                <span className="flex flex-wrap items-center gap-2">
+                                  <Badge className="bg-amber-500 text-white">{publicationLabel.pending}</Badge>
+                                  {user?.emailVerified && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => publishListing.mutate({ id: car.id })}
+                                      disabled={publishListing.isPending}
+                                    >
+                                      نشر
+                                    </Button>
+                                  )}
+                                </span>
                               ) : status === "Booked" ? (
                                 <Badge className="bg-sky-600">{fleetStatusLabel[status]}</Badge>
                               ) : status === "Maintenance" ? (
@@ -1722,7 +1767,19 @@ export default function AgencyDashboard() {
                               {publicationState(property.status) === "hidden" ? (
                                 <Badge variant="destructive">{publicationLabel.hidden}</Badge>
                               ) : publicationState(property.status) === "pending" ? (
-                                <Badge className="bg-amber-500 text-white">{publicationLabel.pending}</Badge>
+                                <span className="flex flex-wrap items-center gap-2">
+                                  <Badge className="bg-amber-500 text-white">{publicationLabel.pending}</Badge>
+                                  {user?.emailVerified && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => publishListing.mutate({ id: property.id })}
+                                      disabled={publishListing.isPending}
+                                    >
+                                      نشر
+                                    </Button>
+                                  )}
+                                </span>
                               ) : status === "Booked" ? (
                                 <Badge className="bg-sky-600">{property.status === "Rented" ? "مؤجَّر" : fleetStatusLabel[status]}</Badge>
                               ) : status === "Maintenance" ? (
