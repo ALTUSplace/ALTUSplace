@@ -40,10 +40,10 @@ export function FloatingWhatsAppButton({ phone, title, city, onContact }: Floati
       aria-label={label}
       title={label}
       onClick={onContact}
-      className="group fixed bottom-24 left-5 z-50 flex h-[50px] w-[50px] items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_10px_25px_-5px_rgba(37,211,102,0.55)] transition-transform duration-200 ease-out hover:scale-110 focus-visible:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/90 focus-visible:ring-offset-2 focus-visible:ring-offset-[#1a8c46] md:bottom-6 md:right-6 md:left-auto md:h-[60px] md:w-[60px]"
+      className="group fixed bottom-24 left-5 z-50 flex h-[50px] w-[50px] items-center justify-center rounded-full bg-[var(--whatsapp)] text-white shadow-[0_10px_25px_-5px_rgba(37,211,102,0.55)] transition-transform duration-200 ease-out hover:scale-110 focus-visible:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/90 focus-visible:ring-offset-2 focus-visible:ring-offset-[#1a8c46] md:bottom-6 md:right-6 md:left-auto md:h-[60px] md:w-[60px]"
     >
-      <span aria-hidden="true" className="wa-pulse-ring absolute inset-0 rounded-full bg-[#25D366]" />
-      <span className="relative rounded-full bg-[#25D366] shadow-inner" aria-hidden="true">
+      <span aria-hidden="true" className="wa-pulse-ring absolute inset-0 rounded-full bg-[var(--whatsapp)]" />
+      <span className="relative rounded-full bg-[var(--whatsapp)] shadow-inner" aria-hidden="true">
         <Phone className="h-6 w-6 fill-current md:h-7 md:w-7" />
       </span>
     </a>
