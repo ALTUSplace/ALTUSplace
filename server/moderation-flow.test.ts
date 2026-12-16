@@ -135,6 +135,9 @@ function context(role: "owner" | "admin" | "SUPER_ADMIN"): TrpcContext {
       // null keeps listings.create off the email branch, so no test can reach
       // the notification provider.
       email: null,
+      // A confirmed address is what makes a new listing public on create; the
+      // unverified path has its own test below.
+      emailVerifiedAt: new Date(),
       name: "Owner",
       loginMethod: "test",
       role,
@@ -192,6 +195,22 @@ describe("moderation flow — a registered agency publishes immediately, an admi
     expect(inserted).toBeDefined();
     expect(inserted?.values.status).toBe("Available");
     expect(inserted?.values.status).not.toBe("Pending");
+  });
+
+  it("keeps the listing a draft when the agency has not confirmed its address", async () => {
+    const fake = makeFakeDb(nothing);
+    useDb(fake);
+
+    const ctx = context("owner");
+    await appRouter
+      .createCaller({ ...ctx, user: { ...ctx.user!, emailVerifiedAt: null } })
+      .listings.create(createInput);
+
+    const inserted = fake.inserts.find((entry) => entry.table === listings);
+    expect(inserted?.values.status).toBe("Pending");
+    const notice = vi.mocked(safeNotifyUser).mock.calls[0]![0];
+    expect(notice.message).toMatch(/مسودة|brouillon/);
+    expect(notice.message).not.toMatch(/منشور الآن|est publiée/);
   });
 
   it("tells the vendor the listing is live, because it is", async () => {
