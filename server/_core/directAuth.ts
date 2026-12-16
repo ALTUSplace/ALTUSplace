@@ -5,6 +5,8 @@ import { getSessionCookieOptions } from "./cookies";
 import { sdk } from "./sdk";
 import { ENV } from "./env";
 import { logger } from "./logger";
+import { parse as parseCookieHeader } from "cookie";
+import { AUTH_INTENT_COOKIE } from "./routeGuard";
 import { normalizeSecret, safeEqual } from "./secretUtils";
 import { claimOwnerPassword, isOwnerConfigured, verifyOwnerPassword } from "./ownerAuth";
 
@@ -130,19 +132,22 @@ async function issueOwnerSession(req: Request, res: Response): Promise<void> {
  * signing secret live in the database (see ownerAuth.ts / sessionSecret.ts).
  */
 export function registerDirectAuthRoutes(app: Express) {
-  app.get("/api/auth/owner-status", async (_req: Request, res: Response) => {
+  app.get("/api/auth/owner-status", async (req: Request, res: Response) => {
+    // "setupAvailable: true" is free intelligence for anyone hunting the
+    // bootstrap token: it announces that the owner account is still unclaimed.
+    // It is answered only to a request that arrived through the operator's own
+    // login intent (the short-lived b2_auth_intent cookie set by
+    // startOwnerLogin), never to a bare unauthenticated GET.
+    const hasAuthIntent = parseCookieHeader(req.headers.cookie ?? "")[AUTH_INTENT_COOKIE] === "1";
+    const setupAvailable = hasAuthIntent && Boolean(normalizeSecret(ENV.ownerSetupToken));
     try {
-      // `setupAvailable` is a boolean, never the token itself: it tells the page
-      // whether the operator configured a bootstrap secret. Without it the page
-      // must not present a claim form, because /api/auth/owner-setup refuses
-      // every anonymous caller with 403 setup_disabled.
-      const setupAvailable = Boolean(normalizeSecret(ENV.ownerSetupToken));
-      res.json({ configured: await isOwnerConfigured(), setupAvailable });
+      const configured = await isOwnerConfigured();
+      res.json(hasAuthIntent ? { configured, setupAvailable } : { configured });
     } catch (error) {
       logger.warn("[DirectAuth] owner-status failed", {
         error: error instanceof Error ? error.message : String(error),
       });
-      res.json({ configured: false, setupAvailable: Boolean(normalizeSecret(ENV.ownerSetupToken)) });
+      res.json(hasAuthIntent ? { configured: false, setupAvailable } : { configured: false });
     }
   });
 
