@@ -27,8 +27,10 @@ this table in the same commit.
 |---|---|---|---|
 | `DATABASE_URL` | `postgresql://USER:PASSWORD@HOST:6543/DB` | `server/db.ts`, `server/_core/env.ts:12` | Every request 500s. Falls back to `SUPABASE_DB_URL` if unset. |
 | `JWT_SECRET` | **≥ 32 characters**, high entropy, no spaces | `server/_core/env.ts:64-69` | **FATAL — the process throws on boot.** `SECURITY: FATAL — JWT_SECRET is missing or shorter than 32 characters.` Also used as the cookie secret, falling back to `DIRECT_LOGIN_PASSWORD` if absent (`env.ts:8`). |
-| `SUPABASE_URL` | `https://<project-ref>.supabase.co` | `server/_core/env.ts:27` | Server-side Supabase calls fail. Falls back to `VITE_SUPABASE_URL`. |
-| `SUPABASE_SERVICE_ROLE_KEY` | `sb_secret_…` (new) or `eyJ…` (legacy JWT) | `server/_core/env.ts:28` | Anything reading past RLS fails. **Server-only — never expose to the client.** |
+| `SUPABASE_URL` | `https://<project-ref>.supabase.co` | `server/_core/env.ts:47`, then `server/storage.ts:20` | Server-side Supabase Storage calls fail. Falls back to `VITE_SUPABASE_URL`, a variable the client never reads. Read by one module only. |
+| `SUPABASE_SERVICE_ROLE_KEY` | `sb_secret_…` (new) or `eyJ…` (legacy JWT) | `server/_core/env.ts:48`, then `server/storage.ts:21` | Every upload and every `/storage/*` read fails. **Server-only — never expose to the client.** |
+
+These two are the whole media switch: they point at the project holding bucket `altusplace`, and nothing else in the app reads them. See `docs/storage-unification.md` for the move into the database project and how to verify it.
 
 ## 2. Required for migrations — and it must be a different port
 
