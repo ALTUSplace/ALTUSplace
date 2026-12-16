@@ -53,13 +53,13 @@ export default function RevenueChart({ data }: { data: RevenuePoint[] }) {
           <h2 className="text-lg font-bold text-slate-100 dark:text-ink-primary">تحليلات الإيرادات</h2>
           <p className="text-xs text-slate-500">Gross Booking Value (GBV) مقابل صافي إيرادات المنصة — آخر 12 شهراً</p>
         </div>
-        <div className="flex flex-wrap gap-1 rounded-lg bg-slate-800/80 dark:bg-elevated/80 p-1">
+        <div className="flex flex-wrap gap-1 rounded-lg bg-slate-800/80 dark:bg-bg-elevated/80 p-1">
           {FILTERS.map(({ key, label, icon: Icon }) => (
             <button
               key={key}
               type="button"
               onClick={() => setFilter(key)}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${filter === key ? "bg-cyan-500 text-slate-950" : "text-ink-secondary dark:ink-secondary hover:text-slate-200"}`}
+              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${filter === key ? "bg-cyan-500 text-slate-950" : "text-ink-secondary dark:text-ink-secondary hover:text-slate-200"}`}
             >
               <Icon className="h-3.5 w-3.5" />
               {label}
