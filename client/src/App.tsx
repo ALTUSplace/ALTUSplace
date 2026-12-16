@@ -33,10 +33,12 @@ const HomePage = lazy(() => import("./pages/Home"));
 const SearchPage = lazy(() => import("./pages/Search"));
 const PropertyDetailPage = lazy(() => import("./pages/PropertyDetailWithVideo"));
 const DisputeResolutionPage = lazy(() => import('./pages/DisputeResolution'));
+const TermsPage = lazy(() => import('./pages/TermsOfService'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPolicy'));
 const ConditionsUtilisationPage = lazy(() => import('./pages/ConditionsUtilisation'));
 const PolitiqueConfidentialitePage = lazy(() => import('./pages/PolitiqueConfidentialite'));
 const MentionsLegalesPage = lazy(() => import('./pages/MentionsLegales'));
+const RefundsCancellationsPage = lazy(() => import('./pages/RefundsCancellations'));
 const AddCarPage = lazy(() => import("./pages/AddCar"));
 const MyBookingsPage = lazy(() => import("./pages/MyBookings"));
 const HelpPage = lazy(() => import("./pages/Help"));
@@ -50,6 +52,9 @@ const BlogArticleRentalTermsPage = lazy(() =>
 );
 const BlogArticleBookingStepsPage = lazy(() =>
   import("./pages/BlogArticleBookingSteps")
+);
+const BlogArticleAgencyPrepPage = lazy(() =>
+  import("./pages/BlogArticleAgencyPrep")
 );
 const CarDetailsPage = lazy(() => import("./pages/CarDetails"));
 const AgencyProfilePage = lazy(() => import("./pages/AgencyProfile"));
@@ -71,7 +76,6 @@ const AgencyOnboardingPage = lazy(() => import("./pages/AgencyOnboarding"));
 const PartnerWithUsPage = lazy(() => import("./pages/PartnerWithUs"));
 const PartnerApplyPage = lazy(() => import("./pages/PartnerApply"));
 const LocationLandingPage = lazy(() => import("./pages/LocationLanding"));
-const RouteLandingPage = lazy(() => import("./pages/RouteLanding"));
 const PropertiesForRentPage = lazy(() => import("./pages/PropertiesForRent"));
 
 function PageLoader() {
@@ -181,9 +185,6 @@ function Router({ location }: { location: string }) {
       <Route path="/locations">{() => <Suspense fallback={<PageLoader />}><LocationLandingPage /></Suspense>}</Route>
       <Route path="/locations/:slug">{({ slug }) => <Redirect to={`/city/${slug}`} replace />}</Route>
       <Route path="/city/:slug">{({ slug }) => <Suspense fallback={<PageLoader />}><LocationLandingPage slug={slug} canonicalPath={`/city/${slug}`} /></Suspense>}</Route>
-      <Route path="/route/:slug">{({ slug }) => <Suspense fallback={<PageLoader />}><RouteLandingPage slug={slug} /></Suspense>}</Route>
-      <Route path="/fr/route/:slug">{({ slug }) => <Suspense fallback={<PageLoader />}><RouteLandingPage slug={slug} locale="fr" /></Suspense>}</Route>
-      <Route path="/en/route/:slug">{({ slug }) => <Suspense fallback={<PageLoader />}><RouteLandingPage slug={slug} locale="en" /></Suspense>}</Route>
       <Route path="/car/:id">
         {params => (
           <Suspense fallback={<PageLoader />}>
@@ -224,13 +225,11 @@ function Router({ location }: { location: string }) {
       <Route path="/admin/super">{() => <AccessGuard area="superadmin"><Suspense fallback={<PageLoader />}><SuperDashboardPage /></Suspense></AccessGuard>}</Route>
       <Route path="/admin/super/dashboard">{() => <AccessGuard area="superadmin"><Suspense fallback={<PageLoader />}><SuperAdminDashboardPage /></Suspense></AccessGuard>}</Route>
       <Route path="/dispute-resolution" component={DisputeResolutionPage} />
-      {/* One legal page since 2026-12-15: /terms and /refunds-cancellations carried
-          rules that contradicted it, so both now land on the single text. */}
-      <Route path="/terms">{() => <Redirect to="/conditions-utilisation" replace />}</Route>
+      <Route path="/terms">{() => <Suspense fallback={<PageLoader />}><TermsPage /></Suspense>}</Route>
       <Route path="/conditions-utilisation" component={ConditionsUtilisationPage} />
       <Route path="/politique-confidentialite" component={PolitiqueConfidentialitePage} />
       <Route path="/mentions-legales" component={MentionsLegalesPage} />
-      <Route path="/refunds-cancellations">{() => <Redirect to="/conditions-utilisation" replace />}</Route>
+      <Route path="/refunds-cancellations" component={RefundsCancellationsPage} />
       <Route path="/register">{() => <Suspense fallback={<PageLoader />}><RegisterPage /></Suspense>}</Route>
       <Route path="/login">{() => <Suspense fallback={<PageLoader />}><LoginPage /></Suspense>}</Route>
       <Route path="/owner-login">{() => <Suspense fallback={<PageLoader />}><AuthOnlyRoute><DirectLoginPage /></AuthOnlyRoute></Suspense>}</Route>
@@ -267,6 +266,9 @@ function Router({ location }: { location: string }) {
       </Route>
       <Route path={"/blog/reserver-voiture-en-ligne-maroc"}>
         <BlogArticleBookingStepsPage />
+      </Route>
+      <Route path={"/blog/preparer-agence-location-altusplace"}>
+        <BlogArticleAgencyPrepPage />
       </Route>
       <Route component={NotFound} />
       </Switch>
