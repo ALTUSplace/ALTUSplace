@@ -821,7 +821,7 @@ export default function PropertyDetailWithVideo() {
                               {rev.userName || (language === "fr" ? "Utilisateur ALTUSplace" : t("reviewsAnonymousUser"))}
                               {rev.isVerified && (
                                 /* The green wash carries the "verified" signal;
-                                   the label itself is ink-primary because
+                                   the label itself is text-ink-primary because
                                    --accent-green is a recorded AA debt on light
                                    surfaces (3.26:1 here, floor is 4.5:1). */
                                 <span className="inline-flex items-center gap-1 rounded-full bg-accent-green/10 px-2 py-0.5 text-[10px] font-bold text-ink-primary">
