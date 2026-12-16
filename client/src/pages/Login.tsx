@@ -208,13 +208,13 @@ export default function Login() {
             <Link href="/register" className="text-sm font-bold text-amber-700 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-300">
               {str("register")}
             </Link>
-            <button type="button" onClick={() => startOwnerLogin()} className="text-sm font-semibold text-ink-primary dark:ink-tertiary hover:text-amber-700 dark:hover:text-[var(--accent-amber)]">
+            <button type="button" onClick={() => startOwnerLogin()} className="text-sm font-semibold text-ink-primary dark:text-ink-tertiary hover:text-amber-700 dark:hover:text-[var(--accent-amber)]">
               {str("ownerLogin")}
             </button>
           </div>
         </form>
 
-        <Link href="/" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-ink-primary dark:ink-tertiary hover:text-amber-700 dark:hover:text-[var(--accent-amber)]">
+        <Link href="/" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-ink-primary dark:text-ink-tertiary hover:text-amber-700 dark:hover:text-[var(--accent-amber)]">
           <ArrowLeft className="h-4 w-4" />
           {str("back")}
         </Link>
