@@ -163,6 +163,22 @@ export const listings = pgTable("listings", {
   area: integer("area"), // العقارات — المساحة بالمتر المربع
   floor: integer("floor"), // العقارات — الطابق
   status: listingStatusEnum("status").default("Published").notNull(),
+  /**
+   * Review state, kept next to `status` because `status` alone cannot answer
+   * the agency's only question: "is my submission live, waiting, or refused?"
+   *
+   * `reviewSubmittedAt` is when the agency put this version in front of the
+   * owner. `createdAt` cannot serve: a resubmission after a rejection keeps the
+   * original row, so the wait would be measured from a date the agency no
+   * longer cares about.
+   * `reviewedAt` and `reviewNotes` are the owner's decision and, on a
+   * rejection, the reason the agency has to act on. The reason used to live
+   * only in `audit_logs.notes` and in the notification text, which meant the
+   * agency dashboard could show "rejected" and nothing else.
+   */
+  reviewSubmittedAt: timestamp("review_submitted_at"),
+  reviewedAt: timestamp("reviewed_at"),
+  reviewNotes: text("review_notes"),
   isFeatured: boolean("is_featured").default(false).notNull(),
   /**
    * Set once the upload pipeline has stamped the watermark over the stored
