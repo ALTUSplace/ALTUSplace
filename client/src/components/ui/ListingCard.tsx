@@ -49,7 +49,7 @@ const BADGE_CONFIG: Record<
   string,
   { labelKey: string; icon: typeof Award; className: string }
 > = {
-  "top-host": { labelKey: "badgeTopHost", icon: Award, className: "bg-ink-primary/85 dark:bg-surface/85 text-white" },
+  "top-host": { labelKey: "badgeTopHost", icon: Award, className: "bg-ink-primary/85 dark:bg-bg-surface/85 text-white" },
   premium: { labelKey: "badgePremium", icon: Star, className: "bg-accent-clay/90 text-[var(--primary-ink)]" },
   "instant-book": { labelKey: "badgeInstant", icon: Zap, className: "bg-accent-green/90 text-[var(--brand-navy)]" },
   featured: { labelKey: "badgeFeatured", icon: CheckCircle2, className: "bg-brand-gold-light text-brand-gold-dark" },
