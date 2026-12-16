@@ -13,7 +13,8 @@ import { LeadCaptureCard } from '@/components/ui/LeadCaptureCard';
 import { useFavorites } from '@/hooks/useFavorites';
 import { SearchBar } from '@/components/SearchBar';
 import { isCarCategory, isPropertyCategory } from '@/lib/categories';
-import { resolveCitySlug, cityLabelFr } from '@/data/moroccoCities';
+import { resolveCitySlug, cityLabel } from '@/data/moroccoCities';
+import { localizedTitle, originalLanguageProps } from '@/lib/i18n/listingContent';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useSEO } from '@/lib/seo';
 import { filterMarketplaceListings } from '@/lib/listingFilters';
@@ -98,12 +99,20 @@ export default function Home() {
           path: '/',
           type: 'website',
         }
-      : {
-          title: 'كراء السيارات والعقارات في المغرب | ALTUSplace',
-          description: 'احجز سيارات وعقارات للكراء في المغرب بضمان المنصة ودفع آمن: أسعار واضحة ووكالات محلية موثوقة.',
-          path: '/',
-          type: 'website',
-        },
+      : language === 'en'
+        ? {
+            title: 'Car rental and property in Morocco | ALTUSplace',
+            description:
+              'Book cars and homes in Morocco with platform protection and secure payment: clear prices and trusted local agencies.',
+            path: '/',
+            type: 'website',
+          }
+        : {
+            title: 'كراء السيارات والعقارات في المغرب | ALTUSplace',
+            description: 'احجز سيارات وعقارات للكراء في المغرب بضمان المنصة ودفع آمن: أسعار واضحة ووكالات محلية موثوقة.',
+            path: '/',
+            type: 'website',
+          },
   );
 
   // Normalise the shared catalogue once, then split it into the two bookable rails.
@@ -127,11 +136,8 @@ export default function Home() {
     .sort((a, b) => (a.pricePerDay ?? 0) - (b.pricePerDay ?? 0))
     .slice(0, 4);
 
-  const cityLabel = (slug: string) => {
-    if (language === 'ar') return resolveCitySlug(slug);
-    if (language === 'fr') return cityLabelFr(resolveCitySlug(slug));
-    return slug.charAt(0).toUpperCase() + slug.slice(1);
-  };
+  // The rail carries slugs; a listing carries the canonical Arabic city name.
+  const cityRailLabel = (slug: string) => cityLabel(resolveCitySlug(slug), language);
 
   const dealHref = (item: (typeof tomorrowListings)[number]) => {
     const base = isCarCategory(item.category)
@@ -281,7 +287,7 @@ export default function Home() {
                       }`}
                     >
                       <MapPin className={popular ? 'h-3.5 w-3.5' : 'h-3.5 w-3.5 text-ink-tertiary'} aria-hidden="true" />
-                      {cityLabel(slug)}
+                      {cityRailLabel(slug)}
                     </Link>
                   </li>
                 ))}
@@ -311,7 +317,7 @@ export default function Home() {
                     <div className="relative aspect-[16/10] w-full overflow-hidden">
                       <OptimizedImage
                         src={item.images?.[0] || item.imageUrl || ''}
-                        alt={item.title}
+                        alt={localizedTitle(item, language).text}
                         width={480}
                         height={300}
                         loading="lazy"
@@ -321,7 +327,12 @@ export default function Home() {
                       {item.isDemo === true && <DemoListingBadge className="absolute left-2 top-2" />}
                     </div>
                     <div className="flex flex-1 flex-col gap-2 border-t-2 border-accent-clay/70 p-4">
-                      <h3 className="line-clamp-1 text-sm font-bold leading-snug text-ink-primary">{item.title}</h3>
+                      <h3
+                        className="line-clamp-1 text-sm font-bold leading-snug text-ink-primary"
+                        {...originalLanguageProps(localizedTitle(item, language).isOriginal)}
+                      >
+                        {localizedTitle(item, language).text}
+                      </h3>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-base font-extrabold text-ink-primary">{hasValidPrice(item.pricePerDay) ? formatPrice(item.pricePerDay) : t('priceOnRequest')}</span>
                         <span className="inline-flex items-center gap-1 text-xs font-bold text-ink-secondary">
@@ -331,7 +342,7 @@ export default function Home() {
                       </div>
                       <span className="inline-flex items-center gap-1 text-[11px] font-bold text-ink-secondary">
                         <MapPin className="h-3 w-3 text-accent-clay" aria-hidden="true" />
-                        {item.city || cityLabel('casablanca')}
+                        {cityLabel(item.city, language) || cityLabel('الدار البيضاء', language)}
                       </span>
                       <span className="b2-press mt-auto inline-flex items-center justify-center gap-1.5 rounded-md bg-accent-clay px-4 py-2 text-xs font-extrabold text-[var(--primary-ink)] shadow-[var(--shadow-clay)] transition-colors group-hover:bg-accent-clay-hover">
                         {t('book_tomorrow_btn')}
@@ -449,6 +460,7 @@ export default function Home() {
                 id={String(item.id)}
                 title={item.title}
                 titleFr={item.titleFr}
+                titleEn={item.titleEn}
                 city={item.city}
                 pricePerDay={item.pricePerUnit}
                 priceUnit={item.priceUnit}
@@ -490,6 +502,7 @@ export default function Home() {
                 id={String(item.id)}
                 title={item.title}
                 titleFr={item.titleFr}
+                titleEn={item.titleEn}
                 city={item.city}
                 pricePerDay={item.pricePerUnit}
                 priceUnit={item.priceUnit}
