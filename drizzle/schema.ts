@@ -64,6 +64,16 @@ export const users = pgTable("users", {
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
   legalConsentVersion: varchar("legal_consent_version", { length: 80 }),
   legalConsentAt: timestamp("legal_consent_at"),
+  /**
+   * Email ownership. Null means the address was never confirmed: the account can
+   * log in and prepare its page, but it cannot publish a listing until this is
+   * set (the softer rule, see listings.create and listings.publish in
+   * server/routers.ts). The token is stored as a SHA-256 hash, so a leaked
+   * database row is not a usable link.
+   */
+  emailVerifiedAt: timestamp("email_verified_at"),
+  emailVerificationTokenHash: varchar("email_verification_token_hash", { length: 64 }),
+  emailVerificationSentAt: timestamp("email_verification_sent_at"),
 });
 
 /**
