@@ -66,6 +66,13 @@ export type RouteMetadata = {
   jsonLd?: Record<string, unknown>;
   /** True when the URL is not a real document: rendered as HTTP 404 + noindex. */
   notFound?: boolean;
+  /**
+   * Server-rendered content placed inside the app root. React replaces it on
+   * mount, so it exists for crawlers and for the first paint: a city page whose
+   * offers arrive only through client-side tRPC was, to Googlebot, an empty
+   * shell with a title.
+   */
+  bodyHtml?: string;
 };
 
 const DEFAULT_TITLE = "كراء السيارات والعقارات في المغرب | ALTUSplace";
@@ -178,6 +185,77 @@ async function countVisibleCarsInCity(city: string): Promise<number | null> {
   } catch {
     return null;
   }
+}
+
+type CityOffer = {
+  id: number;
+  title: string;
+  category: string | null;
+  city: string | null;
+  pricePerDay: number | null;
+  pricePerMonth: number | null;
+};
+
+/**
+ * The listings a city page will actually show, using the same visibility filter
+ * the page and the crawler must agree on. Returns null when the database cannot
+ * answer, and the caller then keeps the page indexable rather than deindexing it
+ * on a transient error, the same rule the route pages follow.
+ */
+async function visibleListingsInCity(city: string): Promise<CityOffer[] | null> {
+  try {
+    const db = await getDb();
+    if (!db) return null;
+    const rows = await db
+      .select({
+        id: listings.id,
+        title: listings.title,
+        description: listings.description,
+        imageUrl: listings.imageUrl,
+        images: listings.images,
+        category: listings.category,
+        city: listings.city,
+        ownerId: listings.ownerId,
+        ownerName: users.name,
+        pricePerDay: listings.pricePerDay,
+        pricePerMonth: listings.pricePerMonth,
+      })
+      .from(listings)
+      .leftJoin(users, eq(listings.ownerId, users.id))
+      .where(inArray(listings.status, SEO_LISTING_STATUSES));
+    const visible = filterMarketplaceListings(
+      rows.filter((row) => matchListingCity(row.city, city)).map((row) => ({ ...row, image: row.imageUrl })),
+    );
+    return visible.map((row) => ({
+      id: row.id,
+      title: row.title ?? "",
+      category: row.category ?? null,
+      city: row.city ?? null,
+      pricePerDay: row.pricePerDay ?? null,
+      pricePerMonth: row.pricePerMonth ?? null,
+    }));
+  } catch {
+    return null;
+  }
+}
+
+/** Server-rendered offers for a city page: a title, a price and a link each. */
+function cityOffersHtml(city: string, offers: CityOffer[], origin: string): string {
+  const items = offers
+    .map((offer) => {
+      const isCar = isCarCategory(offer.category ?? "");
+      const path = `/${isCar ? "car" : "property"}/${offer.id}`;
+      const price = isCar
+        ? `${Number(offer.pricePerDay ?? 0).toLocaleString("fr-MA")} MAD / jour`
+        : `${Number(offer.pricePerMonth ?? offer.pricePerDay ?? 0).toLocaleString("fr-MA")} MAD / mois`;
+      return `<li><a href="${escapeHtml(`${origin}${path}`)}">${escapeHtml(offer.title)}</a> — ${escapeHtml(price)}</li>`;
+    })
+    .join("");
+  return (
+    `<section><h1>${escapeHtml(`الكراء في ${city}`)}</h1>` +
+    `<p>${escapeHtml(`${offers.length} عرض متاح للكراء في ${city} عبر ALTUSplace.`)}</p>` +
+    `<ul>${items}</ul></section>`
+  );
 }
 
 async function listingMetadata(id: number, origin: string): Promise<RouteMetadata | null> {
@@ -431,10 +509,19 @@ export async function resolveRouteMetadata(pathname: string, origin: string = SE
     const city = cityFromSlug(cityMatch[1]);
     if (city) {
       const cityFr = cityLabelFr(city);
+      const offers = await visibleListingsInCity(city);
+      // null means the database could not answer: keep the page as it was rather
+      // than deindex it on a transient error.
+      const hasInventory = offers === null || offers.length > 0;
       return {
         ...base,
         title: `كراء السيارات والعقارات في ${city} | ALTUSplace`,
         description: `اكتشف سيارات وعقارات للكراء في ${city} (${cityFr}) مع ALTUSplace: وكالات محلية، أسعار واضحة، وحجز سهل.`,
+        // A city page with nothing on it is the worst page to rank, and today
+        // /city/deroua and friends are indexable and empty. Noindex until there
+        // is inventory; index the moment there is.
+        robots: hasInventory ? "index, follow, max-image-preview:large" : "noindex, follow",
+        bodyHtml: offers && offers.length > 0 ? cityOffersHtml(city, offers.slice(0, 4), origin) : "",
         jsonLd: {
           "@context": "https://schema.org",
           "@type": "BreadcrumbList",
@@ -587,7 +674,12 @@ export function applyPrerenderMetadata(template: string, metadata: RouteMetadata
         )
       : stripped;
 
-  return withLang.replace("</head>", `${tags}</head>`);
+  const withHead = withLang.replace("</head>", `${tags}</head>`);
+  if (!metadata.bodyHtml) return withHead;
+  return withHead.replace(
+    /(<div id="root"[^>]*>)([\s\S]*?)(<\/div>)/i,
+    (_match: string, open: string, _inner: string, close: string) => `${open}${metadata.bodyHtml}${close}`,
+  );
 }
 
 /**
