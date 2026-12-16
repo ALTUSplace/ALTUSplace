@@ -3,7 +3,11 @@ import { useLocation } from "wouter";
 import { hasLegalConsent } from "@/lib/legalDisclosure";
 import { LEGAL_CONSENT_EVENT } from "@/config/brand";
 
-const GA4_ID = import.meta.env.VITE_GA4_MEASUREMENT_ID as string | undefined;
+import { resolveGa4MeasurementId } from "@/lib/ga4";
+
+// Never trust the raw variable: a malformed id would load a tag that never
+// reports, which is worse than no tag because it looks like analytics works.
+const GA4_ID = resolveGa4MeasurementId(import.meta.env.VITE_GA4_MEASUREMENT_ID).id;
 const META_PIXEL_ID = import.meta.env.VITE_META_PIXEL_ID as string | undefined;
 const CONSENT_EVENT = LEGAL_CONSENT_EVENT;
 
