@@ -21,8 +21,14 @@ async function readJson(response: Response): Promise<LoginPayload | null> {
 import { useSEO } from "@/lib/seo";
 
 export default function Login() {
-  useSEO({ title: "دخول المستأجرين | ALTUSplace", description: "تسجيل الدخول إلى حسابك كمستأجر على ALTUSplace.", path: "/login", robots: "noindex, follow" });
-  const { direction, language } = useLanguage();
+  const { direction, language, t } = useLanguage();
+  useSEO({
+    title: t("loginSeoTitle"),
+    description: t("loginSeoDescription"),
+    path: "/login",
+    language,
+    robots: "noindex, follow",
+  });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
