@@ -220,7 +220,7 @@ export default function Register() {
             </p>
           ) : null}
 
-          <Button type="submit" disabled={loading || !accepted} className="mt-5 w-full gap-2 bg-emerald-700 dark:bg-[#047857] text-white hover:bg-emerald-800 dark:hover:bg-[#065F46]">
+          <Button type="submit" disabled={loading || !accepted} className="mt-5 w-full gap-2 bg-emerald-700 dark:bg-[var(--accent-green)] text-white hover:bg-emerald-800 dark:hover:bg-[var(--accent-green)]">
             <CheckCircle2 className="h-4 w-4" />
             {loading ? str("signingUp") : str("submit")}
           </Button>
@@ -229,7 +229,7 @@ export default function Register() {
             <Link href="/login" className="text-sm font-bold text-amber-700 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-300">
               {str("login")}
             </Link>
-            <button type="button" onClick={() => startOwnerLogin()} className="text-sm font-semibold text-[#1C1C1E] dark:text-[#A8ABB2] hover:text-amber-700 dark:hover:text-[#F2B441]">
+            <button type="button" onClick={() => startOwnerLogin()} className="text-sm font-semibold text-ink-primary dark:ink-tertiary hover:text-amber-700 dark:hover:text-[var(--accent-amber)]">
               {str("ownerLogin")}
             </button>
             <button type="button" onClick={() => window.location.assign("/terms")} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-700">
@@ -239,7 +239,7 @@ export default function Register() {
           </div>
         </form>
 
-        <Link href="/" className="inline-flex items-center gap-2 text-sm font-bold text-[#1C1C1E] dark:text-[#A8ABB2] hover:text-amber-700 dark:hover:text-[#F2B441]">
+        <Link href="/" className="inline-flex items-center gap-2 text-sm font-bold text-ink-primary dark:ink-tertiary hover:text-amber-700 dark:hover:text-[var(--accent-amber)]">
           <ArrowLeft className="h-4 w-4" />
           {str("back")}
         </Link>
