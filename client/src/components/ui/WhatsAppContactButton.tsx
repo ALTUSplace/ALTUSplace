@@ -34,7 +34,7 @@ export function WhatsAppContactButton({ number, message, onContact, className = 
       aria-label={label}
       title={label}
       onClick={onContact}
-      className={`w-full bg-[#25D366] hover:bg-[#1DA851] text-white font-bold px-5 py-3 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-lg transition-colors ${className}`.trim()}
+      className={`w-full bg-[var(--whatsapp)] hover:bg-[#1DA851] text-white font-bold px-5 py-3 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-lg transition-colors ${className}`.trim()}
     >
       <WhatsAppIcon className="w-4 h-4 shrink-0" />
       <span>{label}</span>
