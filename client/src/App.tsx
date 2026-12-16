@@ -35,6 +35,7 @@ const PropertyDetailPage = lazy(() => import("./pages/PropertyDetailWithVideo"))
 const DisputeResolutionPage = lazy(() => import('./pages/DisputeResolution'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPolicy'));
 const ConditionsUtilisationPage = lazy(() => import('./pages/ConditionsUtilisation'));
+const RefundsCancellationsPage = lazy(() => import('./pages/RefundsCancellations'));
 const PolitiqueConfidentialitePage = lazy(() => import('./pages/PolitiqueConfidentialite'));
 const MentionsLegalesPage = lazy(() => import('./pages/MentionsLegales'));
 const AddCarPage = lazy(() => import("./pages/AddCar"));
@@ -198,6 +199,10 @@ function Router({ location }: { location: string }) {
           wildcard used to swallow this path and render the public agency page
           with "agency not found" instead of the partner register/login form. */}
       <Route path="/agency/register">{() => <Suspense fallback={<PageLoader />}><AgencyOnboardingPage /></Suspense>}</Route>
+      {/* The address an agency owner types. It opens the same page on its
+          login tab instead of falling through to /agency/:id, which rendered
+          the public agency page with "agency not found". */}
+      <Route path="/agency/login">{() => <Suspense fallback={<PageLoader />}><AgencyOnboardingPage initialMode="login" /></Suspense>}</Route>
       {/* One public page per partner agency: its offers and the rating earned
           from real completed bookings. */}
       <Route path="/agency/:id">
@@ -233,7 +238,9 @@ function Router({ location }: { location: string }) {
       <Route path="/conditions-utilisation" component={ConditionsUtilisationPage} />
       <Route path="/politique-confidentialite" component={PolitiqueConfidentialitePage} />
       <Route path="/mentions-legales" component={MentionsLegalesPage} />
-      <Route path="/refunds-cancellations">{() => <Redirect to="/conditions-utilisation" replace />}</Route>
+      {/* The footer links to this page by name, so it opens a real page again
+          instead of bouncing to the terms text. */}
+      <Route path="/refunds-cancellations">{() => <Suspense fallback={<PageLoader />}><RefundsCancellationsPage /></Suspense>}</Route>
       <Route path="/register">{() => <Suspense fallback={<PageLoader />}><RegisterPage /></Suspense>}</Route>
       <Route path="/login">{() => <Suspense fallback={<PageLoader />}><LoginPage /></Suspense>}</Route>
       <Route path="/owner-login">{() => <Suspense fallback={<PageLoader />}><AuthOnlyRoute><DirectLoginPage /></AuthOnlyRoute></Suspense>}</Route>
