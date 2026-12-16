@@ -35,6 +35,10 @@ export function AdvancedMediaUpload({ onImagesUploaded }: AdvancedMediaUploadPro
   const [previews, setPreviews] = useState<string[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  // A saved upload has to be visible in the panel itself, not only in a toast:
+  // after «رفع الصور وحفظها» the screen used to return to the same two buttons
+  // with no confirmation, so the next button was the only proof it worked.
+  const [savedCount, setSavedCount] = useState(0);
   const previewsRef = useRef(previews);
   const uploadImage = trpc.storage.uploadImage.useMutation();
 
@@ -73,6 +77,7 @@ export function AdvancedMediaUpload({ onImagesUploaded }: AdvancedMediaUploadPro
 
     setSelectedFiles((current) => [...current, ...incoming]);
     setPreviews((current) => [...current, ...incoming.map((file) => URL.createObjectURL(file))]);
+    setSavedCount(0);
     toast.success(`تم اختيار ${incoming.length} صورة`);
   };
 
@@ -81,6 +86,7 @@ export function AdvancedMediaUpload({ onImagesUploaded }: AdvancedMediaUploadPro
     if (preview) URL.revokeObjectURL(preview);
     setSelectedFiles((current) => current.filter((_, itemIndex) => itemIndex !== index));
     setPreviews((current) => current.filter((_, itemIndex) => itemIndex !== index));
+    setSavedCount(0);
   };
 
   const handleClear = () => {
@@ -88,6 +94,7 @@ export function AdvancedMediaUpload({ onImagesUploaded }: AdvancedMediaUploadPro
     setSelectedFiles([]);
     setPreviews([]);
     setUploadProgress(0);
+    setSavedCount(0);
   };
 
   const handleStartUpload = async () => {
@@ -113,6 +120,7 @@ export function AdvancedMediaUpload({ onImagesUploaded }: AdvancedMediaUploadPro
         setUploadProgress(Math.round(((index + 1) / selectedFiles.length) * 100));
       }
       onImagesUploaded(uploadedImages);
+      setSavedCount(uploadedImages.length);
       toast.success('تم فحص الصور الأصلية ورفعها إلى التخزين الآمن بنجاح.');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'تعذر رفع الصور حالياً.');
@@ -189,6 +197,19 @@ export function AdvancedMediaUpload({ onImagesUploaded }: AdvancedMediaUploadPro
             </div>
           )}
 
+          {savedCount > 0 && !isUploading && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex items-start gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm font-semibold text-emerald-700 dark:text-emerald-300"
+            >
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
+              <span>
+                تم رفع {savedCount} {savedCount === 1 ? 'صورة' : 'صور'} وحفظها. الخطوة الجاية: اضغط «فحص الصور وإضافة السيارة» باش يتحفظ الإعلان.
+              </span>
+            </div>
+          )}
+
           <div className="flex flex-col sm:flex-row justify-end gap-3 pt-2">
             <Button type="button" variant="outline" onClick={handleClear} disabled={isUploading}>
               إلغاء الكل
@@ -199,7 +220,7 @@ export function AdvancedMediaUpload({ onImagesUploaded }: AdvancedMediaUploadPro
               disabled={isUploading}
               className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold gap-2"
             >
-              {isUploading ? 'جاري الرفع...' : 'رفع الصور وحفظها'}
+              {isUploading ? 'جاري الرفع...' : savedCount > 0 ? 'تم الرفع والحفظ ✓' : 'رفع الصور وحفظها'}
               {!isUploading && <CheckCircle2 className="w-4 h-4" />}
             </Button>
           </div>

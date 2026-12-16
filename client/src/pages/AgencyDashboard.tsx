@@ -48,6 +48,7 @@ import {
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { AdvancedMediaUpload } from "@/components/AdvancedMediaUpload";
 import { trpc } from "@/lib/trpc";
+import { publicationLabel, publicationState } from "@/lib/listingPublication";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { operationError, withTimeout } from "@/lib/mutationGuards";
 import { isPropertyCategory } from "@/lib/categories";
@@ -752,6 +753,26 @@ export default function AgencyDashboard() {
       toast.success("تم تحديث بيانات الإعلان.");
     },
   });
+  const publishListing = trpc.listings.publish.useMutation({
+    onSuccess: async () => {
+      await Promise.all([fleet.refetch(), overview.refetch()]);
+      toast.success("الإعلان تنشر.");
+    },
+    onError: (error) => toast.error(error.message || "تعذر نشر الإعلان."),
+  });
+  const [resendState, setResendState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
+  const resendVerification = async () => {
+    setResendState("sending");
+    try {
+      const response = await fetch("/api/auth/partner/resend-verification", { method: "POST" });
+      setResendState(response.ok ? "sent" : "failed");
+      if (response.ok) toast.success("بعثنا ليك رابط التأكيد.");
+      else toast.error("ما قدرناش نبعثو الرابط. عاود المحاولة.");
+    } catch {
+      setResendState("failed");
+      toast.error("تعذر الاتصال بالخادم.");
+    }
+  };
   const setFleetStatus = trpc.listings.setFleetStatus.useMutation({
     onSuccess: () => {
       fleet.refetch();
@@ -948,7 +969,10 @@ export default function AgencyDashboard() {
 
   const openAddCar = () => {
     setEditingCar(null);
-    setCarForm(emptyCarForm);
+    // Default the city to the agency's own city: a Casablanca agency that never
+    // touches the field used to publish a Casablanca car as a Marrakech one,
+    // because the form shipped with مراكش baked in.
+    setCarForm({ ...emptyCarForm, city: user?.agencyCity?.trim() || emptyCarForm.city });
     setCarImageUrl("");
     setCarImageProof("");
     setCarFormOpen(true);
@@ -1061,7 +1085,7 @@ export default function AgencyDashboard() {
 
   const openAddProperty = () => {
     setEditingProperty(null);
-    setPropertyForm(emptyPropertyForm);
+    setPropertyForm({ ...emptyPropertyForm, city: user?.agencyCity?.trim() || emptyPropertyForm.city });
     setPropertyImageUrl("");
     setPropertyImageProof("");
     setPropertyFormOpen(true);
@@ -1370,6 +1394,19 @@ export default function AgencyDashboard() {
           <section className="rounded-3xl border bg-card p-5 shadow-sm">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div>
+                {user && !user.emailVerified && (
+                  <div role="status" className="mb-4 flex flex-col gap-3 rounded-2xl border border-amber-400/50 bg-amber-50 p-4 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="font-bold">بريدك الإلكتروني مازال ما تأكدش.</p>
+                      <p className="mt-1">
+                        تقدر توجد إعلاناتك وتحفظها، ولكن ما غاديش تظهر للزبناء حتى تأكد البريد. الرابط تصيفطنا ليك فـ بريدك ملي سجلت.
+                      </p>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={resendVerification} disabled={resendState === "sending"}>
+                      {resendState === "sending" ? "كنبعثو..." : resendState === "sent" ? "تبعث الرابط" : "عاود بعث رابط التأكيد"}
+                    </Button>
+                  </div>
+                )}
                 <h2 className="text-xl font-bold">الأسطول والأسعار اليومية</h2>
                 <p className="text-sm text-muted-foreground">
                   {cars.length} سيارة · متوسط السعر <span className="font-bold text-foreground">{money(avgPrice)}</span> في اليوم
@@ -1426,7 +1463,15 @@ export default function AgencyDashboard() {
                               )}
                             </td>
                             <td className="px-3 py-3">
-                              <p className="max-w-56 truncate font-bold">{car.title}</p>
+                              <p className="max-w-56 truncate font-bold">
+                                {publicationState(car.status) === "public" ? (
+                                  <Link href={`/car/${car.id}`} className="hover:underline" target="_blank" rel="noreferrer">
+                                    {car.title}
+                                  </Link>
+                                ) : (
+                                  car.title
+                                )}
+                              </p>
                             </td>
                             <td className="px-3 py-3 text-muted-foreground">{car.city}</td>
                             <td className="px-3 py-3">
@@ -1443,7 +1488,23 @@ export default function AgencyDashboard() {
                             </td>
                             <td className="px-3 py-3 font-bold">{money(car.pricePerDay)}</td>
                             <td className="px-3 py-3">
-                              {status === "Booked" ? (
+                              {publicationState(car.status) === "hidden" ? (
+                                <Badge variant="destructive">{publicationLabel.hidden}</Badge>
+                              ) : publicationState(car.status) === "pending" ? (
+                                <span className="flex flex-wrap items-center gap-2">
+                                  <Badge className="bg-amber-500 text-white">{publicationLabel.pending}</Badge>
+                                  {user?.emailVerified && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => publishListing.mutate({ id: car.id })}
+                                      disabled={publishListing.isPending}
+                                    >
+                                      نشر
+                                    </Button>
+                                  )}
+                                </span>
+                              ) : status === "Booked" ? (
                                 <Badge className="bg-sky-600">{fleetStatusLabel[status]}</Badge>
                               ) : status === "Maintenance" ? (
                                 <Badge className="bg-amber-500 text-white">{fleetStatusLabel[status]}</Badge>
@@ -1677,7 +1738,15 @@ export default function AgencyDashboard() {
                                   <Home className="h-5 w-5" />
                                 </div>
                               )}
-                              <p className="max-w-56 truncate font-bold">{property.title}</p>
+                              <p className="max-w-56 truncate font-bold">
+                                {publicationState(property.status) === "public" ? (
+                                  <Link href={`/property/${property.id}`} className="hover:underline" target="_blank" rel="noreferrer">
+                                    {property.title}
+                                  </Link>
+                                ) : (
+                                  property.title
+                                )}
+                              </p>
                             </div>
                           </td>
                           <td className="px-3 py-3 text-muted-foreground">{property.propertyType ?? property.category}</td>
@@ -1694,15 +1763,31 @@ export default function AgencyDashboard() {
                           </td>
                           <td className="px-3 py-3 font-bold">{money(property.pricePerDay)}</td>
                           <td className="px-3 py-3 font-bold">{Number(property.pricePerMonth) > 0 ? money(property.pricePerMonth ?? 0) : <span className="text-ink-secondary">—</span>}</td>
-                          <td className="px-3 py-3">
-                            {status === "Booked" ? (
-                              <Badge className="bg-sky-600">{property.status === "Rented" ? "مؤجَّر" : fleetStatusLabel[status]}</Badge>
-                            ) : status === "Maintenance" ? (
-                              <Badge className="bg-amber-500 text-white">في الصيانة</Badge>
-                            ) : (
-                              <Badge className="bg-emerald-600">متاح</Badge>
-                            )}
-                          </td>
+                            <td className="px-3 py-3">
+                              {publicationState(property.status) === "hidden" ? (
+                                <Badge variant="destructive">{publicationLabel.hidden}</Badge>
+                              ) : publicationState(property.status) === "pending" ? (
+                                <span className="flex flex-wrap items-center gap-2">
+                                  <Badge className="bg-amber-500 text-white">{publicationLabel.pending}</Badge>
+                                  {user?.emailVerified && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => publishListing.mutate({ id: property.id })}
+                                      disabled={publishListing.isPending}
+                                    >
+                                      نشر
+                                    </Button>
+                                  )}
+                                </span>
+                              ) : status === "Booked" ? (
+                                <Badge className="bg-sky-600">{property.status === "Rented" ? "مؤجَّر" : fleetStatusLabel[status]}</Badge>
+                              ) : status === "Maintenance" ? (
+                                <Badge className="bg-amber-500 text-white">في الصيانة</Badge>
+                              ) : (
+                                <Badge className="bg-emerald-600">متاح</Badge>
+                              )}
+                            </td>
                           <td className="px-3 py-3">
                             <div className="flex flex-wrap items-center gap-2">
                               <select
