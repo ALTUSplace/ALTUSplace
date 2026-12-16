@@ -2,7 +2,7 @@ import type { Express, NextFunction, Request, Response } from "express";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { Ratelimit, type Duration } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
-import { CSP_HEADER_VALUE } from "../../shared/security/csp";
+import { CSP_HEADER_VALUE, DEV_CSP_HEADER_VALUE } from "../../shared/security/csp";
 import { ENV } from "./env";
 import { logger } from "./logger";
 
@@ -547,7 +547,13 @@ export function securityHeaders(_req: Request, res: Response, next: NextFunction
   res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
   // Single source of truth: identical to the vercel.json edge policy so server
   // and edge responses can never drift (enforced by server/cspParity.test.ts).
-  res.setHeader("Content-Security-Policy", CSP_HEADER_VALUE);
+  // Development gets the derived dev policy instead: Vite's dev server cannot
+  // run under the production policy, and relaxing the shared constant would
+  // have relaxed production with it.
+  res.setHeader(
+    "Content-Security-Policy",
+    process.env.NODE_ENV === "development" ? DEV_CSP_HEADER_VALUE : CSP_HEADER_VALUE,
+  );
   res.removeHeader("X-Powered-By");
   next();
 }
