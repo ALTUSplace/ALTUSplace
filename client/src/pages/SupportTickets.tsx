@@ -76,7 +76,7 @@ export default function SupportTickets() {
             <div>
               <span className="text-amber-500 text-xs font-extrabold uppercase tracking-widest">الدعم الفني المباشر</span>
               <h1 className="text-2xl md:text-3xl font-black text-white">مركز تذاكر الاستفسارات والمساعدة</h1>
-              <p className="mt-2 text-xs text-ink-secondary dark:ink-secondary">تذاكرك محفوظة في حسابك ويمكن لفريق الإدارة متابعة حالتها والرد عليها.</p>
+              <p className="mt-2 text-xs text-ink-secondary dark:text-ink-secondary">تذاكرك محفوظة في حسابك ويمكن لفريق الإدارة متابعة حالتها والرد عليها.</p>
             </div>
           </div>
           <Button
@@ -95,7 +95,7 @@ export default function SupportTickets() {
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <label className="space-y-2">
-                <span className="text-xs font-bold text-slate-300 dark:ink-secondary">موضوع التذكرة</span>
+                <span className="text-xs font-bold text-slate-300 dark:text-ink-secondary">موضوع التذكرة</span>
                 <input
                   type="text"
                   value={newSubject}
@@ -107,7 +107,7 @@ export default function SupportTickets() {
                 />
               </label>
               <label className="space-y-2">
-                <span className="text-xs font-bold text-slate-300 dark:ink-secondary">قسم التذكرة</span>
+                <span className="text-xs font-bold text-slate-300 dark:text-ink-secondary">قسم التذكرة</span>
                 <select
                   value={newCategory}
                   onChange={(event) => setNewCategory(event.target.value)}
@@ -121,7 +121,7 @@ export default function SupportTickets() {
               </label>
             </div>
             <label className="space-y-2 block">
-              <span className="text-xs font-bold text-slate-300 dark:ink-secondary">وصف التفاصيل</span>
+              <span className="text-xs font-bold text-slate-300 dark:text-ink-secondary">وصف التفاصيل</span>
               <textarea
                 value={newDescription}
                 onChange={(event) => setNewDescription(event.target.value)}
@@ -133,7 +133,7 @@ export default function SupportTickets() {
               />
             </label>
             <div className="flex justify-end gap-3">
-              <Button type="button" variant="outline" onClick={() => setIsCreating(false)} className="border-slate-700 dark:border-strong text-slate-300 dark:ink-secondary hover:bg-[var(--surface-inverse)] text-xs px-6 py-2.5 rounded-xl">
+              <Button type="button" variant="outline" onClick={() => setIsCreating(false)} className="border-slate-700 dark:border-strong text-slate-300 dark:text-ink-secondary hover:bg-[var(--surface-inverse)] text-xs px-6 py-2.5 rounded-xl">
                 إلغاء
               </Button>
               <Button type="submit" disabled={createTicket.isPending} className="bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-slate-950 font-bold text-xs px-6 py-2.5 rounded-xl shadow-lg">
@@ -150,7 +150,7 @@ export default function SupportTickets() {
           </h2>
 
           {ticketsQuery.isLoading ? (
-            <div className="rounded-2xl border border-slate-800 dark:border-default bg-[var(--surface-inverse)] p-10 text-center text-ink-secondary dark:ink-secondary">جاري تحميل تذاكرك...</div>
+            <div className="rounded-2xl border border-slate-800 dark:border-default bg-[var(--surface-inverse)] p-10 text-center text-ink-secondary dark:text-ink-secondary">جاري تحميل تذاكرك...</div>
           ) : ticketsQuery.isError ? (
             <div className="rounded-2xl border border-red-500/30 bg-red-950/30 p-8 text-center text-red-200">
               <AlertCircle className="mx-auto mb-3 h-7 w-7" />
@@ -158,7 +158,7 @@ export default function SupportTickets() {
               <Button variant="outline" onClick={() => ticketsQuery.refetch()} className="mt-4 border-red-400/40 text-red-100 hover:bg-red-900/40">إعادة المحاولة</Button>
             </div>
           ) : tickets.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-700 dark:border-strong bg-[var(--surface-inverse)]/60 p-10 text-center text-ink-secondary dark:ink-secondary">لا توجد تذاكر مرتبطة بحسابك. افتح تذكرة جديدة عند الحاجة.</div>
+            <div className="rounded-2xl border border-dashed border-slate-700 dark:border-strong bg-[var(--surface-inverse)]/60 p-10 text-center text-ink-secondary dark:text-ink-secondary">لا توجد تذاكر مرتبطة بحسابك. افتح تذكرة جديدة عند الحاجة.</div>
           ) : (
             <div className="space-y-4">
               {tickets.map((ticket) => (
@@ -169,18 +169,18 @@ export default function SupportTickets() {
                       <h3 className="text-sm font-extrabold text-white truncate">{ticket.subject}</h3>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[11px] bg-slate-800 dark:bg-elevated text-slate-300 dark:ink-secondary px-3 py-1 rounded-full">{ticket.category}</span>
+                      <span className="text-[11px] bg-slate-800 dark:bg-bg-elevated text-slate-300 dark:text-ink-secondary px-3 py-1 rounded-full">{ticket.category}</span>
                       <span className={`inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full font-bold ${ticket.status === 'Resolved' ? 'bg-emerald-500/20 text-emerald-400' : ticket.status === 'InProgress' ? 'bg-bg-muted text-ink-secondary' : 'bg-amber-500/20 text-amber-400'}`}>
                         {ticket.status === 'Resolved' ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
                         {statusLabel[ticket.status]}
                       </span>
                     </div>
                   </div>
-                  <p className="text-xs text-slate-300 dark:ink-secondary leading-6">{ticket.description}</p>
-                  <div className="text-xs text-slate-300 dark:ink-secondary bg-[var(--surface-inverse)]/60 p-4 rounded-xl border border-slate-800/80 dark:border-default/80 flex items-start gap-3">
+                  <p className="text-xs text-slate-300 dark:text-ink-secondary leading-6">{ticket.description}</p>
+                  <div className="text-xs text-slate-300 dark:text-ink-secondary bg-[var(--surface-inverse)]/60 p-4 rounded-xl border border-slate-800/80 dark:border-default/80 flex items-start gap-3">
                     <MessageSquare className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
                     <div>
-                      <span className="font-bold text-ink-secondary dark:ink-secondary block mb-1">{ticket.lastResponse ? `آخر رد من الدعم (${formatDate(ticket.respondedAt ?? ticket.createdAt)}):` : `تم فتح التذكرة في ${formatDate(ticket.createdAt)}:`}</span>
+                      <span className="font-bold text-ink-secondary dark:text-ink-secondary block mb-1">{ticket.lastResponse ? `آخر رد من الدعم (${formatDate(ticket.respondedAt ?? ticket.createdAt)}):` : `تم فتح التذكرة في ${formatDate(ticket.createdAt)}:`}</span>
                       <p>{ticket.lastResponse || 'تم استلام طلبكم وسيقوم فريق الدعم بالرد عليه.'}</p>
                     </div>
                   </div>
