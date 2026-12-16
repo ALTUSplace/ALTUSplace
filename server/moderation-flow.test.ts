@@ -181,8 +181,8 @@ beforeEach(() => {
   vi.mocked(alertAdmins).mockClear();
 });
 
-describe("moderation flow — listings are reviewed before they are public", () => {
-  it("creates a new listing as Pending, not Published", async () => {
+describe("moderation flow — a registered agency publishes immediately, an admin can still take a listing down", () => {
+  it("creates a new listing as Available, so it is public from the first second", async () => {
     const fake = makeFakeDb(nothing);
     useDb(fake);
 
@@ -190,10 +190,11 @@ describe("moderation flow — listings are reviewed before they are public", () 
 
     const inserted = fake.inserts.find((entry) => entry.table === listings);
     expect(inserted).toBeDefined();
-    expect(inserted?.values.status).toBe("Pending");
+    expect(inserted?.values.status).toBe("Available");
+    expect(inserted?.values.status).not.toBe("Pending");
   });
 
-  it("tells the vendor the listing is awaiting review instead of claiming it is live", async () => {
+  it("tells the vendor the listing is live, because it is", async () => {
     const fake = makeFakeDb(nothing);
     useDb(fake);
 
@@ -201,11 +202,12 @@ describe("moderation flow — listings are reviewed before they are public", () 
 
     expect(safeNotifyUser).toHaveBeenCalledTimes(1);
     const notice = vi.mocked(safeNotifyUser).mock.calls[0]![0];
-    // A Pending listing must never be announced as approved/published: the type
-    // and the dedupe key are what the real approval notification later reuses.
+    // The notice has to match the state of the row: an Available listing is in
+    // the catalogue, so calling it "awaiting review" would be the same lie the
+    // dashboard used to tell.
     expect(notice.type).toBe("system");
     expect(notice.dedupeKey).toBe(`listing-submitted:${OWNER_ID}:${INSERT_ID}`);
-    expect(notice.message).not.toMatch(/تم نشر|est publiée/);
+    expect(notice.message).toMatch(/منشور|publiée/);
     expect(alertAdmins).toHaveBeenCalledTimes(1);
   });
 
@@ -273,7 +275,7 @@ describe("moderation flow — listings are reviewed before they are public", () 
     expect(listingUpdate(approving.updates).status).not.toBe("Published");
   });
 
-  it("keeps a Pending listing Pending when its owner edits it, so an edit cannot skip review", async () => {
+  it("keeps a Pending listing Pending when its owner edits it, so an edit cannot make it public", async () => {
     const fake = makeFakeDb(() => [
       { id: LISTING_ID, imageUrl: IMAGE_URL, status: "Pending", pricePerDay: 400 },
     ]);
@@ -286,6 +288,34 @@ describe("moderation flow — listings are reviewed before they are public", () 
 
     expect(result.status).toBe("Pending");
     expect(listingUpdate(fake.updates).status).toBe("Pending");
+  });
+
+  it("does not resurrect a listing an admin hid when its owner edits it", async () => {
+    const fake = makeFakeDb(() => [
+      { id: LISTING_ID, imageUrl: IMAGE_URL, status: "Rejected", pricePerDay: 400 },
+    ]);
+    useDb(fake);
+
+    const result = await appRouter
+      .createCaller(context("owner"))
+      .listings.update({ id: LISTING_ID, title: "Dacia Duster 2021" });
+
+    expect(result.status).toBe("Rejected");
+    expect(listingUpdate(fake.updates).status).toBe("Rejected");
+  });
+
+  it("keeps a live listing live when its owner corrects a price", async () => {
+    const fake = makeFakeDb(() => [
+      { id: LISTING_ID, imageUrl: IMAGE_URL, status: "Available", pricePerDay: 400 },
+    ]);
+    useDb(fake);
+
+    const result = await appRouter
+      .createCaller(context("owner"))
+      .listings.update({ id: LISTING_ID, pricePerDay: 450 });
+
+    expect(result.status).toBe("Available");
+    expect(listingUpdate(fake.updates).status).toBe("Available");
   });
 
   it("counts Pending listings in the admin overview, not every Published one", async () => {

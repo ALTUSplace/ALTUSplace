@@ -161,8 +161,21 @@ const plugins = [
   vitePluginManusDebugCollector(),
 ];
 
+// A mistyped VITE_GA4_MEASUREMENT_ID shipped a dead analytics tag once already
+// (G-6KE90DZ3W instead of G-6KE9F0DZ3W). The runtime falls back to the known-good
+// id, and this warning makes the fallback visible in the build log.
+function warnOnInvalidGa4MeasurementId() {
+  const raw = process.env.VITE_GA4_MEASUREMENT_ID ?? "";
+  if (!/^G-[A-Za-z0-9]{10}$/.test(raw.trim())) {
+    console.warn(
+      `[ga4] VITE_GA4_MEASUREMENT_ID ${raw ? `"${raw}" is not a valid measurement id` : "is not set"}; ` +
+        "falling back to G-6KE9F0DZ3W.",
+    );
+  }
+}
+
 export default defineConfig({
-  plugins,
+  plugins: (warnOnInvalidGa4MeasurementId(), plugins),
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "client", "src"),

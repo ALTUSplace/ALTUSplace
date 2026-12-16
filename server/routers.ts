@@ -130,6 +130,7 @@ export const appRouter = router({
         agencyPhone: user.agencyPhone,
         agencyEmail: user.agencyEmail,
         agencyAddress: user.agencyAddress,
+        agencyCity: user.agencyCity,
         agencyWebsite: user.agencyWebsite,
         loginMethod: user.loginMethod,
         role: user.role,
@@ -2361,11 +2362,17 @@ export const appRouter = router({
           minLicenceYears: input.minLicenceYears,
           cancellationPolicy: input.cancellationPolicy,
           confirmationMode: input.confirmationMode,
-          status: "Pending",
+          // A listing a registered agency creates goes live immediately: we are
+          // supply-constrained, agencies are signed up in person, and a queue
+          // that hides new inventory teaches every new agency that the platform
+          // does not work. Taking a listing down stays possible through
+          // admin.moderateListing (status Rejected), which is the control that
+          // matters once a bad listing exists.
+          status: "Available",
         }).returning({ insertId: listings.id });
         const listingId = Number(inserted.insertId);
-        const notificationTitle = "تم استلام إعلانك للمراجعة / Annonce reçue pour examen";
-        const notificationMessage = `تم استلام إعلان «${input.title}» وهو الآن قيد المراجعة. سيتم إشعارك فور نشره.\n\nL'annonce «${input.title}» est en cours d'examen. Vous serez notifié dès sa publication.`;
+        const notificationTitle = "إعلانك منشور الآن / Votre annonce est publiée";
+        const notificationMessage = `إعلان «${input.title}» منشور الآن ويظهر للزبناء في البحث وعلى صفحته الخاصة.\n\nL'annonce «${input.title}» est publiée : elle apparaît dans la recherche et sur sa page.`;
         await safeNotifyUser({
           userId: ctx.user!.id,
           type: "system",
@@ -2431,13 +2438,12 @@ export const appRouter = router({
         if (fields.imageUrl !== undefined && (!imageVerificationProof || !verifyImageVerificationProof({ proof: imageVerificationProof, ownerId: ctx.user!.id, url: fields.imageUrl }))) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "يجب إعادة رفع الصورة عبر أداة الفحص الآمن قبل تعديلها." });
         }
-        // A Pending listing must stay Pending when its owner edits it: promoting it to
-        // "Published" here would let any single edit bypass the moderation review that
-        // listings.create deliberately routes the submission through. Only the owner
-        // (or an admin via admin.moderateListing) may move a listing to Published.
-        const nextStatus = owned[0].status === "Rejected" ? "Rejected"
-          : owned[0].status === "Pending" ? "Pending"
-          : "Published";
+        // An edit never changes a listing's publication state. Forcing
+        // "Published" here would resurrect a listing an admin deliberately hid;
+        // forcing "Pending" would silently unpublish a live listing every time
+        // its owner corrected a price. Only admin.moderateListing (and the
+        // owner's resubmitRejected, which goes back to review) move it.
+        const nextStatus = owned[0].status;
         await db.update(listings).set({ ...fields, ...(amenities ? { amenities: amenities.join(',') } : {}), status: nextStatus }).where(eq(listings.id, id));
         const priceChanged = fields.pricePerDay !== undefined && fields.pricePerDay !== owned[0].pricePerDay;
         await writeAuditLog({
