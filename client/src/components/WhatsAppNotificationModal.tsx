@@ -38,7 +38,7 @@ export function WhatsAppNotificationModal({ isOpen, onClose, bookingDetails }: W
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" dir="rtl">
-      <div className="bg-slate-950 dark:bg-page border border-slate-800 dark:border-default rounded-3xl p-8 max-w-md w-full space-y-6 shadow-2xl text-slate-100 dark:text-ink-primary">
+      <div className="bg-slate-950 dark:bg-bg-page border border-slate-800 dark:border-default rounded-3xl p-8 max-w-md w-full space-y-6 shadow-2xl text-slate-100 dark:text-ink-primary">
         
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-800 dark:border-default pb-4">
@@ -48,10 +48,10 @@ export function WhatsAppNotificationModal({ isOpen, onClose, bookingDetails }: W
             </div>
             <div>
               <h3 className="text-base font-extrabold text-white">إرسال إشعار WhatsApp / SMS</h3>
-              <p className="text-[10px] text-ink-secondary dark:ink-secondary">تواصل فوري وآلي مع الزبون أو الوكالة</p>
+              <p className="text-[10px] text-ink-secondary dark:text-ink-secondary">تواصل فوري وآلي مع الزبون أو الوكالة</p>
             </div>
           </div>
-          <button onClick={onClose} aria-label="Close" className="text-ink-secondary dark:ink-secondary hover:text-white text-sm font-bold">✕</button>
+          <button onClick={onClose} aria-label="Close" className="text-ink-secondary dark:text-ink-secondary hover:text-white text-sm font-bold">✕</button>
         </div>
 
         {sent ? (
@@ -60,12 +60,12 @@ export function WhatsAppNotificationModal({ isOpen, onClose, bookingDetails }: W
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <h4 className="text-lg font-bold text-white">تم الإرسال بنجاح عبر الواتساب!</h4>
-            <p className="text-xs text-ink-secondary dark:ink-secondary">تم توصيل الإشعار وتحديث سجل الحجز.</p>
+            <p className="text-xs text-ink-secondary dark:text-ink-secondary">تم توصيل الإشعار وتحديث سجل الحجز.</p>
           </div>
         ) : (
           <div className="space-y-4">
             <div className="space-y-1.5 text-end">
-              <label className="text-xs font-bold text-slate-300 dark:ink-secondary">إرسال إلى:</label>
+              <label className="text-xs font-bold text-slate-300 dark:text-ink-secondary">إرسال إلى:</label>
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
@@ -73,7 +73,7 @@ export function WhatsAppNotificationModal({ isOpen, onClose, bookingDetails }: W
                   className={`py-2.5 px-4 rounded-xl text-xs font-bold border transition-all ${
                     recipient === 'agency'
                       ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400'
-                      : 'bg-slate-900 dark:bg-surface border-slate-700 dark:border-strong text-ink-secondary dark:ink-secondary hover:bg-slate-800 dark:hover:bg-[var(--surface-inverse)]'
+                      : 'bg-slate-900 dark:bg-bg-surface border-slate-700 dark:border-strong text-ink-secondary dark:text-ink-secondary hover:bg-slate-800 dark:hover:bg-[var(--surface-inverse)]'
                   }`}
                 >
                   وكالة التأجير / العقارات
@@ -84,7 +84,7 @@ export function WhatsAppNotificationModal({ isOpen, onClose, bookingDetails }: W
                   className={`py-2.5 px-4 rounded-xl text-xs font-bold border transition-all ${
                     recipient === 'customer'
                       ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400'
-                      : 'bg-slate-900 dark:bg-surface border-slate-700 dark:border-strong text-ink-secondary dark:ink-secondary hover:bg-slate-800 dark:hover:bg-[var(--surface-inverse)]'
+                      : 'bg-slate-900 dark:bg-bg-surface border-slate-700 dark:border-strong text-ink-secondary dark:text-ink-secondary hover:bg-slate-800 dark:hover:bg-[var(--surface-inverse)]'
                   }`}
                 >
                   المستأجر / العميل
@@ -93,12 +93,12 @@ export function WhatsAppNotificationModal({ isOpen, onClose, bookingDetails }: W
             </div>
 
             <div className="space-y-1.5 text-end">
-              <label className="text-xs font-bold text-slate-300 dark:ink-secondary">نص الرسالة التلقائية</label>
+              <label className="text-xs font-bold text-slate-300 dark:text-ink-secondary">نص الرسالة التلقائية</label>
               <textarea
                 rows={4}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                className="w-full bg-slate-900 dark:bg-surface border border-slate-700 dark:border-strong rounded-xl p-3 text-xs text-white focus:outline-none focus:border-emerald-500 leading-relaxed resize-none"
+                className="w-full bg-slate-900 dark:bg-bg-surface border border-slate-700 dark:border-strong rounded-xl p-3 text-xs text-white focus:outline-none focus:border-emerald-500 leading-relaxed resize-none"
               />
             </div>
 
@@ -106,7 +106,7 @@ export function WhatsAppNotificationModal({ isOpen, onClose, bookingDetails }: W
               <Button
                 type="button"
                 onClick={onClose}
-                className="bg-slate-800 dark:bg-elevated hover:bg-slate-700 dark:hover:bg-[var(--surface-inverse)] text-slate-300 dark:ink-secondary font-bold px-5 py-2.5 rounded-xl text-xs"
+                className="bg-slate-800 dark:bg-bg-elevated hover:bg-slate-700 dark:hover:bg-[var(--surface-inverse)] text-slate-300 dark:text-ink-secondary font-bold px-5 py-2.5 rounded-xl text-xs"
               >
                 إلغاء
               </Button>
