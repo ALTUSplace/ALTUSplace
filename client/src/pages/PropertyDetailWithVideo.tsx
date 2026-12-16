@@ -177,7 +177,7 @@ export default function PropertyDetailWithVideo() {
   const arabicTitle = listing?.title || "";
   const description = language === "fr" && listing?.descriptionFr
     ? listing.descriptionFr
-    : (listing?.description || (language === "fr" ? "Aucune description fournie par le propriétaire." : "لم يضف المالك وصفاً لهذا الإعلان بعد."));
+    : (listing?.description || (language === "fr" ? "Aucune description fournie par le propriétaire." : language === "en" ? "No description provided by the owner." : "لم يضف المالك وصفاً لهذا الإعلان بعد."));
   const rawPrice = Number(listing?.pricePerDay);
   const safePrice = Number.isFinite(rawPrice) ? rawPrice : 0;
   const exactCoords = toExactCoords(listing?.lat, listing?.lng);
@@ -382,15 +382,15 @@ export default function PropertyDetailWithVideo() {
       return;
     }
     if (!startDate || !endDate) {
-      toast.error(language === "fr" ? "Veuillez sélectionner les dates" : "يرجى تحديد تاريخ البداية والنهاية");
+      toast.error(language === "fr" ? "Veuillez sélectionner les dates" : language === "en" ? "Please select the dates" : "يرجى تحديد تاريخ البداية والنهاية");
       return;
     }
     if (new Date(endDate) <= new Date(startDate)) {
-      toast.error(language === "fr" ? "La date de fin doit être après la date de début" : "تاريخ النهاية يجب أن يكون بعد تاريخ البداية");
+      toast.error(language === "fr" ? "La date de fin doit être après la date de début" : language === "en" ? "The return date must be after the pickup date" : "تاريخ النهاية يجب أن يكون بعد تاريخ البداية");
       return;
     }
     if (rangeBlocked) {
-      toast.error(language === "fr" ? "Cette période est déjà réservée — veuillez en choisir une autre" : "هذه الفترة محجوزة أو محجوبة — المرجو اختيار فترة أخرى");
+      toast.error(language === "fr" ? "Cette période est déjà réservée — veuillez en choisir une autre" : language === "en" ? "This period is already booked — please choose another one" : "هذه الفترة محجوزة أو محجوبة — المرجو اختيار فترة أخرى");
       return;
     }
     const checkoutParams = new URLSearchParams({
@@ -436,7 +436,7 @@ export default function PropertyDetailWithVideo() {
       {supportsMonthly && (
         <div
           role="group"
-          aria-label={language === "fr" ? "Mode de réservation" : "نوع الحجز"}
+          aria-label={language === "fr" ? "Mode de réservation" : language === "en" ? "Booking type" : "نوع الحجز"}
           className="flex rounded-full border border-border-default p-1"
         >
           <button
@@ -470,17 +470,17 @@ export default function PropertyDetailWithVideo() {
       <div className="space-y-4">
       <div className="flex items-center gap-2 text-sm font-bold text-ink-primary">
         <Calendar className="size-4 text-accent-clay" aria-hidden="true" />
-        {language === "fr" ? "Sélectionner les dates" : "اختر تواريخ الحجز"}
+        {language === "fr" ? "Sélectionner les dates" : language === "en" ? "Select dates" : "اختر تواريخ الحجز"}
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => { trackEvent("click_quick_date", { listing_id: listingId ?? params.id, listing_type: "property", mode: "tomorrow" }); applyQuickDates("tomorrow"); }} className="rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent-clay hover:text-ink-primary">{language === "fr" ? "Demain" : "غداً"}</button>
-        <button type="button" onClick={() => { trackEvent("click_quick_date", { listing_id: listingId ?? params.id, listing_type: "property", mode: "weekend" }); applyQuickDates("weekend"); }} className="rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent-clay hover:text-ink-primary">{language === "fr" ? "Week-end prochain" : "عطلة نهاية الأسبوع"}</button>
-        <button type="button" onClick={() => document.getElementById("booking-start")?.focus()} className="rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent-clay hover:text-ink-primary">{language === "fr" ? "Période personnalisée" : "نطاق مخصص"}</button>
+        <button type="button" onClick={() => { trackEvent("click_quick_date", { listing_id: listingId ?? params.id, listing_type: "property", mode: "tomorrow" }); applyQuickDates("tomorrow"); }} className="rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent-clay hover:text-ink-primary">{language === "fr" ? "Demain" : language === "en" ? "Tomorrow" : "غداً"}</button>
+        <button type="button" onClick={() => { trackEvent("click_quick_date", { listing_id: listingId ?? params.id, listing_type: "property", mode: "weekend" }); applyQuickDates("weekend"); }} className="rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent-clay hover:text-ink-primary">{language === "fr" ? "Week-end prochain" : language === "en" ? "Next weekend" : "عطلة نهاية الأسبوع"}</button>
+        <button type="button" onClick={() => document.getElementById("booking-start")?.focus()} className="rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent-clay hover:text-ink-primary">{language === "fr" ? "Période personnalisée" : language === "en" ? "Custom dates" : "نطاق مخصص"}</button>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
           <label htmlFor="booking-start" className="text-xs font-semibold text-ink-secondary">
-            {language === "fr" ? "Début" : "البداية"}
+            {language === "fr" ? "Début" : language === "en" ? "Start" : "البداية"}
           </label>
           <input
             id="booking-start"
@@ -492,7 +492,7 @@ export default function PropertyDetailWithVideo() {
         </div>
         <div className="space-y-1">
           <label htmlFor="booking-end" className="text-xs font-semibold text-ink-secondary">
-            {language === "fr" ? "Fin" : "النهاية"}
+            {language === "fr" ? "Fin" : language === "en" ? "End" : "النهاية"}
           </label>
           <input
             id="booking-end"
@@ -505,13 +505,13 @@ export default function PropertyDetailWithVideo() {
       </div>
       <div className="flex items-center justify-between text-sm">
         <span className="text-ink-secondary">
-          {daysCount} {language === "fr" ? "jours" : "أيام"}
+          {daysCount} {language === "fr" ? "jours" : language === "en" ? "days" : "أيام"}
         </span>
-        <span className="font-bold text-accent-clay">{totalPrice.toLocaleString("fr-MA")} {language === "fr" ? "MAD" : "درهم"}</span>
+        <span className="font-bold text-accent-clay">{totalPrice.toLocaleString("fr-MA")} {language === "fr" ? "MAD" : language === "en" ? "MAD" : "درهم"}</span>
       </div>
       {!rangeBlocked && startDate && endDate && (
         <p className="rounded-xl bg-bg-muted p-3 text-xs font-semibold text-ink-primary">
-          ✅ {language === "fr" ? "Disponible à vos dates." : "متاح في تواريخك."}
+          ✅ {language === "fr" ? "Disponible à vos dates." : language === "en" ? "Available on your dates." : "متاح في تواريخك."}
         </p>
       )}
       {rangeBlocked && (
@@ -522,7 +522,7 @@ export default function PropertyDetailWithVideo() {
           className="rounded-xl border border-destructive/30 bg-bg-muted p-3 text-xs font-bold text-destructive"
           role="alert"
         >
-          {language === "fr" ? "Période indisponible — déjà réservée." : "هذه الفترة محجوزة أو محجوبة — اختَر فترة أخرى."}
+          {language === "fr" ? "Période indisponible — déjà réservée." : language === "en" ? "Period unavailable — already booked." : "هذه الفترة محجوزة أو محجوبة — اختَر فترة أخرى."}
         </p>
       )}
       </div>
@@ -530,7 +530,7 @@ export default function PropertyDetailWithVideo() {
       <div className="space-y-4">
         <div className="flex items-center gap-2 text-sm font-bold text-ink-primary">
           <Calendar className="size-4 text-accent-clay" aria-hidden="true" />
-          {language === "fr" ? "Durée de location" : "مدة الإيجار"}
+          {language === "fr" ? "Durée de location" : language === "en" ? "Rental length" : "مدة الإيجار"}
         </div>
         <div className="grid grid-cols-2 gap-2">
           {monthPresets.map((m) => (
@@ -552,11 +552,11 @@ export default function PropertyDetailWithVideo() {
         <div className="rounded-2xl bg-bg-muted p-3 text-sm">
           <div className="flex items-center justify-between gap-3">
             <span className="text-ink-secondary">{t("madPerMonth")}</span>
-            <span className="shrink-0 font-semibold text-ink-primary">{formatPriceAmount(monthlyPrice)} {language === "fr" ? "MAD" : "درهم"}</span>
+            <span className="shrink-0 font-semibold text-ink-primary">{formatPriceAmount(monthlyPrice)} {language === "fr" ? "MAD" : language === "en" ? "MAD" : "درهم"}</span>
           </div>
           <div className="mt-1 flex items-center justify-between gap-3">
             <span className="text-ink-secondary">× {months} {language === "fr" ? "mois" : months === 1 ? "شهر" : "شهور"}</span>
-            <span className="shrink-0 font-bold text-accent-clay">{formatPriceAmount(monthlyTotal)} {language === "fr" ? "MAD" : "درهم"}</span>
+            <span className="shrink-0 font-bold text-accent-clay">{formatPriceAmount(monthlyTotal)} {language === "fr" ? "MAD" : language === "en" ? "MAD" : "درهم"}</span>
           </div>
         </div>
         <p className="text-center text-xs text-ink-secondary">
@@ -616,12 +616,12 @@ export default function PropertyDetailWithVideo() {
   // the three numeric facts a renter scans for; anything missing is dropped
   // rather than rendered as an em dash, so the row never shows empty cells.
   const specs = [
-    listing.rooms ? { icon: Bed, label: language === "fr" ? "Chambres" : "الغرف", value: String(listing.rooms) } : null,
+    listing.rooms ? { icon: Bed, label: language === "fr" ? "Chambres" : language === "en" ? "Bedrooms" : "الغرف", value: String(listing.rooms) } : null,
     listing.area && listing.area > 0
-      ? { icon: Ruler, label: language === "fr" ? "Surface" : "المساحة", value: `${listing.area} m²` }
+      ? { icon: Ruler, label: language === "fr" ? "Surface" : language === "en" ? "Area" : "المساحة", value: `${listing.area} m²` }
       : null,
     listing.floor !== null && listing.floor !== undefined
-      ? { icon: Layers, label: language === "fr" ? "Étage" : "الطابق", value: String(listing.floor) }
+      ? { icon: Layers, label: language === "fr" ? "Étage" : language === "en" ? "Floor" : "الطابق", value: String(listing.floor) }
       : null,
   ].filter((spec): spec is { icon: typeof Bed; label: string; value: string } => spec !== null);
 
@@ -635,14 +635,14 @@ export default function PropertyDetailWithVideo() {
       <div className="container mx-auto px-4 space-y-8">
         <div className="flex items-center justify-between gap-3 pt-6">
           <Button variant="ghost" onClick={() => window.history.back()} className="gap-2 px-0 text-ink-secondary">
-            <BackIcon className="size-4" aria-hidden="true" /> {language === "fr" ? "Retour aux résultats" : "العودة إلى النتائج"}
+            <BackIcon className="size-4" aria-hidden="true" /> {language === "fr" ? "Retour aux résultats" : language === "en" ? "Back to results" : "العودة إلى النتائج"}
           </Button>
           <div className="flex gap-2">
             <Button
               variant="outline"
               size="icon"
-              onClick={() => toast.success(language === "fr" ? "Lien copié" : "تم نسخ الرابط")}
-              aria-label={language === "fr" ? "Partager" : "مشاركة"}
+              onClick={() => toast.success(language === "fr" ? "Lien copié" : language === "en" ? "Link copied" : "تم نسخ الرابط")}
+              aria-label={language === "fr" ? "Partager" : language === "en" ? "Share" : "مشاركة"}
             >
               <Share2 className="size-4" aria-hidden="true" />
             </Button>
@@ -714,7 +714,7 @@ export default function PropertyDetailWithVideo() {
           images={galleryImages}
           title={title}
           direction={direction}
-          emptyLabel={language === "fr" ? "Aucune image fournie" : "لا توجد صورة مضافة"}
+          emptyLabel={language === "fr" ? "Aucune image fournie" : language === "en" ? "No photo provided" : "لا توجد صورة مضافة"}
         />
 
         <div className="grid gap-6 lg:grid-cols-4 lg:gap-8">
@@ -722,7 +722,7 @@ export default function PropertyDetailWithVideo() {
             {/* 4 — Description. Owner's own words, clamped until expanded. */}
             <section aria-labelledby="property-description-heading" className="rounded-3xl border border-border-subtle bg-bg-surface p-6">
               <h2 id="property-description-heading" className="mb-3 text-xl font-bold text-ink-primary">
-                {language === "fr" ? "Description" : "الوصف"}
+                {language === "fr" ? "Description" : language === "en" ? "Description" : "الوصف"}
               </h2>
               <p
                 className={
@@ -740,8 +740,8 @@ export default function PropertyDetailWithVideo() {
                   className="mt-2 text-sm font-bold text-accent-clay hover:underline"
                 >
                   {descriptionExpanded
-                    ? (language === "fr" ? "Réduire" : "عرض أقل")
-                    : (language === "fr" ? "Lire la suite" : "اقرأ المزيد")}
+                    ? (language === "fr" ? "Réduire" : language === "en" ? "Show less" : "عرض أقل")
+                    : (language === "fr" ? "Lire la suite" : language === "en" ? "Read more" : "اقرأ المزيد")}
                 </button>
               )}
             </section>
@@ -749,7 +749,7 @@ export default function PropertyDetailWithVideo() {
             {/* 5 — Location. Pinned only when the owner supplied real coordinates. */}
             <section aria-labelledby="property-location-heading" className="rounded-3xl border border-border-subtle bg-bg-surface p-6">
               <h2 id="property-location-heading" className="mb-4 text-xl font-bold text-ink-primary">
-                {language === "fr" ? "Localisation" : "الموقع"}
+                {language === "fr" ? "Localisation" : language === "en" ? "Location" : "الموقع"}
               </h2>
               {exactCoords ? (
                 <div className="space-y-3">
@@ -761,8 +761,8 @@ export default function PropertyDetailWithVideo() {
                         ? "La carte interactive n'est pas configurée sur cet environnement."
                         : "الخريطة التفاعلية غير مهيأة في هذه البيئة."
                     }
-                    openInMapsLabel={language === "fr" ? "Ouvrir dans Google Maps" : "افتح في خرائط جوجل"}
-                    loadingLabel={language === "fr" ? "Chargement de la carte…" : "جارٍ تحميل الخريطة…"}
+                    openInMapsLabel={language === "fr" ? "Ouvrir dans Google Maps" : language === "en" ? "Open in Google Maps" : "افتح في خرائط جوجل"}
+                    loadingLabel={language === "fr" ? "Chargement de la carte…" : language === "en" ? "Loading the map…" : "جارٍ تحميل الخريطة…"}
                     className="h-[280px] overflow-hidden rounded-2xl border border-border-subtle sm:h-[360px]"
                   />
                   <a
@@ -772,7 +772,7 @@ export default function PropertyDetailWithVideo() {
                     className="inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-accent-clay hover:underline"
                   >
                     <Navigation className="size-4" aria-hidden="true" />
-                    {language === "fr" ? "Itinéraire" : "الاتجاهات"}
+                    {language === "fr" ? "Itinéraire" : language === "en" ? "Directions" : "الاتجاهات"}
                   </a>
                 </div>
               ) : (
@@ -808,7 +808,7 @@ export default function PropertyDetailWithVideo() {
                     <p className="flex items-center gap-2 text-sm text-accent-amber">
                       <Star className="size-4 fill-accent-amber" aria-hidden="true" />
                       <span className="font-bold">{summary.average.toFixed(1)}</span>
-                      <span className="text-ink-secondary">({summary.count} {language === "fr" ? "avis" : "مراجعات"})</span>
+                      <span className="text-ink-secondary">({summary.count} {language === "fr" ? "avis" : language === "en" ? "reviews" : "مراجعات"})</span>
                     </p>
                     {listingQuery.data && canShowBreakdown(listingQuery.data.ratingBreakdown) && (
                       <RatingBreakdownBar scores={breakdownToScores(listingQuery.data.ratingBreakdown)} />
@@ -830,7 +830,7 @@ export default function PropertyDetailWithVideo() {
                               )}
                             </span>
                             <span className="shrink-0 text-xs text-ink-secondary">
-                              {new Date(rev.createdAt).toLocaleDateString(language === "fr" ? "fr-MA" : "ar-MA")}
+                              {new Date(rev.createdAt).toLocaleDateString(language === "fr" ? "fr-MA" : language === "en" ? "en-GB" : "ar-MA")}
                             </span>
                           </div>
                           <div className="flex items-center gap-1 text-accent-amber">
@@ -869,7 +869,7 @@ export default function PropertyDetailWithVideo() {
               )}
               {rangeBlocked && (
                 <p role="alert" className="mt-1 text-center text-[11px] font-bold text-destructive">
-                  {language === "fr" ? "Période indisponible — déjà réservée." : "هذه الفترة محجوزة أو محجوبة — اختَر فترة أخرى."}
+                  {language === "fr" ? "Période indisponible — déjà réservée." : language === "en" ? "Period unavailable — already booked." : "هذه الفترة محجوزة أو محجوبة — اختَر فترة أخرى."}
                 </p>
               )}
               <div className="mt-2 flex gap-2">
@@ -918,7 +918,7 @@ export default function PropertyDetailWithVideo() {
                 </p>
                 {supportsMonthly && (
                   <p className="mt-1 text-sm font-bold text-accent-clay">
-                    {language === "fr" ? "ou" : "أو"} {formatPriceAmount(monthlyPrice)} {t("madPerMonth")}
+                    {language === "fr" ? "ou" : language === "en" ? "or" : "أو"} {formatPriceAmount(monthlyPrice)} {t("madPerMonth")}
                   </p>
                 )}
               </div>
