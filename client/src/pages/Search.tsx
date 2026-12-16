@@ -34,6 +34,36 @@ const MapboxSearchMap = lazy(() => import('@/components/MapboxSearchMap'));
 
 const listingRoute = (item: ListingItem) => (item.type === 'property' ? `/property/${item.id}` : `/car/${item.id}`);
 
+/** Route metadata per language — English used to inherit the Arabic title. */
+const SEARCH_SEO: Record<'ar' | 'fr' | 'en', { title: string; description: string }> = {
+  ar: {
+    title: 'كراء السيارات والعقارات في المغرب',
+    description: 'قارن عروض كراء السيارات والعقارات في جميع مدن المغرب بأسعار واضحة وحجز آمن عبر الإنترنت.',
+  },
+  fr: {
+    title: 'Location de voitures et immobilier au Maroc',
+    description:
+      'Comparez les voitures et biens à louer dans toutes les villes du Maroc, avec prix transparents et réservation en ligne sécurisée.',
+  },
+  en: {
+    title: 'Car and property rental in Morocco',
+    description:
+      'Compare cars and properties to rent in every Moroccan city, with transparent prices and secure online booking.',
+  },
+};
+
+/**
+ * The results line reads "12 offres disponibles", not "Résultat(s) : 12
+ * offre(s) disponible(s)": a count with no plural rule is what produced the
+ * parenthesised forms. The number stays a separate span so it can be bold.
+ */
+function resultsCountLabel(language: 'ar' | 'fr' | 'en', count: number): { before: string; after: string } {
+  const plural = count > 1;
+  if (language === 'fr') return { before: '', after: plural ? ' offres disponibles' : ' offre disponible' };
+  if (language === 'en') return { before: '', after: plural ? ' available offers' : ' available offer' };
+  return { before: 'تم العثور على', after: plural ? ' عروض متاحة' : ' عرض متاح' };
+}
+
 export default function Search() {
   const [, setLocation] = useLocation();
   const { language, t, direction } = useLanguage();
@@ -231,12 +261,8 @@ export default function Search() {
   const resultsEmpty = !listingsQuery.isLoading && !listingsQuery.error && filteredListings.length === 0;
   const isThinSearch = hasActiveFilters || resultsEmpty;
   useSEO({
-    title: language === 'fr'
-      ? 'Location de voitures et immobilier au Maroc | ALTUSplace'
-      : 'كراء السيارات والعقارات في المغرب | ALTUSplace',
-    description: language === 'fr'
-      ? 'Comparez les voitures et biens à louer dans toutes les villes du Maroc, avec prix transparents et réservation en ligne sécurisée.'
-      : 'قارن عروض كراء السيارات والعقارات في جميع مدن المغرب بأسعار واضحة وحجز آمن عبر الإنترنت.',
+    title: SEARCH_SEO[language].title,
+    description: SEARCH_SEO[language].description,
     path: '/search',
     canonicalPath: '/search',
     language,
@@ -550,7 +576,16 @@ export default function Search() {
           <div className="lg:col-span-3 space-y-6">
             <div className="bg-bg-surface border border-border-subtle p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="text-sm text-ink-secondary">
-                {t('offersFoundPrefix')} <span className="text-accent-clay font-bold">{filteredListings.length}</span> {t('availableOffers')}
+                {(() => {
+                  const label = resultsCountLabel(language, filteredListings.length);
+                  return (
+                    <>
+                      {label.before ? `${label.before} ` : null}
+                      <span className="text-accent-clay font-bold">{filteredListings.length}</span>
+                      {label.after}
+                    </>
+                  );
+                })()}
               </div>
               <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
                 {/* View Toggle Buttons */}
