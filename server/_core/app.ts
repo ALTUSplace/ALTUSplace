@@ -32,6 +32,7 @@ import { verifyCron, verifyScheduledTask } from "../middleware/cronAuth";
 import { icalSyncHandler } from "../cron/icalSync";
 import { leaseRemindersHandler } from "../cron/leaseReminders";
 import { demoCleanupHandler } from "../cron/demoCleanup";
+import { listingVerificationHandler } from "../cron/listingVerification";
 import { logger } from "./logger";
 import { getDb } from "../db";
 import { sql } from "drizzle-orm";
@@ -171,6 +172,8 @@ export function createApp() {
   app.post("/api/cron/ical-sync", verifyCron, icalSyncHandler);
   app.post("/api/cron/lease-reminders", verifyCron, leaseRemindersHandler);
   app.post("/api/cron/demo-cleanup", verifyCron, demoCleanupHandler);
+  // Picks up submissions whose inline verification never wrote a decision.
+  app.post("/api/cron/listing-verification", verifyCron, listingVerificationHandler);
   // A health check that answers "ok" without touching the database is worse
   // than no health check: an uptime monitor stays green while the app cannot
   // serve a single page that needs data. One cheap round-trip, a 503 when it
