@@ -28,12 +28,48 @@ import { isPropertyCategory } from '@/lib/categories';
 import { trackEvent } from '@/lib/analytics';
 import { MarketplaceDisclaimer } from '@/components/MarketplaceDisclaimer';
 import { useSEO } from '@/lib/seo';
+import { BOOKING_TERMS_CONSENT_LABEL, BOOKING_TERMS_PATH, BOOKING_TERMS_VERSION, type BookingTermsLanguage } from '@shared/bookingTermsConsent';
 
 /**
  * Terms + breakdown copy for checkout. Kept beside the numbers it explains so
  * the three locales move together, and so the wording can state plainly that
  * ALTUSplace takes no commission and never holds the renter's money.
  */
+/**
+ * The consent control. A plain checkbox on purpose: unchecked when the page
+ * loads, blocking the submit until it is ticked, naming the terms and the
+ * withdrawal right in the customer's own language.
+ */
+function TermsConsentField({
+  accepted,
+  onChange,
+  language,
+}: {
+  accepted: boolean;
+  onChange: (next: boolean) => void;
+  language: BookingTermsLanguage;
+}) {
+  return (
+    <label className="flex items-start gap-2.5 rounded-xl border border-amber-300/50 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
+      <input
+        type="checkbox"
+        checked={accepted}
+        onChange={(event) => onChange(event.target.checked)}
+        required
+        aria-required="true"
+        className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer"
+        data-testid="checkout-terms-consent"
+      />
+      <span>
+        {BOOKING_TERMS_CONSENT_LABEL[language]}{' '}
+        <a href={BOOKING_TERMS_PATH} target="_blank" rel="noreferrer" className="underline font-semibold">
+          {BOOKING_TERMS_PATH}
+        </a>
+      </span>
+    </label>
+  );
+}
+
 const CHECKOUT_TERMS_COPY = {
   ar: {
     depositLabel: 'الضمان (كيتخلص عند الوكالة)',
@@ -52,7 +88,7 @@ const CHECKOUT_TERMS_COPY = {
     depositLabel: 'Caution (réglée à l’agence)',
     depositNote: 'Montant remboursable, restitué après le retour du véhicule si aucun dommage n’est constaté.',
     atAgencyLabel: 'Total à régler à l’agence',
-    atAgencyNote: 'ALTUSplace n’encaisse pas votre argent : la réservation est confirmée avec l’agence, le paiement et la caution se règlent directement avec elle. La plateforme est gratuite pour les agences — 0 dirham, aucune commission, aucun abonnement.',
+    atAgencyNote: 'ALTUSplace n’encaisse pas votre argent : la réservation est confirmée avec l’agence, le paiement et la caution se règlent directement avec elle. La plateforme est gratuite pour les agences — 0 MAD, aucune commission, aucun abonnement.',
     cancellationLabel: 'Annulation',
     cancellationFlexible: 'Annulation gratuite jusqu’à 48 h avant la prise en charge',
     cancellationModerate: 'Annulation gratuite jusqu’à 7 jours avant la prise en charge',
@@ -65,7 +101,7 @@ const CHECKOUT_TERMS_COPY = {
     depositLabel: 'Deposit (paid at the agency)',
     depositNote: 'Refundable, returned after the car comes back with no damage.',
     atAgencyLabel: 'Total to pay at the agency',
-    atAgencyNote: 'ALTUSplace does not take your money: the booking is confirmed with the agency and both payment and deposit are settled directly with it. The platform is free for agencies — 0 dirham, no commission, no subscription.',
+    atAgencyNote: 'ALTUSplace does not take your money: the booking is confirmed with the agency and both payment and deposit are settled directly with it. The platform is free for agencies — 0 MAD, no commission, no subscription.',
     cancellationLabel: 'Cancellation',
     cancellationFlexible: 'Free cancellation up to 48 hours before pickup',
     cancellationModerate: 'Free cancellation up to 7 days before pickup',
@@ -477,7 +513,12 @@ export default function CheckoutPage() {
 
   // Guests never need documents for the inquiry-only handoff; signed-in users
   // still must satisfy the full document requirement.
-  const canSubmit = isGuest || isFormValid;
+  // The customer's express acceptance of the terms. Unchecked by default, and
+  // required: the server refuses a booking that arrives without it, because the
+  // seven-day withdrawal right can only be waived by an agreement the customer
+  // actually gives at the moment of booking.
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const canSubmit = (isGuest || isFormValid) && termsAccepted;
 
   // Auth gate — persisted bookings belong to a signed-in user. Guests with a
   // WhatsApp handoff available complete the flow as an inquiry (lead) instead
@@ -591,6 +632,9 @@ export default function CheckoutPage() {
         // from the published monthly rate instead of `daily × 30 × months`.
         period: isMonthlyBooking ? 'monthly' : undefined,
         months: isMonthlyBooking ? months : undefined,
+        // The acceptance the customer just gave, with the version of the terms
+        // they were shown and the language they read it in.
+        termsConsent: { version: BOOKING_TERMS_VERSION, language: language as BookingTermsLanguage },
       });
       // Hand the booking off to WhatsApp as well, so the agency can coordinate
       // pickup and payment directly, then keep the persisted booking success
@@ -889,6 +933,7 @@ export default function CheckoutPage() {
                     <p>{t('checkoutGuestNote')}</p>
                   </div>
                 )}
+                <TermsConsentField accepted={termsAccepted} onChange={setTermsAccepted} language={language as BookingTermsLanguage} />
                 <Button
                   type="submit"
                   size="lg"
@@ -1009,6 +1054,7 @@ export default function CheckoutPage() {
                         {t('checkoutDocsReadyShort')}
                       </p>
                     ))}
+                    <TermsConsentField accepted={termsAccepted} onChange={setTermsAccepted} language={language as BookingTermsLanguage} />
                     <Button type="submit" size="lg" disabled={!canSubmit || isSubmitting} className="w-full bg-emerald-700 dark:bg-[#047857] text-white hover:bg-emerald-800 dark:hover:bg-[#065F46] disabled:pointer-events-auto disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:opacity-100 disabled:hover:bg-slate-300">
                       {isSubmitting ? <Loader2 className="me-2 h-5 w-5 animate-spin" /> : <MessageCircle className="me-2 h-5 w-5" />}
                       {isSubmitting ? t('checkoutSubmitting') : isGuest ? t('checkoutConfirmViaWhatsappWithTotal').replace('{total}', showTotalDisplay) : t('checkoutConfirmRequest')}
