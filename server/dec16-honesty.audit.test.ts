@@ -76,8 +76,11 @@ describe("the terms page renders one clean document", () => {
   });
 
   it("still falls back, and says so, for a document with no English version", () => {
-    const privacy = read("legal/politique-confidentialite.md");
-    const english = resolveLegalSection(privacy, "en");
+    // A synthetic Arabic-only document: the privacy policy itself is trilingual
+    // since 2026-12-17, and the fallback still has to hold for any document that
+    // is not (server/legal-trilingual.audit.test.ts asserts the published ones).
+    const arabicOnly = "<!-- lang:ar -->\n# عنوان\n\nنص عربي كافٍ للعرض.";
+    const english = resolveLegalSection(arabicOnly, "en");
     expect(english.requestedLanguage).toBe("en");
     expect(english.shownLanguage).toBe("ar");
   });
