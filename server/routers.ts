@@ -29,6 +29,7 @@ import { buildVoucherOwnerMessage, buildVoucherRenterMessage, createMapsSearchUr
 import { escapeIcal, parseIcalEvents, validateIcalImportUrl } from "../shared/ical";
 import { syncListingIcal } from "./ical";
 import { CANCELLATION_POLICY_VERSION, CANCELLATION_POLICY_TEXT, CANCELLATION_POLICY_FINGERPRINT } from "../shared/cancellationPolicySnapshot";
+import { invalidateListingMediaCache } from "./_core/storageProxy";
 import { createImageVerificationProof, ORIGINAL_IMAGE_REJECTION_MESSAGE, verifyImageVerificationProof, verifyOriginalListingImage } from "./imageVerification";
 import { applyListingWatermark } from "./imageWatermark";
 import { isRangeAvailable, overlaps, parseBlockedRanges, parseDateRange } from "./availability";
@@ -1248,9 +1249,14 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         const db = await getDb();
         if (!db) throw new Error('Database unavailable');
-        const [before] = await db.select({ status: listings.status, isFeatured: listings.isFeatured }).from(listings).where(eq(listings.id, input.listingId)).limit(1);
+        const [before] = await db.select({ status: listings.status, isFeatured: listings.isFeatured, ownerId: listings.ownerId }).from(listings).where(eq(listings.id, input.listingId)).limit(1);
         if (!before) throw new TRPCError({ code: 'NOT_FOUND', message: 'الإعلان غير موجود.' });
         await db.update(listings).set({ status: input.status, ...(input.isFeatured === undefined ? {} : { isFeatured: input.isFeatured }) }).where(eq(listings.id, input.listingId));
+        // Photos are public only while a public listing references them (see
+        // storageProxy.canReadListingMedia). Drop the cached key set so an
+        // approval makes them visible on the next image request instead of
+        // after the TTL, and an unpublish hides them immediately.
+        invalidateListingMediaCache(before.ownerId);
         // The unpublish path reuses this mutation with status 'Rejected', so a reason is
         // mandatory here too: without one the audit trail recorded a moderation decision
         // that nobody could later justify.
@@ -1288,6 +1294,7 @@ export const appRouter = router({
         }
         if (amenities !== undefined) patch.amenities = amenities.length ? amenities.join(',') : null;
         await db.update(listings).set(patch).where(eq(listings.id, listingId));
+        invalidateListingMediaCache(before.ownerId);
         await writeAuditLog({ actorId: ctx.user.id, action: 'listing.updated', entityType: 'listing', entityId: listingId, beforeData: before, afterData: input });
         return { success: true as const };
       }),
@@ -2439,6 +2446,7 @@ export const appRouter = router({
           : owned[0].status === "Pending" ? "Pending"
           : "Published";
         await db.update(listings).set({ ...fields, ...(amenities ? { amenities: amenities.join(',') } : {}), status: nextStatus }).where(eq(listings.id, id));
+        invalidateListingMediaCache(ctx.user!.id);
         const priceChanged = fields.pricePerDay !== undefined && fields.pricePerDay !== owned[0].pricePerDay;
         await writeAuditLog({
           actorId: ctx.user!.id,
@@ -2500,6 +2508,9 @@ export const appRouter = router({
           .where(and(eq(listings.id, input.id), eq(listings.ownerId, ctx.user!.id))).limit(1);
         if (!owned[0]) throw new Error('الإعلان غير موجود ضمن ممتلكاتك.');
         await db.delete(listings).where(eq(listings.id, input.id));
+        // The row is gone, so its photos are no longer public: the proxy serves
+        // a key only while a public listing still references it.
+        invalidateListingMediaCache(ctx.user!.id);
         return { success: true };
       }),
 
