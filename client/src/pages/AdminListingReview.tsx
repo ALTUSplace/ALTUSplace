@@ -27,6 +27,7 @@ import { trpcUnbatched as trpc } from "@/lib/trpcUnbatched";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { useDocumentTitle } from "@/lib/seo";
 import { describeListingStatus, formatDuration, reviewTimingSentence } from "@shared/listingReview";
+import { VerificationControls } from "@/components/moderation/VerificationControls";
 
 /**
  * The owner's review queue for listing submissions.
@@ -138,6 +139,8 @@ export default function AdminListingReview() {
             </Link>
           </div>
         </header>
+
+        <VerificationControls />
 
         <section className="grid gap-3 sm:grid-cols-3">
           <Card>
@@ -320,6 +323,14 @@ export function SubmissionCard({
             </Badge>
             <Badge variant="secondary" className="font-normal">بانتظارك منذ {waiting}</Badge>
           </div>
+          {item.reviewNotes ? (
+            // The verifier writes its reason here. On a held row that sentence is
+            // an explanation of the wait, not a refusal — the agency is told the
+            // same thing, so the owner reads it in the same words.
+            <p className="mt-2 rounded-lg bg-amber-50 px-2 py-1 text-xs text-amber-900">
+              سبب الإحالة: {item.reviewNotes}
+            </p>
+          ) : null}
         </div>
       </CardHeader>
       <CardContent className="grid gap-5 p-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
