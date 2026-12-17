@@ -42,6 +42,13 @@ export const ENV = {
   isProduction: process.env.NODE_ENV === "production",
   forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
+  // Automatic listing verification (server/verification/). Photos may go to the
+  // external vision model — Kamal decided that on 16 December, because a
+  // published listing photo is public anyway. "off" disables it without a code
+  // change, and with it off every submission holds instead of publishing.
+  // The registre de commerce has no switch here on purpose: it never leaves the
+  // server, so there is nothing to enable.
+  verifierExternalVision: process.env.VERIFIER_EXTERNAL_VISION ?? "allow",
   // Supabase Storage (object uploads + signed reads). The service-role key is
   // required because server-side uploads bypass Row Level Security.
   supabaseUrl: process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL ?? "",
