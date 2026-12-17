@@ -16,6 +16,7 @@ import { getDb } from "../db";
 import { listings, reviews, users } from "../../drizzle/schema";
 import { isCarCategory } from "../../client/src/lib/categories";
 import { filterMarketplaceListings } from "../../client/src/lib/listingFilters";
+import { listingOwnerFlags } from "../listingOwnerFlags";
 import { cityFromSlug, cityLabelFr, matchListingCity } from "../../client/src/data/moroccoCities";
 import { classifySpaPath } from "../../shared/routes/spaPaths";
 import {
@@ -203,8 +204,12 @@ async function listingMetadata(id: number, origin: string): Promise<RouteMetadat
         seats: listings.seats,
         fuelType: listings.fuelType,
         transmission: listings.transmission,
+        // The owner's openId is how the demo flag is derived everywhere else
+        // (server/listingOwnerFlags.ts); the sitemap and the page must agree.
+        ownerOpenId: users.openId,
       })
       .from(listings)
+      .leftJoin(users, eq(listings.ownerId, users.id))
       .where(and(eq(listings.id, id), inArray(listings.status, SEO_LISTING_STATUSES)))
       .limit(1);
     if (!listing) return null;
@@ -297,7 +302,11 @@ async function listingMetadata(id: number, origin: string): Promise<RouteMetadat
       description,
       image,
       type: isCar ? "product" : "place",
-      robots: "index, follow, max-image-preview:large",
+      // Demo inventory is seeded so the marketplace is not empty: it is not a
+      // real offer and must not be indexed. Same flag the demo chip uses.
+      robots: listingOwnerFlags({ openId: listing.ownerOpenId }).isDemo
+        ? "noindex, follow"
+        : "index, follow, max-image-preview:large",
       canonical: url,
       jsonLd: {
         "@context": "https://schema.org",
