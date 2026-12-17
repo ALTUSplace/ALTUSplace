@@ -21,7 +21,11 @@ import { fetchListingRatingBreakdown, fetchListingReviewSummary, normalizeSummar
 import { safeNotifyUser, buildEmailContent, sendWhatsAppText, normalizeWhatsAppNumber, alertAdmins } from "./notificationService";
 import { generateCarRentalContractPdf } from "./carRentalPdf";
 import { z } from "zod";
-import { storageGet, storagePut } from "./storage";
+import { storageGet, storagePut, storageRemove } from "./storage";
+import { rcApprovalState, rcDocumentShapeProblem, sha256Hex } from "./verification/rcDocument";
+import { INLINE_VERIFICATION_BUDGET_MS } from "./verification/listingVerifier";
+import { autoPublishDisabledByEnv, autoPublishEnabled, loadAgencyProfile, verifyAndApply } from "./verification/applyDecision";
+import { AGENCY_MESSAGES, type VerificationCode } from "../shared/listingVerification";
 import { generateServerCommercialLeasePdf } from "./commercialLeasePdf";
 import { createHeartbeatJob } from "./_core/heartbeat";
 import { calculateInvoiceTotals, createInvoiceNumber } from "./billing";
@@ -29,6 +33,7 @@ import { buildVoucherOwnerMessage, buildVoucherRenterMessage, createMapsSearchUr
 import { escapeIcal, parseIcalEvents, validateIcalImportUrl } from "../shared/ical";
 import { syncListingIcal } from "./ical";
 import { CANCELLATION_POLICY_VERSION, CANCELLATION_POLICY_TEXT, CANCELLATION_POLICY_FINGERPRINT } from "../shared/cancellationPolicySnapshot";
+import { invalidateListingMediaCache } from "./_core/storageProxy";
 import { createImageVerificationProof, ORIGINAL_IMAGE_REJECTION_MESSAGE, verifyImageVerificationProof, verifyOriginalListingImage } from "./imageVerification";
 import { applyListingWatermark } from "./imageWatermark";
 import { isRangeAvailable, overlaps, parseBlockedRanges, parseDateRange } from "./availability";
@@ -369,8 +374,32 @@ export const appRouter = router({
         commercialRegister: users.commercialRegister,
         whatsappPhone: users.whatsappPhone,
         whatsappNumber: users.whatsappNumber,
+        // The registre de commerce. The columns are read to run the verifier's
+        // own `rcApprovalState` over them — approval is bound to the file's
+        // sha256, so "approved" and "replaced since approval" are different
+        // facts and a boolean cannot carry them. The key and the hashes are
+        // stripped below: the key is private and a hash is a reusable
+        // fingerprint of a private document.
+        rcUploadedAt: users.rcDocumentUploadedAt,
+        rcMimeType: users.rcDocumentMimeType,
+        rcSize: users.rcDocumentSize,
+        rcVerifiedAt: users.rcVerifiedAt,
+        rcDocumentKey: users.rcDocumentKey,
+        rcDocumentSha256: users.rcDocumentSha256,
+        rcApprovedSha256: users.rcApprovedSha256,
       }).from(users).where(eq(users.id, ctx.user!.id)).limit(1);
-      return rows[0] ?? null;
+      const row = rows[0];
+      if (!row) return null;
+      const rcState = rcApprovalState({
+        document:
+          row.rcDocumentKey && row.rcDocumentSha256 && row.rcMimeType
+            ? { key: row.rcDocumentKey, mimeType: row.rcMimeType, byteSize: row.rcSize ?? 0, sha256: row.rcDocumentSha256 }
+            : null,
+        approvedAt: row.rcVerifiedAt,
+        approvedSha256: row.rcApprovedSha256,
+      });
+      const { rcDocumentKey: _key, rcDocumentSha256: _sha, rcApprovedSha256: _approvedSha, ...safe } = row;
+      return { ...safe, rcState };
     }),
     statusSummary: partnerProcedure.query(async ({ ctx }) => {
       const db = await getDb();
@@ -564,6 +593,152 @@ export const appRouter = router({
         .where(or(...conds))
         .orderBy(desc(auditLogs.createdAt))
         .limit(100);
+    }),
+
+    /**
+     * The registre de commerce, uploaded by the agency itself.
+     *
+     * The bytes go to a private prefix that only this account and an admin can
+     * read (see storageProxy), the sha256 is stored next to the key, and any
+     * existing approval is cleared: a new file is a new claim, and Kamal's
+     * approval was for the old bytes. Nothing here reads the document.
+     */
+    uploadRcDocument: partnerProcedure
+      .input(
+        z.object({
+          fileName: z.string().trim().min(1).max(160),
+          mimeType: z.enum(["application/pdf", "image/jpeg", "image/png", "image/webp"]),
+          contentBase64: z.string().min(1).max(21_000_000),
+        }),
+      )
+      .mutation(async ({ ctx, input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database unavailable");
+        const normalizedName =
+          input.fileName.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-120) || "registre-commerce";
+        const bytes = Buffer.from(input.contentBase64, "base64");
+        const sha256 = sha256Hex(bytes);
+        const shapeProblem = rcDocumentShapeProblem({
+          key: `users/${ctx.user!.id}/agency-documents/${normalizedName}`,
+          mimeType: input.mimeType,
+          byteSize: bytes.length,
+          sha256,
+        });
+        if (shapeProblem) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "الملف لا يصلح كوثيقة سجل تجاري: يجب أن يكون PDF أو صورة واضحة بين 20 كيلوبايت و15 ميجابايت.",
+          });
+        }
+
+        const uploaded = await storagePut(
+          `users/${ctx.user!.id}/agency-documents/${Date.now()}-${normalizedName}`,
+          bytes,
+          input.mimeType,
+        );
+        const previousKey = (await db
+          .select({ key: users.rcDocumentKey })
+          .from(users)
+          .where(eq(users.id, ctx.user!.id))
+          .limit(1))[0]?.key ?? null;
+
+        await db
+          .update(users)
+          .set({
+            rcDocumentKey: uploaded.key,
+            rcDocumentUploadedAt: new Date(),
+            rcDocumentMimeType: input.mimeType,
+            rcDocumentSize: bytes.length,
+            rcDocumentSha256: sha256,
+            rcVerifiedAt: null,
+            rcVerifiedBy: null,
+            rcApprovedSha256: null,
+          })
+          .where(eq(users.id, ctx.user!.id));
+
+        // The replaced file is removed rather than left behind: keeping an old
+        // RC in the bucket serves no purpose once it has been superseded.
+        if (previousKey && previousKey !== uploaded.key) {
+          try {
+            await storageRemove(previousKey);
+          } catch (error) {
+            console.error("[agency] could not delete the replaced RC document", error);
+          }
+        }
+
+        await writeAuditLog({
+          actorId: ctx.user!.id,
+          action: "agency.rc_uploaded",
+          entityType: "user",
+          entityId: ctx.user!.id,
+          afterData: { mimeType: input.mimeType, byteSize: bytes.length },
+          notes: "وثيقة سجل تجاري مرفوعة، بانتظار الاعتماد.",
+        });
+        await alertAdmins({
+          type: "system",
+          title: "سجل تجاري جديد للمراجعة / Registre de commerce à valider",
+          message: `رفعت ${ctx.user!.agencyName ?? ctx.user!.name ?? "وكالة"} وثيقة سجل تجاري. اعتمدها مرة واحدة لتصبح إعلاناتها تُنشر آلياً.`,
+          href: "/admin",
+          entityType: "user",
+          entityId: ctx.user!.id,
+          dedupeKey: `agency-rc-uploaded:${ctx.user!.id}:${sha256.slice(0, 12)}`,
+        });
+
+        return { key: uploaded.key, sha256 };
+      }),
+
+    /**
+     * "An agency can ask for its documents to be removed and that must actually
+     * delete them, not just hide them." The bytes are deleted first; the columns
+     * are cleared only once that succeeded, so a failed delete leaves the key on
+     * the row and can be retried instead of orphaning the object.
+     */
+    deleteMyDocuments: partnerProcedure.mutation(async ({ ctx }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable");
+      const [row] = await db
+        .select({ key: users.rcDocumentKey })
+        .from(users)
+        .where(eq(users.id, ctx.user!.id))
+        .limit(1);
+      const key = row?.key ?? null;
+
+      if (key) {
+        try {
+          await storageRemove(key);
+        } catch (error) {
+          console.error("[agency] RC deletion failed", error);
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "تعذر حذف الوثيقة. لم يُحذف شيء، أعد المحاولة.",
+          });
+        }
+      }
+
+      await db
+        .update(users)
+        .set({
+          rcDocumentKey: null,
+          rcDocumentUploadedAt: null,
+          rcDocumentMimeType: null,
+          rcDocumentSize: null,
+          rcDocumentSha256: null,
+          rcApprovedSha256: null,
+          rcVerifiedAt: null,
+          rcVerifiedBy: null,
+        })
+        .where(eq(users.id, ctx.user!.id));
+
+      await writeAuditLog({
+        actorId: ctx.user!.id,
+        action: "agency.documents_deleted",
+        entityType: "user",
+        entityId: ctx.user!.id,
+        afterData: { rcDocumentDeleted: Boolean(key) },
+        notes: "حذف الوكالة لوثيقة السجل التجاري بناءً على طلبها.",
+      });
+
+      return { success: true as const, deleted: Boolean(key) };
     }),
   }),
 
@@ -1367,6 +1542,9 @@ export const appRouter = router({
             availability: listings.availability,
             createdAt: listings.createdAt,
             reviewSubmittedAt: listings.reviewSubmittedAt,
+            // The verifier writes its reason here, so a held row reaches the
+            // owner with the sentence that explains why it is here.
+            reviewNotes: listings.reviewNotes,
             ownerId: listings.ownerId,
             ownerName: users.name,
             ownerEmail: users.email,
@@ -1417,6 +1595,11 @@ export const appRouter = router({
           // of the decision, or the measured review time would drift.
           ...(statusChanged ? { reviewedAt, reviewNotes } : {}),
         }).where(eq(listings.id, input.listingId));
+        // Photos are public only while a public listing references them (see
+        // storageProxy.canReadListingMedia). Drop the cached key set so an
+        // approval makes them visible on the next image request instead of
+        // after the TTL, and an unpublish hides them immediately.
+        invalidateListingMediaCache(before.ownerId);
         // The unpublish path reuses this mutation with status 'Rejected', so a reason is
         // mandatory here too: without one the audit trail recorded a moderation decision
         // that nobody could later justify.
@@ -1447,6 +1630,247 @@ export const appRouter = router({
         }
         return { success: true as const, status: input.status, review: describeListingStatus(input.status), reviewedAt, reviewNotes };
       }),
+    /**
+     * The kill switch, read back.
+     *
+     * `setAutoPublish` writes the row and returns the new value; nothing could
+     * read it, so a switch would have had to assume "on". Both halves are
+     * reported: the row, and whether `AUTO_PUBLISH_LISTINGS=off` is forcing it
+     * off regardless. The value comes from the verifier's own helpers, so there
+     * is exactly one reading of the rule.
+     */
+    verificationSettings: adminProcedure.query(async () => {
+      const db = await getDb();
+      const disabledByEnv = autoPublishDisabledByEnv();
+      if (!db) {
+        return { available: false as const, rowEnabled: true, effectiveEnabled: false, disabledByEnv };
+      }
+      // Two different questions, answered separately. `rowEnabled` is what the
+      // owner set and what the switch must display; `effectiveEnabled` is what
+      // the verifier will actually do, which the environment can force to false.
+      // Showing only the effective value would make the switch appear to move on
+      // its own the moment an operator set AUTO_PUBLISH_LISTINGS.
+      const [row] = await db
+        .select({ enabled: platformSettings.autoPublishEnabled })
+        .from(platformSettings)
+        .limit(1);
+      return {
+        available: true as const,
+        // The column is NOT NULL DEFAULT true, so no row means "never changed".
+        rowEnabled: row?.enabled ?? true,
+        effectiveEnabled: await autoPublishEnabled(db),
+        disabledByEnv,
+      };
+    }),
+    /**
+     * Agencies whose registre de commerce is waiting for a human.
+     *
+     * `approveAgencyRc` takes a userId, and nothing listed one, so the alert that
+     * says "approve it once" led to a screen with nothing to click. Oldest first,
+     * for the same reason the listing queue is oldest first.
+     */
+    pendingRcDocuments: adminProcedure.query(async () => {
+      const db = await getDb();
+      if (!db) return [];
+      const rows = await db.select({
+        userId: users.id,
+        agencyName: users.agencyName,
+        ownerName: users.name,
+        email: users.email,
+        phone: users.agencyPhone,
+        commercialRegister: users.commercialRegister,
+        uploadedAt: users.rcDocumentUploadedAt,
+        mimeType: users.rcDocumentMimeType,
+        size: users.rcDocumentSize,
+        verifiedAt: users.rcVerifiedAt,
+        approved: sql<boolean>`(${users.rcVerifiedAt} is not null and ${users.rcApprovedSha256} is not null and ${users.rcApprovedSha256} = ${users.rcDocumentSha256})`,
+      })
+        .from(users)
+        .where(isNotNull(users.rcDocumentKey))
+        .orderBy(asc(users.rcDocumentUploadedAt))
+        .limit(50);
+      return rows;
+    }),
+    /**
+     * RC approval, by hand, once per agency.
+     *
+     * This is the human half of the RC check that Kamal owns: the document never
+     * leaves the server, so he reads it in the admin panel and approves it here.
+     * The approval is bound to the file's sha256 — an agency that swaps the file
+     * afterwards loses the approval and its submissions hold again.
+     */
+    approveAgencyRc: adminProcedure
+      .input(z.object({ userId: z.number().int().positive() }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database unavailable");
+        const [agency] = await db
+          .select({
+            key: users.rcDocumentKey,
+            sha256: users.rcDocumentSha256,
+            agencyName: users.agencyName,
+            name: users.name,
+          })
+          .from(users)
+          .where(eq(users.id, input.userId))
+          .limit(1);
+        if (!agency?.key || !agency.sha256) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "لا توجد وثيقة سجل تجاري مرفوعة لهذه الوكالة." });
+        }
+
+        await db
+          .update(users)
+          .set({ rcVerifiedAt: new Date(), rcVerifiedBy: ctx.user.id, rcApprovedSha256: agency.sha256 })
+          .where(eq(users.id, input.userId));
+
+        await writeAuditLog({
+          actorId: ctx.user.id,
+          action: "agency.rc_approved",
+          entityType: "user",
+          entityId: input.userId,
+          // Truncated on purpose: the log records which file was approved, not a
+          // reusable fingerprint of a private document.
+          afterData: { approvedSha256Prefix: agency.sha256.slice(0, 12) },
+          notes: `اعتماد السجل التجاري لوكالة ${agency.agencyName ?? agency.name ?? input.userId}.`,
+        });
+
+        await safeNotifyUser({
+          userId: input.userId,
+          type: "system",
+          title: "تم اعتماد سجلكم التجاري / Registre de commerce validé",
+          message:
+            "تم اعتماد وثيقة السجل التجاري. من الآن تُنشر إعلاناتكم تلقائياً بعد التحقق الآلي، إلا إذا احتاجت مراجعة.\n\n" +
+            "Votre registre de commerce est validé. Vos annonces sont désormais publiées automatiquement après la vérification, sauf si elles nécessitent un examen.",
+          href: "/host",
+          entityType: "user",
+          entityId: input.userId,
+          dedupeKey: `agency-rc-approved:${input.userId}:${agency.sha256.slice(0, 12)}`,
+        });
+
+        return { success: true as const };
+      }),
+
+    /**
+     * The other half: he looked at the document and it is not acceptable. The
+     * reason is one of the codes the verifier already has agency copy for, so the
+     * message the agency receives is the same quality as an automatic one.
+     */
+    rejectAgencyRc: adminProcedure
+      .input(
+        z.object({
+          userId: z.number().int().positive(),
+          code: z.enum(["rc_unreadable", "rc_name_mismatch", "rc_number_mismatch", "rc_expired"]),
+          note: z.string().trim().max(500).optional(),
+        }),
+      )
+      .mutation(async ({ ctx, input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database unavailable");
+        await db
+          .update(users)
+          .set({ rcVerifiedAt: null, rcVerifiedBy: null, rcApprovedSha256: null })
+          .where(eq(users.id, input.userId));
+
+        const copy = AGENCY_MESSAGES[input.code as VerificationCode];
+        await writeAuditLog({
+          actorId: ctx.user.id,
+          action: "agency.rc_rejected",
+          entityType: "user",
+          entityId: input.userId,
+          afterData: { code: input.code },
+          notes: input.note ?? copy.ar,
+        });
+        await safeNotifyUser({
+          userId: input.userId,
+          type: "system",
+          title: "وثيقة السجل التجاري غير مقبولة / Registre de commerce non accepté",
+          // The manual rejection is the one place the action is not the wait line:
+          // a person has looked at the document and refused it, so the agency is
+          // asked for a new one, in all three languages.
+          message:
+            `${copy.ar}\nارفع وثيقة جديدة من صفحة حساب الوكالة.\n\n` +
+            `${copy.fr}\nTéléversez un nouveau document depuis le compte de l'agence.\n\n` +
+            `${copy.en}\nUpload a new document from the agency account.`,
+          href: "/host",
+          entityType: "user",
+          entityId: input.userId,
+          dedupeKey: `agency-rc-rejected:${input.userId}:${input.code}`,
+        });
+
+        return { success: true as const };
+      }),
+
+    /**
+     * The kill switch. One row, one click: off sends every submission to his
+     * queue again, on lets a fully-verified submission publish. It never requires
+     * a deploy, and `AUTO_PUBLISH_LISTINGS=off` in the environment overrides it to
+     * off for an operator without database access.
+     */
+    setAutoPublish: adminProcedure
+      .input(z.object({ enabled: z.boolean() }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database unavailable");
+        const [existing] = await db
+          .select({ id: platformSettings.id, enabled: platformSettings.autoPublishEnabled })
+          .from(platformSettings)
+          .limit(1);
+
+        if (existing) {
+          await db
+            .update(platformSettings)
+            .set({ autoPublishEnabled: input.enabled, updatedBy: ctx.user.id, updatedAt: new Date() })
+            .where(eq(platformSettings.id, existing.id));
+        } else {
+          await db.insert(platformSettings).values({ autoPublishEnabled: input.enabled, updatedBy: ctx.user.id });
+        }
+
+        await writeAuditLog({
+          actorId: ctx.user.id,
+          action: "platform.auto_publish_changed",
+          entityType: "platform_settings",
+          beforeData: { autoPublishEnabled: existing?.enabled ?? null },
+          afterData: { autoPublishEnabled: input.enabled },
+          notes: input.enabled ? "تشغيل النشر الآلي للإعلانات المتحققة." : "إيقاف النشر الآلي: كل الإعلانات ترجع لقائمة المراجعة.",
+        });
+
+        return { success: true as const, autoPublishEnabled: input.enabled };
+      }),
+
+    /** Re-run the verifier for one listing, from the admin queue. */
+    verifyListingNow: adminProcedure
+      .input(z.object({ listingId: z.number().int().positive() }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database unavailable");
+        const [listing] = await db
+          .select({
+            id: listings.id,
+            ownerId: listings.ownerId,
+            title: listings.title,
+            description: listings.description,
+            category: listings.category,
+            city: listings.city,
+            imageUrl: listings.imageUrl,
+            images: listings.images,
+          })
+          .from(listings)
+          .where(eq(listings.id, input.listingId))
+          .limit(1);
+        if (!listing) throw new TRPCError({ code: "NOT_FOUND", message: "الإعلان غير موجود." });
+        const agency = await loadAgencyProfile(db, listing.ownerId);
+        if (!agency) throw new TRPCError({ code: "NOT_FOUND", message: "حساب الوكالة غير موجود." });
+        const applied = await verifyAndApply({ db, submission: listing, agency });
+        await writeAuditLog({
+          actorId: ctx.user.id,
+          action: "listing.verification_rerun",
+          entityType: "listing",
+          entityId: listing.id,
+          afterData: { decision: applied.outcome.decision },
+        });
+        return { success: true as const, decision: applied.outcome.decision, status: applied.status };
+      }),
+
     updateListing: adminProcedure
       .input(z.object({
         listingId: z.number().int().positive(),
@@ -1478,6 +1902,7 @@ export const appRouter = router({
         }
         if (amenities !== undefined) patch.amenities = amenities.length ? amenities.join(',') : null;
         await db.update(listings).set(patch).where(eq(listings.id, listingId));
+        invalidateListingMediaCache(before.ownerId);
         await writeAuditLog({ actorId: ctx.user.id, action: 'listing.updated', entityType: 'listing', entityId: listingId, beforeData: before, afterData: input });
         return { success: true as const };
       }),
@@ -2575,30 +3000,80 @@ export const appRouter = router({
           reviewSubmittedAt: new Date(),
         }).returning({ insertId: listings.id });
         const listingId = Number(inserted.insertId);
-        const notificationTitle = "تم استلام إعلانك للمراجعة / Annonce reçue pour examen";
-        const notificationMessage = `تم استلام إعلان «${input.title}» وهو الآن قيد المراجعة. سيتم إشعارك فور نشره.\n\nL'annonce «${input.title}» est en cours d'examen. Vous serez notifié dès sa publication.`;
-        await safeNotifyUser({
-          userId: ctx.user!.id,
-          type: "system",
-          title: notificationTitle,
-          message: notificationMessage,
-          href: "/host",
-          entityType: "listing",
-          entityId: listingId,
-          dedupeKey: `listing-submitted:${ctx.user!.id}:${listingId}`,
-          email: ctx.user!.email ? { to: ctx.user!.email, subject: notificationTitle, ...buildEmailContent(notificationTitle, notificationMessage, "/host") } : undefined,
-        });
-        // Notify the admin inbox + operator accounts about the new submission.
-        await alertAdmins({
-          type: "system",
-          title: "إعلان جديد / Nouvelle annonce",
-          message: `أضاف ${ctx.user!.name ?? "شريك"} إعلان «${input.title}» (${input.city}) للمراجعة.`,
-          href: "/admin",
-          entityType: "listing",
-          entityId: listingId,
-          dedupeKey: `listing-submitted:${listingId}`,
-        });
-        return { success: true, listingId, status: "Pending" as const, review: describeListingStatus("Pending") };
+
+        // Verify before anyone is told anything. The agency gets one message and
+        // it is the decision, not a receipt followed by a correction a minute
+        // later, and the admin inbox only hears about it when it needs a person.
+        // The budget keeps the request bounded: photos the budget does not reach
+        // are recorded as unverified, which is a hold, never a publish.
+        // A first submission is verified. A resubmission is not: it already carries
+        // a decision from a person (it was rejected), and auto-publishing the second
+        // attempt would let a listing bounce until it slipped past the checks. It
+        // goes back to Kamal's queue with the reason the agency was given.
+        const agency = await loadAgencyProfile(db, ctx.user!.id);
+        let verified: { status: "Published" | "Pending" | "Rejected"; decision: string } | null = null;
+        if (agency) {
+          try {
+            const applied = await verifyAndApply({
+              db,
+              agency,
+              deadlineMs: INLINE_VERIFICATION_BUDGET_MS,
+              submission: {
+                id: listingId,
+                ownerId: ctx.user!.id,
+                title: input.title,
+                description: input.description ?? null,
+                category: input.category,
+                city: input.city,
+                imageUrl: input.imageUrl ?? null,
+                images: null,
+              },
+            });
+            verified = { status: applied.status, decision: applied.outcome.decision };
+          } catch (error) {
+            // verifyAndApply turns its own failures into a hold; reaching here
+            // means the write itself failed, so the receipt below is the honest
+            // fallback and the row stays Pending for the cron sweep.
+            console.error("[verifier] could not apply the decision inline", error);
+          }
+        }
+
+        if (!verified) {
+          const notificationTitle = "تم استلام إعلانك للمراجعة / Annonce reçue pour examen";
+          const notificationMessage = `تم استلام إعلان «${input.title}» وهو الآن قيد المراجعة. سيتم إشعارك فور نشره.\n\nL'annonce «${input.title}» est en cours d'examen. Vous serez notifié dès sa publication.`;
+          await safeNotifyUser({
+            userId: ctx.user!.id,
+            type: "system",
+            title: notificationTitle,
+            message: notificationMessage,
+            href: "/host",
+            entityType: "listing",
+            entityId: listingId,
+            dedupeKey: `listing-submitted:${ctx.user!.id}:${listingId}`,
+            email: ctx.user!.email ? { to: ctx.user!.email, subject: notificationTitle, ...buildEmailContent(notificationTitle, notificationMessage, "/host") } : undefined,
+          });
+          // Notify the admin inbox + operator accounts about the new submission.
+          await alertAdmins({
+            type: "system",
+            title: "إعلان جديد / Nouvelle annonce",
+            message: `أضاف ${ctx.user!.name ?? "شريك"} إعلان «${input.title}» (${input.city}) للمراجعة.`,
+            href: "/admin",
+            entityType: "listing",
+            entityId: listingId,
+            dedupeKey: `listing-submitted:${listingId}`,
+          });
+        }
+
+        const finalStatus = verified?.status ?? ("Pending" as const);
+        return {
+          success: true,
+          listingId,
+          status: finalStatus,
+          // The same descriptor the review queue renders, so the agency dashboard
+          // reads the outcome from one vocabulary rather than two.
+          review: describeListingStatus(finalStatus),
+          decision: verified?.decision ?? null,
+        };
       }),
 
     update: partnerProcedure
@@ -2665,6 +3140,7 @@ export const appRouter = router({
           status: nextStatus,
           ...(resubmit ? { reviewSubmittedAt: reviewedAt, reviewedAt: null, reviewNotes: null } : {}),
         }).where(eq(listings.id, id));
+        invalidateListingMediaCache(ctx.user!.id);
         const priceChanged = fields.pricePerDay !== undefined && fields.pricePerDay !== owned[0].pricePerDay;
         await writeAuditLog({
           actorId: ctx.user!.id,
@@ -2718,6 +3194,7 @@ export const appRouter = router({
         const resubmittedAt = new Date();
         await db.update(listings).set({ title: input.title, description: input.description, pricePerDay: input.pricePerDay, city: input.city, imageUrl: input.imageUrl, officeType: input.officeType, rentalPeriod: input.rentalPeriod, amenities: input.amenities?.join(',') || null, status: "Pending", reviewSubmittedAt: resubmittedAt, reviewedAt: null, reviewNotes: null }).where(eq(listings.id, input.id));
         await writeAuditLog({ actorId: ctx.user!.id, action: "listing.resubmitted", entityType: "listing", entityId: input.id, afterData: { status: "Pending" } });
+
         // Notify the admin inbox + operator accounts that a listing is back for review.
         await alertAdmins({
           type: "system",
@@ -2739,7 +3216,28 @@ export const appRouter = router({
         const owned = await db.select({ id: listings.id }).from(listings)
           .where(and(eq(listings.id, input.id), eq(listings.ownerId, ctx.user!.id))).limit(1);
         if (!owned[0]) throw new Error('الإعلان غير موجود ضمن ممتلكاتك.');
+        const photoKeys = (await db
+          .select({ imageUrl: listings.imageUrl, images: listings.images })
+          .from(listings)
+          .where(eq(listings.id, input.id))
+          .limit(1))[0];
         await db.delete(listings).where(eq(listings.id, input.id));
+        // Deleting the row is not deleting the photo. The agency asked for the
+        // listing to go, so the bytes go too — only the keys that live under this
+        // owner's own prefix, and never at the cost of the deletion itself.
+        const removable = [photoKeys?.imageUrl, ...(photoKeys?.images ?? [])]
+          .map((value) => (value ?? "").replace(/^\/?storage\//, ""))
+          .filter((key) => key.startsWith(`users/${ctx.user!.id}/listings/`));
+        for (const key of Array.from(new Set(removable))) {
+          try {
+            await storageRemove(key);
+          } catch (error) {
+            console.error("[listings] could not delete a listing photo", error);
+          }
+        }
+        // The row is gone, so its photos are no longer public: the proxy serves
+        // a key only while a public listing still references it.
+        invalidateListingMediaCache(ctx.user!.id);
         return { success: true };
       }),
 

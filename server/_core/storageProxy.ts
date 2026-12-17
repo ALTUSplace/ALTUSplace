@@ -1,21 +1,29 @@
 import type { Express, Request } from "express";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { bookings, commercialLeaseContracts, disputeAttachments, disputes, listings } from "../../drizzle/schema";
+import { PUBLIC_LISTING_STATUSES } from "../constants/listingStatuses";
 import { getDb } from "../db";
 import { sdk } from "./sdk";
 import { storageGetSignedUrl } from "../storage";
 
-// Marketplace media that is intentionally public (listing photos, agency
-// logos, generated images). Everything else requires authorization.
+// Marketplace media that is intentionally public (agency logos, generated
+// images). Listing photos are NOT in this list any more: a photo is public only
+// while a publicly visible listing references it — see canReadListingMedia.
 const PUBLIC_KEY_PATTERNS = [
-  /^users\/[^/]+\/listings\//,
   /^users\/[^/]+\/agency\//,
   /^generated\//,
 ];
 
+// Listing photos live under the owner's own prefix.
+const LISTING_MEDIA_PATTERN = /^users\/(\d+)\/listings\//;
+
 // Sensitive per-user objects: only the owning user or an admin may read them.
 const SELF_OR_ADMIN_KEY_PATTERNS = [
   /^users\/[^/]+\/(kyc|checkout)\//,
+  // Agency legal documents (the registre de commerce) and the photos of a
+  // submission that is not public yet. Same rule as identity documents: the
+  // account that uploaded it, or an admin.
+  /^users\/[^/]+\/agency-documents\//,
 ];
 
 // Objects that require an authenticated caller AND a party check: the key
@@ -109,12 +117,101 @@ export async function canReadDisputeOrContract(
 }
 
 /**
+ * Listing photos are public only while the listing they belong to is public.
+ *
+ * This used to be a blanket `users/<id>/listings/**` public pattern, which made
+ * every uploaded photo readable by anyone holding the URL the moment it was
+ * uploaded — including the photos of a submission that was rejected or still
+ * waiting for review. Kamal's rule is that held and rejected material is not
+ * exposed anywhere, so the rule now follows the row: the key is public only
+ * when a listing of that owner is in PUBLIC_LISTING_STATUSES and references it.
+ *
+ * The per-owner key set is cached briefly because a catalogue page requests one
+ * image per card and each one would otherwise be a query. The TTL is short and
+ * `invalidateListingMediaCache` is called when a listing changes status, so a
+ * freshly published listing's photos become visible on the same request path
+ * that published it.
+ */
+const PUBLIC_LISTING_MEDIA_TTL_MS = 10_000;
+
+const publicListingMediaCache = new Map<number, { keys: Set<string>; expiresAt: number }>();
+
+export function invalidateListingMediaCache(ownerId?: number): void {
+  if (ownerId === undefined) publicListingMediaCache.clear();
+  else publicListingMediaCache.delete(ownerId);
+}
+
+/** Stored values are `/storage/<key>`; the proxy receives `<key>`. */
+function toStorageKey(url: string): string {
+  return url.trim().replace(/^\/+/, "").replace(/^storage\//, "");
+}
+
+type ListingMediaDb = StorageProxyDb;
+
+async function publicListingMediaKeys(db: ListingMediaDb, ownerId: number): Promise<Set<string>> {
+  const cached = publicListingMediaCache.get(ownerId);
+  const now = Date.now();
+  if (cached && cached.expiresAt > now) return cached.keys;
+
+  const rows = await db
+    .select({ imageUrl: listings.imageUrl, images: listings.images })
+    .from(listings)
+    .where(
+      and(
+        eq(listings.ownerId, ownerId),
+        inArray(listings.status, [...PUBLIC_LISTING_STATUSES]),
+      ),
+    );
+
+  const keys = new Set<string>();
+  for (const row of rows) {
+    if (row.imageUrl) keys.add(toStorageKey(row.imageUrl));
+    for (const image of row.images ?? []) {
+      if (image) keys.add(toStorageKey(image));
+    }
+  }
+  publicListingMediaCache.set(ownerId, { keys, expiresAt: now + PUBLIC_LISTING_MEDIA_TTL_MS });
+  return keys;
+}
+
+/**
+ * Exported so the authorization matrix is testable without Express: the
+ * decision is "does a public listing of this owner reference this key", and it
+ * must be false for a listing that is Pending, Rejected or deleted.
+ */
+export async function canReadListingMedia(
+  db: ListingMediaDb,
+  ownerId: number,
+  key: string,
+): Promise<boolean> {
+  const keys = await publicListingMediaKeys(db, ownerId);
+  return keys.has(toStorageKey(key));
+}
+
+/**
  * Resolve whether the caller may read a storage key. Returns false (and the
  * route responds 404, not 403, to avoid leaking object existence) when access
  * is not permitted.
  */
 async function isAuthorizedForKey(req: Request, key: string): Promise<boolean> {
   if (matchesAny(key, PUBLIC_KEY_PATTERNS)) return true;
+
+  const listingMedia = LISTING_MEDIA_PATTERN.exec(key);
+  if (listingMedia) {
+    // Public only when a publicly visible listing of that owner references it.
+    // The owner and an admin always see their own photos, whatever the status.
+    let mediaUser: Awaited<ReturnType<typeof sdk.authenticateRequest>> | null = null;
+    try {
+      mediaUser = await sdk.authenticateRequest(req);
+    } catch {
+      mediaUser = null;
+    }
+    const ownerId = Number(listingMedia[1]);
+    if (mediaUser && (isAdmin(mediaUser) || mediaUser.id === ownerId)) return true;
+    const db = await getDb();
+    if (!db) return false;
+    return canReadListingMedia(db, ownerId, key);
+  }
 
   let user: Awaited<ReturnType<typeof sdk.authenticateRequest>>;
   try {

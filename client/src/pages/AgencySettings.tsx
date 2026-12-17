@@ -8,6 +8,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { operationError, withTimeout } from "@/lib/mutationGuards";
 import { normalizeWaNumber } from "@/lib/whatsapp";
 import { useDocumentTitle } from "@/lib/seo";
+import { RcDocumentPanel } from "@/components/agency/RcDocumentPanel";
 
 const initialForm = {
   agencyName: "",
@@ -176,6 +177,10 @@ export default function AgencySettings() {
       </div>
       <div className="flex items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><ShieldCheck className="h-5 w-5" />بياناتك خاصة بحسابك</div>
     </div>
+
+    {/* The registre de commerce, before anything else: without an approved one
+        no submission can publish, so it is the first thing an agency needs. */}
+    <RcDocumentPanel settings={settingsQuery.data} onChanged={() => void settingsQuery.refetch()} />
 
     <section className="rounded-3xl border bg-card p-5 shadow-sm md:p-7">
       <div className="mb-6 flex items-center gap-3"><Building2 className="h-6 w-6 text-[var(--brand-amber)]" /><div><h2 className="text-xl font-bold">هوية الوكالة</h2><p className="text-sm text-muted-foreground">هذه البيانات تساعد الزبناء على التعرف على وكالتك بعد تأكيد الحجز.</p></div></div>
