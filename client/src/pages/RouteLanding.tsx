@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Link } from "wouter";
 import { ArrowRight, Car, MapPin, Route as RouteIcon, ShieldCheck } from "lucide-react";
 import { trpc } from "@/lib/trpc";
@@ -8,6 +8,7 @@ import { renderJsonLd, useSEO, BASE_URL } from "@/lib/seo";
 import { isCarCategory } from "@/lib/categories";
 import { filterMarketplaceListings, publicHostName } from "@/lib/listingFilters";
 import { matchListingCity } from "@/data/moroccoCities";
+import { useLanguage } from "@/contexts/LanguageContext";
 import {
   ROUTE_LOCALES,
   ROUTE_PAGES,
@@ -194,7 +195,7 @@ function ConditionsLine({ text, path }: { text: string; path: string }) {
   return (
     <>
       {text.slice(0, at)}
-      <Link href={path} className="text-[#1C1C1E] underline">
+      <Link href={path} className="text-ink-primary underline">
         {path}
       </Link>
       {text.slice(at + path.length)}
@@ -287,12 +288,25 @@ function RoutePageView({ page, locale }: { page: RoutePage; locale: RouteLocale 
     });
   }, [cars, copy.title]);
 
+  // The URL is the language of this page. Without this the route copy was French
+  // while the navbar, footer and every shared component stayed Arabic, because
+  // the app context never heard about the locale in the path. Runs once per
+  // mount: the switcher navigates to the sibling URL rather than flipping the
+  // context under the same URL, so this must not fight it.
+  const { language, setLanguage } = useLanguage();
+  const languageApplied = useRef(false);
+  useEffect(() => {
+    if (languageApplied.current) return;
+    languageApplied.current = true;
+    if (language !== locale) setLanguage(locale);
+  }, [language, locale, setLanguage]);
+
   const otherRoutes = ROUTE_PAGES.filter((entry) => entry.slug !== page.slug).slice(0, 4);
 
   return (
     <div className="min-h-screen bg-slate-50 px-4 py-12" dir={ui.dir} lang={locale}>
       <div className="mx-auto max-w-5xl space-y-8">
-        <section className="rounded-3xl bg-[#1C1C1E] p-8 text-white shadow-xl md:p-12">
+        <section className="rounded-3xl bg-ink-primary p-8 text-white shadow-xl md:p-12">
           <div className="mb-4 flex flex-wrap items-center gap-2 text-amber-300">
             <MapPin className="h-5 w-5" />
             <span>ALTUSplace Morocco</span>
@@ -409,14 +423,14 @@ function RoutePageView({ page, locale }: { page: RoutePage; locale: RouteLocale 
               <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
                 <Link
                   href={`/city/${page.originSlug}`}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#1C1C1E] px-5 py-3 text-sm font-bold text-white hover:opacity-90"
+                  className="inline-flex items-center gap-2 rounded-xl bg-ink-primary px-5 py-3 text-sm font-bold text-white hover:opacity-90"
                 >
                   {ui.cityPage(labels.origin)}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
                   href="/locations"
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-5 py-3 text-sm font-bold text-[#1C1C1E]"
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-5 py-3 text-sm font-bold text-ink-primary"
                 >
                   {ui.allCities}
                 </Link>
@@ -469,15 +483,15 @@ function RoutePageView({ page, locale }: { page: RoutePage; locale: RouteLocale 
               <Link
                 key={entry.slug}
                 href={routePathFor(entry.slug, locale)}
-                className="text-[#1C1C1E] underline"
+                className="text-ink-primary underline"
               >
                 {entry.labels[locale].origin} ← {entry.labels[locale].destination}
               </Link>
             ))}
-            <Link href={`/city/${page.originSlug}`} className="text-[#1C1C1E] underline">
+            <Link href={`/city/${page.originSlug}`} className="text-ink-primary underline">
               {ui.carRentalIn(labels.origin)}
             </Link>
-            <Link href="/search" className="text-[#1C1C1E] underline">
+            <Link href="/search" className="text-ink-primary underline">
               {ui.allListings}
             </Link>
           </div>
