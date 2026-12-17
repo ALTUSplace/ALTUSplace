@@ -30,3 +30,17 @@ export const CSP_HEADER_VALUE =
   "base-uri 'self'; " +
   "form-action 'self'; " +
   "upgrade-insecure-requests";
+/**
+ * Development-only policy.
+ *
+ * The production policy is deliberately strict (hashed inline script, no
+ * eval, no ws:). Vite's dev server serves unhashed inline scripts, needs eval
+ * for HMR, and talks over a websocket, so the dev server served a page that
+ * could not run — and the fix was being made by loosening the shared constant,
+ * which would have loosened production too. Derived from the production value
+ * by replacement, so anything else that changes there still applies here.
+ */
+export const DEV_CSP_HEADER_VALUE = CSP_HEADER_VALUE
+  .replace(/script-src[^;]*/, "script-src 'self' 'unsafe-inline' 'unsafe-eval'")
+  .replace(/connect-src[^;]*/, (match) => `${match} ws: http://localhost:* http://127.0.0.1:*`)
+  .replace(/;?\s*upgrade-insecure-requests/, "");
