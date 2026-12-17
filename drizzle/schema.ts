@@ -53,6 +53,24 @@ export const users = pgTable("users", {
   passwordHash: varchar("passwordHash", { length: 255 }),
   passwordSalt: text("password_salt"),
   agencyCity: varchar("agency_city", { length: 120 }),
+  /**
+   * Private storage key of the agency's registre de commerce (migration 0027).
+   * Never rendered: the object is served only to this account or an admin, by
+   * the /storage proxy, and it is used for the submission check and nothing
+   * else. `agencyDeleteDocuments` removes the bytes.
+   */
+  rcDocumentKey: varchar("rc_document_key", { length: 512 }),
+  rcDocumentUploadedAt: timestamp("rc_document_uploaded_at"),
+  rcDocumentMimeType: varchar("rc_document_mime_type", { length: 100 }),
+  rcDocumentSize: integer("rc_document_size"),
+  /** sha256 of the bytes currently at rcDocumentKey. */
+  rcDocumentSha256: varchar("rc_document_sha256", { length: 64 }),
+  /** sha256 of the bytes Kamal actually approved. Differs from the current hash
+   *  when the agency replaced the file, which voids the approval. */
+  rcApprovedSha256: varchar("rc_approved_sha256", { length: 64 }),
+  /** Kamal's hand approval of this agency's RC. Null until he looks at it. */
+  rcVerifiedAt: timestamp("rc_verified_at"),
+  rcVerifiedBy: integer("rc_verified_by"),
   role: userRoleEnum("role").default("user").notNull(),
   vendorTier: vendorTierEnum("vendor_tier").default("bronze").notNull(), // commission tier: Bronze | Silver | Gold
   stripeAccountId: varchar("stripe_account_id", { length: 120 }), // Stripe Connect express account for vendor payouts
@@ -175,6 +193,11 @@ export const listings = pgTable("listings", {
    * rejection, the reason the agency has to act on. The reason used to live
    * only in `audit_logs.notes` and in the notification text, which meant the
    * agency dashboard could show "rejected" and nothing else.
+   *
+   * The automatic verifier (server/verification/) writes the same three
+   * columns: `reviewNotes` carries its plain-Arabic reason so the queue and
+   * the agency read the same sentence, and the per-check report goes to
+   * audit_logs.
    */
   reviewSubmittedAt: timestamp("review_submitted_at"),
   reviewedAt: timestamp("reviewed_at"),
@@ -496,6 +519,31 @@ export const auditLogs = pgTable("audit_logs", {
   actorCreatedIdx: index("audit_logs_actor_created_idx").on(table.actorId, table.createdAt),
 }));
 
+/**
+ * One row per listing photo, holding its 64-bit difference hash (migration
+ * 0027).
+ *
+ * Why it exists: the prank Kamal is worried about is one photo doing the rounds
+ * — the same stock shot or the same borrowed car submitted by two agencies, or
+ * resubmitted after a rejection. Comparing a new submission against these rows
+ * catches that without keeping anyone's image bytes beyond what a listing
+ * already stores.
+ *
+ * Deliberately NOT foreign-keyed to listings: a fingerprint has to outlive the
+ * listing that produced it, or deleting the rejected listing would erase the
+ * evidence that the photo is being recycled.
+ */
+export const photoFingerprints = pgTable("photo_fingerprints", {
+  id: integer("fingerprint_id").generatedAlwaysAsIdentity().primaryKey(),
+  listingId: integer("listing_id").notNull(),
+  ownerId: integer("owner_id").notNull(),
+  dHash: varchar("d_hash", { length: 32 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  dHashIdx: index("photo_fingerprints_dhash_idx").on(table.dHash),
+  listingIdx: index("photo_fingerprints_listing_idx").on(table.listingId),
+}));
+
 export const refundRequests = pgTable("refund_requests", {
   id: integer("refund_request_id").generatedAlwaysAsIdentity().primaryKey(),
   bookingId: integer("booking_id").notNull(),
@@ -526,6 +574,14 @@ export const platformSettings = pgTable("platform_settings", {
   contactEmail: varchar("contact_email", { length: 320 }),
   contactPhone: varchar("contact_phone", { length: 40 }),
   maintenanceMode: boolean("maintenance_mode").default(false).notNull(),
+  /**
+   * The kill switch for automatic publishing (migration 0027). True means a
+   * submission that passes every check goes live without Kamal; false sends
+   * every submission to his queue. `AUTO_PUBLISH_LISTINGS=off` in the
+   * environment overrides this to false without a deploy of code, and it can
+   * only ever turn automation OFF, never on.
+   */
+  autoPublishEnabled: boolean("auto_publish_enabled").default(true).notNull(),
   // Owner fallback-login credentials (see server/_core/ownerAuth.ts). Nullable
   // so the app works without any pre-seeded auth secret; set once via the
   // first-run /api/auth/owner-setup flow and stored as a scrypt hash.
