@@ -338,11 +338,22 @@ async function listingMetadata(id: number, origin: string): Promise<RouteMetadat
  * they served the homepage title and description to crawlers: Google filed
  * eight distinct URLs as duplicates of "/". Each entry here is the copy the
  * page itself renders.
+ *
+ * THIS MAP IS HAND-MAINTAINED, and it fails silently. A new page or blog
+ * article that is added to shared/sitemap.ts and the router but not to this
+ * object still returns 200 and still appears in the sitemap — it just hands
+ * Googlebot the homepage title and description, which is how /blog/preparer-
+ * agence-location-altusplace went out. Nothing in the build or the test suite
+ * notices. When you add a page, add it here in the same change. If this is
+ * missed twice, replace the map with a check that fails when the sitemap paths
+ * and this object disagree (see the "lists the marketing routes" test in
+ * server/sitemap.audit.test.ts).
  */
 const STATIC_PAGE_METADATA: Record<string, { title: string; description: string }> = {
   "/blog": { title: "مدونة ALTUSplace: أدلة كراء السيارات والعقارات في المغرب", description: "أدلة ونصائح حول كراء السيارات والعقارات في المغرب: الشروط، الوثائق، الضمانة، الأسعار، وأفضل المدن." },
   "/blog/conditions-location-voiture-maroc": { title: "شروط كراء سيارة في المغرب: الوثائق والضمانة والتأمين | ALTUSplace", description: "كل شروط كراء سيارة في المغرب: الوثائق المطلوبة، سن السائق، الضمانة، التأمين، الكيلومتراج، الوقود، وسياسة الإلغاء." },
   "/blog/reserver-voiture-en-ligne-maroc": { title: "كيفاش تحجز سيارة أونلاين في المغرب | ALTUSplace", description: "خطوة بخطوة: كيفاش تختار السيارة، تصيفط طلب الحجز بالتواريخ، وتتواصل مع الوكالة مباشرة بعد القبول." },
+  "/blog/preparer-agence-location-altusplace": { title: "شنو خاصك تحضر قبل ما تسجل وكالتك فـ ALTUSplace | ALTUSplace", description: "لائحة عملية للوكالة: المعلومات ديال الوكالة، وشنو خاصك لكل سيارة (الموديل، الثمن، الضمان، الكيلومترات، الوقود، السن، الإلغاء)، وشنو كتلقى فلوحة الوكالة من بعد التسجيل." },
   "/become-partner": { title: "شركاء ALTUSplace: انشر سياراتك وعقاراتك مجانا", description: "وكالات كراء السيارات والعقارات: سجّل مجانا، انشر عروضك وأثمنتك، وتوصل بطلبات الحجز في لوحة التحكم. بلا اشتراك وبلا عمولة." },
   "/become-partner/car-rental": { title: "تسجيل وكالة كراء سيارات مجانا | ALTUSplace", description: "وكالة كراء سيارات؟ سجّل مجانا وانشر سياراتك وأثمنتك. طلبات الحجز كتوصلك في لوحة التحكم، والزبون كيتواصل معاك مباشرة بعد القبول." },
   "/become-partner/real-estate": { title: "تسجيل وكالة عقارية مجانا | ALTUSplace", description: "وكالة عقارية؟ انشر الشقق والفيلات والمكاتب للكراء مجانا، وتوصل بطلبات الحجز مع اسم وإيميل الزبون." },
