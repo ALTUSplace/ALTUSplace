@@ -1,4 +1,5 @@
 import { TRPCClientError } from "@trpc/client";
+import { getStoredLanguage, getTranslation } from "@/contexts/LanguageContext";
 
 type ZodErrorLike = {
   fieldErrors?: Record<string, string[] | undefined>;
@@ -24,7 +25,8 @@ export function trpcErrorCode(error: unknown): string | undefined {
  * Input-validation errors surface their first field message so forms can show
  * something actionable instead of a serialized zod payload.
  */
-export function formatApiError(error: unknown, fallback = "حدث خطأ غير متوقع. حاول مرة أخرى."): string {
+export function formatApiError(error: unknown, fallback?: string): string {
+  const resolvedFallback = fallback ?? getTranslation(getStoredLanguage(), "errorGenericBody");
   if (error instanceof TRPCClientError) {
     const data = error.data as TrpcDataLike | undefined;
     const fieldMessages = data?.zodError?.fieldErrors
@@ -36,5 +38,5 @@ export function formatApiError(error: unknown, fallback = "حدث خطأ غير 
     if (error.message && !error.message.trim().startsWith("[")) return error.message;
   }
   if (error instanceof Error && error.message) return error.message;
-  return fallback;
+  return resolvedFallback;
 }

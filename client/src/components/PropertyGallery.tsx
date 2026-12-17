@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/carousel";
 import { OptimizedImage } from "@/components/OptimizedImage";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export interface PropertyGalleryProps {
   images: string[];
@@ -42,6 +43,7 @@ export function PropertyGallery({
   emptyLabel,
   className,
 }: PropertyGalleryProps) {
+  const { t } = useLanguage();
   const [api, setApi] = useState<CarouselApi | null>(null);
   const [selected, setSelected] = useState(0);
   const isRtl = direction === "rtl";
@@ -123,7 +125,7 @@ export function PropertyGallery({
             <button
               type="button"
               onClick={() => api?.scrollPrev()}
-              aria-label={isRtl ? "الصورة السابقة" : "Image précédente"}
+              aria-label={t("ariaPreviousImage")}
               className="absolute start-3 top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-border-subtle bg-background/90 text-ink-primary shadow-lg backdrop-blur transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-clay"
             >
               <PrevIcon className="size-5" aria-hidden="true" />
@@ -131,7 +133,7 @@ export function PropertyGallery({
             <button
               type="button"
               onClick={() => api?.scrollNext()}
-              aria-label={isRtl ? "الصورة التالية" : "Image suivante"}
+              aria-label={t("ariaNextImage")}
               className="absolute end-3 top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-border-subtle bg-background/90 text-ink-primary shadow-lg backdrop-blur transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-clay"
             >
               <NextIcon className="size-5" aria-hidden="true" />
@@ -153,7 +155,7 @@ export function PropertyGallery({
               key={`dot-${src}-${index}`}
               type="button"
               onClick={() => api?.scrollTo(index)}
-              aria-label={isRtl ? `الانتقال إلى الصورة ${index + 1}` : `Aller à l'image ${index + 1}`}
+              aria-label={t("ariaGoToImage").replace("{n}", String(index + 1))}
               aria-current={index === selected}
               className={cn(
                 "h-1.5 rounded-full transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-clay",

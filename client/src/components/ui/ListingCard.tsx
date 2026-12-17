@@ -11,11 +11,15 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { PartnerVerifiedBadge } from "@/components/ui/PartnerVerifiedBadge";
 import { DemoListingBadge } from "@/components/ui/DemoListingBadge";
 import { hasValidPrice, PRICE_UNIT_SUFFIX_KEY, type PriceUnit } from "@/lib/pricing";
+import { cityLabel } from "@/data/moroccoCities";
+import { localizeTaxonomyValue } from "@/lib/i18n/taxonomy";
+import { localizedTitle, originalLanguageProps } from "@/lib/i18n/listingContent";
 
 export interface ListingCardProps {
   id: string;
   title: string;
   titleFr?: string;
+  titleEn?: string;
   city: string;
   pricePerDay: number;
   /** Optional resolved unit; overrides `unitLabel` and falls back to per-day. */
@@ -57,7 +61,7 @@ const BADGE_CONFIG: Record<
 };
 
 export function ListingCard(props: ListingCardProps) {
-  const { id, title, titleFr, city, pricePerDay, priceUnit, priceOnRequest, unitLabel, currency, images, type,
+  const { id, title, titleFr, titleEn, city, pricePerDay, priceUnit, priceOnRequest, unitLabel, currency, images, type,
     badges, providerVerified, isDemo, rating, reviewCount, hostName, isFavorite, onToggleFavorite, specs, startDate, endDate, className, style } = props;
   const [, setLocation] = useLocation();
   const { language, direction, t } = useLanguage();
@@ -69,7 +73,12 @@ export function ListingCard(props: ListingCardProps) {
   const displayImages = hasImages ? images : [""];
   const totalSlides = displayImages.length;
   const safePrice = Number.isFinite(Number(pricePerDay)) ? Number(pricePerDay) : 0;
-  const displayTitle = language === "fr" && titleFr ? titleFr : title;
+  // The title is user-entered copy: it comes from the listing's translation when
+  // one exists, and otherwise stays in its original language, flagged as such.
+  const localizedTitleField = localizedTitle({ title, titleFr, titleEn }, language);
+  const displayTitle = localizedTitleField.text;
+  const titleLanguageProps = originalLanguageProps(localizedTitleField.isOriginal);
+  const displayCity = cityLabel(city, language);
   // A listing is "on request" when the caller flags it OR the price is not
   // publishable (zero/NaN) — the card must never render `0 MAD`.
   const priceOnRequestMode = priceOnRequest === true || !hasValidPrice(safePrice);
@@ -131,7 +140,7 @@ export function ListingCard(props: ListingCardProps) {
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       onClick={handleCardClick}
-      role="link" tabIndex={0} aria-label={`${title} — ${city}`}
+      role="link" tabIndex={0} aria-label={`${displayTitle} — ${displayCity}`}
       onKeyDown={(e) => { if (e.key === "Enter") handleCardClick(); }}
     >
       <div className="absolute inset-x-0 top-0 h-0.5 bg-accent-clay scale-x-0 origin-start transition-transform duration-300 ease-out group-hover:scale-x-100" aria-hidden="true" />
@@ -140,7 +149,7 @@ export function ListingCard(props: ListingCardProps) {
           {displayImages.map((src, i) => (
             <div key={i} className="relative h-full w-full shrink-0">
               {src && !imgError[i] ? (
-                <OptimizedImage src={src} alt={`${title} — photo ${i + 1}`} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" width={640} height={480} onError={() => setImgError((p) => ({ ...p, [i]: true }))} />
+                <OptimizedImage src={src} alt={`${displayTitle} — photo ${i + 1}`} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" width={640} height={480} onError={() => setImgError((p) => ({ ...p, [i]: true }))} />
               ) : (
                 <div className="flex h-full w-full items-center justify-center bg-bg-muted">
                   {type === "car" ? <Car className="h-12 w-12 text-ink-tertiary/60" /> : <Home className="h-12 w-12 text-ink-tertiary/60" />}
@@ -191,15 +200,22 @@ export function ListingCard(props: ListingCardProps) {
         </>)}
       </div>
       <div className="flex flex-1 flex-col gap-2 p-6 sm:p-8">
-        <h3 className="line-clamp-2 text-[15px] font-bold leading-snug text-ink-primary transition-colors group-hover:text-accent-clay" title={displayTitle}>{displayTitle}</h3>
-        <div className="flex items-center gap-1 text-xs text-ink-secondary"><MapPin className="h-3 w-3 text-ink-tertiary" /><span className="line-clamp-1">{city}</span></div>
+        <h3 className="line-clamp-3 text-[15px] font-bold leading-snug text-ink-primary transition-colors group-hover:text-accent-clay" title={displayTitle} {...titleLanguageProps}>{displayTitle}</h3>
+        {localizedTitleField.isOriginal && (
+          // No translation exists for this listing's copy: show the original and
+          // say so, instead of leaving Arabic unannounced in a French page.
+          <span className="inline-flex w-fit items-center rounded-full bg-bg-muted px-2 py-0.5 text-[10px] font-semibold text-ink-tertiary" data-original-language="ar">
+            {t("originalLanguageTag")}
+          </span>
+        )}
+        <div className="flex items-center gap-1 text-xs text-ink-secondary"><MapPin className="h-3 w-3 text-ink-tertiary" /><span className="line-clamp-1">{displayCity}</span></div>
         {/* The car columns exist on every listing row (the schema gives them
             defaults), so a property card used to advertise "أوتوماتيك ديزل".
             Each card now shows only the specs that belong to its own type. */}
         {specs && type === "car" && (specs.transmission || specs.fuel || specs.seats || specs.year) && (
           <div className="flex flex-wrap gap-2 text-[11px] text-ink-tertiary">
-            {specs.transmission && <span className="inline-flex items-center gap-1 rounded-full bg-bg-muted px-2 py-0.5"><Settings className="h-3 w-3" /> {specs.transmission}</span>}
-            {specs.fuel && <span className="inline-flex items-center gap-1 rounded-full bg-bg-muted px-2 py-0.5"><Fuel className="h-3 w-3" /> {specs.fuel}</span>}
+            {specs.transmission && <span className="inline-flex items-center gap-1 rounded-full bg-bg-muted px-2 py-0.5"><Settings className="h-3 w-3" /> {localizeTaxonomyValue(specs.transmission, language)}</span>}
+            {specs.fuel && <span className="inline-flex items-center gap-1 rounded-full bg-bg-muted px-2 py-0.5"><Fuel className="h-3 w-3" /> {localizeTaxonomyValue(specs.fuel, language)}</span>}
             {specs.seats && <span className="inline-flex items-center gap-1 rounded-full bg-bg-muted px-2 py-0.5"><Users className="h-3 w-3" /> {specs.seats} {t("seatsShort")}</span>}
             {specs.year && <span className="inline-flex items-center gap-1 rounded-full bg-bg-muted px-2 py-0.5"><Calendar className="h-3 w-3" /> {specs.year}</span>}
           </div>
@@ -210,7 +226,7 @@ export function ListingCard(props: ListingCardProps) {
             {specs.area && <span className="inline-flex items-center gap-1 rounded-full bg-bg-muted px-2 py-0.5"><Ruler className="h-3 w-3" /> {specs.area}</span>}
           </div>
         )}
-        {hostName && (<div className="pt-2 border-t border-border-subtle"><span className="text-[11px] text-ink-tertiary">Hosted by <span className="font-medium text-ink-secondary">{hostName}</span></span></div>)}
+        {hostName && (<div className="pt-2 border-t border-border-subtle"><span className="text-[11px] text-ink-tertiary">{t("hostedBy")} <span className="font-medium text-ink-secondary">{hostName}</span></span></div>)}
 
         <div className="mt-auto flex flex-col gap-3 pt-2">
           <div className="flex items-end justify-between gap-2">

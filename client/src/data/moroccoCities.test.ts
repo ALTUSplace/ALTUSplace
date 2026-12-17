@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   MOROCCAN_CITIES,
   MOROCCO_REGIONS,
+  MOROCCO_CITY_LABELS_EN,
   MOROCCO_CITY_LABELS_FR,
   MOROCCO_CITY_SLUGS,
+  cityLabel,
+  regionLabel,
   cityFromSlug,
   slugForCity,
   matchListingCity,
@@ -51,6 +54,35 @@ describe("nationwide Moroccan cities module", () => {
     for (const city of MOROCCAN_CITIES) {
       expect(MOROCCO_CITY_LABELS_FR[city]).toBeTruthy();
     }
+  });
+
+  it("maps every city to an English label for the EN interface", () => {
+    // The English interface shipped with Arabic city names in every picker,
+    // chip and card. This is the coverage gate that keeps it from coming back.
+    const missing = MOROCCAN_CITIES.filter((city) => !MOROCCO_CITY_LABELS_EN[city]);
+    expect(missing).toEqual([]);
+    for (const city of MOROCCAN_CITIES) {
+      expect(MOROCCO_CITY_LABELS_EN[city]).not.toMatch(/[\u0600-\u06FF]/);
+    }
+  });
+
+  it("names every region in all three languages", () => {
+    for (const region of MOROCCO_REGIONS) {
+      expect(regionLabel(region, "ar")).toBe(region.name);
+      expect(regionLabel(region, "fr")).toBe(region.nameFr);
+      expect(regionLabel(region, "en")).toBe(region.nameEn);
+      expect(region.nameEn).not.toMatch(/[\u0600-\u06FF]/);
+    }
+  });
+
+  it("localizes a city name for the interface language and keeps Arabic canonical", () => {
+    expect(cityLabel("الدار البيضاء", "ar")).toBe("الدار البيضاء");
+    expect(cityLabel("الدار البيضاء", "fr")).toBe("Casablanca");
+    expect(cityLabel("الدار البيضاء", "en")).toBe("Casablanca");
+    expect(cityLabel("مراكش", "en")).toBe("Marrakech");
+    expect(cityLabel("", "fr")).toBe("");
+    // An unknown name still renders instead of disappearing.
+    expect(cityLabel("Unknown", "en")).toBe("Unknown");
   });
 
   it("groups the nationwide list into the twelve administrative regions", () => {

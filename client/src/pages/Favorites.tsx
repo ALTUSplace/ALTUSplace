@@ -21,6 +21,7 @@ type FavoriteListing = {
   isDemo?: boolean | null;
   title: string;
   titleFr?: string | null;
+  titleEn?: string | null;
   category: string;
   pricePerDay: number;
   imageUrl: string | null;
@@ -140,6 +141,7 @@ export default function Favorites() {
                   id={String(listing.id)}
                   title={listing.title}
                   titleFr={listing.titleFr ?? undefined}
+                  titleEn={listing.titleEn ?? undefined}
                   city={listing.city}
                   pricePerDay={listing.pricePerDay}
                   images={images}

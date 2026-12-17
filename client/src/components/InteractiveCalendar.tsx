@@ -3,6 +3,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Calendar as CalendarIcon, Check, Clock, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { formatDate, formatDayMonth } from '@/lib/i18n/format';
 
 interface InteractiveCalendarProps {
   listingId: number;
@@ -11,6 +13,7 @@ interface InteractiveCalendarProps {
 }
 
 export default function InteractiveCalendar({ listingId, bookedDates = [], onDateSelect }: InteractiveCalendarProps) {
+  const { t, language, direction } = useLanguage();
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
 
@@ -30,18 +33,18 @@ export default function InteractiveCalendar({ listingId, bookedDates = [], onDat
 
   const handleDateClick = (dateStr: string) => {
     if (isBooked(dateStr)) {
-      toast.error('هذا التاريخ محجوز مسبقاً وغير متاح للكراء');
+      toast.error(t('calendarDateBooked'));
       return;
     }
 
     if (!startDate || (startDate && endDate)) {
       setStartDate(dateStr);
       setEndDate('');
-      toast.info(`تم تحديد تاريخ البدء: ${dateStr}`);
+      toast.info(`${t('calendarStartSet')}: ${formatDate(dateStr, language)}`);
     } else if (startDate && !endDate) {
       if (dateStr < startDate) {
         setStartDate(dateStr);
-        toast.info(`تم تحديث تاريخ البدء: ${dateStr}`);
+        toast.info(`${t('calendarStartUpdated')}: ${formatDate(dateStr, language)}`);
       } else {
         // Check if any booked date lies between startDate and dateStr
         const hasConflict = activeBookings.some(b => 
@@ -51,12 +54,12 @@ export default function InteractiveCalendar({ listingId, bookedDates = [], onDat
         );
 
         if (hasConflict) {
-          toast.error('الفترة المحددة تتداخل مع مواعيد محجوزة مسبقاً');
+          toast.error(t('calendarRangeOverlap'));
           return;
         }
 
         setEndDate(dateStr);
-              toast.success(`تم اختيار الفترة: من ${startDate} إلى ${dateStr}`);
+              toast.success(`${t('calendarRangeChosen')}: ${formatDate(startDate, language)} ${t('calendarTo')} ${formatDate(dateStr, language)}`);
         if (onDateSelect) {
           onDateSelect(startDate, dateStr);
         }
@@ -65,21 +68,21 @@ export default function InteractiveCalendar({ listingId, bookedDates = [], onDat
   };
 
   return (
-    <Card className="p-6 border-border bg-card shadow-sm space-y-4">
+    <Card className="p-6 border-border bg-card shadow-sm space-y-4" dir={direction}>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <CalendarIcon className="w-5 h-5 text-primary" />
-          <h3 className="text-lg font-bold">التقويم التفاعلي للتوفر والحجوزات</h3>
+          <h3 className="text-lg font-bold">{t('calendarAvailabilityTitle')}</h3>
         </div>
         <div className="flex items-center gap-4 text-xs font-medium">
-          <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> متاح</span>
-          <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-rose-500 inline-block"></span> محجوز (مغلق)</span>
-          <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-primary inline-block"></span> اختيارك</span>
+          <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> {t('calendarAvailable')}</span>
+          <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-rose-500 inline-block"></span> {t('calendarBooked')}</span>
+          <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-primary inline-block"></span> {t('calendarSelected')}</span>
         </div>
       </div>
 
       <p className="text-sm text-muted-foreground">
-        اختر تاريخ البدء وتاريخ النهاية لحجز هذا العنصر. الأيام الحمراء غير قابلة للضغط أو الحجز.
+        {t('calendarHint')}
       </p>
 
       {/* Days Grid */}
@@ -102,14 +105,14 @@ export default function InteractiveCalendar({ listingId, bookedDates = [], onDat
                   : 'bg-background hover:bg-muted border border-border text-foreground'
               }`}
             >
-              <span className="opacity-75">{new Date(dateStr).toLocaleDateString('ar-MA', { weekday: 'short' })}</span>
-              <span className="text-sm font-bold">{new Date(dateStr).getDate()} {new Date(dateStr).toLocaleDateString('ar-MA', { month: 'short' })}</span>
+              <span className="opacity-75">{formatDate(dateStr, language, { weekday: 'short' })}</span>
+              <span className="text-sm font-bold">{formatDayMonth(dateStr, language)}</span>
               {booked ? (
-                <span className="text-[10px] text-rose-600 font-bold mt-0.5">محجوز</span>
+                <span className="text-[10px] text-rose-600 font-bold mt-0.5">{t('calendarBookedShort')}</span>
               ) : isSelected ? (
-                <span className="text-[10px] bg-white/20 px-1.5 py-0.5 rounded text-white mt-0.5">محدد</span>
+                <span className="text-[10px] bg-white/20 px-1.5 py-0.5 rounded text-white mt-0.5">{t('calendarSelectedShort')}</span>
               ) : (
-                <span className="text-[10px] text-emerald-600 font-bold mt-0.5">متاح</span>
+                <span className="text-[10px] text-emerald-600 font-bold mt-0.5">{t('calendarAvailableShort')}</span>
               )}
             </button>
           );
@@ -119,22 +122,22 @@ export default function InteractiveCalendar({ listingId, bookedDates = [], onDat
       {startDate && (
         <div className="p-4 rounded-xl bg-primary/5 border border-primary/20 flex flex-col sm:flex-row justify-between items-center gap-3">
           <div className="text-sm">
-            <span className="font-semibold text-muted-foreground">الفترة المحددة: </span>
-            <span className="font-bold text-primary">{startDate}</span>
-            {endDate && <span className="font-bold text-primary"> إلى {endDate}</span>}
+            <span className="font-semibold text-muted-foreground">{t('calendarPeriodLabel')} </span>
+            <span className="font-bold text-primary">{formatDate(startDate, language)}</span>
+            {endDate && <span className="font-bold text-primary"> {t('calendarTo')} {formatDate(endDate, language)}</span>}
           </div>
             <Button
             size="sm"
             onClick={() => {
               if (!endDate) {
-                toast.error('يرجى تحديد تاريخ النهاية أيضاً');
+                toast.error(t('calendarPickEnd'));
                 return;
               }
               onDateSelect?.(startDate, endDate);
-              toast.info('تم تجهيز الفترة. راجع السعر ثم تابع إلى صفحة الحجز.');
+              toast.info(t('calendarReady'));
             }}
           >
-            متابعة إلى الحجز
+            {t('calendarContinue')}
           </Button>
         </div>
       )}

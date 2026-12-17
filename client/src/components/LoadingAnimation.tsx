@@ -1,16 +1,17 @@
 import { Car, Building2, Sparkles } from 'lucide-react';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface LoadingAnimationProps {
   text?: string;
   subtext?: string;
 }
 
-export function LoadingAnimation({ 
-  text = 'جاري المعالجة الذكية...', 
-  subtext = 'نبحث عن أفضل العروض والخيارات المطابقة لطلبك' 
-}: LoadingAnimationProps) {
+export function LoadingAnimation({ text, subtext }: LoadingAnimationProps) {
+  const { t, direction } = useLanguage();
+  const resolvedText = text ?? t('loadingProcessing');
+  const resolvedSubtext = subtext ?? t('loadingProcessingSub');
   return (
-    <div className="flex flex-col items-center justify-center py-20 px-4 text-center" dir="rtl">
+    <div className="flex flex-col items-center justify-center py-20 px-4 text-center" dir={direction}>
       <div className="relative flex items-center justify-center w-24 h-24 mb-6">
         {/* Outer Pulsing Glow */}
         <div className="absolute inset-0 rounded-full bg-amber-500/20 animate-ping" />
@@ -30,10 +31,10 @@ export function LoadingAnimation({
       <div className="space-y-2 max-w-sm">
         <h3 className="text-xl font-black text-white flex items-center justify-center gap-2">
           <Sparkles className="w-5 h-5 text-amber-400 animate-pulse" />
-          {text}
+          {resolvedText}
         </h3>
         <p className="text-sm text-ink-secondary dark:text-[#B0B0B8] font-medium">
-          {subtext}
+          {resolvedSubtext}
         </p>
       </div>
 

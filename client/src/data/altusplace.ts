@@ -27,6 +27,7 @@ export interface ListingItem {
   type: 'property' | 'car';
   title: string;
   titleFr?: string;
+  titleEn?: string;
   category: string;
   city: string;
   pricePerUnit: number;
@@ -39,6 +40,7 @@ export interface ListingItem {
   reviewCount?: number;
   amenities?: string[];
   descriptionFr?: string;
+  descriptionEn?: string;
   /** True when the listing owner is a partner agency that has passed KYC review. */
   providerVerified?: boolean;
   /** True when the listing belongs to the seeded demo catalog rather than a real agency. */

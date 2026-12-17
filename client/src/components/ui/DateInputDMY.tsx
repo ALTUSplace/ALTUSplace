@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 /**
  * Day/month/year date field for an Arabic, right-to-left interface.
@@ -55,6 +56,7 @@ function displayToIso(display: string): string | null {
 }
 
 export default function DateInputDMY({ value, onChange, min, className, ariaLabel, id }: Props) {
+    const { t } = useLanguage();
     const [display, setDisplay] = useState(() => isoToDisplay(value));
     const lastEmitted = useRef(value);
 
@@ -74,7 +76,7 @@ export default function DateInputDMY({ value, onChange, min, className, ariaLabe
             inputMode="numeric"
             autoComplete="off"
             dir="ltr"
-            placeholder="يوم/شهر/سنة"
+            placeholder={t("datePlaceholder")}
             aria-label={ariaLabel}
             aria-invalid={tooEarly || undefined}
             value={display}

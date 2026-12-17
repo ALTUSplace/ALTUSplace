@@ -57,6 +57,9 @@ export const toListingItem = (item: {
   isDemo?: boolean | null;
   title: string;
   titleFr?: string | null;
+  titleEn?: string | null;
+  descriptionFr?: string | null;
+  descriptionEn?: string | null;
   description: string | null;
   category: string;
   pricePerDay: number;
@@ -91,6 +94,9 @@ export const toListingItem = (item: {
     type,
     title: item.title,
     titleFr: item.titleFr ?? undefined,
+    titleEn: item.titleEn ?? undefined,
+    descriptionFr: item.descriptionFr ?? undefined,
+    descriptionEn: item.descriptionEn ?? undefined,
     category: item.category,
     city: item.city,
     pricePerUnit,

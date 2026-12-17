@@ -1,4 +1,5 @@
 import { buildWaMeUrl } from "@/lib/whatsapp";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface WhatsAppContactButtonProps {
   /**
@@ -22,7 +23,9 @@ interface WhatsAppContactButtonProps {
  * `https://wa.me/<number>?text=<message>` in a new tab and is hidden entirely
  * (returns null) when the agency has no usable WhatsApp number.
  */
-export function WhatsAppContactButton({ number, message, onContact, className = "", label = "تواصل عبر واتساب" }: WhatsAppContactButtonProps) {
+export function WhatsAppContactButton({ number, message, onContact, className = "", label }: WhatsAppContactButtonProps) {
+  const { t } = useLanguage();
+  const resolvedLabel = label ?? t("whatsappContactCta");
   const url = buildWaMeUrl(number, message);
   if (!url) return null;
 
@@ -31,13 +34,13 @@ export function WhatsAppContactButton({ number, message, onContact, className = 
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={label}
-      title={label}
+      aria-label={resolvedLabel}
+      title={resolvedLabel}
       onClick={onContact}
       className={`w-full bg-[#25D366] hover:bg-[#1DA851] text-white font-bold px-5 py-3 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-lg transition-colors ${className}`.trim()}
     >
       <WhatsAppIcon className="w-4 h-4 shrink-0" />
-      <span>{label}</span>
+      <span>{resolvedLabel}</span>
     </a>
   );
 }
