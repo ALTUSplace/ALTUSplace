@@ -145,7 +145,15 @@ const DEFAULT_ROBOTS = "index, follow, max-image-preview:large";
  * either a bare title or one that already carries the suffix).
  */
 export function formatTitle(title?: string | null, suffix: string = TITLE_SUFFIX): string {
-  const base = (title ?? "").trim() || DEFAULT_TITLE;
+  const raw = (title ?? "").trim() || DEFAULT_TITLE;
+  // Collapse a suffix the caller wrote more than once ("… | ALTUSplace |
+  // ALTUSplace"), then append it exactly once. Two callers can build the same
+  // title — the page and the route fallback — and a doubled brand suffix is
+  // the visible result.
+  const brand = suffix.trim();
+  const doubled = new RegExp(`(?:\\s*\\|\\s*${brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})+\\s*$`);
+  const base = raw.replace(doubled, "").trim() || DEFAULT_TITLE;
+  if (base === brand) return brand;
   return base.endsWith(suffix) ? base : `${base}${suffix}`;
 }
 

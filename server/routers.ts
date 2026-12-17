@@ -30,6 +30,7 @@ import { escapeIcal, parseIcalEvents, validateIcalImportUrl } from "../shared/ic
 import { syncListingIcal } from "./ical";
 import { CANCELLATION_POLICY_VERSION, CANCELLATION_POLICY_TEXT, CANCELLATION_POLICY_FINGERPRINT } from "../shared/cancellationPolicySnapshot";
 import { invalidateListingMediaCache } from "./_core/storageProxy";
+import { BOOKING_TERMS_VERSION, isCurrentTermsConsent } from "@shared/bookingTermsConsent";
 import { createImageVerificationProof, ORIGINAL_IMAGE_REJECTION_MESSAGE, verifyImageVerificationProof, verifyOriginalListingImage } from "./imageVerification";
 import { applyListingWatermark } from "./imageWatermark";
 import { isRangeAvailable, overlaps, parseBlockedRanges, parseDateRange } from "./availability";
@@ -2625,11 +2626,27 @@ export const appRouter = router({
           // clients omit these and keep the canonical daily calculation.
           period: z.enum(["daily", "monthly"]).optional(),
           months: z.number().int().positive().optional(),
+          // The customer's express acceptance of the terms, sent from the
+          // checkout checkbox. Required: a booking with no acceptance is
+          // refused, because a timestamp the server writes to itself is not
+          // evidence that anyone agreed to anything.
+          termsConsent: z.object({
+            version: z.string().trim().min(1).max(80),
+            language: z.enum(["ar", "fr", "en"]),
+          }),
         })
       )
       .mutation(async ({ ctx, input }) => {
         const db = await getDb();
         if (!db) throw new Error("Database unavailable");
+
+        if (!isCurrentTermsConsent(input.termsConsent)) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message:
+              "يجب الموافقة على شروط الاستخدام قبل تأكيد الحجز. / Vous devez accepter les conditions d'utilisation avant de confirmer la réservation. / You must accept the terms of use before confirming the booking.",
+          });
+        }
 
         const requestedRange = parseDateRange(input.startDate, input.endDate);
         if (!requestedRange) {
@@ -2738,6 +2755,8 @@ export const appRouter = router({
         // already run against confirmed bookings, so an instant confirmation
         // cannot double-book the same dates.
         const instantConfirmation = listing[0].confirmationMode === "instant";
+        // Stamped only for a request that carries the customer's acceptance,
+        // and never when the guard above rejected it.
         const policyAcceptedAt = new Date();
         // Instant confirmations must not race: the pre-check above runs outside
         // any lock, so two simultaneous requests for the same dates can both
@@ -2777,7 +2796,9 @@ export const appRouter = router({
           flightNumber: input.flightNumber?.trim() || null,
           arrivalTime: arrivalParsed,
           status: instantConfirmation ? "Confirmed" : "Pending",
-          cancellationPolicyVersion: CANCELLATION_POLICY_VERSION,
+          // The version identifier records both the cancellation policy and the
+          // terms the customer accepted, so the invoice carries the evidence.
+          cancellationPolicyVersion: `${CANCELLATION_POLICY_VERSION};terms=${input.termsConsent.version};lang=${input.termsConsent.language}`,
           cancellationPolicySnapshot: CANCELLATION_POLICY_TEXT,
           cancellationPolicyFingerprint: CANCELLATION_POLICY_FINGERPRINT,
           cancellationPolicyAcceptedAt: policyAcceptedAt,
