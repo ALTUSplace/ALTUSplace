@@ -8,9 +8,10 @@
  * database here and referenced by the index.
  */
 import type { Express, Response } from "express";
-import { desc, inArray } from "drizzle-orm";
+import { desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "../db";
-import { listings } from "../../drizzle/schema";
+import { listings, users } from "../../drizzle/schema";
+import { listingOwnerFlags } from "../listingOwnerFlags";
 import { SEO_LISTING_STATUSES } from "../constants/listingStatuses";
 import { isCarCategory } from "../../client/src/lib/categories";
 import { buildUrlset, normalizeSiteUrl } from "../../shared/sitemap";
@@ -23,7 +24,23 @@ export type SitemapListingRow = {
   id: number;
   category: string | null;
   createdAt?: Date | string | null;
+  /** The owner's `users.openId`, which is what marks a seeded demo row. */
+  ownerOpenId?: string | null;
 };
+
+/**
+ * Demo inventory never goes in a sitemap.
+ *
+ * The seeded catalogue exists so the marketplace is not empty on a fresh
+ * database, and it carries the demo chip in the UI. Submitting it to Google
+ * would ask the search engine to rank sample cars and flats as real offers,
+ * which is the same mistake as showing a listing with no photograph. The flag
+ * is derived from the owner's openId through `listingOwnerFlags`, the one place
+ * that decides what counts as demo, so this cannot drift from the chip.
+ */
+export function isDemoSitemapRow(row: SitemapListingRow): boolean {
+  return listingOwnerFlags({ openId: row.ownerOpenId ?? null }).isDemo;
+}
 
 function lastmodOf(value: Date | string | null | undefined): string | undefined {
   if (!value) return undefined;
@@ -41,8 +58,14 @@ export async function buildListingsSitemap(fetcher?: () => Promise<SitemapListin
       const db = await getDb();
       if (db) {
         rows = await db
-          .select({ id: listings.id, category: listings.category, createdAt: listings.createdAt })
+          .select({
+            id: listings.id,
+            category: listings.category,
+            createdAt: listings.createdAt,
+            ownerOpenId: users.openId,
+          })
           .from(listings)
+          .leftJoin(users, eq(listings.ownerId, users.id))
           .where(inArray(listings.status, SEO_LISTING_STATUSES))
           .orderBy(desc(listings.id))
           .limit(MAX_LISTING_URLS);
@@ -53,7 +76,7 @@ export async function buildListingsSitemap(fetcher?: () => Promise<SitemapListin
   }
 
   return buildUrlset(
-    rows.map((row) => ({
+    rows.filter((row) => !isDemoSitemapRow(row)).map((row) => ({
       loc: `${SEO_SITE_URL}${isCarCategory(row.category ?? "") ? "/car/" : "/property/"}${row.id}`,
       lastmod: lastmodOf(row.createdAt),
       changefreq: "weekly",
