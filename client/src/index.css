@@ -1311,15 +1311,31 @@
       color var(--dur-fast) var(--ease-smooth);
   }
 
-  /* Five columns leave ~64px per item at 360px, so the French "Mes
-     réservations" cannot fit on one line. Wrapping onto a second line is fine —
-     the grid row grows and the tap target stays a full item — but the label
-     must never bleed sideways into the neighbouring tab, hence `anywhere`. */
+  /* Five columns leave ~64px per item at 360px. Wrapping a label mid-word
+     ("Mes réservation / s") looked broken and collided with the icon, so the
+     label is a single line that shrinks to fit its column: 10px, tight
+     tracking, clipped only as a last resort (`text-overflow: ellipsis`) and
+     never allowed to bleed into the neighbouring tab. The tabs also use short
+     labels (`navBookings` = "Réservations"), so nothing should ever need the
+     ellipsis at 320px. */
   .mobile-bottom-nav__label {
     display: block;
     max-width: 100%;
+    min-width: 0;
+    font-size: 0.625rem;
     line-height: 1.15;
-    overflow-wrap: anywhere;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+  }
+
+  /* Arabic glyphs are taller and wider at the same size; give the Arabic tabs
+     a hair more room instead of letting "الملف الشخصي" clip. */
+  [dir="rtl"] .mobile-bottom-nav__label {
+    font-size: 0.65rem;
+    letter-spacing: 0;
   }
 }
 
