@@ -99,3 +99,41 @@ export async function storageGetSignedUrl(relKey: string): Promise<string> {
   if (!data?.signedUrl) throw new Error("Supabase returned an empty signed URL");
   return data.signedUrl;
 }
+
+/**
+ * Read an object's bytes on the server, for a check that has to see them.
+ *
+ * Used by the verifier (photos and the RC document) and by nothing that renders
+ * a page. Returns null rather than throwing when the object is missing, because
+ * "the file is gone" is a hold with a reason, not an exception that takes the
+ * submission down.
+ */
+export async function storageDownload(
+  relKey: string,
+): Promise<{ bytes: Buffer; mimeType: string } | null> {
+  const key = normalizeKey(relKey);
+  await ensureBucket();
+  const { data, error } = await getSupabase().storage.from(STORAGE_BUCKET).download(key);
+  if (error || !data) return null;
+  const bytes = Buffer.from(await data.arrayBuffer());
+  return { bytes, mimeType: data.type || "application/octet-stream" };
+}
+
+/**
+ * Delete an object for good.
+ *
+ * "An agency can ask for its documents to be removed, and that must actually
+ * delete them, not just hide them": hiding is a database column set to null with
+ * the bytes still sitting in the bucket. This is the half that removes them.
+ */
+export async function storageRemove(relKey: string): Promise<boolean> {
+  const key = normalizeKey(relKey);
+  await ensureBucket();
+  const { error } = await getSupabase().storage.from(STORAGE_BUCKET).remove([key]);
+  if (error) {
+    throw new Error(
+      `Supabase Storage delete failed (${error.statusCode ?? ""}): ${error.message}`,
+    );
+  }
+  return true;
+}
