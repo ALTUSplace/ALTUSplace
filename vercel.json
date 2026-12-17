@@ -5,6 +5,7 @@
   "buildCommand": "pnpm install && node scripts/deploy-migrate.mjs && pnpm build",
   "outputDirectory": "dist/public",
   "trailingSlash": false,
+  "regions": ["fra1"],
   "proxy": {
     "entrypoint": "middleware.ts"
   },

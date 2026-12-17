@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import { trpc } from '@/lib/trpc';
 import { useAuth } from '@/_core/hooks/useAuth';
 import { DashboardSkeleton } from '@/components/admin/skeletons';
+import { useStalledQuery } from '@/hooks/useStalledQuery';
 import { useDocumentTitle } from "@/lib/seo";
 
 type Section = 'overview' | 'moderation' | 'users' | 'health';
@@ -81,6 +82,10 @@ export default function SuperAdminDashboard() {
       placeholderData: (prev) => prev,
     },
   );
+
+  // A query that never answers must say so. See useStalledQuery for why.
+  const stalled = useStalledQuery(kpis.isPending || queue.isPending || health.isPending);
+  const loadFailed = kpis.isError || queue.isError || health.isError || stalled;
 
   const moderate = trpc.admin.super.moderate.useMutation({
     onSuccess: () => {
@@ -209,6 +214,24 @@ export default function SuperAdminDashboard() {
                 })}
               </div>
             </header>
+
+            {loadFailed && (
+              <div role="alert" className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-100">
+                <p className="font-bold">تعذر تحميل بيانات اللوحة</p>
+                <p className="mt-1 text-xs text-rose-200/90">
+                  {stalled
+                    ? 'الخادم ما جاوبش على الطلب. ما تبدّل والو فقاعدة البيانات — هادشي غير العرض.'
+                    : 'رجع الخادم خطأ فاش حاولنا نجيبو البيانات.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={refresh}
+                  className="mt-3 rounded-lg border border-rose-300/50 px-3 py-1.5 text-xs font-bold text-rose-50 hover:bg-rose-500/20"
+                >
+                  إعادة المحاولة
+                </button>
+              </div>
+            )}
 
             {section === 'overview' && (
               <OverviewSection data={kpis.data} loading={kpis.isPending} onGoModeration={() => setSection('moderation')} />

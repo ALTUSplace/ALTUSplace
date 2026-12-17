@@ -6,6 +6,8 @@ import { normalizeWhatsAppNumber } from "./whatsappNumber";
 import { ENV, resolveDatabaseUrlFromEnv } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
+let _client: ReturnType<typeof postgres> | null = null;
+let _lastQueryAt = 0;
 
 /**
  * Connection pool size per serverless instance. Read from the environment so
@@ -16,6 +18,21 @@ function resolvePoolMax(): number {
   const raw = Number(process.env.DB_POOL_MAX ?? "");
   if (!Number.isFinite(raw) || raw <= 0) return 5;
   return Math.min(20, Math.max(1, Math.floor(raw)));
+}
+
+/**
+ * How long a pooled connection may live before postgres.js retires it.
+ *
+ * The nearest lever to "stop a wedged connection being reused": on 2026-12-17
+ * requests hung with zero bytes for minutes while Supabase showed healthy
+ * connections and queries dying at our own statement timeout, which is the
+ * signature of an established-but-dead socket being handed out again. Recycling
+ * every 60 seconds bounds how long such a socket can survive.
+ */
+function connectionMaxLifetimeMs(): number {
+  const raw = Number(process.env.DB_MAX_LIFETIME_MS ?? "");
+  if (!Number.isFinite(raw) || raw <= 0) return 60_000;
+  return Math.min(600_000, Math.max(10_000, Math.floor(raw)));
 }
 
 /** Server-side statement timeout in milliseconds; 0 disables it. */
@@ -66,6 +83,7 @@ export async function getDb() {
   if (parsed.protocol !== "postgresql:" && parsed.protocol !== "postgres:") {
     throw new Error(`DATABASE_URL must be postgresql://, got ${parsed.protocol}`);
   }
+  await preflightAfterResume();
   if (!_db && databaseUrl) {
     try {
       const client = postgres(withStatementTimeout(databaseUrl, statementTimeoutMs()), {
@@ -74,9 +92,20 @@ export async function getDb() {
         // Bounded pool per instance: Vercel scales out, so an uncapped default
         // (10 per instance) multiplied by instances exhausts Supabase's pooler.
         max: resolvePoolMax(),
-        idle_timeout: 20,
+        // Recycle before the far end can close a socket underneath us. Supabase
+        // drops idle connections; postgres.js then believes they are alive, and
+        // a query issued on a dead socket does not error — TCP retransmits in
+        // silence for minutes. That is the 2026-12-17 signature: zero bytes, no
+        // headers, no connection error in any log, a one-millisecond query
+        // killed at our 15s statement timeout, then full recovery.
+        idle_timeout: 10,
+        max_lifetime: connectionMaxLifetimeMs() / 1000,
+        // TCP keepalive probes, so a peer that vanished is detected instead of
+        // waited on.
+        keep_alive: 10,
         connect_timeout: 10,
       });
+      _client = client;
       _db = drizzle(client, { logger: false });
     } catch (error) {
       console.warn("[Database] Failed to connect:", error);
@@ -84,6 +113,88 @@ export async function getDb() {
     }
   }
   return _db;
+}
+
+/**
+ * How long an instance may sit without touching the database before the next
+ * call assumes its sockets may have died underneath it.
+ *
+ * Supabase's own guidance for postgres-js in serverless functions: a frozen
+ * function pauses the client's keepalive timers while the pooler or NAT drops
+ * the idle socket, and on resume the client reuses a dead socket and hangs until
+ * the execution limit. Their documented fix is a liveness preflight that races a
+ * trivial statement against a few seconds and recycles the client if it loses.
+ */
+function resumeProbeIdleMs(): number {
+  const raw = Number(process.env.DB_RESUME_PROBE_MS ?? "");
+  if (!Number.isFinite(raw) || raw <= 0) return 10_000;
+  return Math.min(300_000, Math.max(1_000, Math.floor(raw)));
+}
+
+/** Drop the pool so the next call builds a fresh client with fresh sockets. */
+async function recyclePool(): Promise<void> {
+  const client = _client;
+  _client = null;
+  _db = null;
+  _lastQueryAt = 0;
+  if (!client) return;
+  try {
+    await client.end({ timeout: 1 });
+  } catch {
+    // A client that cannot close cleanly is already unusable; dropping the
+    // reference is what matters.
+  }
+}
+
+/**
+ * Prove, cheaply and within a deadline, that the pool can hand out a connection.
+ *
+ * postgres.js 3.4.9 has no queue or acquire timeout: a caller that cannot get a
+ * connection waits forever, and on 2026-12-17 that is what turned a wedged pool
+ * into requests that never answered at all. This runs one trivial statement
+ * through the same pool with a hard deadline, so a caller that is about to write
+ * can fail BEFORE anything starts — which is the only place a timeout is safe on
+ * a mutation, because nothing has been committed if nothing has run.
+ *
+ * Reads do not need this: their tRPC deadline already turns a stall into an
+ * error, and a second round trip per read would cost more than it is worth.
+ */
+export async function assertDatabaseReachable(timeoutMs = 5_000, options?: { recycleOnFailure?: boolean }): Promise<void> {
+  const db = await getDb();
+  if (!db || !_client) return; // degraded mode is handled by the caller
+  const client = _client;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      client`select 1`,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("DB_ACQUIRE_TIMEOUT")), timeoutMs);
+      }),
+    ]);
+    _lastQueryAt = Date.now();
+  } catch (error) {
+    if (options?.recycleOnFailure) await recyclePool();
+    throw error;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/**
+ * Liveness preflight for a resumed instance.
+ *
+ * Runs before the first statement after an idle gap: if the trivial probe loses
+ * its race, the pool is recycled so the caller builds fresh sockets. Called from
+ * getDb(), so every procedure gets it, not only mutations.
+ */
+export async function preflightAfterResume(timeoutMs = 5_000): Promise<void> {
+  if (!_client) return;
+  if (_lastQueryAt && Date.now() - _lastQueryAt < resumeProbeIdleMs()) return;
+  try {
+    await assertDatabaseReachable(timeoutMs, { recycleOnFailure: true });
+  } catch {
+    // recyclePool() has already run; the caller builds a fresh client.
+  }
 }
 
 /**

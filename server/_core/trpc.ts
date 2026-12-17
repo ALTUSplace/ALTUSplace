@@ -4,6 +4,7 @@ import superjson from "superjson";
 import type { SpamGuardSurface } from "./security";
 import type { TrpcContext } from "./context";
 import { logger } from "./logger";
+import { assertDatabaseReachable } from "../db";
 
 /**
  * Generic client-facing message for unexpected (INTERNAL_SERVER_ERROR)
@@ -87,7 +88,66 @@ export const router = t.router;
 // while buying no XSS defense: React escapes on render, JSON-LD payloads
 // escape `<` when serialized (client/src/lib/seo.ts), and server-rendered
 // HTML (prerender, notification e-mails) escapes at its own boundary.
-export const publicProcedure = t.procedure;
+/**
+ * Deadline for read-only procedures.
+ *
+ * On 2026-12-17 the platform's database-backed requests intermittently never
+ * answered at all: no body, no headers, no error, for 95 seconds and counting,
+ * because a query could wait forever for a database connection. The client has
+ * no way to distinguish that from "still loading", so every admin panel sat in
+ * a skeleton and the platform looked dead rather than degraded.
+ *
+ * A query that has not answered by this deadline now fails loudly instead.
+ * Queries only, on purpose: a mutation that times out client-side while its
+ * write still commits would invite a double submission, so mutations keep their
+ * existing behaviour until that trade-off is decided deliberately.
+ */
+export const QUERY_DEADLINE_MS = (() => {
+  const raw = Number(process.env.TRPC_QUERY_DEADLINE_MS ?? "");
+  if (!Number.isFinite(raw) || raw <= 0) return 20_000;
+  return Math.min(60_000, Math.max(1_000, Math.floor(raw)));
+})();
+
+const queryDeadline = t.middleware(async (opts) => {
+  if (opts.type !== "query") return opts.next();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new TRPCError({
+        code: "TIMEOUT",
+        message: "الخادم ما جاوبش على الطلب فهاد اللحظة. عاود المحاولة.",
+      }));
+    }, QUERY_DEADLINE_MS);
+  });
+  try {
+    return await Promise.race([opts.next(), deadline]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+});
+
+/**
+ * Mutations get a connection check, not a deadline.
+ *
+ * A mutation that times out after it started may still commit, which invites a
+ * double submission. So the guard runs one trivial statement through the pool
+ * with a five-second deadline BEFORE the mutation starts: if a connection cannot
+ * be had, the caller is refused and nothing was written.
+ */
+const connectionGuard = t.middleware(async (opts) => {
+  if (opts.type !== "mutation") return opts.next();
+  try {
+    await assertDatabaseReachable(5_000);
+  } catch {
+    throw new TRPCError({
+      code: "TIMEOUT",
+      message: "تعذر الوصول لقاعدة البيانات. ما تسجل والو — عاود المحاولة.",
+    });
+  }
+  return opts.next();
+});
+
+export const publicProcedure = t.procedure.use(queryDeadline).use(connectionGuard);
 
 /**
  * M-6: per-IP guard for public, abuse-prone mutations. The HTTP tier

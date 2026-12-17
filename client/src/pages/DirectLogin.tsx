@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, KeyRound, ShieldCheck } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -18,6 +18,7 @@ async function readJson(response: Response): Promise<{ configured?: boolean; set
 }
 
 import { useSEO } from "@/lib/seo";
+import { useAuth } from "@/_core/hooks/useAuth";
 
 export default function DirectLogin() {
   useSEO({ title: "دخول المالكين | ALTUSplace", description: "صفحة دخول المالكين والشركاء على ALTUSplace.", path: "/owner-login", robots: "noindex, follow" });
@@ -27,6 +28,9 @@ export default function DirectLogin() {
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const { user, loading: authLoading } = useAuth();
+  const [, setLocation] = useLocation();
 
   const str = (key: string): string => {
     const t: Record<string, Record<string, string>> = {
@@ -38,6 +42,7 @@ export default function DirectLogin() {
         setupDisabled: "إعداد حساب المالك معطّل على هذه النسخة. يُفتح مرة واحدة فقط من طرف المشغّل بمفتاح إعداد خاص.",
         loginDesc: "دخول احتياطي لمالك المنصة عند تعذّر الوصول إلى بوابة المصادقة الخارجية.",
         checking: "جاري التحقق من حالة دخول المالك…",
+        retry: "إعادة المحاولة",
         unreachable: "تعذّر الاتصال بالخادم. يرجى تحديث الصفحة وإعادة المحاولة.",
         passwordShort: "اختر كلمة مرور مكوّنة من 8 أحرف على الأقل.",
         passwordMismatch: "كلمتا المرور غير متطابقتين.",
@@ -67,6 +72,7 @@ export default function DirectLogin() {
         setupDisabled: "La configuration du compte propriétaire est désactivée sur cette instance. Elle s'ouvre une seule fois, côté opérateur, avec un jeton d'installation dédié.",
         loginDesc: "Accès de secours pour le propriétaire de la plateforme lorsque le portail OAuth externe est indisponible.",
         checking: "Vérification de l'état de connexion…",
+        retry: "Réessayer",
         unreachable: "Impossible de joindre le serveur. Actualisez la page et réessayez.",
         passwordShort: "Choisissez un mot de passe d'au moins 8 caractères.",
         passwordMismatch: "Les deux mots de passe ne correspondent pas.",
@@ -96,6 +102,7 @@ export default function DirectLogin() {
         setupDisabled: "Owner setup is disabled on this deployment. It opens once, operator-side, with a dedicated setup token.",
         loginDesc: "Fallback access for the platform owner when the external OAuth portal is unavailable.",
         checking: "Checking owner login status…",
+        retry: "Try again",
         unreachable: "Could not reach the server. Please refresh the page and try again.",
         passwordShort: "Choose a password with at least 8 characters.",
         passwordMismatch: "The two passwords do not match.",
@@ -122,9 +129,20 @@ export default function DirectLogin() {
     return t[lang][key] ?? t.ar[key] ?? key;
   };
 
+  // The owner is signed in already: this page has nothing to ask them, and it used
+  // to sit on its status check for tens of seconds instead of sending them on.
+  useEffect(() => {
+    if (authLoading || !user) return;
+    if (user.role === "admin" || user.role === "SUPER_ADMIN") setLocation("/admin/super/dashboard");
+  }, [authLoading, user, setLocation]);
+
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/auth/owner-status", { credentials: "include" })
+    // Without a timeout this fetch left the page on "checking…" for as long as the
+    // server took, with no way out. Eight seconds, then an honest retry.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    fetch("/api/auth/owner-status", { credentials: "include", signal: controller.signal })
       .then(async (response) => {
         if (cancelled) return;
         const data = await readJson(response);
@@ -148,11 +166,14 @@ export default function DirectLogin() {
           setMode("unavailable");
           setError(null);
         }
-      });
+      })
+      .finally(() => clearTimeout(timer));
     return () => {
       cancelled = true;
+      clearTimeout(timer);
+      controller.abort();
     };
-  }, []);
+  }, [attempt]);
 
   const endpoint = mode === "setup" ? "/api/auth/owner-setup" : "/api/auth/direct-login";
 
@@ -240,12 +261,20 @@ export default function DirectLogin() {
           </p>
 
           {mode === "loading" ? (
-            <p className="mt-6 text-sm font-semibold text-slate-500">{str("checking")}</p>
+            <div className="mt-6 space-y-3">
+              <p className="text-sm font-semibold text-slate-500">{str("checking")}</p>
+              <Button type="button" size="sm" variant="outline" onClick={() => setAttempt((value) => value + 1)}>
+                {str("retry")}
+              </Button>
+            </div>
           ) : mode === "unavailable" ? (
             error ? null : (
-              <p className="mt-6 text-sm font-semibold text-slate-500">
-                {str("unreachable")}
-              </p>
+              <div className="mt-6 space-y-3">
+                <p className="text-sm font-semibold text-slate-500">{str("unreachable")}</p>
+                <Button type="button" size="sm" variant="outline" onClick={() => setAttempt((value) => value + 1)}>
+                  {str("retry")}
+                </Button>
+              </div>
             )
           ) : (
             <>
