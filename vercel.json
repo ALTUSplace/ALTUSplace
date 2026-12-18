@@ -125,11 +125,6 @@
       "permanent": true
     },
     {
-      "source": "/contact",
-      "destination": "/about",
-      "permanent": true
-    },
-    {
       "source": "/voitures",
       "destination": "/search",
       "permanent": true
