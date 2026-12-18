@@ -2782,9 +2782,11 @@ export const appRouter = router({
           email: owner[0]?.email ? { to: owner[0].email, subject: ownerTitle, ...buildEmailContent(ownerTitle, ownerMessage, "/host") } : undefined,
         });
 
-        // Instant WhatsApp alert to the agency when a booking is persisted with
-        // the renter's verified KYC and checkout documents. Fire-and-forget so
-        // a misconfigured provider never blocks the booking confirmation.
+        // Instant WhatsApp alert to the agency when a booking request is
+        // persisted. The site collects no identity documents, so the message
+        // must not claim any: the customer shows the licence and the ID to the
+        // agency in person. Fire-and-forget so a misconfigured provider never
+        // blocks the booking confirmation.
         void sendWhatsAppText(owner[0]?.whatsappPhone ?? owner[0]?.agencyPhone, [
           "ALTUSplace — حجز جديد / Nouvelle réservation",
           `رقم الحجز / Réservation: #${bookingId}`,
@@ -2792,7 +2794,7 @@ export const appRouter = router({
           `الفترة / Période: ${dateLabel}`,
           `الإجمالي / Total: ${(subtotal + addOnsTotal).toLocaleString("fr-MA")} MAD`,
           `المستأجر / Client: ${ctx.user!.name ?? "عميل ALTUSplace"}`,
-          "الوثائق مرفوعة والهوية محققة / Documents soumis, identité vérifiée",
+          "الوثائق تُقدَّم للوكالة عند التسليم / Documents présentés à l'agence à la remise",
         ].join("\n"));
 
         return { success: true, bookingId, subtotal, addOnsTotal, durationDays, commissionFee, netProfit, status: instantConfirmation ? "Confirmed" as const : "Pending" as const };
