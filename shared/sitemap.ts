@@ -206,8 +206,10 @@ export function buildRobotsTxt(siteUrl: string): string {
     "/host/",
     "/owner-login",
     "/register",
-    "/terms",
   ];
+  // /terms, /privacy and the refunds page are deliberately NOT here: they are
+  // the pages that show the platform is operating lawfully, so a crawler must
+  // be able to read them. Account and staff surfaces are a different case.
   // The comment lines are part of the answer to "a customer must not find the
   // door by reading the site's own map": the staff and account surfaces are
   // disallowed here AND absent from every sitemap and prerender entry, and the
