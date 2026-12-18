@@ -16,6 +16,11 @@ export const ROUTE_NAMES: Record<string, Record<CrumbLanguage, string>> = {
     fr: "Accueil",
     en: "Home"
   },
+  "/partner-login": {
+    ar: "دخول الوكالات",
+    fr: "Connexion agences",
+    en: "Agency sign-in"
+  },
   "/search": {
     ar: "بحث الإعلانات",
     fr: "Recherche et offres",

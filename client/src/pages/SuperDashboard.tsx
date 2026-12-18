@@ -74,7 +74,7 @@ export default function SuperDashboard() {
         {waiting ? (
           <DashboardSkeleton />
         ) : !overviewData ? (
-          <div className="rounded-2xl border border-slate-800 dark:border-[#2C2C2E] bg-slate-900/70 dark:bg-[#1C1C1E]/70 p-10 text-center text-sm text-ink-secondary dark:text-[#B0B0B8]">تعذر تحميل البيانات المالية حالياً. حاول التحديث لاحقاً.</div>
+          <div className="rounded-2xl border border-slate-800 dark:border-[#2C2C2E] bg-slate-900/70 dark:bg-[#1C1C1E]/70 p-10 text-center text-sm on-dark-muted">تعذر تحميل البيانات المالية حالياً. حاول التحديث لاحقاً.</div>
         ) : (
           <>
             <MetricCards data={overviewData} />

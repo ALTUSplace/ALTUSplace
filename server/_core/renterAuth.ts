@@ -79,6 +79,87 @@ function safeNext(value: unknown): string | undefined {
  * Both endpoints inherit the authStrictLimiter (5/min/IP) and CSRF origin
  * guard from registerSecurity() because they live under /api/auth/.
  */
+type PasswordLoginOptions = {
+  /** The only role this door admits. */
+  allowedRole: "user" | "partner";
+  /** Where to land when the request carries no same-origin `next`. */
+  defaultRedirect: string;
+  /** Said to an account that authenticated but belongs at the other door. */
+  wrongDoor: { message: string; reason: string };
+};
+
+/**
+ * The single password login. `renterAuth` has always verified email + scrypt
+ * hash + salt; this keeps that one implementation and lets two routes share it,
+ * so a partner account is checked by exactly the same code as a renter account
+ * and cannot drift into a second auth path.
+ */
+async function handlePasswordLogin(req: Request, res: Response, options: PasswordLoginOptions): Promise<void> {
+  const body = (req as unknown as { body?: unknown }).body;
+  const parsed = typeof body === "object" && body !== null
+    ? z.object({
+        email: emailSchema,
+        password: passwordSchema,
+        next: z.string().nullish(),
+      }).safeParse(body)
+    : { success: false as const, error: null };
+
+  if (!parsed.success) {
+    fail(res, 400, "بريد إلكتروني أو كلمة مرور غير صالحة.", "invalid_input");
+    return;
+  }
+
+  const { email, password, next } = parsed.data;
+  const redirectTo = safeNext(next) ?? options.defaultRedirect;
+
+  try {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const rows = await db
+      .select({
+        openId: users.openId,
+        name: users.name,
+        role: users.role,
+        accountStatus: users.accountStatus,
+        passwordHash: users.passwordHash,
+        passwordSalt: users.passwordSalt,
+      })
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
+    const row = rows[0];
+    if (!row || !row.passwordHash || !row.passwordSalt) {
+      logger.warn("[PasswordAuth] login attempt for unknown user", { email });
+      fail(res, 401, "بيانات الدخول غير صحيحة.", "invalid_credentials");
+      return;
+    }
+    const computed = scryptSync(password, row.passwordSalt, SCRYPT_KEYLEN);
+    const stored = Buffer.from(row.passwordHash, "hex");
+    const valid = computed.length === stored.length && timingSafeEqual(computed, stored);
+    if (!valid) {
+      logger.warn("[PasswordAuth] login password mismatch", { email });
+      fail(res, 401, "بيانات الدخول غير صحيحة.", "invalid_credentials");
+      return;
+    }
+    if (row.accountStatus && row.accountStatus !== "active") {
+      fail(res, 403, "هذا الحساب غير نشط.", "account_suspended");
+      return;
+    }
+    if (row.role !== options.allowedRole) {
+      fail(res, 403, options.wrongDoor.message, options.wrongDoor.reason);
+      return;
+    }
+    await db.update(users).set({ lastSignedIn: new Date() }).where(eq(users.openId, row.openId));
+    await issueRenterSession(req, res, row.openId, row.name ?? "");
+    res.json({ success: true, role: row.role, redirectTo });
+  } catch (error) {
+    logger.error("[PasswordAuth] login failed", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    fail(res, 500, "تعذر تسجيل الدخول. حاول مرة أخرى.", "server_error");
+  }
+}
+
 export function registerRenterAuthRoutes(app: Express) {
   app.post("/api/auth/renter/register", async (req: Request, res: Response) => {
     const body = (req as unknown as { body?: unknown }).body;
@@ -151,73 +232,32 @@ export function registerRenterAuthRoutes(app: Express) {
     res.json({ success: true, role: "user", redirectTo: "/" });
   });
 
+  // Two doors, one password check. An agency account and a renter account are
+  // verified the same way — same scrypt, same salt, same session cookie, same
+  // expiry — and differ only in which role each door admits and where it lands.
+  // Before this, `/api/auth/renter/login` refused a partner with a 403 telling
+  // it to "use the appropriate portal", and no such portal existed: an approved
+  // agency could not sign in anywhere, while the application form promised it
+  // could.
   app.post("/api/auth/renter/login", async (req: Request, res: Response) => {
-    const body = (req as unknown as { body?: unknown }).body;
-    const parsed = typeof body === "object" && body !== null
-      ? z.object({
-          email: emailSchema,
-          password: passwordSchema,
-          // The browser sends `next: null` when the login page has no ?next=
-          // target, so a bare `.optional()` rejected the whole body with
-          // invalid_input and the page showed «حدث خطأ ما» on a correct
-          // password. Null is "no next", not a malformed request.
-          next: z.string().nullish(),
-        }).safeParse(body)
-      : { success: false as const, error: null };
+    await handlePasswordLogin(req, res, {
+      allowedRole: "user",
+      defaultRedirect: "/",
+      wrongDoor: {
+        message: "هذا البريد مسجل كحساب وكالة. سجّل الدخول من /partner-login.",
+        reason: "not_renter",
+      },
+    });
+  });
 
-    if (!parsed.success) {
-      fail(res, 400, "بريد إلكتروني أو كلمة مرور غير صالحة.", "invalid_input");
-      return;
-    }
-
-    const { email, password, next } = parsed.data;
-    const redirectTo = safeNext(next) ?? "/";
-
-    try {
-      const db = await getDb();
-      if (!db) throw new Error("Database unavailable");
-      const rows = await db
-        .select({
-          openId: users.openId,
-          name: users.name,
-          role: users.role,
-          accountStatus: users.accountStatus,
-          passwordHash: users.passwordHash,
-          passwordSalt: users.passwordSalt,
-        })
-        .from(users)
-        .where(eq(users.email, email))
-        .limit(1);
-      const row = rows[0];
-      if (!row || !row.passwordHash || !row.passwordSalt) {
-        logger.warn("[RenterAuth] login attempt for unknown user", { email });
-        fail(res, 401, "بيانات الدخول غير صحيحة.", "invalid_credentials");
-        return;
-      }
-      const computed = scryptSync(password, row.passwordSalt, SCRYPT_KEYLEN);
-      const stored = Buffer.from(row.passwordHash, "hex");
-      const valid = computed.length === stored.length && timingSafeEqual(computed, stored);
-      if (!valid) {
-        logger.warn("[RenterAuth] login password mismatch", { email });
-        fail(res, 401, "بيانات الدخول غير صحيحة.", "invalid_credentials");
-        return;
-      }
-      if (row.accountStatus && row.accountStatus !== "active") {
-        fail(res, 403, "هذا الحساب غير نشط.", "account_suspended");
-        return;
-      }
-      if (row.role !== "user") {
-        fail(res, 403, "هذا البريد مسجل كحساب غير مستأجر. استخدم بوابة الدخول المناسبة.", "not_renter");
-        return;
-      }
-      await db.update(users).set({ lastSignedIn: new Date() }).where(eq(users.openId, row.openId));
-      await issueRenterSession(req, res, row.openId, row.name ?? "");
-      res.json({ success: true, role: "user", redirectTo });
-    } catch (error) {
-      logger.error("[RenterAuth] login failed", {
-        error: error instanceof Error ? error.message : String(error),
-      });
-      fail(res, 500, "تعذر تسجيل الدخول. حاول مرة أخرى.", "server_error");
-    }
+  app.post("/api/auth/partner/login", async (req: Request, res: Response) => {
+    await handlePasswordLogin(req, res, {
+      allowedRole: "partner",
+      defaultRedirect: "/agency-dashboard",
+      wrongDoor: {
+        message: "هذا البريد مسجل كحساب مستأجر. سجّل الدخول من /login.",
+        reason: "not_partner",
+      },
+    });
   });
 }
