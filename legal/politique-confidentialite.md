@@ -21,7 +21,7 @@
 
 ## 4. الحماية والاحتفاظ
 
-نطبق ضوابط وصول مناسبة ونحتفظ بالبيانات للمدة اللازمة قانونياً وتشغيلياً، ثم نحذفها أو نجهّلها عندما لا تعود مطلوبة. نستخدم التشفير وحماية الاتصالات للحد من الوصول غير المصرح به.
+نطبق ضوابط وصول مناسبة ونحتفظ بالبيانات للمدة اللازمة قانونياً وتشغيلياً، ثم نحذفها أو نجهّلها عندما لا تعود مطلوبة. نستخدم التشفير وحماية الاتصالات للحد من الوصول غير المصرح به. لا تجمع المنصة وثائق الهوية ولا تحتفظ بها: يقدم الزبون رخصة السياقة والبطاقة الوطنية أو جواز السفر إلى الوكالة عند تسليم السيارة، وتتحقق منها الوكالة مباشرة.
 
 ## 5. ملفات الارتباط والتتبع
 
@@ -58,7 +58,7 @@ Lorsque vous choisissez de contacter le partenaire via WhatsApp, le message est 
 
 ## 4. Protection et conservation
 
-Nous appliquons des contrôles d'accès appropriés et conservons les données pendant la durée nécessaire sur le plan juridique et opérationnel, puis nous les supprimons ou les anonymisons lorsqu'elles ne sont plus nécessaires. Nous utilisons le chiffrement et la protection des communications pour limiter les accès non autorisés.
+Nous appliquons des contrôles d'accès appropriés et conservons les données pendant la durée nécessaire sur le plan juridique et opérationnel, puis nous les supprimons ou les anonymisons lorsqu'elles ne sont plus nécessaires. Nous utilisons le chiffrement et la protection des communications pour limiter les accès non autorisés. La plateforme ne collecte ni ne conserve de documents d'identité : le client présente son permis de conduire et sa carte d'identité nationale ou son passeport à l'agence lors de la remise du véhicule, et l'agence les vérifie directement.
 
 ## 5. Cookies et traceurs
 
@@ -95,7 +95,7 @@ When you choose to contact the partner through WhatsApp, the message is composed
 
 ## 4. Protection and retention
 
-We apply appropriate access controls and keep the data for the period necessary for legal and operational purposes, then delete or anonymise it when it is no longer required. We use encryption and protected communications to limit unauthorised access.
+We apply appropriate access controls and keep the data for the period necessary for legal and operational purposes, then delete or anonymise it when it is no longer required. We use encryption and protected communications to limit unauthorised access. The platform does not collect or keep identity documents: the customer presents their driving licence and national identity card or passport to the agency at handover, and the agency checks them directly.
 
 ## 5. Cookies and tracking
 
