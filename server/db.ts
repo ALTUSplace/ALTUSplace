@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
+import { recordPreflightRecycle } from "./_core/runtimeMetrics";
 import postgres from "postgres";
 import { InsertUser, users } from "../drizzle/schema";
 import { normalizeWhatsAppNumber } from "./whatsappNumber";
@@ -106,6 +107,7 @@ export async function getDb() {
         connect_timeout: 10,
       });
       _client = client;
+      _poolCreatedAt = Date.now();
       _db = drizzle(client, { logger: false });
     } catch (error) {
       console.warn("[Database] Failed to connect:", error);
@@ -137,6 +139,8 @@ async function recyclePool(): Promise<void> {
   _client = null;
   _db = null;
   _lastQueryAt = 0;
+  _poolCreatedAt = 0;
+  recordPreflightRecycle();
   if (!client) return;
   try {
     await client.end({ timeout: 1 });
@@ -189,12 +193,47 @@ export async function assertDatabaseReachable(timeoutMs = 5_000, options?: { rec
  */
 export async function preflightAfterResume(timeoutMs = 5_000): Promise<void> {
   if (!_client) return;
-  if (_lastQueryAt && Date.now() - _lastQueryAt < resumeProbeIdleMs()) return;
+  if (_lastQueryAt && Date.now() - _lastQueryAt < resumeProbeIdleMs()) {
+    _lastPreflightMs = 0;
+    _lastPreflightRan = false;
+    return;
+  }
+  const startedAt = Date.now();
+  _lastPreflightRan = true;
   try {
     await assertDatabaseReachable(timeoutMs, { recycleOnFailure: true });
   } catch {
     // recyclePool() has already run; the caller builds a fresh client.
+  } finally {
+    _lastPreflightMs = Date.now() - startedAt;
   }
+}
+
+/**
+ * The last resume preflight, so a health sample can say where the seconds went.
+ *
+ * The 2026-12-18 sample (6.66s, 0.34s, 0.27s, 0.40s, 0.36s) proved the first
+ * request after an idle gap pays and the rest do not, but the single
+ * `latencyMs` number could not say whether the time was the preflight probe, the
+ * TCP connect, or the query. These three are reported separately now.
+ */
+let _lastPreflightMs = 0;
+let _lastPreflightRan = false;
+
+export function lastPreflight(): { ms: number; ran: boolean } {
+  return { ms: _lastPreflightMs, ran: _lastPreflightRan };
+}
+
+/**
+ * How long the current pool has existed, in ms, or 0 when there is none.
+ *
+ * A stall that only ever appears on a pool older than the idle threshold
+ * confirms the frozen-socket mechanism in one field.
+ */
+let _poolCreatedAt = 0;
+
+export function poolAgeMs(): number {
+  return _poolCreatedAt ? Date.now() - _poolCreatedAt : 0;
 }
 
 /**
