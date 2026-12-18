@@ -29,7 +29,13 @@ describe("a query that cannot answer fails loudly", () => {
   it("the super dashboard reports a failed or stalled load instead of showing skeletons forever", () => {
     const page = read("client/src/pages/SuperAdminDashboard.tsx");
     expect(page).toContain("useStalledQuery(");
-    expect(page).toContain("const loadFailed = kpis.isError || queue.isError || health.isError || stalled;");
+    // 2026-12-18: `isError` alone missed a failed *refetch* (React Query keeps
+    // status "success" and sets `isRefetchError`), so a loaded dashboard that
+    // lost the database showed stale numbers with no banner.
+    expect(page).toContain("kpis.isRefetchError");
+    expect(page).toContain("queue.isRefetchError");
+    expect(page).toContain("health.isRefetchError");
+    expect(page).toContain("const loadFailed = failed || stalled;");
     expect(page).toContain("تعذر تحميل بيانات اللوحة");
     expect(page).toContain("إعادة المحاولة");
     expect(page).toContain('role="alert"');

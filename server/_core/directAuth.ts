@@ -132,16 +132,20 @@ async function issueOwnerSession(req: Request, res: Response): Promise<void> {
 export function registerDirectAuthRoutes(app: Express) {
   app.get("/api/auth/owner-status", async (_req: Request, res: Response) => {
     try {
-      // `setupAvailable` is a boolean, never the token itself: it tells the page
-      // whether the operator configured a bootstrap secret. Without it the page
-      // must not present a claim form, because /api/auth/owner-setup refuses
-      // every anonymous caller with 403 setup_disabled.
-      const setupAvailable = Boolean(normalizeSecret(ENV.ownerSetupToken));
-      res.json({ configured: await isOwnerConfigured(), setupAvailable });
+      // `setupAvailable` is a boolean, never the token itself, and it answers
+      // "can a first-run claim still succeed?" rather than "is a token set?".
+      // Once an owner exists /api/auth/owner-setup refuses every anonymous
+      // caller, so advertising the form then only invites people to poke at a
+      // door that is shut. A token with no owner yet still advertises it.
+      const tokenConfigured = Boolean(normalizeSecret(ENV.ownerSetupToken));
+      const configured = await isOwnerConfigured();
+      res.json({ configured, setupAvailable: tokenConfigured && !configured });
     } catch (error) {
       logger.warn("[DirectAuth] owner-status failed", {
         error: error instanceof Error ? error.message : String(error),
       });
+      // The owner state is unknown when the database read failed, so the
+      // operator's bootstrap path stays reachable rather than being denied.
       res.json({ configured: false, setupAvailable: Boolean(normalizeSecret(ENV.ownerSetupToken)) });
     }
   });
