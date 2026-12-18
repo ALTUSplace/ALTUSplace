@@ -87,6 +87,20 @@ const fieldId = (key: string) => `partner-field-${key.replace(/\./g, "-")}`;
  * input of its own, so both collapse onto their dropzone — which is what the
  * focus effect actually looks up with `getElementById(fieldId(key))`.
  */
+/**
+ * One line of the error summary.
+ *
+ * The per-field reason names its own field now ("« Ville » est obligatoire."),
+ * so printing the label in front of it repeated the name. When the reason
+ * already carries the label, the line is the reason alone; the generic fallback
+ * still needs the label to say which field it is about.
+ */
+const summaryLine = (key: string, message: string, language: string): string => {
+  const reason = partnerFieldMessage(message, language);
+  const label = partnerFieldLabel(key, language);
+  return reason.includes(label) ? reason : `${label}: ${reason}`;
+};
+
 const focusTargetFor = (fieldErrors: PartnerFieldErrors): string | null => {
   const ordered = PARTNER_APPLY_FIELD_ORDER.find((field) => fieldErrors[field] !== undefined);
   if (ordered) return ordered;
@@ -570,7 +584,7 @@ export default function PartnerApply() {
                     onClick={() => setFocusField(key)}
                     className="text-end text-xs font-bold text-red-700 underline decoration-red-300 underline-offset-4 hover:decoration-red-600"
                   >
-                    {partnerFieldLabel(key, language)}: {partnerFieldMessage(errors[key], language)}
+                    {summaryLine(key, errors[key], language)}
                   </button>
                 </li>
               ))}
