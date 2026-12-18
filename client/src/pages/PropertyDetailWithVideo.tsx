@@ -41,6 +41,7 @@ import { PropertyLocationMap, buildPropertyDirectionsUrl } from "@/components/Pr
 import { MarketplaceDisclaimer } from "@/components/MarketplaceDisclaimer";
 import { buildContactWhatsAppUrl, contactableWhatsAppNumber } from "@/lib/whatsapp";
 import type { LatLng } from "@/lib/mapbox";
+import { cityLabel } from "@/data/moroccoCities";
 
 type PropertyDetailShape = {
   id: number | string;
@@ -736,7 +737,7 @@ export default function PropertyDetailWithVideo() {
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-secondary">
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="size-4 text-accent-clay" aria-hidden="true" />
-              {listing.city}
+              {cityLabel(listing.city, language)}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Building2 className="size-4 text-accent-clay" aria-hidden="true" />
@@ -844,10 +845,10 @@ export default function PropertyDetailWithVideo() {
                   <p className="flex items-center gap-2 text-sm text-ink-secondary">
                     <MapPin className="size-4 text-accent-clay" aria-hidden="true" />
                     {language === "fr"
-                      ? `Ce bien se situe à ${listing.city}. Les coordonnées exactes n'ont pas été fournies.`
+                      ? `Ce bien se situe à ${cityLabel(listing.city, language)}. Les coordonnées exactes n'ont pas été fournies.`
                       : language === "en"
-                        ? `This property is in ${listing.city}. Exact coordinates were not provided.`
-                        : `يقع هذا العقار في ${listing.city}. لم يتم توفير الإحداثيات الدقيقة.`}
+                        ? `This property is in ${cityLabel(listing.city, language)}. Exact coordinates were not provided.`
+                        : `يقع هذا العقار في ${cityLabel(listing.city, language)}. لم يتم توفير الإحداثيات الدقيقة.`}
                   </p>
                   <a
                     href={cityMapsUrl}
@@ -856,7 +857,7 @@ export default function PropertyDetailWithVideo() {
                     className="inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-accent-clay hover:underline"
                   >
                     <Navigation className="size-4" aria-hidden="true" />
-                    {language === "fr" ? `Voir ${listing.city}` : language === "en" ? `View ${listing.city}` : `عرض ${listing.city}`}
+                    {language === "fr" ? `Voir ${cityLabel(listing.city, language)}` : language === "en" ? `View ${cityLabel(listing.city, language)}` : `عرض ${listing.city}`}
                   </a>
                 </div>
               )}
