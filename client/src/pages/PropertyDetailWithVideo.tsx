@@ -38,7 +38,7 @@ import { FavoriteButton } from "@/components/FavoriteButton";
 import { PropertyGallery } from "@/components/PropertyGallery";
 import { PropertyLocationMap, buildPropertyDirectionsUrl } from "@/components/PropertyLocationMap";
 import { MarketplaceDisclaimer } from "@/components/MarketplaceDisclaimer";
-import { buildContactWhatsAppUrl } from "@/lib/whatsapp";
+import { buildContactWhatsAppUrl, contactableWhatsAppNumber } from "@/lib/whatsapp";
 import type { LatLng } from "@/lib/mapbox";
 
 type PropertyDetailShape = {
@@ -382,8 +382,10 @@ export default function PropertyDetailWithVideo() {
 
   const totalPrice = calculateRentalSubtotal(safePrice, daysCount) || safePrice * daysCount;
   const monthlyTotal = supportsMonthly ? monthlyPrice * months : 0;
+  // No reachable number means no button: a demo listing's placeholder number is
+  // not a destination, and a dead contact button reads as a broken site.
   const whatsappUrl = buildContactWhatsAppUrl(
-    listing.whatsappNumber ?? listing.whatsappPhone ?? listing.agencyPhone ?? "",
+    contactableWhatsAppNumber(listing),
     t("waMessage").replace("{title}", listing.title).replace("{city}", listing.city),
   );
 
@@ -607,15 +609,31 @@ export default function PropertyDetailWithVideo() {
         <ShieldCheck className="size-4" aria-hidden="true" />
         {t("bookNow")}
       </Button>
-      <a
-        href={whatsappUrl}
-        target="_blank"
-        rel="noreferrer"
-        className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-border-default text-sm font-bold text-ink-primary transition-colors hover:border-accent-clay hover:text-accent-clay"
-      >
-        <MessageCircle className="size-4" aria-hidden="true" />
-        {t("waContactAgency")}
-      </a>
+      {whatsappUrl ? (
+        <a
+          href={whatsappUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-border-default text-sm font-bold text-ink-primary transition-colors hover:border-accent-clay hover:text-accent-clay"
+        >
+          <MessageCircle className="size-4" aria-hidden="true" />
+          {t("waContactAgency")}
+        </a>
+      ) : (
+        <p className="w-full rounded-xl border border-dashed border-border-default px-4 py-3 text-center text-[11px] font-bold text-ink-secondary">
+          {listing.isDemo
+            ? language === "fr"
+              ? "Annonce de démonstration : le contact avec l'agence n'est pas actif."
+              : language === "en"
+                ? "Demo listing: contact with the agency is not active."
+                : "هاد الإعلان عرض تجريبي، والتواصل مع الوكالة ماشي خدام فيه."
+            : language === "fr"
+              ? "Aucun numéro d'agence n'est publié sur cette annonce."
+              : language === "en"
+                ? "No agency number is published on this listing."
+                : "ما كاينش رقم ديال الوكالة فهاد الإعلان."}
+        </p>
+      )}
       <p className="text-center text-[11px] leading-relaxed text-ink-secondary">
         <Link to="/refunds-cancellations" className="font-semibold text-accent-clay hover:underline">
           {t("refundsCancellations")}
@@ -906,6 +924,7 @@ export default function PropertyDetailWithVideo() {
                 </p>
               )}
               <div className="mt-2 flex gap-2">
+                {whatsappUrl && (
                 <a
                   href={whatsappUrl}
                   target="_blank"
@@ -915,6 +934,7 @@ export default function PropertyDetailWithVideo() {
                   <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
                   <span className="truncate">{t("waContactAgency")}</span>
                 </a>
+                )}
                 <Sheet>
                   <SheetTrigger asChild>
                     <Button className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent-clay px-3 text-sm font-bold text-[var(--primary-ink)] shadow-md transition-colors hover:bg-accent-clay-hover">
