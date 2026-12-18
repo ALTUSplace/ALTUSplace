@@ -144,7 +144,12 @@ export default function MyBookings() {
                       <div>{copy.total}: <span className="font-semibold on-dark-accent">{formatMoney(booking.totalPrice)} MAD</span></div>
                     </div>
                   </div>
-                  <div className="w-full md:w-auto flex md:flex-col gap-2 shrink-0">
+                  {/* The action column is a row on a phone: up to six buttons, each
+                      with a label that cannot break. Without wrapping the row's
+                      min-content width was the sum of them, which pushed the whole
+                      layout viewport to 462px in French and 417 in English at a 390
+                      device. Arabic fitted only because its labels are shorter. */}
+                  <div className="w-full md:w-auto flex flex-wrap md:flex-col gap-2 shrink-0">
                     {isConfirmed && (
                       <Button
                         disabled={isContractLoading}
