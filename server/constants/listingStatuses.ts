@@ -23,14 +23,14 @@ export const PUBLIC_LISTING_STATUSES: readonly ListingStatus[] = [
 ];
 
 /**
- * Narrower set used for SEO output (sitemap + prerendered JSON-LD).
+ * The set SEO output uses. It is deliberately the SAME array as the public
+ * catalogue, not a narrower copy.
  *
- * NOTE: this intentionally mirrors what `sitemap.ts`/`prerender.ts` hardcoded
- * before this file existed, which excluded "Approved". Whether that exclusion
- * is correct is an open product question — it is preserved here so the
- * extraction stays behaviour-neutral.
+ * It used to exclude "Approved", with a note calling that an open product
+ * question. The answer, on 2026-12-18: what a visitor can see is what a crawler
+ * must be able to see. A real agency's listing sitting in "Approved" was public
+ * on the site and invisible to Google, which is a correctness bug, not a policy
+ * choice. Demo inventory stays out of the sitemap by a separate filter
+ * (isDemoSitemapRow), because that one IS a policy choice.
  */
-export const SEO_LISTING_STATUSES: readonly ListingStatus[] = [
-  "Published",
-  "Available",
-];
+export const SEO_LISTING_STATUSES: readonly ListingStatus[] = PUBLIC_LISTING_STATUSES;
