@@ -336,6 +336,12 @@ export default function App() {
           <LanguageProvider>
             <CurrencyProvider>
               <TooltipProvider>
+                {/* One provider above both the breadcrumb and the routes: the pages
+                    register their own name for the last crumb, so the provider has
+                    to wrap <Switch> as well as <BreadcrumbNav>. Wrapping only the
+                    nav left every page reading the default context, where the
+                    registration is a no-op. */}
+                <BreadcrumbLabelProvider>
                 <div className="min-h-screen flex flex-col bg-animated-gradient bg-background text-foreground font-sans">
                   {/* First focusable element in the document: a keyboard user
                       tabs here before ever reaching the nav. Must stay above
@@ -346,9 +352,7 @@ export default function App() {
                   <RouteAnnouncer />
                   <ConsentAnalytics />
                   <Navbar />
-                  <BreadcrumbLabelProvider>
-                    <BreadcrumbNav />
-                  </BreadcrumbLabelProvider>
+                  <BreadcrumbNav />
                   {/* MAIN_CONTENT_ID is the skip-link destination and the focus
                       fallback for pages that render no <h1> (e.g. Checkout).
                       tabIndex={-1} makes it focusable without adding a tab stop. */}
@@ -365,6 +369,7 @@ export default function App() {
                     <AIChatWidget />
                   </Suspense>
                 </div>
+                </BreadcrumbLabelProvider>
                 <Toaster />
               </TooltipProvider>
             </CurrencyProvider>

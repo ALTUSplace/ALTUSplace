@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -29,6 +30,38 @@ describe("breadcrumb crumbs", () => {
     // The family paths must be map keys, not something the humaniser produces.
     expect(nav).toMatch(/"\/car":\s*\{/);
     expect(nav).toMatch(/"\/property":\s*\{/);
+  });
+
+  it("puts the provider above the routes, so pages and the breadcrumb share it", () => {
+    // 2026-12-18: the provider wrapped only <BreadcrumbNav />. The routed pages
+    // render inside <RoutedContent /> elsewhere in the tree, so every page read
+    // the default context, where setLabel is a no-op, and the last crumb kept the
+    // family label. One provider has to wrap both the nav and the routes.
+    const app = read("client/src/App.tsx");
+    const open = app.indexOf("<BreadcrumbLabelProvider>");
+    expect(open, "no provider in App.tsx").toBeGreaterThan(-1);
+    expect(app.indexOf("<BreadcrumbNav />")).toBeGreaterThan(open);
+    expect(app.indexOf("<RoutedContent />")).toBeGreaterThan(open);
+    expect(app.indexOf("</BreadcrumbLabelProvider>")).toBeGreaterThan(app.indexOf("<RoutedContent />"));
+    expect(app).not.toMatch(/<BreadcrumbLabelProvider>\s*<BreadcrumbNav \/>\s*<\/BreadcrumbLabelProvider>/);
+  });
+
+  it("draws one trail per page, from one component", () => {
+    // 2026-12-18: CarDetails drew its own trail in a plain div with spans, right
+    // under the site-wide one, so /car/22 showed the same three crumbs twice.
+    // A count of navs containing a list missed it because the second was a div.
+    const pagesDir = resolve(__dirname, "..", "client", "src", "pages");
+    const walk = (dir: string): string[] =>
+      readdirSync(dir).flatMap((entry) => {
+        const full = join(dir, entry);
+        return statSync(full).isDirectory() ? walk(full) : full.endsWith(".tsx") ? [full] : [];
+      });
+    const offenders = walk(pagesDir).filter((file) =>
+      // The site-wide trail starts at t("home"); a page rendering it again is
+      // building a second trail of its own.
+      /\{t\("home"\)\}/.test(readFileSync(file, "utf8")),
+    );
+    expect(offenders.map((file) => file.slice(file.indexOf("/client/")))).toEqual([]);
   });
 
   it("takes the last crumb from the page's own name", () => {
