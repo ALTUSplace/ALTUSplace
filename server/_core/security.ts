@@ -151,6 +151,50 @@ export function consumeLocalRateLimit(
 }
 
 /** Per-instance sliding window — the fallback when the shared store is absent. */
+/**
+ * Refuse a rate-limited request in the protocol the caller speaks.
+ *
+ * The tRPC client parses every response as a tRPC envelope. Answering a tRPC
+ * call with `{error:"..."}` is what made the agency's Accept button say
+ * "Unable to transform response from server" on a 429 while the server had done
+ * nothing at all — a limiter doing its job, reported to the user as corruption.
+ * REST routes keep the plain body they have always had.
+ */
+function rejectRateLimited(req: Request, res: Response, message: string): void {
+  res.setHeader("Retry-After", "60");
+  const path = `${req.path ?? ""}`;
+  const url = `${req.originalUrl ?? req.url ?? ""}`;
+  const isTrpc = path.startsWith("/trpc") || url.includes("/api/trpc/");
+  if (!isTrpc) {
+    res.status(429).json({ error: message });
+    return;
+  }
+  const failure = {
+    error: {
+      json: {
+        message,
+        code: -32029, // TRPC_ERROR_CODE_KEY.TOO_MANY_REQUESTS
+        data: { code: "TOO_MANY_REQUESTS", httpStatus: 429 },
+      },
+    },
+  };
+  // A batched call expects one result per procedure; anything else is, again, a
+  // response the client cannot map.
+  const batched = /[?&]batch=1\b/.test(url);
+  if (!batched) {
+    res.status(429).json(failure);
+    return;
+  }
+  let count = 1;
+  try {
+    const raw = (req.query?.input as string | undefined) ?? "";
+    if (raw) count = Math.max(1, Object.keys(JSON.parse(raw)).length);
+  } catch {
+    count = 1;
+  }
+  res.status(429).json(Array.from({ length: count }, () => failure));
+}
+
 function localRateLimit(namespace: string, windowMs: number, max: number, message: string) {
   return (req: Request, res: Response, next: NextFunction) => {
     const result = consumeLocalRateLimit(namespace, windowMs, max, clientIp(req));
@@ -162,7 +206,7 @@ function localRateLimit(namespace: string, windowMs: number, max: number, messag
       res.setHeader("RateLimit-Reset", String(Math.max(0, Math.ceil((result.reset - Date.now()) / 1000))));
     }
     if (!result.success) {
-      res.status(429).json({ error: message });
+      rejectRateLimited(req, res, message);
       return;
     }
     next();
@@ -200,7 +244,7 @@ export function createRateLimiter(options: RateLimitOptions & { namespace?: stri
         res.setHeader("RateLimit-Remaining", String(Math.max(0, result.remaining)));
         res.setHeader("RateLimit-Reset", String(Math.max(0, Math.ceil((result.reset - Date.now()) / 1000))));
         if (!result.success) {
-          res.status(429).json({ error: message });
+          rejectRateLimited(req, res, message);
           return;
         }
         next();
@@ -306,7 +350,8 @@ export type ApiRateTier =
   | "strict-booking"
   | "strict-payment";
 
-/** Strict buckets: 5 req / 1 min / IP for auth, booking & payment surfaces. */
+/** Strict buckets per minute per IP: auth 5 (brute-force surface), booking 20 and
+ *  payment 10 (a working agency or a paying renter, not an attacker). */
 export const authStrictLimiter = createRateLimiter({
   windowMs: 60 * 1000,
   max: 5,
@@ -315,13 +360,15 @@ export const authStrictLimiter = createRateLimiter({
 });
 export const bookingStrictLimiter = createRateLimiter({
   windowMs: 60 * 1000,
-  max: 5,
+  // 5/min was below what one agency does while working a queue, and because the
+  // in-memory fallback counts per instance the effective budget was unpredictable.
+  max: 20,
   namespace: "rl:strict:booking:5:60000",
   message: "Too many booking attempts. Try again in a minute.",
 });
 export const paymentStrictLimiter = createRateLimiter({
   windowMs: 60 * 1000,
-  max: 5,
+  max: 10,
   namespace: "rl:strict:payment:5:60000",
   message: "Too many payment attempts. Try again in a minute.",
 });
