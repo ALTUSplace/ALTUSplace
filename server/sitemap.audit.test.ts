@@ -76,8 +76,13 @@ describe("sitemap + robots audit", () => {
     const robots = buildRobotsTxt(TEST_SITE_URL);
     expect(robots).toContain(`Sitemap: ${TEST_SITE_URL}/sitemap.xml`);
     expect(robots).toContain("Allow: /");
-    for (const area of ["/admin", "/host", "/api", "/owner-login", "/register", "/terms"]) {
+    for (const area of ["/admin", "/host", "/api", "/owner-login", "/register"]) {
       expect(robots).toContain(`Disallow: ${area}`);
+    }
+    // Legal pages stay crawlable: they are the proof the platform operates
+    // lawfully, and a disallowed legal page reads as a site hiding its terms.
+    for (const legal of ["/terms", "/politique-confidentialite", "/refunds-cancellations"]) {
+      expect(robots).not.toContain(`Disallow: ${legal}`);
     }
   });
 
