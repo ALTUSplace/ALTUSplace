@@ -42,7 +42,9 @@ describe("final readiness security audit", () => {
   it("enforces tiered rate limits (strict 5/min, session 300/min, public 500/min, media 240/min, health exempt)", () => {
     const security = read("server/_core/security.ts");
     expect(security).toMatch(/authStrictLimiter[\s\S]*?max:\s*5/);
-    expect(security).toMatch(/bookingStrictLimiter[\s\S]*?max:\s*5/);
+    // Raised from 5 on 18 Dec: 5/min per instance refused an agency working a
+    // queue, and the in-memory fallback made the real budget unpredictable.
+    expect(security).toMatch(/bookingStrictLimiter[\s\S]*?max:\s*20/);
     expect(security).toMatch(/paymentStrictLimiter[\s\S]*?max:\s*5/);
     // C5: tiers replace the single 100/15min budget that starved normal reads.
     expect(security).toMatch(/publicReadLimiter[\s\S]*?max:\s*500/);
