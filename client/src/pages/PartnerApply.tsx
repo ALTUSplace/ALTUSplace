@@ -176,6 +176,7 @@ const inputErrorClass = "border-red-400 bg-red-50/40 focus:border-red-500 focus:
 
 /** Inline Arabic message rendered directly under the offending input. */
 function FieldError({ fieldKey, message }: { fieldKey: string; message?: string }) {
+  const { language } = useLanguage();
   if (!message) return null;
   return (
     <p
@@ -184,7 +185,7 @@ function FieldError({ fieldKey, message }: { fieldKey: string; message?: string 
       className="mt-1.5 flex items-start gap-1.5 text-xs font-bold leading-relaxed text-red-600"
     >
       <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" />
-      <span>{message}</span>
+      <span>{partnerFieldMessage(message, language)}</span>
     </p>
   );
 }

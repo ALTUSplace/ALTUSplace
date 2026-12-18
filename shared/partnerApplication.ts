@@ -263,6 +263,137 @@ export const PARTNER_APPLY_MESSAGES = {
   vehiclesTooMany: `يمكن إدراج ${MAX_VEHICLES} مركبة كحد أقصى في الطلب الواحد.`,
 } as const;
 
+/* ---------------------------------------- the same reasons in French / English */
+
+/**
+ * The Arabic catalogue above is also the server's API text. The browser needs
+ * the same sentence in the visitor's language, keyed by the catalogue key (not
+ * by the sentence): `agencyNameShort` stays one reason even if its wording
+ * changes, and a missing translation falls back to a localized generic instead
+ * of an Arabic sentence.
+ */
+const PARTNER_MESSAGE_KEY_BY_TEXT: Record<string, string> = Object.fromEntries(
+  Object.entries(PARTNER_APPLY_MESSAGES).map(([key, text]) => [text as string, key]),
+);
+
+const FR_MESSAGES: Record<string, string> = {
+  type: "Type de demande invalide. Choisissez « Agence de location de voitures » ou « Agence immobilière ».",
+  agencyNameRequired: "« Nom de l'agence » est obligatoire.",
+  agencyNameShort: `« Nom de l'agence » doit contenir au moins ${AGENCY_NAME_MIN} caractères.`,
+  agencyNameLong: `« Nom de l'agence » ne doit pas dépasser ${AGENCY_NAME_MAX} caractères.`,
+  cityRequired: "« Ville » est obligatoire.",
+  cityLong: `« Ville » ne doit pas dépasser ${CITY_MAX} caractères.`,
+  contactPersonRequired: "« Personne de contact » est obligatoire.",
+  contactPersonShort: `« Personne de contact » doit contenir au moins ${CONTACT_PERSON_MIN} caractères.`,
+  contactPersonLong: `« Personne de contact » ne doit pas dépasser ${CONTACT_PERSON_MAX} caractères.`,
+  phoneRequired: "« Téléphone (WhatsApp) » est obligatoire.",
+  phoneInvalid: "Numéro de téléphone invalide — saisissez-le au format international (exemple : +212612345678).",
+  phoneLong: `« Téléphone » ne doit pas dépasser ${PHONE_MAX} caractères.`,
+  emailRequired: "« E-mail » est obligatoire.",
+  emailInvalid: "E-mail invalide — vérifiez la saisie (exemple : nom@exemple.com).",
+  emailLong: `« E-mail » est trop long — ${EMAIL_MAX} caractères au maximum.`,
+  passwordRequired: "« Mot de passe » est obligatoire.",
+  passwordShort: `Le mot de passe doit contenir au moins ${PARTNER_PASSWORD_MIN} caractères.`,
+  passwordLong: "Le mot de passe est trop long.",
+  confirmPasswordRequired: "« Confirmation du mot de passe » est obligatoire.",
+  passwordMismatch: "Les deux mots de passe ne correspondent pas.",
+  fleetSizeRequired: "« Taille de la flotte » est obligatoire.",
+  fleetSizeNumber: "La taille de la flotte doit être un nombre entier (exemple : 10).",
+  fleetSizeRange: `La taille de la flotte doit être comprise entre 1 et ${FLEET_SIZE_MAX}.`,
+  propertyCountRequired: "« Nombre de biens à louer » est obligatoire.",
+  propertyCountNumber: "Le nombre de biens doit être un nombre entier (exemple : 15).",
+  propertyCountRange: `Le nombre de biens doit être compris entre 1 et ${PROPERTY_COUNT_MAX}.`,
+  websiteInvalid: "Lien du site invalide — il doit commencer par http:// ou https:// (ou laissez-le vide).",
+  websiteLong: `Le lien du site est trop long — ${WEBSITE_MAX} caractères au maximum.`,
+  descriptionLong: `La présentation de l'agence est trop longue — ${DESCRIPTION_MAX} caractères au maximum.`,
+  descriptionText: "La présentation de l'agence doit être un texte.",
+  vehiclesRequired: "Indiquez le nom ou le modèle de chaque véhicule ajouté à la flotte.",
+  vehiclesPriceRequired: "Indiquez le prix par jour de chaque véhicule, en dirhams, sous forme d'un nombre entier supérieur à zéro.",
+  vehiclesYearRange: `L'année doit être comprise entre ${VEHICLE_YEAR_MIN} et ${VEHICLE_YEAR_MAX}.`,
+  vehiclesYearNumber: "L'année doit être un nombre entier.",
+  vehiclesSeatsRange: `Le nombre de places doit être compris entre ${VEHICLE_SEATS_MIN} et ${VEHICLE_SEATS_MAX}.`,
+  vehiclesSeatsNumber: "Le nombre de places doit être un nombre entier.",
+  vehiclesNameLong: `Le nom du véhicule est trop long — ${VEHICLE_NAME_MAX} caractères au maximum.`,
+  vehiclesFuelTypeText: "Le carburant doit être un texte.",
+  vehiclesFuelTypeLong: `Le carburant est trop long — ${VEHICLE_FUEL_MAX} caractères au maximum.`,
+  vehiclesTransmissionText: "La boîte de vitesses doit être un texte.",
+  vehiclesTransmissionLong: `La boîte de vitesses est trop longue — ${VEHICLE_TRANSMISSION_MAX} caractères au maximum.`,
+  vehiclesInvalid: "Les données des véhicules de la flotte ne sont pas valides.",
+  vehiclesTooMany: `${MAX_VEHICLES} véhicules au maximum par demande.`,
+  bodyInvalid: "Impossible de lire la demande. Rechargez la page et remplissez le formulaire à nouveau.",
+  logoInvalid: "Le logo de l'agence n'est pas valide. Choisissez une image valide.",
+  logoTooLarge: `Le logo de l'agence est trop lourd — ${MAX_IMAGE_MB} Mo au maximum.`,
+  galleryInvalid: "Les photos de l'agence ne sont pas valides. Choisissez une image valide.",
+  galleryTooLarge: `Une photo de l'agence est trop lourde — ${MAX_IMAGE_MB} Mo au maximum par image.`,
+  imagesTooLarge: "Le total des images est trop lourd — 10 Mo au maximum.",
+  galleryTooMany: `${MAX_GALLERY_IMAGES} photos au maximum dans la galerie de l'agence.`,
+};
+
+const EN_MESSAGES: Record<string, string> = {
+  type: "Invalid application type. Choose \"Car rental agency\" or \"Real estate agency\".",
+  agencyNameRequired: "\"Agency name\" is required.",
+  agencyNameShort: `"Agency name" must be at least ${AGENCY_NAME_MIN} characters.`,
+  agencyNameLong: `"Agency name" must not exceed ${AGENCY_NAME_MAX} characters.`,
+  cityRequired: "\"City\" is required.",
+  cityLong: `"City" must not exceed ${CITY_MAX} characters.`,
+  contactPersonRequired: "\"Contact person\" is required.",
+  contactPersonShort: `"Contact person" must be at least ${CONTACT_PERSON_MIN} characters.`,
+  contactPersonLong: `"Contact person" must not exceed ${CONTACT_PERSON_MAX} characters.`,
+  phoneRequired: "\"Phone (WhatsApp)\" is required.",
+  phoneInvalid: "Invalid phone number — enter it in international format (example: +212612345678).",
+  phoneLong: `"Phone" must not exceed ${PHONE_MAX} characters.`,
+  emailRequired: "\"Email\" is required.",
+  emailInvalid: "Invalid email — check what you typed (example: name@example.com).",
+  emailLong: `"Email" is too long — ${EMAIL_MAX} characters maximum.`,
+  passwordRequired: "\"Password\" is required.",
+  passwordShort: `The password must be at least ${PARTNER_PASSWORD_MIN} characters.`,
+  passwordLong: "The password is too long.",
+  confirmPasswordRequired: "\"Confirm password\" is required.",
+  passwordMismatch: "The two passwords do not match.",
+  fleetSizeRequired: "\"Fleet size\" is required.",
+  fleetSizeNumber: "Fleet size must be a whole number (example: 10).",
+  fleetSizeRange: `Fleet size must be between 1 and ${FLEET_SIZE_MAX}.`,
+  propertyCountRequired: "\"Number of properties to rent\" is required.",
+  propertyCountNumber: "The number of properties must be a whole number (example: 15).",
+  propertyCountRange: `The number of properties must be between 1 and ${PROPERTY_COUNT_MAX}.`,
+  websiteInvalid: "Invalid website link — it must start with http:// or https:// (or leave it empty).",
+  websiteLong: `The website link is too long — ${WEBSITE_MAX} characters maximum.`,
+  descriptionLong: `The agency description is too long — ${DESCRIPTION_MAX} characters maximum.`,
+  descriptionText: "The agency description must be text.",
+  vehiclesRequired: "Enter the name or model of every vehicle you added to the fleet.",
+  vehiclesPriceRequired: "Enter the daily price of every vehicle as a whole number above zero, in dirhams.",
+  vehiclesYearRange: `The year must be between ${VEHICLE_YEAR_MIN} and ${VEHICLE_YEAR_MAX}.`,
+  vehiclesYearNumber: "The year must be a whole number.",
+  vehiclesSeatsRange: `The number of seats must be between ${VEHICLE_SEATS_MIN} and ${VEHICLE_SEATS_MAX}.`,
+  vehiclesSeatsNumber: "The number of seats must be a whole number.",
+  vehiclesNameLong: `The vehicle name is too long — ${VEHICLE_NAME_MAX} characters maximum.`,
+  vehiclesFuelTypeText: "Fuel must be text.",
+  vehiclesFuelTypeLong: `Fuel is too long — ${VEHICLE_FUEL_MAX} characters maximum.`,
+  vehiclesTransmissionText: "Transmission must be text.",
+  vehiclesTransmissionLong: `Transmission is too long — ${VEHICLE_TRANSMISSION_MAX} characters maximum.`,
+  vehiclesInvalid: "The fleet vehicle data is not valid.",
+  vehiclesTooMany: `${MAX_VEHICLES} vehicles maximum per application.`,
+  bodyInvalid: "Could not read the application. Reload the page and fill the form again.",
+  logoInvalid: "The agency logo is not valid. Choose a valid image.",
+  logoTooLarge: `The agency logo is too large — ${MAX_IMAGE_MB} MB maximum.`,
+  galleryInvalid: "The agency photos are not valid. Choose a valid image.",
+  galleryTooLarge: `One agency photo is too large — ${MAX_IMAGE_MB} MB maximum per image.`,
+  imagesTooLarge: "The images are too large in total — 10 MB maximum.",
+  galleryTooMany: `${MAX_GALLERY_IMAGES} photos maximum in the agency gallery.`,
+};
+
+/** One reason, in the visitor's language, keyed by the catalogue key. */
+export function partnerMessageCopy(key: string, language: string = "ar"): string | null {
+  const lang = resolveLang(language);
+  if (lang === "ar") return PARTNER_APPLY_MESSAGES[key as keyof typeof PARTNER_APPLY_MESSAGES] ?? null;
+  return (lang === "fr" ? FR_MESSAGES : EN_MESSAGES)[key] ?? null;
+}
+
+/** The catalogue key behind an Arabic sentence, for callers that hold the text. */
+export function partnerMessageKey(message: string): string | null {
+  return PARTNER_MESSAGE_KEY_BY_TEXT[message] ?? null;
+}
+
 /* --------------------------------------------------------- phone strictness */
 
 /** Digits-only view of a user-entered phone number. */
@@ -724,13 +855,16 @@ export function partnerValidationSummary(fieldErrors: PartnerFieldErrors, langua
  * The per-field text the form prints beside an input.
  *
  * The detailed reasons live in the Arabic catalogue, which the server also uses.
- * Until that catalogue is keyed by code, a French or English visitor gets a
- * localized generic reason instead of an Arabic sentence: less specific, but in
- * their language. Arabic keeps the exact message.
+ * A French or English visitor gets the same reason translated, found by
+ * catalogue key. Only a sentence that is not in the catalogue (a future message
+ * added without a translation) falls back to the localized generic.
  */
 export function partnerFieldMessage(message: string, language: string = "ar"): string {
   const lang = resolveLang(language);
   if (lang === "ar") return message;
+  const key = PARTNER_MESSAGE_KEY_BY_TEXT[message];
+  const translated = key ? partnerMessageCopy(key, lang) : null;
+  if (translated) return translated;
   return lang === "fr" ? "Champ incomplet ou invalide." : "This field is incomplete or invalid.";
 }
 
