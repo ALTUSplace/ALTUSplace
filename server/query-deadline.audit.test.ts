@@ -32,13 +32,31 @@ describe("a query that cannot answer fails loudly", () => {
     // 2026-12-18: `isError` alone missed a failed *refetch* (React Query keeps
     // status "success" and sets `isRefetchError`), so a loaded dashboard that
     // lost the database showed stale numbers with no banner.
-    expect(page).toContain("kpis.isRefetchError");
-    expect(page).toContain("queue.isRefetchError");
-    expect(page).toContain("health.isRefetchError");
-    expect(page).toContain("const loadFailed = failed || stalled;");
-    expect(page).toContain("تعذر تحميل بيانات اللوحة");
+    expect(page).toContain("query.isError || query.isRefetchError || stalled");
+    expect(page).toContain("failedOf(kpis, kpisStalled)");
+    expect(page).toContain("failedOf(queue, queueStalled)");
+    expect(page).toContain("failedOf(health, healthStalled)");
+    // 2026-12-18: the stall was watched on the union of the three queries, so one
+    // slow KPI aggregate put the whole dashboard into its failed state and the
+    // health card reported failure while its own request had answered in 532 ms.
+    // Each query is watched on its own now, and the banner names the section.
+    expect(page).toContain("useStalledQuery(kpis.isPending)");
+    expect(page).toContain("useStalledQuery(queue.isPending)");
+    expect(page).toContain("useStalledQuery(health.isPending)");
+    expect(page).not.toContain("kpis.isPending || queue.isPending || health.isPending");
+    expect(page).toContain("const loadFailed = sectionFailure.failed;");
+    expect(page).toContain("تعذر تحميل {sectionFailure.what}");
     expect(page).toContain("إعادة المحاولة");
     expect(page).toContain('role="alert"');
+  });
+
+  it("the health card never renders a status it did not receive", () => {
+    const page = read("client/src/pages/SuperAdminDashboard.tsx");
+    // With no data and a failed read, the card used to fall through to
+    // `data?.db.ok ? 'متصلة' : 'غير متاحة'` and announce the database was down.
+    expect(page).toContain("failed && !data");
+    expect(page).toContain("تعذر قراءة صحة النظام");
+    expect(page).toContain("هادشي ماشي معناه أنهم طايحين");
   });
 
   it("the stall hook exists and clears when the query settles", () => {

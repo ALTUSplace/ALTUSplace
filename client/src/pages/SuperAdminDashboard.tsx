@@ -84,16 +84,34 @@ export default function SuperAdminDashboard() {
   );
 
   // A query that never answers must say so. See useStalledQuery for why.
-  const stalled = useStalledQuery(kpis.isPending || queue.isPending || health.isPending);
+  //
+  // Watched one query at a time, not on the union of all of them. Until
+  // 2026-12-18 one slow KPI aggregate put the whole dashboard into its failed
+  // state, and the health card, whose own request had answered in 532 ms,
+  // showed the failure banner. A panel must not report failure for data it holds.
+  const kpisStalled = useStalledQuery(kpis.isPending);
+  const queueStalled = useStalledQuery(queue.isPending);
+  const healthStalled = useStalledQuery(health.isPending);
   // React Query v5 keeps `status: "success"` when a *refetch* fails while cached
   // data is still on screen: it sets `isRefetchError`, not `isError`. Checking
   // `isError` alone meant a dashboard that loaded once and then lost the database
   // showed stale numbers with no banner, which is the exact defect this banner
   // exists to prevent.
-  const failed =
-    kpis.isError || queue.isError || health.isError ||
-    kpis.isRefetchError || queue.isRefetchError || health.isRefetchError;
-  const loadFailed = failed || stalled;
+  const failedOf = (query: { isError: boolean; isRefetchError: boolean }, stalled: boolean) =>
+    query.isError || query.isRefetchError || stalled;
+  const kpisFailed = failedOf(kpis, kpisStalled);
+  const queueFailed = failedOf(queue, queueStalled);
+  const healthFailed = failedOf(health, healthStalled);
+  // The banner belongs to the section whose data is missing, and it names it.
+  const sectionFailure =
+    section === 'overview'
+      ? { failed: kpisFailed, stalled: kpisStalled, what: 'المؤشرات' }
+      : section === 'moderation'
+        ? { failed: queueFailed, stalled: queueStalled, what: 'قائمة المراجعة' }
+        : section === 'users'
+          ? { failed: users.isError || users.isRefetchError, stalled: false, what: 'المستخدمون' }
+          : { failed: healthFailed, stalled: healthStalled, what: 'صحة النظام' };
+  const loadFailed = sectionFailure.failed;
 
   const moderate = trpc.admin.super.moderate.useMutation({
     onSuccess: () => {
@@ -225,9 +243,9 @@ export default function SuperAdminDashboard() {
 
             {loadFailed && (
               <div role="alert" className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-100">
-                <p className="font-bold">تعذر تحميل بيانات اللوحة</p>
+                <p className="font-bold">تعذر تحميل {sectionFailure.what}</p>
                 <p className="mt-1 text-xs text-rose-200/90">
-                  {stalled
+                  {sectionFailure.stalled
                     ? 'الخادم ما جاوبش على الطلب. ما تبدّل والو فقاعدة البيانات — هادشي غير العرض.'
                     : 'رجع الخادم خطأ فاش حاولنا نجيبو البيانات.'}
                 </p>
@@ -276,7 +294,9 @@ export default function SuperAdminDashboard() {
               />
             )}
 
-            {section === 'health' && <HealthSection data={health.data} loading={health.isPending} onRefresh={refresh} />}
+            {section === 'health' && (
+              <HealthSection data={health.data} loading={health.isPending} failed={healthFailed} onRefresh={refresh} />
+            )}
           </div>
         </div>
       </div>
@@ -619,7 +639,7 @@ function UsersSection({ rows, loading, query, onQuery, role, onRole, status, onS
   );
 }
 
-function HealthSection({ data, loading, onRefresh }: {
+function HealthSection({ data, loading, failed, onRefresh }: {
   data?: {
     db: { ok: boolean; latencyMs: number | null };
     whatsapp: { status: string; configured: boolean; webhookConfigured: boolean; latencyMs: number; message: string };
@@ -627,6 +647,8 @@ function HealthSection({ data, loading, onRefresh }: {
     uptimeSeconds: number;
   };
   loading: boolean;
+  /** The read failed or never answered: say that, do not render a false status. */
+  failed?: boolean;
   onRefresh: () => void;
 }) {
   return (
@@ -640,6 +662,20 @@ function HealthSection({ data, loading, onRefresh }: {
       <CardContent className="space-y-4">
         {loading ? (
           <DashboardSkeleton />
+        ) : failed && !data ? (
+          <div role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-100">
+            <p className="font-bold">تعذر قراءة صحة النظام</p>
+            <p className="mt-1 text-xs text-rose-200/90">
+              ما وصلناش الجواب من الخادم، فما عندناش معلومات على قاعدة البيانات ولا على واتساب. هادشي ماشي معناه أنهم طايحين.
+            </p>
+            <button
+              type="button"
+              onClick={onRefresh}
+              className="mt-3 rounded-lg border border-rose-300/50 px-3 py-1.5 text-xs font-bold text-rose-50 hover:bg-rose-500/20"
+            >
+              إعادة المحاولة
+            </button>
+          </div>
         ) : (
           <>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
