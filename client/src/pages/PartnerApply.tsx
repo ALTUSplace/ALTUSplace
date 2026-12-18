@@ -98,7 +98,12 @@ const fieldId = (key: string) => `partner-field-${key.replace(/\./g, "-")}`;
 const summaryLine = (key: string, message: string, language: string): string => {
   const reason = partnerFieldMessage(message, language);
   const label = partnerFieldLabel(key, language);
-  return reason.includes(label) ? reason : `${label}: ${reason}`;
+  // Compare on the bare name: "Taille de la flotte (nombre de voitures)" is
+  // labelled with a parenthetical, and a reason may name it with different
+  // capitalisation ("Le mot de passe doit contenir…"), so a plain includes()
+  // missed both and the label was prefixed to a sentence that already had it.
+  const bare = label.replace(/\s*\([^)]*\)\s*$/, "").trim();
+  return reason.toLowerCase().includes(bare.toLowerCase()) ? reason : `${label}: ${reason}`;
 };
 
 const focusTargetFor = (fieldErrors: PartnerFieldErrors): string | null => {

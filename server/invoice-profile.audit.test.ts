@@ -36,7 +36,8 @@ describe("invoice and profile audit contracts", () => {
     expect(profilePage).toMatch(/generateInvoicePdf\(invoice\)/);
     expect(profilePage).not.toMatch(/booking[s]?\s*=\s*\[/i);
     expect(bookingsPage).toMatch(/trpc\.invoices\.list\.useQuery/);
-    expect(bookingsPage).toMatch(/الفاتورة PDF/);
+    // The invoice label now comes from the copy map, so it follows the page language.
+    expect(bookingsPage).toMatch(/copy\.invoicePdf/);
     expect(successPage).toMatch(/trpc\.invoices\.getByBooking\.useQuery/);
     expect(successPage).toMatch(/generateInvoicePdf\(\{[\s\S]*\.\.\.invoice/);
   });

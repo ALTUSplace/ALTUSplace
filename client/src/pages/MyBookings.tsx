@@ -3,24 +3,26 @@ import { Link, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { trpc } from '@/lib/trpc';
 import { toast } from 'sonner';
-import { BookmarkCheck, Calendar, FileText, CheckCircle, Clock, Phone, Download, Receipt, MessageCircle, Loader2, AlertTriangle, Star } from 'lucide-react';
+import { BookmarkCheck, Calendar, CheckCircle, Clock, Phone, Download, Receipt, MessageCircle, Loader2, AlertTriangle, Star } from 'lucide-react';
 import type { InvoicePdfInput } from '@/lib/invoicePdf';
 import { OptimizedImage } from '@/components/OptimizedImage';
-import { useLanguage } from "@/contexts/LanguageContext";
+import { useLanguage, getLocaleForLanguage } from "@/contexts/LanguageContext";
 import { useAuth } from "@/_core/hooks/useAuth";
 import ReviewDialog from '@/components/ReviewDialog';
 import { WhatsAppContactButton } from "@/components/ui/WhatsAppContactButton";
 import { buildAgencyWhatsAppMessage, buildWaMeUrl } from "@/lib/whatsapp";
-
-const formatDate = (value: string | Date) => new Date(value).toLocaleDateString('fr-MA');
-const formatMoney = (value: number) => new Intl.NumberFormat('fr-MA').format(value);
+import { myBookingsCopy } from '@/lib/myBookingsCopy';
 
 import { useDocumentTitle, useNoIndex } from "@/lib/seo";
 
 export default function MyBookings() {
-  useDocumentTitle("حجوزاتي | ALTUSplace");
+  const { language, direction, t } = useLanguage();
+  const copy = myBookingsCopy(language);
+  const locale = getLocaleForLanguage(language);
+  const formatDate = (value: string | Date) => new Date(value).toLocaleDateString(locale);
+  const formatMoney = (value: number) => new Intl.NumberFormat(locale).format(value);
+  useDocumentTitle(copy.seoTitle);
   useNoIndex();
-  const { direction, t } = useLanguage();
   const { isAuthenticated, loading: authLoading } = useAuth();
   const [, setLocation] = useLocation();
   const bookingsEnabled = isAuthenticated && !authLoading;
@@ -53,7 +55,7 @@ export default function MyBookings() {
     link.download = `${invoice.invoiceNumber}.pdf`;
     link.click();
     URL.revokeObjectURL(url);
-    toast.success('تم تنزيل الفاتورة الإلكترونية بصيغة PDF.');
+    toast.success(copy.toastInvoiceDownloaded);
   };
 
   useEffect(() => {
@@ -61,7 +63,7 @@ export default function MyBookings() {
       window.open(contractQuery.data.pdfUrl, '_blank', 'noopener,noreferrer');
       setContractBookingId(null);
     } else if (contractQuery.isError) {
-      toast.error('تعذر الوصول إلى عقد هذا الحجز.');
+      toast.error(copy.toastContractFailed);
       setContractBookingId(null);
     }
   }, [contractQuery.data, contractQuery.isError]);
@@ -71,43 +73,43 @@ export default function MyBookings() {
       <div className="container mx-auto px-4 max-w-4xl space-y-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#1C1C1E] border border-slate-800 p-8 rounded-3xl shadow-xl">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 bg-amber-500/15 border border-amber-500/30 rounded-2xl flex items-center justify-center text-amber-400">
+            <div className="w-14 h-14 on-dark-chip border rounded-2xl flex items-center justify-center on-dark-accent">
               <BookmarkCheck className="w-7 h-7" />
             </div>
             <div>
-              <span className="text-xs font-bold text-amber-400 uppercase tracking-widest">سجل المستأجر</span>
-              <h1 className="text-2xl md:text-3xl font-extrabold text-white">حجوزاتي السابقة والحالية</h1>
+              <span className="text-xs font-bold on-dark-accent uppercase tracking-widest">{copy.eyebrow}</span>
+              <h1 className="text-2xl md:text-3xl font-extrabold text-white">{copy.title}</h1>
             </div>
           </div>
-          <Button onClick={() => setLocation('/search')} className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-6 py-3 rounded-xl">
-            حجز جديد
+          <Button onClick={() => setLocation('/search')} className="on-dark-primary font-bold px-6 py-3 rounded-xl">
+            {copy.newBooking}
           </Button>
         </div>
 
         {authLoading ? (
-          <div className="bg-[#1C1C1E] border border-slate-800 rounded-3xl p-10 text-center text-ink-secondary flex items-center justify-center gap-2"><Loader2 className="w-4 h-4 animate-spin text-amber-400" /> جاري التحقق من الجلسة...</div>
+          <div className="bg-[#1C1C1E] border border-slate-800 rounded-3xl p-10 text-center on-dark-muted flex items-center justify-center gap-2"><Loader2 className="w-4 h-4 animate-spin on-dark-accent" /> {copy.checkingSession}</div>
         ) : !isAuthenticated ? (
           <div className="bg-[#1C1C1E] border border-slate-800 rounded-3xl p-10 text-center space-y-4">
-            <div className="mx-auto w-12 h-12 bg-amber-500/15 border border-amber-500/30 rounded-2xl flex items-center justify-center text-amber-400"><AlertTriangle className="w-6 h-6" /></div>
-            <p className="text-slate-300 font-bold">تسجيل الدخول مطلوب لعرض حجوزاتك</p>
-            <p className="text-slate-500 text-sm">قم بتسجيل الدخول أولاً للاطلاع على سجل حجوزاتك السابقة والحالية.</p>
-            <Button onClick={() => setLocation('/search')} className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-6 py-3 rounded-xl">
-              العودة إلى صفحة البحث
+            <div className="mx-auto w-12 h-12 on-dark-chip border rounded-2xl flex items-center justify-center on-dark-accent"><AlertTriangle className="w-6 h-6" /></div>
+            <p className="text-slate-200 font-bold">{copy.signInTitle}</p>
+            <p className="on-dark-muted text-sm">{copy.signInBody}</p>
+            <Button onClick={() => setLocation('/search')} className="on-dark-primary font-bold px-6 py-3 rounded-xl">
+              {copy.backToSearch}
             </Button>
           </div>
         ) : bookingsLoading ? (
-          <div className="bg-[#1C1C1E] border border-slate-800 rounded-3xl p-10 text-center text-ink-secondary flex items-center justify-center gap-2"><Loader2 className="w-4 h-4 animate-spin text-amber-400" /> جاري تحميل الحجوزات...</div>
+          <div className="bg-[#1C1C1E] border border-slate-800 rounded-3xl p-10 text-center on-dark-muted flex items-center justify-center gap-2"><Loader2 className="w-4 h-4 animate-spin on-dark-accent" /> {copy.loadingBookings}</div>
         ) : bookingsError ? (
           <div className="bg-[#1C1C1E] border border-slate-800 rounded-3xl p-10 text-center space-y-4">
-            <div className="mx-auto w-12 h-12 bg-rose-500/15 border border-rose-500/30 rounded-2xl flex items-center justify-center text-rose-400"><AlertTriangle className="w-6 h-6" /></div>
-            <p className="text-slate-300 font-bold">تعذر تحميل الحجوزات</p>
-            <p className="text-slate-500 text-sm">حدث خلل أثناء جلب حجوزاتك. حاول مرة أخرى في بضع ثوانٍ.</p>
-            <Button onClick={() => refetchBookings()} className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-6 py-3 rounded-xl">
-              إعادة المحاولة
+            <div className="mx-auto w-12 h-12 bg-rose-500/15 border border-rose-500/30 rounded-2xl flex items-center justify-center text-rose-300"><AlertTriangle className="w-6 h-6" /></div>
+            <p className="text-slate-200 font-bold">{copy.loadErrorTitle}</p>
+            <p className="on-dark-muted text-sm">{copy.loadErrorBody}</p>
+            <Button onClick={() => refetchBookings()} className="on-dark-primary font-bold px-6 py-3 rounded-xl">
+              {copy.retry}
             </Button>
           </div>
         ) : dbBookings.length === 0 ? (
-          <div className="bg-[#1C1C1E] border border-slate-800 rounded-3xl p-10 text-center text-ink-secondary">لا توجد حجوزات مرتبطة بحسابك حالياً.</div>
+          <div className="bg-[#1C1C1E] border border-slate-800 rounded-3xl p-10 text-center on-dark-muted">{copy.empty}</div>
         ) : (
           <div className="space-y-6">
             {dbBookings.map((booking) => {
@@ -115,7 +117,7 @@ export default function MyBookings() {
               const isContractLoading = contractBookingId === booking.id && contractQuery.isFetching;
               const isConfirmed = booking.status === "Confirmed";
               const waMessage = buildAgencyWhatsAppMessage(
-                listing?.title || `الإعلان رقم ${booking.listingId}`,
+                listing?.title || copy.listingFallback(booking.listingId),
                 booking.listingId,
               );
               // The agency number is released with the request itself: the
@@ -128,18 +130,18 @@ export default function MyBookings() {
                   </div>
                   <div className="flex-1 space-y-3 text-end w-full">
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-xs font-bold text-amber-400">#{booking.id}</span>
+                      <span className="text-xs font-bold on-dark-accent">#{booking.id}</span>
                       {booking.status === 'Confirmed' ? (
-                        <span className="inline-flex items-center gap-1 bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 px-3 py-1 rounded-full text-xs font-semibold"><CheckCircle className="w-3.5 h-3.5" /> مؤكد</span>
+                        <span className="inline-flex items-center gap-1 bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 px-3 py-1 rounded-full text-xs font-semibold"><CheckCircle className="w-3.5 h-3.5" /> {copy.confirmed}</span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 bg-amber-500/15 border border-amber-500/30 text-amber-400 px-3 py-1 rounded-full text-xs font-semibold"><Clock className="w-3.5 h-3.5" /> {({ Pending: "قيد المراجعة", Completed: "مكتمل", Cancelled: "ملغي", Rejected: "مرفوض" } as Record<string, string>)[booking.status] ?? booking.status}</span>
+                        <span className="inline-flex items-center gap-1 on-dark-chip border px-3 py-1 rounded-full text-xs font-semibold"><Clock className="w-3.5 h-3.5" /> {copy.statusLabels[booking.status as keyof typeof copy.statusLabels] ?? booking.status}</span>
                       )}
                     </div>
-                    <h2 className="text-lg font-bold text-white">{listing?.title || `الإعلان رقم ${booking.listingId}`}</h2>
+                    <h2 className="text-lg font-bold text-white">{listing?.title || copy.listingFallback(booking.listingId)}</h2>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-slate-300 pt-2 border-t border-slate-800">
-                      <div className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5 text-amber-400" /> {formatDate(booking.startDate)} — {formatDate(booking.endDate)}</div>
-                      <div>المدينة: <span className="font-semibold text-white">{listing?.city || 'المغرب'}</span></div>
-                      <div>المجموع: <span className="font-semibold text-amber-400">{formatMoney(booking.totalPrice)} MAD</span></div>
+                      <div className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5 on-dark-accent" /> {formatDate(booking.startDate)} — {formatDate(booking.endDate)}</div>
+                      <div>{copy.city}: <span className="font-semibold text-white">{listing?.city || copy.cityFallback}</span></div>
+                      <div>{copy.total}: <span className="font-semibold on-dark-accent">{formatMoney(booking.totalPrice)} MAD</span></div>
                     </div>
                   </div>
                   <div className="w-full md:w-auto flex md:flex-col gap-2 shrink-0">
@@ -147,16 +149,16 @@ export default function MyBookings() {
                       <Button
                         disabled={isContractLoading}
                         onClick={() => setContractBookingId(booking.id)}
-                        className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2.5 rounded-xl text-xs font-bold"
+                        className="flex-1 md:flex-none flex items-center justify-center gap-2 on-dark-primary px-4 py-2.5 rounded-xl text-xs font-bold"
                       >
-                        {isContractLoading ? <span>جاري التحضير...</span> : <><Download className="w-4 h-4" /> عقد الكراء</>}
+                        {isContractLoading ? <span>{copy.preparing}</span> : <><Download className="w-4 h-4" /> {copy.contract}</>}
                       </Button>
                     )}
                     {isConfirmed && new Date(booking.endDate).getTime() <= Date.now() && (
                       <Button
                         type="button"
                         onClick={() => setReviewTarget({ bookingId: booking.id, listingId: booking.listingId })}
-                        className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 px-4 py-2.5 rounded-xl text-xs font-semibold"
+                        className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 px-4 py-2.5 rounded-xl text-xs font-semibold"
                       >
                         <Star className="w-4 h-4" /> {t("reviewCta")}
                       </Button>
@@ -165,9 +167,9 @@ export default function MyBookings() {
                       <Button
                         type="button"
                         onClick={() => downloadInvoice(invoiceByBooking.get(booking.id)!)}
-                        className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-slate-800 dark:bg-[#2C2C2E] hover:bg-slate-700 dark:hover:bg-[#48484D] text-white px-4 py-2.5 rounded-xl text-xs font-semibold"
+                        className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-white px-4 py-2.5 rounded-xl text-xs font-semibold"
                       >
-                        <Receipt className="w-4 h-4" /> الفاتورة PDF
+                        <Receipt className="w-4 h-4" /> {copy.invoicePdf}
                       </Button>
                     )}
                     {waChatUrl && (
@@ -176,10 +178,10 @@ export default function MyBookings() {
                       </div>
                     )}
                     <Link href={`/messages/${booking.id}`} className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-[#1C1C1E] hover:bg-[#1C1C1E]/90 text-white px-4 py-2.5 rounded-xl text-xs font-semibold">
-                      <MessageCircle className="w-4 h-4" /> مراسلة الطرف الآخر
+                      <MessageCircle className="w-4 h-4" /> {copy.messageOther}
                     </Link>
-                    <a href="/support-tickets" className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-slate-800 dark:bg-[#2C2C2E] hover:bg-slate-700 dark:hover:bg-[#48484D] text-white px-4 py-2.5 rounded-xl text-xs font-semibold">
-                      <Phone className="w-4 h-4" /> الدعم
+                    <a href="/support-tickets" className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-white px-4 py-2.5 rounded-xl text-xs font-semibold">
+                      <Phone className="w-4 h-4" /> {copy.support}
                     </a>
                   </div>
                 </div>
@@ -188,9 +190,9 @@ export default function MyBookings() {
           </div>
         )}
 
-        {invoicesLoading && <p className="text-center text-[11px] text-slate-500">جاري تحميل الفواتير...</p>}
-        {invoicesError && <p className="text-center text-[11px] text-amber-400">تعذر تحميل الفواتير؛ يمكنك إعادة المحاولة من صفحة الملف الشخصي.</p>}
-        <p className="text-center text-[11px] text-slate-500">الفواتير مستخرجة من قاعدة البيانات، وعقود الكراء نماذج تقنية يجب مراجعتها من طرف مهني قانوني مغربي قبل التوقيع.</p>
+        {invoicesLoading && <p className="text-center text-[11px] on-dark-muted">{copy.invoicesLoading}</p>}
+        {invoicesError && <p className="text-center text-[11px] on-dark-accent">{copy.invoicesError}</p>}
+        <p className="text-center text-[11px] on-dark-muted">{copy.footerNote}</p>
       </div>
 
       {reviewTarget && (

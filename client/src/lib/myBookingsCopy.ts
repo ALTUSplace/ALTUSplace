@@ -1,0 +1,147 @@
+/**
+ * Copy for /my-bookings in the three languages the site serves.
+ *
+ * The page was Arabic end to end on the French and English site: the heading,
+ * the buttons, the signed-out block and the footer note. Everything visible
+ * comes from here (server/my-bookings-trilingual.audit.test.ts holds that line).
+ *
+ * The page paints its own dark surfaces (`bg-[#1C1C1E]`) on both themes, so its
+ * colours are explicit values rather than theme tokens: the theme remaps
+ * `amber-*` to the trust-blue ramp, which made the eyebrow and the primary
+ * button navy on near-black.
+ */
+export type MyBookingsLanguage = "ar" | "fr" | "en";
+
+type Block = {
+  seoTitle: string;
+  eyebrow: string;
+  title: string;
+  newBooking: string;
+  checkingSession: string;
+  signInTitle: string;
+  signInBody: string;
+  backToSearch: string;
+  loadingBookings: string;
+  loadErrorTitle: string;
+  loadErrorBody: string;
+  retry: string;
+  empty: string;
+  confirmed: string;
+  statusLabels: Record<"Pending" | "Completed" | "Cancelled" | "Rejected", string>;
+  listingFallback: (id: number) => string;
+  city: string;
+  cityFallback: string;
+  total: string;
+  preparing: string;
+  contract: string;
+  invoicePdf: string;
+  messageOther: string;
+  support: string;
+  invoicesLoading: string;
+  invoicesError: string;
+  footerNote: string;
+  toastInvoiceDownloaded: string;
+  toastContractFailed: string;
+};
+
+const ar: Block = {
+  seoTitle: "حجوزاتي | ALTUSplace",
+  eyebrow: "سجل المستأجر",
+  title: "حجوزاتي السابقة والحالية",
+  newBooking: "حجز جديد",
+  checkingSession: "جاري التحقق من الجلسة...",
+  signInTitle: "تسجيل الدخول مطلوب لعرض حجوزاتك",
+  signInBody: "قم بتسجيل الدخول أولاً للاطلاع على سجل حجوزاتك السابقة والحالية.",
+  backToSearch: "العودة إلى صفحة البحث",
+  loadingBookings: "جاري تحميل الحجوزات...",
+  loadErrorTitle: "تعذر تحميل الحجوزات",
+  loadErrorBody: "حدث خلل أثناء جلب حجوزاتك. حاول مرة أخرى في بضع ثوانٍ.",
+  retry: "إعادة المحاولة",
+  empty: "لا توجد حجوزات مرتبطة بحسابك حالياً.",
+  confirmed: "مؤكد",
+  statusLabels: { Pending: "قيد المراجعة", Completed: "مكتمل", Cancelled: "ملغي", Rejected: "مرفوض" },
+  listingFallback: (id) => `الإعلان رقم ${id}`,
+  city: "المدينة",
+  cityFallback: "المغرب",
+  total: "المجموع",
+  preparing: "جاري التحضير...",
+  contract: "عقد الكراء",
+  invoicePdf: "الفاتورة PDF",
+  messageOther: "مراسلة الطرف الآخر",
+  support: "الدعم",
+  invoicesLoading: "جاري تحميل الفواتير...",
+  invoicesError: "تعذر تحميل الفواتير؛ يمكنك إعادة المحاولة من صفحة الملف الشخصي.",
+  footerNote: "الفواتير مستخرجة من قاعدة البيانات، وعقود الكراء نماذج تقنية يجب مراجعتها من طرف مهني قانوني مغربي قبل التوقيع.",
+  toastInvoiceDownloaded: "تم تنزيل الفاتورة الإلكترونية بصيغة PDF.",
+  toastContractFailed: "تعذر الوصول إلى عقد هذا الحجز.",
+};
+
+const fr: Block = {
+  seoTitle: "Mes réservations | ALTUSplace",
+  eyebrow: "Espace locataire",
+  title: "Mes réservations passées et en cours",
+  newBooking: "Nouvelle réservation",
+  checkingSession: "Vérification de la session...",
+  signInTitle: "Connectez-vous pour voir vos réservations",
+  signInBody: "Connectez-vous d'abord pour consulter vos réservations passées et en cours.",
+  backToSearch: "Retour à la recherche",
+  loadingBookings: "Chargement des réservations...",
+  loadErrorTitle: "Impossible de charger les réservations",
+  loadErrorBody: "Une erreur est survenue pendant le chargement de vos réservations. Réessayez dans quelques secondes.",
+  retry: "Réessayer",
+  empty: "Aucune réservation liée à votre compte pour le moment.",
+  confirmed: "Confirmée",
+  statusLabels: { Pending: "En attente", Completed: "Terminée", Cancelled: "Annulée", Rejected: "Refusée" },
+  listingFallback: (id) => `Annonce n° ${id}`,
+  city: "Ville",
+  cityFallback: "Maroc",
+  total: "Total",
+  preparing: "Préparation...",
+  contract: "Contrat de location",
+  invoicePdf: "Facture PDF",
+  messageOther: "Contacter l'autre partie",
+  support: "Assistance",
+  invoicesLoading: "Chargement des factures...",
+  invoicesError: "Impossible de charger les factures ; réessayez depuis la page de votre profil.",
+  footerNote: "Les factures proviennent de la base de données, et les contrats de location sont des modèles techniques à faire vérifier par un professionnel du droit marocain avant signature.",
+  toastInvoiceDownloaded: "Facture téléchargée au format PDF.",
+  toastContractFailed: "Impossible d'accéder au contrat de cette réservation.",
+};
+
+const en: Block = {
+  seoTitle: "My bookings | ALTUSplace",
+  eyebrow: "Renter space",
+  title: "My past and current bookings",
+  newBooking: "New booking",
+  checkingSession: "Checking your session...",
+  signInTitle: "Sign in to see your bookings",
+  signInBody: "Sign in first to see your past and current bookings.",
+  backToSearch: "Back to search",
+  loadingBookings: "Loading bookings...",
+  loadErrorTitle: "Could not load your bookings",
+  loadErrorBody: "Something went wrong while loading your bookings. Try again in a few seconds.",
+  retry: "Try again",
+  empty: "No bookings tied to your account yet.",
+  confirmed: "Confirmed",
+  statusLabels: { Pending: "Pending review", Completed: "Completed", Cancelled: "Cancelled", Rejected: "Rejected" },
+  listingFallback: (id) => `Listing #${id}`,
+  city: "City",
+  cityFallback: "Morocco",
+  total: "Total",
+  preparing: "Preparing...",
+  contract: "Rental contract",
+  invoicePdf: "Invoice PDF",
+  messageOther: "Message the other party",
+  support: "Support",
+  invoicesLoading: "Loading invoices...",
+  invoicesError: "Could not load the invoices; try again from your profile page.",
+  footerNote: "Invoices come from the database, and rental contracts are technical templates that a Moroccan legal professional should review before signing.",
+  toastInvoiceDownloaded: "Invoice downloaded as a PDF.",
+  toastContractFailed: "Could not reach the contract for this booking.",
+};
+
+export const MY_BOOKINGS_COPY: Record<MyBookingsLanguage, Block> = { ar, fr, en };
+
+export function myBookingsCopy(language: string | null | undefined): Block {
+  return language === "fr" || language === "en" ? MY_BOOKINGS_COPY[language] : MY_BOOKINGS_COPY.ar;
+}

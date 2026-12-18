@@ -93,6 +93,10 @@ describe("the error summary does not repeat the field name", () => {
     expect(page).toContain("summaryLine(key, errors[key], language)");
     expect(page).not.toContain("{partnerFieldLabel(key, language)}: {partnerFieldMessage(errors[key], language)}");
     const helper = page.slice(page.indexOf("const summaryLine"), page.indexOf("const focusTargetFor"));
-    expect(helper).toContain("reason.includes(label) ? reason : `${label}: ${reason}`");
+    // Compared on the bare field name, case-insensitively: "Taille de la flotte
+    // (nombre de voitures)" and "Le mot de passe…" were the two the plain
+    // includes() missed.
+    expect(helper).toContain('label.replace(/\\s*\\([^)]*\\)\\s*$/, "")');
+    expect(helper).toContain("reason.toLowerCase().includes(bare.toLowerCase()) ? reason : `${label}: ${reason}`");
   });
 });

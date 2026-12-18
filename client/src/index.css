@@ -1284,7 +1284,10 @@
     align-items: center;
     justify-content: center;
     gap: 0.15rem;
-    padding: 0.3rem;
+    /* Horizontal padding is deliberately thin: the five columns leave ~70px at
+       390 and "Réservations" needs 60 of them. At 0.3rem a side the label had
+       60px of room for 62px of text and the tab read "Réservatio…". */
+    padding: 0.3rem 0.1rem;
     border-radius: 0.9rem;
     font-size: 0.68rem;
     font-weight: 700;
@@ -1324,7 +1327,7 @@
     min-width: 0;
     font-size: 0.625rem;
     line-height: 1.15;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1337,6 +1340,36 @@
     font-size: 0.65rem;
     letter-spacing: 0;
   }
+}
+
+/* ── On-dark surfaces ─────────────────────────────────────────────────────────
+   Some cards paint their own dark surface (`bg-[#1C1C1E]`) on both themes. The
+   theme's ink tokens and the `amber-*` family are wrong there: in the light
+   theme `text-ink-secondary` is #5C5A55 and `amber-500` is the trust-blue ramp
+   (#0A192F), so a "bg-amber-500 text-slate-950" button measured 1.19:1 against
+   its own card. These three utilities are the only colours that may be used on
+   a hardcoded dark surface, so a page cannot pick a theme token by accident.
+
+   Measured against #1C1C1E: accent 10.43:1, muted 7.70:1, and the primary
+   button is the same pair inverted (10.43:1). */
+.on-dark-accent {
+  color: #e2c79a;
+}
+.on-dark-muted {
+  color: #b3aea4;
+}
+.on-dark-primary {
+  background-color: #e2c79a;
+  color: #1c1c1e;
+}
+.on-dark-primary:hover {
+  background-color: #d0b58c;
+  color: #1c1c1e;
+}
+.on-dark-chip {
+  background-color: rgba(226, 199, 154, 0.15);
+  border-color: rgba(226, 199, 154, 0.3);
+  color: #e2c79a;
 }
 
 /* ── Floating WhatsApp contact button ─────────────────────────────────────────
