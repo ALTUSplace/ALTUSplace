@@ -38,13 +38,14 @@ describe("real-estate property management audit", () => {
     expect(updateBlock).toContain("rooms: z.number().int().nonnegative().optional()");
   });
 
-  it("makes bookings.create document requirements category-aware", () => {
+  it("keeps bookings.create category-aware without asking for an identity document", () => {
     const routers = read("server/routers.ts");
     const bookingsBlock = routers.slice(routers.indexOf("create: protectedProcedure"));
     expect(bookingsBlock).toContain("normalizeBookingCategory(listing[0].category ?? null)");
-    expect(bookingsBlock).toContain('bookingCategory === "car" && (!input.drivingLicense || !input.identityDocument)');
-    expect(bookingsBlock).toContain('bookingCategory !== "car" && !input.identityDocument');
-    expect(bookingsBlock).toContain("المرجو إرفاق وثيقة الهوية مع حالة الإقامة.");
+    // Removed 2026-12-18: no document is collected at booking time, so there is
+    // no per-category document requirement left to enforce.
+    expect(bookingsBlock).not.toContain("!input.identityDocument");
+    expect(bookingsBlock).not.toContain("المرجو إرفاق وثيقة الهوية مع حالة الإقامة.");
     expect(bookingsBlock).toContain('"السيارة / Véhicule" : "العقار / Bien"');
   });
 

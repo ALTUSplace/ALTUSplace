@@ -2733,28 +2733,12 @@ export const appRouter = router({
         const commissionFee = commissionPolicy.fee;
         const netProfit = (subtotal + addOnsTotal) - commissionFee;
 
-        // Residency and documents are mandatory together: if the renter states
-        // residency, the documents required for that listing category must be
-        // attached and uploaded. Car bookings need the driving licence + ID,
-        // while property (real estate/office) bookings only need the ID.
-        if (input.residency) {
-          if (bookingCategory === "car" && (!input.drivingLicense || !input.identityDocument)) {
-            throw new TRPCError({ code: "BAD_REQUEST", message: "المرجو إرفاق رخصة السياقة ووثيقة الهوية مع حالة الإقامة." });
-          }
-          if (bookingCategory !== "car" && !input.identityDocument) {
-            throw new TRPCError({ code: "BAD_REQUEST", message: "المرجو إرفاق وثيقة الهوية مع حالة الإقامة." });
-          }
-        }
-        const uploadCheckoutDocument = async (kind: "driving-license" | "identity", doc: { fileName: string; mimeType: string; contentBase64: string }) => {
-          const bytes = Buffer.from(doc.contentBase64, "base64");
-          if (!bytes.length || bytes.length > 8 * 1024 * 1024) {
-            throw new TRPCError({ code: "BAD_REQUEST", message: "حجم الوثيقة يجب ألا يتجاوز 8 ميجابايت." });
-          }
-          const safeName = doc.fileName.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-180) || (kind === "driving-license" ? "driving-license" : "identity-document");
-          return storagePut(`users/${ctx.user!.id}/checkout/${kind}/${Date.now()}-${safeName}`, bytes, doc.mimeType);
-        };
-        const drivingLicenseFile = input.drivingLicense ? await uploadCheckoutDocument("driving-license", input.drivingLicense) : null;
-        const identityDocumentFile = input.identityDocument ? await uploadCheckoutDocument("identity", input.identityDocument) : null;
+        // No identity document is accepted at booking time. The customer shows
+        // their driving licence and ID to the agency in person at handover, so
+        // the platform never holds an identity image and needs no CNDP
+        // declaration to keep one. The `drivingLicense*` and `identityDocument*`
+        // columns stay on the row for the historical bookings that already have
+        // them; nothing writes them any more.
 
         // Pending requests may overlap while awaiting approval. The owner/admin confirmation path below
         // takes the same row lock and performs the authoritative confirmed-overlap check.
@@ -2795,12 +2779,13 @@ export const appRouter = router({
           netProfit,
           addOns: addOnsSnapshot.length > 0 ? addOnsSnapshot : null,
           residency: input.residency ?? null,
-          drivingLicenseKey: drivingLicenseFile?.key ?? null,
-          drivingLicenseFileName: input.drivingLicense?.fileName ?? null,
-          drivingLicenseMimeType: input.drivingLicense?.mimeType ?? null,
-          identityDocumentKey: identityDocumentFile?.key ?? null,
-          identityDocumentFileName: input.identityDocument?.fileName ?? null,
-          identityDocumentMimeType: input.identityDocument?.mimeType ?? null,
+          // Left null on purpose: the platform no longer stores identity images.
+          drivingLicenseKey: null,
+          drivingLicenseFileName: null,
+          drivingLicenseMimeType: null,
+          identityDocumentKey: null,
+          identityDocumentFileName: null,
+          identityDocumentMimeType: null,
           flightNumber: input.flightNumber?.trim() || null,
           arrivalTime: arrivalParsed,
           status: instantConfirmation ? "Confirmed" : "Pending",

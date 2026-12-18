@@ -59,12 +59,12 @@ describe("listing-type-aware booking add-ons and document checks", () => {
     expect(pricing).toContain("late_checkin: { fee: 100, perDay: false");
   });
 
-  it("keeps the document split: licence is car-only and the server enforces it per category", () => {
-    expect(checkoutSource).toContain("if (!isPropertyBooking && !driverLicenseFile) missingDocumentLabels.push");
-    expect(checkoutSource).toContain("{!isPropertyBooking && (");
+  it("keeps the add-on split per category, and no longer demands an identity document", () => {
     const routers = readFileSync(new URL("./routers.ts", import.meta.url), "utf8");
-    expect(routers).toContain('if (bookingCategory === "car" && (!input.drivingLicense || !input.identityDocument))');
-    expect(routers).toContain('if (bookingCategory !== "car" && !input.identityDocument)');
+    // The document requirement was removed on 2026-12-18: the platform must not
+    // hold an identity image. The add-on split is a separate rule and stays.
+    expect(routers).not.toContain('bookingCategory === "car" && (!input.drivingLicense || !input.identityDocument)');
+    expect(routers).not.toContain('bookingCategory !== "car" && !input.identityDocument');
     expect(routers).toContain('const allowedAddOnIds = bookingCategory === "car" ? CAR_ADDON_IDS : PROPERTY_ADDON_IDS;');
     expect(routers).toContain('"cleaning", "parking", "late_checkin"');
   });
