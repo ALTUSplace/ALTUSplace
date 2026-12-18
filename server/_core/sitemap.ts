@@ -31,6 +31,12 @@ export type SitemapListingRow = {
 /**
  * Demo inventory never goes in a sitemap.
  *
+ * Reaffirmed 2026-12-18 when the catalogue was 100% demo and the listing
+ * sub-sitemap therefore answered an empty urlset: a thin sitemap is a smaller
+ * problem than a search result that lies. The first real agency's listing
+ * appears here by itself, with no code change, because the status filter now
+ * matches the public catalogue exactly (SEO_LISTING_STATUSES is that array).
+ *
  * The seeded catalogue exists so the marketplace is not empty on a fresh
  * database, and it carries the demo chip in the UI. Submitting it to Google
  * would ask the search engine to rank sample cars and flats as real offers,
@@ -78,6 +84,10 @@ export async function buildListingsSitemap(fetcher?: () => Promise<SitemapListin
   return buildUrlset(
     rows.filter((row) => !isDemoSitemapRow(row)).map((row) => ({
       loc: `${SEO_SITE_URL}${isCarCategory(row.category ?? "") ? "/car/" : "/property/"}${row.id}`,
+      // `listings` has no updatedAt column (only createdAt), so lastmod is the
+      // submission date. Adding an edit timestamp is a migration, and a
+      // migration is a decision for the owner, not something to slip into a
+      // sitemap fix.
       lastmod: lastmodOf(row.createdAt),
       changefreq: "weekly",
       priority: "0.6",
