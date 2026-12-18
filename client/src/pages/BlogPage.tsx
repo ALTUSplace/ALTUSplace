@@ -23,6 +23,60 @@ const SEO_BLOG = {
   },
 } as const;
 
+
+/**
+ * Visible copy for the blog index, in the three languages the site publishes.
+ *
+ * The SEO block above was already trilingual while everything on the page was
+ * hardcoded Arabic, so a French or English visitor got an Arabic page with a
+ * French <title>. These strings live here for the same reason the SEO ones do:
+ * one place per language, so a page cannot ship in one language only.
+ */
+const BLOG_UI = {
+  ar: {
+    badge: 'مدونة ALTUSplace',
+    h1: 'دلائل كراء السيارات والاستثمار العقاري في المغرب',
+    intro: 'هنا كنجمعو المقالات والأدلة: كراء السيارات، الاستثمار العقاري، ونصائح القيادة في المغرب.',
+    readArticle: 'قرا المقال',
+    cards: [
+      { kicker: 'دليل الكراء', title: 'شنو تقرا فشروط الكراء قبل ما تحجز سيارة', body: 'الضمان، الفرانشيز، الكيلومترات، الوقود، السن وسياسة الإلغاء: شنو كيعني كل بند فالعرض، وشنو خاصك تسول عليه قبل ما تخلص.' },
+      { kicker: 'دليل الحجز', title: 'كيفاش كتحجز سيارة: الخطوات واحدة بواحدة', body: 'من اختيار المدينة والتواريخ، حتى رفع الوثائق والتأكيد والضمان عند الوكالة: شنو كيتوقع منك فكل خطوة.' },
+      { kicker: 'دليل الوكالات', title: 'شنو خاصك تحضر قبل ما تسجل وكالتك', body: 'المعلومات ديال الوكالة، وشنو خاصك لكل سيارة (الثمن، الضمان، الكيلومترات، الوقود، السن، الإلغاء)، وشنو كتلقى فلوحة الوكالة.' },
+    ],
+    note: 'هنا كنجمعو الأدلة ديالنا. الصفحة كتكبر كل مرة كنزيدو دليل جديد، وما كاينش شي زر كيدق عليه وما كيوقع والو.',
+    browse: 'تصفح السيارات والعقارات',
+    helpCentre: 'مركز المساعدة',
+  },
+  fr: {
+    badge: 'Blog ALTUSplace',
+    h1: 'Guides location de voitures et immobilier au Maroc',
+    intro: "Nous rassemblons ici nos articles et nos guides : location de voitures, investissement immobilier et conseils de conduite au Maroc.",
+    readArticle: "Lire l'article",
+    cards: [
+      { kicker: 'Guide de location', title: 'Ce qu’il faut lire dans les conditions avant de réserver une voiture', body: "Dépôt de garantie, franchise, kilométrage, carburant, âge minimum et politique d’annulation : ce que veut dire chaque ligne de l’offre, et ce qu’il faut demander avant de payer." },
+      { kicker: 'Guide de réservation', title: 'Réserver une voiture : les étapes, une par une', body: "Du choix de la ville et des dates jusqu’à l’envoi des documents, la confirmation et le dépôt de garantie chez l’agence : ce qui est attendu de vous à chaque étape." },
+      { kicker: 'Guide des agences', title: 'Ce qu’il faut préparer avant d’inscrire votre agence', body: "Les informations de l’agence, ce qu’il faut pour chaque voiture (prix, garantie, kilométrage, carburant, âge, annulation), et ce que vous trouverez dans l’espace agence." },
+    ],
+    note: "Nous rassemblons nos guides ici. La page grandit à chaque nouveau guide, et il n’y a aucun bouton qui ne fait rien.",
+    browse: 'Parcourir voitures et biens',
+    helpCentre: "Centre d'aide",
+  },
+  en: {
+    badge: 'ALTUSplace blog',
+    h1: 'Car rental and property guides in Morocco',
+    intro: 'We collect our articles and guides here: car rental, property investment, and driving advice in Morocco.',
+    readArticle: 'Read the article',
+    cards: [
+      { kicker: 'Rental guide', title: 'What to read in the rental terms before you book a car', body: 'Deposit, excess, mileage, fuel, minimum age and cancellation policy: what each line of the offer means, and what to ask before you pay.' },
+      { kicker: 'Booking guide', title: 'Booking a car: the steps, one at a time', body: 'From choosing the city and the dates to sending your documents, the confirmation and the deposit at the agency: what is expected of you at each step.' },
+      { kicker: 'Agency guide', title: 'What to prepare before you register your agency', body: 'The agency details, what you need for each car (price, deposit, mileage, fuel, age, cancellation), and what you will find in the agency dashboard.' },
+    ],
+    note: 'We collect our guides here. The page grows with each new guide, and there is no button that does nothing.',
+    browse: 'Browse cars and properties',
+    helpCentre: 'Help centre',
+  },
+} as const;
+
 /**
  * The blog index.
  *
@@ -34,7 +88,8 @@ const SEO_BLOG = {
  * has a date and a body.
  */
 export default function BlogPage() {
-  const { direction, language } = useLanguage();
+  const { language, direction } = useLanguage();
+  const ui = BLOG_UI[language];
   const lang = language && language in SEO_BLOG ? language : 'ar';
   useSEO({ ...SEO_BLOG[lang], path: '/blog', language: lang });
 
@@ -58,16 +113,16 @@ export default function BlogPage() {
           <div className="absolute left-0 bottom-0 w-96 h-96 bg-accent-clay-soft rounded-full blur-3xl pointer-events-none"></div>
           <div className="relative z-10 max-w-2xl space-y-4">
             <span className="bg-accent-clay text-[var(--primary-ink)] text-xs font-bold px-3 py-1 rounded-full uppercase tracking-widest inline-block">
-              مدونة ALTUSplace
+              {ui.badge}
             </span>
             <h1
               className="text-3xl md:text-5xl font-black tracking-tight"
               style={{ color: "var(--brand-panel-ink)" }}
             >
-              دلائل كراء السيارات والاستثمار العقاري في المغرب
+              {ui.h1}
             </h1>
             <p className="text-slate-300 text-sm md:text-base leading-relaxed">
-              هنا غادي ننشرو المقالات والأدلة: كراء السيارات، الاستثمار العقاري، ونصائح القيادة في المغرب.
+              {ui.intro}
             </p>
           </div>
         </div>
@@ -78,16 +133,16 @@ export default function BlogPage() {
             className="group block space-y-3"
           >
             <span className="text-xs font-bold uppercase tracking-widest text-ink-secondary">
-              دليل الكراء
+              {ui.cards[0].kicker}
             </span>
             <h2 className="text-xl font-black leading-snug group-hover:text-accent-clay md:text-2xl">
-              شنو تقرا فشروط الكراء قبل ما تحجز سيارة
+              {ui.cards[0].title}
             </h2>
             <p className="text-sm leading-relaxed text-slate-600">
-              الضمان، الفرانشيز، الكيلومترات، الوقود، السن وسياسة الإلغاء: شنو كيعني كل بند فالعرض، وشنو خاصك تسول عليه قبل ما تخلص.
+              {ui.cards[0].body}
             </p>
             <span className="inline-flex items-center gap-2 font-bold text-ink-primary">
-              قرا المقال
+              {ui.readArticle}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </span>
           </Link>
@@ -99,16 +154,16 @@ export default function BlogPage() {
             className="group block space-y-3"
           >
             <span className="text-xs font-bold uppercase tracking-widest text-ink-secondary">
-              دليل الحجز
+              {ui.cards[1].kicker}
             </span>
             <h2 className="text-xl font-black leading-snug group-hover:text-accent-clay md:text-2xl">
-              كيفاش كتحجز سيارة: الخطوات واحدة بواحدة
+              {ui.cards[1].title}
             </h2>
             <p className="text-sm leading-relaxed text-slate-600">
-              من اختيار المدينة والتواريخ، حتى رفع الوثائق والتأكيد والضمان عند الوكالة: شنو كيتوقع منك فكل خطوة.
+              {ui.cards[1].body}
             </p>
             <span className="inline-flex items-center gap-2 font-bold text-ink-primary">
-              قرا المقال
+              {ui.readArticle}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </span>
           </Link>
@@ -120,16 +175,16 @@ export default function BlogPage() {
             className="group block space-y-3"
           >
             <span className="text-xs font-bold uppercase tracking-widest text-ink-secondary">
-              دليل الوكالات
+              {ui.cards[2].kicker}
             </span>
             <h2 className="text-xl font-black leading-snug group-hover:text-accent-clay md:text-2xl">
-              شنو خاصك تحضر قبل ما تسجل وكالتك
+              {ui.cards[2].title}
             </h2>
             <p className="text-sm leading-relaxed text-slate-600">
-              المعلومات ديال الوكالة، وشنو خاصك لكل سيارة (الثمن، الضمان، الكيلومترات، الوقود، السن، الإلغاء)، وشنو كتلقى فلوحة الوكالة.
+              {ui.cards[2].body}
             </p>
             <span className="inline-flex items-center gap-2 font-bold text-ink-primary">
-              قرا المقال
+              {ui.readArticle}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </span>
           </Link>
@@ -138,17 +193,17 @@ export default function BlogPage() {
         <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center shadow-sm">
           <BookOpen className="mx-auto h-8 w-8 text-ink-secondary" aria-hidden="true" />
           <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-600">
-            مقال جديد كل أسبوع على كراء السيارات والعقارات فالمغرب. هاد الصفحة كتكبر بواحد، وماشي غادي تلقى زر كيدق عليه وما كيوقع والو.
+            {ui.note}
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
             <Link href="/search">
               <Button className="gap-2 font-bold">
                 <Sparkles className="h-4 w-4" aria-hidden="true" />
-                تصفح السيارات والعقارات
+                {ui.browse}
               </Button>
             </Link>
             <Link href="/help">
-              <Button variant="outline" className="font-bold">مركز المساعدة</Button>
+              <Button variant="outline" className="font-bold">{ui.helpCentre}</Button>
             </Link>
           </div>
         </div>
