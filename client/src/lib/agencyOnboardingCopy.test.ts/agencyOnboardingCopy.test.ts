@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { AGENCY_ONBOARDING_COPY, agencyOnboardingCopy } from "./agencyOnboardingCopy";
+import { AGENCY_ONBOARDING_COPY, agencyOnboardingCopy } from "../agencyOnboarding/copy";
 
 const ARABIC = /[\u0600-\u06FF]/;
 const LANGUAGES = ["ar", "fr", "en"] as const;
