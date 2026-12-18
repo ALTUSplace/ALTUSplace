@@ -24,10 +24,13 @@ const read = (p: string) => readFileSync(resolve(root, p), "utf8");
 describe("pre-launch batch", () => {
   it("the dashboard banner treats a failed refetch as a failure", () => {
     const page = read("client/src/pages/SuperAdminDashboard.tsx");
+    // The per-query failure test lives in one helper now; every dashboard query
+    // must go through it, so a failed refetch still counts as a failure.
+    expect(page).toContain("query.isError || query.isRefetchError || stalled");
     for (const query of ["kpis", "queue", "health"]) {
-      expect(page, `${query} ignores a failed refetch`).toContain(`${query}.isRefetchError`);
+      expect(page, `${query} does not use the failure helper`).toContain(`failedOf(${query}, ${query}Stalled)`);
     }
-    expect(page).toMatch(/loadFailed = failed \|\| stalled/);
+    expect(page).toMatch(/loadFailed = sectionFailure\.failed/);
   });
 
   it("the live region is cleared when the language changes", () => {
