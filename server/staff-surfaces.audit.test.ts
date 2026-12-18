@@ -85,4 +85,13 @@ describe("staff surfaces are not advertised", () => {
       }
     }
   });
+
+  it("a signed-in customer cannot reach the owner login form", () => {
+    const app = read("client/src/App.tsx");
+    expect(app).toContain('user?.role === "owner"');
+    expect(app).toMatch(/if \(isAuthenticated\) return <Redirect to="\/" replace \/>;/);
+    // The old shape rendered the form for anyone authenticated, which is how a
+    // logged-in renter could open the owner login screen by URL.
+    expect(app).not.toContain("if (isAuthenticated || hasIntent) return <>{children}</>;");
+  });
 });
