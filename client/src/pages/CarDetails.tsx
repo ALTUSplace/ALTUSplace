@@ -27,7 +27,7 @@ import { MarketplaceDisclaimer } from '@/components/MarketplaceDisclaimer';
 import { PartnerVerifiedBadge } from '@/components/ui/PartnerVerifiedBadge';
 import { DemoListingBadge } from '@/components/ui/DemoListingBadge';
 import { FavoriteButton } from '@/components/FavoriteButton';
-import { buildContactWhatsAppUrl } from '@/lib/whatsapp';
+import { buildContactWhatsAppUrl, contactableWhatsAppNumber } from '@/lib/whatsapp';
 
 const isIsoDay = (value: string | null): value is string => /^\d{4}-\d{2}-\d{2}$/.test(value ?? '');
 
@@ -74,7 +74,9 @@ const CAR_DETAILS_COPY = {
     fullCoverageNote: (fee: number, unit: string) => `تغطية كاملة ${fee} ${unit}`,
     babySeat: 'كرسي أطفال',
     addOnsNote: 'تُضاف الاختيارات تلقائياً إلى ملخص الدفع الآمن',
-    agencyNote: 'تفتح محادثة واتساب للاستفسار، بينما يتم تأكيد الحجز وإرفاق الوثائق عبر صفحة الدفع الآمنة.',
+    agencyNote: 'تفتح محادثة واتساب للاستفسار، بينما يتم تأكيد الحجز عبر صفحة الدفع الآمنة.',
+    noContactNumber: 'ما كاينش رقم ديال الوكالة فهاد الإعلان.',
+    demoContactNote: 'هاد الإعلان عرض تجريبي، والتواصل مع الوكالة ماشي خدام فيه.',
     termsTitle: 'شروط الكراء',
     termsDeposit: 'الضمان',
     termsDepositNote: 'مبلغ مسترد، كيتخلص عند الوكالة وكيرجع ليك من بعد إرجاع السيارة.',
@@ -141,7 +143,9 @@ const CAR_DETAILS_COPY = {
     fullCoverageNote: (fee: number, unit: string) => `Couverture complète ${fee} ${unit}`,
     babySeat: 'Siège bébé',
     addOnsNote: 'Les options sélectionnées sont ajoutées automatiquement au récapitulatif du paiement sécurisé.',
-    agencyNote: 'WhatsApp ouvre une conversation pour vous renseigner ; la réservation est confirmée via la page de paiement sécurisé.',
+    agencyNote: 'WhatsApp ouvre une conversation pour vous renseigner ; la réservation est confirmée via la page de paiement sécurisée.',
+    noContactNumber: "Aucun numéro d'agence n'est publié sur cette annonce.",
+    demoContactNote: "Annonce de démonstration : le contact avec l'agence n'est pas actif.", 
     termsTitle: 'Conditions de location',
     termsDeposit: 'Caution',
     termsDepositNote: 'Montant remboursable, réglé à l’agence et restitué après le retour du véhicule.',
@@ -208,7 +212,9 @@ const CAR_DETAILS_COPY = {
     fullCoverageNote: (fee: number, unit: string) => `Full coverage ${fee} ${unit}`,
     babySeat: 'Baby seat',
     addOnsNote: 'Selected add-ons are added automatically to the secure checkout summary.',
-    agencyNote: 'WhatsApp opens a chat for questions; booking confirmation and document upload happen on the secure checkout page.',
+    agencyNote: 'WhatsApp opens a chat for questions; booking confirmation happens on the secure checkout page.',
+    noContactNumber: 'No agency number is published on this listing.',
+    demoContactNote: 'This is a demo listing: contact with the agency is not active.',
     termsTitle: 'Rental terms',
     termsDeposit: 'Deposit',
     termsDepositNote: 'Refundable amount, paid at the agency and returned after the car comes back.',
@@ -430,8 +436,10 @@ export default function CarDetails() {
     includeBabySeat ? 'baby_seat' : null,
   ] as Array<AddOnId | null>).filter((value): value is AddOnId => value !== null);
   const babySeatPrice = includeBabySeat ? calculateAddOnsTotal(['baby_seat'], daysCount) : 0;
+  // Empty when there is no reachable number: the button is then not rendered at
+  // all, because a contact button that opens nothing is worse than none.
   const whatsappUrl = buildContactWhatsAppUrl(
-    listing?.whatsappNumber ?? '',
+    contactableWhatsAppNumber(listing),
     t("waMessage").replace("{title}", car.name).replace("{city}", car.cityName),
   );
 
@@ -730,16 +738,22 @@ export default function CarDetails() {
                     </div>
                   </div>
                   <div className="w-full sm:w-auto flex flex-col items-center gap-2">
-                    <a
-                      href={whatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={handleWhatsAppContact}
-                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-border-default px-5 py-3 text-xs font-bold text-ink-primary transition-colors hover:border-accent-clay hover:text-accent-clay sm:w-64"
-                    >
-                      <MessageCircle className="size-4" aria-hidden="true" /> {t("waContactAgency")}
-                    </a>
-                    <p className="text-[10px] text-ink-secondary text-center leading-relaxed">{copy.agencyNote}</p>
+                    {whatsappUrl ? (
+                      <a
+                        href={whatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={handleWhatsAppContact}
+                        className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-border-default px-5 py-3 text-xs font-bold text-ink-primary transition-colors hover:border-accent-clay hover:text-accent-clay sm:w-64"
+                      >
+                        <MessageCircle className="size-4" aria-hidden="true" /> {t("waContactAgency")}
+                      </a>
+                    ) : (
+                      <p className="w-full rounded-xl border border-dashed border-border-default px-4 py-3 text-center text-[11px] font-bold text-ink-secondary sm:w-64">
+                        {copy.noContactNumber}
+                      </p>
+                    )}
+                    <p className="text-[10px] text-ink-secondary text-center leading-relaxed">{whatsappUrl ? copy.agencyNote : copy.demoContactNote}</p>
                   </div>
                 </div>
 

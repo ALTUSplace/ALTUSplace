@@ -33,6 +33,24 @@ export function buildWhatsAppUrl(phone: string | null | undefined, message: stri
  * number can reach the client again; contact happens through the site itself
  * and through the agency's own published number.
  */
+/**
+ * The number a listing may put behind a contact button, or '' when there is none.
+ *
+ * Demo inventory has no agency behind it: its rows carry a placeholder number
+ * (+212522000000 on the seeded catalogue), and opening a chat with it tells a
+ * customer the site is broken. A demo listing therefore has no contact number,
+ * and the button is replaced by a line saying so.
+ */
+export function contactableWhatsAppNumber(listing: {
+  isDemo?: boolean | null;
+  whatsappNumber?: string | null;
+  whatsappPhone?: string | null;
+  agencyPhone?: string | null;
+} | null | undefined): string {
+  if (!listing || listing.isDemo === true) return '';
+  return listing.whatsappNumber || listing.whatsappPhone || listing.agencyPhone || "";
+}
+
 export const SUPPORT_WHATSAPP_NUMBER = "";
 
 /** Kept for existing callers: with no concierge line there is no support link. */
