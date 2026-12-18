@@ -38,13 +38,14 @@ describe("real-estate property management audit", () => {
     expect(updateBlock).toContain("rooms: z.number().int().nonnegative().optional()");
   });
 
-  it("makes bookings.create document requirements category-aware", () => {
+  it("keeps bookings.create category-aware without asking for an identity document", () => {
     const routers = read("server/routers.ts");
     const bookingsBlock = routers.slice(routers.indexOf("create: protectedProcedure"));
     expect(bookingsBlock).toContain("normalizeBookingCategory(listing[0].category ?? null)");
-    expect(bookingsBlock).toContain('bookingCategory === "car" && (!input.drivingLicense || !input.identityDocument)');
-    expect(bookingsBlock).toContain('bookingCategory !== "car" && !input.identityDocument');
-    expect(bookingsBlock).toContain("المرجو إرفاق وثيقة الهوية مع حالة الإقامة.");
+    // Removed 2026-12-18: no document is collected at booking time, so there is
+    // no per-category document requirement left to enforce.
+    expect(bookingsBlock).not.toContain("!input.identityDocument");
+    expect(bookingsBlock).not.toContain("المرجو إرفاق وثيقة الهوية مع حالة الإقامة.");
     expect(bookingsBlock).toContain('"السيارة / Véhicule" : "العقار / Bien"');
   });
 
@@ -54,12 +55,12 @@ describe("real-estate property management audit", () => {
     expect(ownerList).toContain("category: listings.category,");
   });
 
-  it("runs the property checkout with identity-only documents", () => {
+  it("runs the property checkout without collecting a document", () => {
     const checkout = read("client/src/pages/Checkout.tsx");
     expect(checkout).toContain("isPropertyBooking");
     expect(checkout).toContain("isPropertyCategory(listingCategory)");
-    expect(checkout).toContain("requireLicense: !isPropertyBooking");
-    expect(checkout).toContain("drivingLicense: isPropertyBooking");
+    expect(checkout).not.toContain("drivingLicense: isPropertyBooking");
+    expect(checkout).not.toContain("identityDocument:");
     expect(checkout).toContain("t('checkoutEntityProperty') : t('checkoutEntityCar')");
   });
 

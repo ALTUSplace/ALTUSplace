@@ -37,11 +37,10 @@ export default function BookingPage() {
   const { isAuthenticated } = useAuth();
   const kycStatusQuery = trpc.kyc.status.useQuery(undefined, { enabled: isAuthenticated });
   const listingCategory = listingQuery.data?.category ?? null;
-  const kycVerified = !isAuthenticated
-    || (kycStatusQuery.data
-      ? isKycSatisfiedFor(kycStatusQuery.data.status as KycStatus, kycStatusQuery.data.approvedDocumentTypes, listingCategory)
-      : false);
-  const kycBlocked = isAuthenticated && kycStatusQuery.isSuccess && !kycVerified;
+  // No identity gate: no document is collected, so there is nothing to verify
+  // here. The agency checks the licence and the ID in person at handover.
+  const kycVerified = true;
+  const kycBlocked = false;
   const kycStatusLabel = kycStatusQuery.data
     ? KYC_STATUS_CONFIG[kycStatusQuery.data.status as KycStatus]?.label[direction === 'rtl' ? 'ar' : 'fr']
     : '';

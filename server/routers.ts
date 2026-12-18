@@ -703,42 +703,9 @@ export const appRouter = router({
       }
       return getKycStatusPayload({ db, userId: ctx.user!.id });
     }),
-    submit: protectedProcedure
-      .input(z.object({
-        applicantRole: z.enum(["renter", "owner", "company"]),
-        documentType: z.enum(["commercial_register", "cni", "driving_license", "passport", "national_id"]),
-        fileName: z.string().trim().min(1).max(255),
-        mimeType: z.enum(["application/pdf", "image/jpeg", "image/png"]),
-        contentBase64: z.string().min(1).max(12_000_000),
-        documentNumber: z.string().trim().min(4).max(32).optional(),
-        expiryDate: z.string().optional(),
-        categoryContext: z.enum(["car", "property"]).optional(),
-      }))
-      .mutation(async ({ ctx, input }) => {
-        const db = await getDb();
-        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
-        const existing = await db.select({ id: kycSubmissions.id }).from(kycSubmissions)
-          .where(and(eq(kycSubmissions.userId, ctx.user!.id), eq(kycSubmissions.status, "Pending"))).limit(1);
-        if (existing.length) throw new TRPCError({ code: "CONFLICT", message: "لديك طلب تحقق قيد المراجعة بالفعل." });
-        const bytes = Buffer.from(input.contentBase64, "base64");
-        if (!bytes.length || bytes.length > 8 * 1024 * 1024) throw new TRPCError({ code: "BAD_REQUEST", message: "حجم المستند يجب ألا يتجاوز 8 ميجابايت." });
-        const safeName = input.fileName.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-180) || "identity-document";
-        const stored = await storagePut(`users/${ctx.user!.id}/kyc/${Date.now()}-${safeName}`, bytes, input.mimeType);
-        const [created] = await db.insert(kycSubmissions).values({
-          userId: ctx.user!.id,
-          applicantRole: input.applicantRole,
-          documentType: input.documentType,
-          documentKey: stored.key,
-          originalFileName: input.fileName,
-          mimeType: input.mimeType,
-          status: "Pending",
-          ...(input.documentNumber ? { documentNumberMasked: maskDocumentNumber(input.documentNumber) } : {}),
-          ...(input.expiryDate ? { expiryDate: new Date(input.expiryDate) } : {}),
-          ...(input.categoryContext ? { categoryContext: input.categoryContext } : {}),
-        }).returning({ id: kycSubmissions.id });
-        await db.update(users).set({ kycVerificationStatus: "pending" }).where(eq(users.id, ctx.user!.id));
-        return { id: created.id, status: "Pending" as const };
-      }),
+    // Submission is gone: the platform no longer accepts an identity image,
+    // so there is nothing to review. `adminList` and `review` stay for the
+    // submissions that already exist in the table.
     adminList: adminProcedure.query(async () => {
       const db = await getDb();
       if (!db) return [];
@@ -2733,28 +2700,12 @@ export const appRouter = router({
         const commissionFee = commissionPolicy.fee;
         const netProfit = (subtotal + addOnsTotal) - commissionFee;
 
-        // Residency and documents are mandatory together: if the renter states
-        // residency, the documents required for that listing category must be
-        // attached and uploaded. Car bookings need the driving licence + ID,
-        // while property (real estate/office) bookings only need the ID.
-        if (input.residency) {
-          if (bookingCategory === "car" && (!input.drivingLicense || !input.identityDocument)) {
-            throw new TRPCError({ code: "BAD_REQUEST", message: "المرجو إرفاق رخصة السياقة ووثيقة الهوية مع حالة الإقامة." });
-          }
-          if (bookingCategory !== "car" && !input.identityDocument) {
-            throw new TRPCError({ code: "BAD_REQUEST", message: "المرجو إرفاق وثيقة الهوية مع حالة الإقامة." });
-          }
-        }
-        const uploadCheckoutDocument = async (kind: "driving-license" | "identity", doc: { fileName: string; mimeType: string; contentBase64: string }) => {
-          const bytes = Buffer.from(doc.contentBase64, "base64");
-          if (!bytes.length || bytes.length > 8 * 1024 * 1024) {
-            throw new TRPCError({ code: "BAD_REQUEST", message: "حجم الوثيقة يجب ألا يتجاوز 8 ميجابايت." });
-          }
-          const safeName = doc.fileName.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-180) || (kind === "driving-license" ? "driving-license" : "identity-document");
-          return storagePut(`users/${ctx.user!.id}/checkout/${kind}/${Date.now()}-${safeName}`, bytes, doc.mimeType);
-        };
-        const drivingLicenseFile = input.drivingLicense ? await uploadCheckoutDocument("driving-license", input.drivingLicense) : null;
-        const identityDocumentFile = input.identityDocument ? await uploadCheckoutDocument("identity", input.identityDocument) : null;
+        // No identity document is accepted at booking time. The customer shows
+        // their driving licence and ID to the agency in person at handover, so
+        // the platform never holds an identity image and needs no CNDP
+        // declaration to keep one. The `drivingLicense*` and `identityDocument*`
+        // columns stay on the row for the historical bookings that already have
+        // them; nothing writes them any more.
 
         // Pending requests may overlap while awaiting approval. The owner/admin confirmation path below
         // takes the same row lock and performs the authoritative confirmed-overlap check.
@@ -2795,12 +2746,13 @@ export const appRouter = router({
           netProfit,
           addOns: addOnsSnapshot.length > 0 ? addOnsSnapshot : null,
           residency: input.residency ?? null,
-          drivingLicenseKey: drivingLicenseFile?.key ?? null,
-          drivingLicenseFileName: input.drivingLicense?.fileName ?? null,
-          drivingLicenseMimeType: input.drivingLicense?.mimeType ?? null,
-          identityDocumentKey: identityDocumentFile?.key ?? null,
-          identityDocumentFileName: input.identityDocument?.fileName ?? null,
-          identityDocumentMimeType: input.identityDocument?.mimeType ?? null,
+          // Left null on purpose: the platform no longer stores identity images.
+          drivingLicenseKey: null,
+          drivingLicenseFileName: null,
+          drivingLicenseMimeType: null,
+          identityDocumentKey: null,
+          identityDocumentFileName: null,
+          identityDocumentMimeType: null,
           flightNumber: input.flightNumber?.trim() || null,
           arrivalTime: arrivalParsed,
           status: instantConfirmation ? "Confirmed" : "Pending",

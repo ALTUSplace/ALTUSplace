@@ -16,12 +16,13 @@ describe("Checkout WhatsApp-handoff UI audit", () => {
     expect(checkoutSource).toContain("window.open(handoffUrl, '_blank')");
   });
 
-  it("keeps the mandatory document upload and residency choices visible in the booking flow", () => {
-    expect(checkoutSource).toContain("t('checkoutDocumentsTitle')");
+  it("keeps the residency choice and no longer asks for a document", () => {
     expect(checkoutSource).toContain("t('checkoutResidencyLabel')");
     expect(checkoutSource).toContain("t('checkoutResidentDoc')");
-    expect(checkoutSource).toContain("t('checkoutDrivingLicenseDoc')");
-    expect(checkoutSource).toContain("t('checkoutMissingDocsGate')");
+    // Removed 2026-12-18: the customer shows the documents to the agency in
+    // person, so the checkout must not offer an upload at all.
+    expect(checkoutSource).not.toContain("DocumentUploadField");
+    expect(checkoutSource).not.toContain("contentBase64");
   });
 
   it("includes responsive trust and order-summary landmarks", () => {
@@ -59,12 +60,12 @@ describe("listing-type-aware booking add-ons and document checks", () => {
     expect(pricing).toContain("late_checkin: { fee: 100, perDay: false");
   });
 
-  it("keeps the document split: licence is car-only and the server enforces it per category", () => {
-    expect(checkoutSource).toContain("if (!isPropertyBooking && !driverLicenseFile) missingDocumentLabels.push");
-    expect(checkoutSource).toContain("{!isPropertyBooking && (");
+  it("keeps the add-on split per category, and no longer demands an identity document", () => {
     const routers = readFileSync(new URL("./routers.ts", import.meta.url), "utf8");
-    expect(routers).toContain('if (bookingCategory === "car" && (!input.drivingLicense || !input.identityDocument))');
-    expect(routers).toContain('if (bookingCategory !== "car" && !input.identityDocument)');
+    // The document requirement was removed on 2026-12-18: the platform must not
+    // hold an identity image. The add-on split is a separate rule and stays.
+    expect(routers).not.toContain('bookingCategory === "car" && (!input.drivingLicense || !input.identityDocument)');
+    expect(routers).not.toContain('bookingCategory !== "car" && !input.identityDocument');
     expect(routers).toContain('const allowedAddOnIds = bookingCategory === "car" ? CAR_ADDON_IDS : PROPERTY_ADDON_IDS;');
     expect(routers).toContain('"cleaning", "parking", "late_checkin"');
   });

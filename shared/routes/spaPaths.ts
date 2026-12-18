@@ -65,7 +65,6 @@ export const SPA_STATIC_ROUTES: readonly string[] = [
   "/my-bookings",
   "/profile",
   "/checkout",
-  "/kyc",
   "/help",
   "/support-tickets",
   "/notifications",

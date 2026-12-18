@@ -133,3 +133,21 @@ describe("sitemap + robots audit", () => {
     expect(xml).toContain("<loc>https://altusplace.vercel.app/sitemap-static.xml</loc>");
   });
 });
+
+/**
+ * The platform must never store an identity image.
+ *
+ * The booking flow used to ask for a photo of the driving licence and of the ID
+ * card and write both to object storage. Under law 09-08 that is processing of
+ * identity data with no CNDP declaration behind it, so the path was removed:
+ * the customer shows the documents to the agency in person at handover. This
+ * test fails the day the upload path comes back.
+ */
+describe("no identity document upload path", () => {
+  it("does not write a checkout document to storage", () => {
+    const routers = readFileSync(resolve(process.cwd(), "server/routers.ts"), "utf8");
+    expect(routers).not.toContain("uploadCheckoutDocument");
+    expect(routers).not.toContain("/checkout/driving-license");
+    expect(routers).not.toContain("/checkout/identity");
+  });
+});

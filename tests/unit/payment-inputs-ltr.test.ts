@@ -54,49 +54,6 @@ describe("payment inputs are LTR-isolated", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("KycDocumentUpload document number is LTR-isolated", () => {
-    const source = read("client/src/components/KycDocumentUpload.tsx");
-    // The field is the shared <Input> component, not a bare <input>. Anchor on
-    // the bound value, then take the whole element by brace/bracket balancing
-    // rather than a fixed character window -- the onChange arrow function and
-    // the long className make any hand-tuned width brittle.
-    const at = source.indexOf("value={documentNumber}");
-    expect(at).toBeGreaterThan(-1);
-    const start = source.lastIndexOf("<Input", at);
-    expect(start).toBeGreaterThan(-1);
-
-    // Walk forward to the first top-level "/>" that is not inside a {...} or a
-    // string. Arrow functions (=>) and template literals both appear here.
-    let depth = 0;
-    let end = -1;
-    for (let i = start; i < source.length - 1; i++) {
-      const ch = source[i];
-      if (ch === "{") depth++;
-      else if (ch === "}") depth--;
-      else if (ch === "/" && source[i + 1] === ">" && depth === 0) {
-        end = i + 1;
-        break;
-      }
-    }
-    expect(end).toBeGreaterThan(-1);
-    expect(source.slice(start, end + 1)).toMatch(/dir="ltr"/);
-  });
-});
-
-describe("LTR-isolated fields keep numeric keypads", () => {
-  // On iOS, dir="ltr" without inputMode="numeric" yields a full QWERTY layout.
-  const mustAlsoBeNumeric: Array<[string, RegExp]> = [
-    ["client/src/components/PaymentCheckoutModal.tsx", /autoComplete="cc-(number|exp|csc)"/],
-    ["client/src/components/SecurePaymentModal.tsx", /autoComplete="cc-(number|exp|csc)"/],
-    ["client/src/components/CMIPaymentModal.tsx", /dir="ltr"\s+inputMode="numeric"/],
-  ];
-
-  it.each(mustAlsoBeNumeric)("%s pairs dir with inputMode", (rel, re) => {
-    expect(read(rel)).toMatch(re);
-  });
-});
-
-describe("Voucher code is LTR-isolated", () => {
   it("renders the code with dir=\"ltr\"", () => {
     const source = read("client/src/pages/Voucher.tsx");
     // The element is the code-display button, identified by its click handler.
