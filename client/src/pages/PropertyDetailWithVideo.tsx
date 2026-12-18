@@ -25,6 +25,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { trpc } from "@/lib/trpc";
 import { calculateRentalDays, calculateRentalSubtotal, formatPriceAmount, hasValidPrice, PRICE_UNIT_LABEL_KEY, resolvePriceUnit } from "@/lib/pricing";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { listingStatusLabel, officeTypeLabel, propertyTypeLabel, rentalPeriodLabel } from "@/lib/listingLabels";
 import { useSEO, SITE_URL, serializeJsonLd } from "@/lib/seo";
 import { trackEvent } from "@/lib/analytics";
 import { isRangeBlocked, normalizeBlockedRanges } from "@/lib/bookingAvailability";
@@ -97,28 +98,7 @@ function mapStaticToDetail(item: ListingItem): PropertyDetailShape {
   };
 }
 
-const OFFICE_TYPE_LABEL: Record<string, string> = {
-  private: "مكتب خاص",
-  coworking: "مساحة عمل مشتركة",
-  meeting_room: "قاعة اجتماعات",
-  company_headquarters: "مقر شركة",
-};
-const OFFICE_TYPE_LABEL_FR: Record<string, string> = {
-  private: "Bureau privé",
-  coworking: "Coworking",
-  meeting_room: "Salle de réunion",
-  company_headquarters: "Siège d'entreprise",
-};
-const RENTAL_LABEL: Record<string, string> = {
-  daily: "يومي",
-  monthly: "شهري",
-  yearly: "سنوي",
-};
-const RENTAL_LABEL_FR: Record<string, string> = {
-  daily: "Quotidien",
-  monthly: "Mensuel",
-  yearly: "Annuel",
-};
+
 
 /**
  * Residential listings map to the concrete schema.org type Google understands;
@@ -500,7 +480,7 @@ export default function PropertyDetailWithVideo() {
                 : "text-ink-secondary hover:text-ink-primary"
             }`}
           >
-            {language === "fr" ? RENTAL_LABEL_FR.daily : RENTAL_LABEL.daily}
+            {rentalPeriodLabel("daily", language)}
           </button>
           <button
             type="button"
@@ -512,7 +492,7 @@ export default function PropertyDetailWithVideo() {
                 : "text-ink-secondary hover:text-ink-primary"
             }`}
           >
-            {language === "fr" ? RENTAL_LABEL_FR.monthly : RENTAL_LABEL.monthly}
+            {rentalPeriodLabel("monthly", language)}
           </button>
         </div>
       )}
@@ -663,10 +643,10 @@ export default function PropertyDetailWithVideo() {
   );
 
   const typeLabel = listing.officeType
-    ? (language === "fr" ? OFFICE_TYPE_LABEL_FR[listing.officeType] : OFFICE_TYPE_LABEL[listing.officeType]) || listing.officeType
-    : listing.propertyType || listing.category;
+    ? officeTypeLabel(listing.officeType, language)
+    : propertyTypeLabel(listing.propertyType || listing.category, language);
   const periodLabel = listing.rentalPeriod
-    ? (language === "fr" ? RENTAL_LABEL_FR[listing.rentalPeriod] : RENTAL_LABEL[listing.rentalPeriod])
+    ? rentalPeriodLabel(listing.rentalPeriod, language)
     : null;
 
   // Only the specs the listing actually carries. `rooms`, `area` and `floor` are
@@ -711,7 +691,7 @@ export default function PropertyDetailWithVideo() {
         <header className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <Badge className="bg-accent-clay-soft text-accent-clay dark:text-accent-clay-hover hover:bg-accent-clay-soft">
-              {({ Published: "منشور", Available: "متاح", Pending: "قيد المراجعة", Unavailable: "غير متاح", Rejected: "مرفوض" } as Record<string, string>)[listing.status] ?? listing.status}
+              {listingStatusLabel(listing.status, language)}
             </Badge>
             {summary.count > 0 && (
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-accent-amber">
