@@ -139,7 +139,7 @@ const ar: AgencyOnboardingCopy = {
       points: [
         "فحص يدوي لكل وكالة قبل الموافقة",
         "توثيق رخصة السياقة والهوية قبل التسليم",
-        "عقود كراء رقمية لكل حجز مؤكد",
+        "عقد كراء رقمي تولّده أنت لكل حجز مؤكد",
       ],
     },
     {
@@ -244,7 +244,7 @@ const fr: AgencyOnboardingCopy = {
       points: [
         "Vérification manuelle de chaque agence avant approbation",
         "Permis de conduire et pièce d'identité vérifiés avant la remise",
-        "Contrat de location numérique pour chaque réservation confirmée",
+        "Un contrat de location numérique que vous générez pour chaque réservation confirmée",
       ],
     },
     {
@@ -348,7 +348,7 @@ const en: AgencyOnboardingCopy = {
       points: [
         "Hand check of every agency before approval",
         "Driving licence and ID verified before the handover",
-        "A digital rental contract for every confirmed booking",
+        "A digital rental contract you generate for every confirmed booking",
       ],
     },
     {
