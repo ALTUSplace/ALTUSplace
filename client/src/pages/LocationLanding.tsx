@@ -7,6 +7,7 @@ import { useFavorites } from "@/hooks/useFavorites";
 import { ListingCard } from "@/components/ui/ListingCard";
 import { renderJsonLd, useSEO, BASE_URL } from "@/lib/seo";
 import { isCarCategory } from "@/lib/categories";
+import { cityPageCopyFor } from "@/data/cityPageCopy";
 import { filterMarketplaceListings, publicHostName } from "@/lib/listingFilters";
 import {
   MOROCCO_REGIONS,
@@ -124,11 +125,20 @@ function CityLocationPage({ city, canonicalPath: canonicalPathProp }: { city: st
       ? `Trouvez des voitures et des biens à louer à ${cityNameFr} sur ALTUSplace : agences locales, prix transparents et réservation en ligne.`
       : `Find rental cars and properties in ${cityNameFr} with ALTUSplace: local agencies, clear pricing and easy online booking.`;
 
+  // This city's own copy, when batch 1 has written it. It replaces the generic
+  // headline and lead, and carries the sections and FAQ below the offers, so two
+  // city URLs never serve the same words to a crawler.
+  const pageCopy = cityPageCopyFor(slug);
+  const copyBlock = pageCopy ? pageCopy[language] : undefined;
+
   const isEmptyCity = !isLoading && !isError && cityListings.length === 0;
 
+  const seoTitle = copyBlock?.title ?? title;
+  const seoDescription = copyBlock?.intro ?? description;
+
   useSEO({
-    title,
-    description,
+    title: seoTitle,
+    description: seoDescription,
     path: cityPath,
     canonicalPath: cityPath,
     language,
@@ -161,6 +171,20 @@ function CityLocationPage({ city, canonicalPath: canonicalPathProp }: { city: st
     });
   }, [cityListings, title]);
 
+  // FAQPage schema for this city's own questions, when batch 1 wrote them.
+  useEffect(() => {
+    if (!copyBlock || copyBlock.faq.length === 0) return;
+    renderJsonLd("city-faq-jsonld", {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: copyBlock.faq.map((entry) => ({
+        "@type": "Question",
+        name: entry.q,
+        acceptedAnswer: { "@type": "Answer", text: entry.a },
+      })),
+    });
+  }, [copyBlock]);
+
   return (
     <div className="min-h-screen bg-slate-50 px-4 py-12" dir={isArabic ? "rtl" : "ltr"}>
       <div className="mx-auto max-w-5xl space-y-8">
@@ -170,9 +194,9 @@ function CityLocationPage({ city, canonicalPath: canonicalPathProp }: { city: st
             className="max-w-3xl text-3xl font-black leading-tight md:text-5xl"
             style={{ color: "var(--brand-panel-ink)" }}
           >
-            {title}
+            {seoTitle}
           </h1>
-          <p className="mt-5 max-w-2xl text-base leading-8 text-slate-200">{description}</p>
+          <p className="mt-5 max-w-2xl text-base leading-8 text-slate-200">{seoDescription}</p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <Link href={`/search?city=${encodeURIComponent(slug)}`} className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-3 font-bold text-slate-950 hover:bg-amber-400">{isArabic ? "شاهد كل العروض" : language === "fr" ? "Voir toutes les offres" : "View all offers"}<ArrowRight className="h-4 w-4" /></Link>
             {cityListings.length > 0 && <span className="rounded-xl bg-white/10 px-4 py-3 text-sm font-bold text-amber-200">{listingTitle}</span>}
@@ -225,6 +249,28 @@ function CityLocationPage({ city, canonicalPath: canonicalPathProp }: { city: st
             </div>
           )}
         </section>
+
+        {copyBlock && (
+          <section className="space-y-8 rounded-3xl bg-white p-8 shadow-sm md:p-10">
+            {copyBlock.sections.map((section) => (
+              <div key={section.h} className="space-y-2">
+                <h2 className="text-xl font-black text-[#1C1C1E]">{section.h}</h2>
+                <p className="text-base leading-8 text-slate-700">{section.p}</p>
+              </div>
+            ))}
+            <div className="space-y-4 border-t border-slate-200 pt-6">
+              <h2 className="text-xl font-black text-[#1C1C1E]">
+                {isArabic ? "أسئلة متكررة" : language === "fr" ? "Questions fréquentes" : "Frequently asked questions"}
+              </h2>
+              {copyBlock.faq.map((entry) => (
+                <div key={entry.q} className="space-y-1">
+                  <h3 className="font-bold text-[#1C1C1E]">{entry.q}</h3>
+                  <p className="text-sm leading-7 text-slate-700">{entry.a}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         <nav className="flex flex-wrap gap-3 text-sm"><Link href="/city/marrakech" className="text-[#1C1C1E] underline">Marrakech</Link><Link href="/city/casablanca" className="text-[#1C1C1E] underline">Casablanca</Link><Link href="/city/rabat" className="text-[#1C1C1E] underline">Rabat</Link><Link href="/search" className="text-[#1C1C1E] underline">{isArabic ? "كل العروض" : language === "fr" ? "Toutes les offres" : "All listings"}</Link></nav>
       </div>

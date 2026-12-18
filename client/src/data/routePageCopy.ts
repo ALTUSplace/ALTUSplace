@@ -254,7 +254,7 @@ export const ROUTE_PAGE_COPY: Record<string, PageCopy> = {
   },
 };
 
-export function ROUTE_PAGECopyFor(slug: string | null | undefined): PageCopy | undefined {
+export function routePageCopyFor(slug: string | null | undefined): PageCopy | undefined {
   if (!slug) return undefined;
   return ROUTE_PAGE_COPY[slug];
 }

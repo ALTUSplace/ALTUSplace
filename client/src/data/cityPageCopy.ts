@@ -389,7 +389,7 @@ export const CITY_PAGE_COPY: Record<string, PageCopy> = {
   },
 };
 
-export function CITY_PAGECopyFor(slug: string | null | undefined): PageCopy | undefined {
+export function cityPageCopyFor(slug: string | null | undefined): PageCopy | undefined {
   if (!slug) return undefined;
   return CITY_PAGE_COPY[slug];
 }
