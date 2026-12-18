@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/contexts/ThemeContext";
-import { Language, useLanguage } from "@/contexts/LanguageContext";
+import { Language, getTranslation, useLanguage } from "@/contexts/LanguageContext";
 import { useCurrency, Currency } from "@/contexts/CurrencyContext";
 import { NavbarCitySelect } from "@/components/NavbarCitySelect";
 import { NavbarMobileCitySelect } from "@/components/NavbarMobileCitySelect";
@@ -269,13 +269,12 @@ export default function Navbar() {
 
   const selectLanguage = (nextLanguage: Language) => {
     setLanguage(nextLanguage);
-    toast.success(
-      nextLanguage === "ar"
-        ? t("switchedToArabic")
-        : nextLanguage === "fr"
-          ? t("switchedToFrench")
-          : t("switchedToEnglish"),
-    );
+    // The toast has to speak the language being switched TO, not the one being
+    // left: `t` still closes over the old language for this render, so a switch
+    // to French used to confirm itself in Arabic.
+    const key =
+      nextLanguage === "ar" ? "switchedToArabic" : nextLanguage === "fr" ? "switchedToFrench" : "switchedToEnglish";
+    toast.success(getTranslation(nextLanguage, key));
   };
 
   const renderNavLinks = (mobile = false) =>
