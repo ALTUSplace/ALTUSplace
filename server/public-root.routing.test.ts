@@ -204,7 +204,11 @@ describe("public/private route isolation audit", () => {
     const robots = buildRobotsTxt(TEST_SITE_URL);
     expect(robots).toContain("Disallow: /owner-login");
     expect(robots).toContain("Disallow: /register");
-    expect(robots).toContain("Disallow: /terms");
+    // A legal page must stay crawlable: it is the proof the platform operates
+    // lawfully, so it is deliberately absent from the disallow list.
+    expect(robots).not.toContain("Disallow: /terms");
+    expect(robots).not.toContain("Disallow: /politique-confidentialite");
+    expect(robots).not.toContain("Disallow: /refunds-cancellations");
   });
 
   it("does not prerender guarded auth-only pages to static artifacts", () => {
