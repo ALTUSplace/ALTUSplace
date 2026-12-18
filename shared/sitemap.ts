@@ -218,12 +218,19 @@ export function buildRobotsTxt(siteUrl: string): string {
   ].join("\n");
 }
 
+/**
+ * The index advertises only the sitemaps that can carry URLs today.
+ *
+ * The listing and company sitemaps are deliberately NOT advertised: demo
+ * inventory is kept out of search (see listingFilters.ts), so both answer an
+ * empty urlset while the catalogue is demo-only, and advertising an empty
+ * sitemap to Google is a small lie that costs crawl budget. The endpoints still
+ * exist; put the two entries back the day a real agency publishes.
+ */
 export function buildSitemapIndexXml(siteUrl: string): string {
   const base = normalizeSiteUrl(siteUrl);
   return buildSitemapIndex([
     `${base}${STATIC_SITEMAP_PATH}`,
     `${base}${CITIES_SITEMAP_PATH}`,
-    `${base}${LISTINGS_SITEMAP_PATH}`,
-    `${base}${COMPANIES_SITEMAP_PATH}`,
   ]);
 }
