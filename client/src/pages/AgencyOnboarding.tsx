@@ -17,6 +17,8 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { startLogin } from "@/const";
 import { formatApiError } from "@/lib/apiError";
+import { agencyOnboardingCopy } from "@/lib/agencyOnboardingCopy";
+import { getDirectionForLanguage } from "@/contexts/LanguageContext";
 import { useSEO } from "@/lib/seo";
 import { normalizeWaNumber } from "@/lib/whatsapp";
 
@@ -24,47 +26,7 @@ const AGENCY_NAME_MIN = 2;
 const AGENCY_NAME_MAX = 80;
 const PARTNER_PASSWORD_MIN = 8;
 
-const heroBullets = [
-  "كل وكالة كتراجع بيد من الفريق قبل الموافقة",
-  "اختر الحجز الفوري أو طلب إجراء الحجز",
-  "الزبون كيخلصك مباشرة، والمنصة ما كتاخدش عمولة",
-];
-
-const benefits = [
-  {
-    icon: ShieldCheck,
-    title: "حفظ على حمايتك",
-    label: "Safety & Protection",
-    description: "فحص يدوي لكل وكالة، وتوثيق السائق قبل كل تسليم.",
-    points: [
-      "فحص يدوي لكل وكالة قبل الموافقة",
-      "توثيق رخصة السياقة والهوية قبل التسليم",
-      "عقود كراء رقمية لكل حجز مؤكد",
-    ],
-  },
-  {
-    icon: WalletCards,
-    title: "فلوسك كتبقى عندك",
-    label: "Direct Payments",
-    description: "الزبون كيخلص الوكالة مباشرة، والمنصة ما كتدخلش فالفلوس.",
-    points: [
-      "بلا عمولة على الحجوزات وبلا رسوم اشتراك",
-      "الثمن وطريقة الأداء كيتفقو عليهم الوكالة والزبون",
-      "المنصة كتوفّر العرض والتواصل والعقود الرقمية فقط",
-    ],
-  },
-  {
-    icon: TrendingUp,
-    title: "تميز في السوق",
-    label: "Market Visibility",
-    description: "أكبر انتشار ممكن للعروض مدعوم بالثقة والتميز.",
-    points: [
-      "تقييمات موثقة من زبناء حجزو فعلاً عبر المنصة",
-      "شارة «جديد» لتمييز إعلاناتك الأولى",
-      "إعلانات بالعربية موجهة لكل مدن المغرب",
-    ],
-  },
-] as const;
+const BENEFIT_ICONS = [ShieldCheck, WalletCards, TrendingUp];
 
 /**
  * Self-service partner auth. Both endpoints mint the same `app_session_id`
@@ -75,7 +37,11 @@ const benefits = [
  * can never leave the submit button stuck mid-flight: after ~20s it aborts and
  * surfaces the timeout message through the callers' catch/finally.
  */
-async function callPartnerAuth<T>(path: string, body: unknown): Promise<T> {
+async function callPartnerAuth<T>(
+  path: string,
+  body: unknown,
+  messages: { timeout: string; unexpected: string },
+): Promise<T> {
   const timeoutMs = 20_000;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -90,7 +56,7 @@ async function callPartnerAuth<T>(path: string, body: unknown): Promise<T> {
     });
   } catch (error) {
     if (controller.signal.aborted) {
-      throw new Error("انتهت مهلة العملية — تحقق من اتصالك بالإنترنت وحاول مجدداً.");
+      throw new Error(messages.timeout);
     }
     throw error;
   } finally {
@@ -103,7 +69,7 @@ async function callPartnerAuth<T>(path: string, body: unknown): Promise<T> {
     // non-JSON error body: fall back to the generic message below
   }
   if (!response.ok) {
-    throw new Error(payload?.error || "حدث خطأ غير متوقع. حاول مرة أخرى.");
+    throw new Error(payload?.error || messages.unexpected);
   }
   return payload as T;
 }
@@ -116,6 +82,7 @@ type PartnerSession = {
 
 export default function AgencyOnboarding({ initialMode = "register" }: { initialMode?: "register" | "login" } = {}) {
   const { t, language } = useLanguage();
+  const a = agencyOnboardingCopy(language);
   useSEO({
     title: t("partnerSeoTitle"),
     description: t("partnerSeoDescription"),
@@ -179,7 +146,7 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
     if (submitting) return;
     setEmailStepError(null);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setEmailStepError("يرجى إدخال بريد إلكتروني صالح.");
+      setEmailStepError(a.errors.invalidEmail);
       return;
     }
     setEmailStepDone(true);
@@ -191,35 +158,35 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
     setServerError(null);
     const trimmed = agencyName.trim();
     if (trimmed.length < AGENCY_NAME_MIN) {
-      setFieldError(`اسم الوكالة يجب أن يحتوي على ${AGENCY_NAME_MIN} أحرف على الأقل.`);
+      setFieldError(a.errors.nameTooShort(AGENCY_NAME_MIN));
       return;
     }
     if (trimmed.length > AGENCY_NAME_MAX) {
-      setFieldError(`اسم الوكالة يجب ألا يتجاوز ${AGENCY_NAME_MAX} حرفاً.`);
+      setFieldError(a.errors.nameTooLong(AGENCY_NAME_MAX));
       return;
     }
     if (!city.trim()) {
-      setFieldError("يرجى إدخال مدينة الوكالة.");
+      setFieldError(a.errors.cityRequired);
       return;
     }
     if (!phone.trim()) {
-      setFieldError("يرجى إدخال رقم هاتف الوكالة بالصيغة الدولية.");
+      setFieldError(a.errors.phoneRequired);
       return;
     }
     if (whatsappNumber.trim() && normalizeWaNumber(whatsappNumber.trim()) === null) {
-      setFieldError("رقم الواتساب غير صالح - أدخل 06XXXXXXXX أو +2126XXXXXXXX.");
+      setFieldError(a.errors.whatsappInvalid);
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setFieldError("يرجى إدخال بريد إلكتروني صالح.");
+      setFieldError(a.errors.invalidEmail);
       return;
     }
     if (password.length < PARTNER_PASSWORD_MIN) {
-      setFieldError(`كلمة المرور يجب أن تحتوي على ${PARTNER_PASSWORD_MIN} أحرف على الأقل.`);
+      setFieldError(a.errors.passwordTooShort(PARTNER_PASSWORD_MIN));
       return;
     }
     if (password !== confirmPassword) {
-      setFieldError("كلمتا المرور غير متطابقتين.");
+      setFieldError(a.errors.passwordMismatch);
       return;
     }
     setFieldError(null);
@@ -232,11 +199,11 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
         email: email.trim(),
         password,
         whatsappNumber: whatsappNumber.trim() || undefined,
-      });
-      toast.success("تم إنشاء حساب الشريك — مرحباً بك!");
+      }, a.errors);
+      toast.success(a.toasts.registerSuccess);
       await goToDashboard();
     } catch (error) {
-      const message = formatApiError(error, "تعذر إتمام التسجيل. حاول مرة أخرى أو تواصل مع الدعم.");
+      const message = formatApiError(error, a.errors.registerFailed);
       setServerError(message);
       toast.error(message);
     } finally {
@@ -249,11 +216,11 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
     if (submitting) return;
     setServerError(null);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setFieldError("يرجى إدخال بريد إلكتروني صالح.");
+      setFieldError(a.errors.invalidEmail);
       return;
     }
     if (!password) {
-      setFieldError("يرجى إدخال كلمة المرور.");
+      setFieldError(a.errors.passwordRequired);
       return;
     }
     setFieldError(null);
@@ -262,11 +229,11 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
       await callPartnerAuth<PartnerSession>("/api/auth/partner/login", {
         email: email.trim(),
         password,
-      });
-      toast.success("تم تسجيل الدخول — مرحباً بك!");
+      }, a.errors);
+      toast.success(a.toasts.loginSuccess);
       await goToDashboard();
     } catch (error) {
-      const message = formatApiError(error, "تعذر تسجيل الدخول. حاول مرة أخرى.");
+      const message = formatApiError(error, a.errors.loginFailed);
       setServerError(message);
       toast.error(message);
     } finally {
@@ -278,15 +245,15 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
     "mx-auto mt-6 max-w-md space-y-4 rounded-2xl border border-border-subtle bg-bg-surface p-6 text-start shadow-sm";
 
   return (
-    <div dir="rtl">
+    <div dir={getDirectionForLanguage(language)}>
       {loading ? (
-        <p className="py-24 text-center text-sm font-semibold text-ink-secondary">جاري التحقق من الحساب...</p>
+        <p className="py-24 text-center text-sm font-semibold text-ink-secondary">{a.loading}</p>
       ) : isPrivileged ? (
         <div className="container py-16">
           <div className="mx-auto max-w-2xl text-center">
             <div className="mb-3 flex items-center justify-center gap-2 text-sm font-bold text-brand-gold-dark">
               <ShieldCheck className="h-5 w-5" />
-              <span>ALTUSplace — التسجيل كوكالة</span>
+              <span>{a.badge}</span>
             </div>
             <h1 className="text-3xl font-black sm:text-4xl">{t("partnerJoinTitle")}</h1>
             <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-ink-secondary">{t("partnerJoinSubtitle")}</p>
@@ -294,9 +261,9 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
               <div className="flex items-start gap-3">
                 <CheckCircle2 className="mt-0.5 h-5 w-5 text-brand-gold-dark" />
                 <div>
-                  <p className="font-bold">حسابك مسجل بالفعل كوكالة أو مشرف.</p>
+                  <p className="font-bold">{a.privilegedTitle}</p>
                   <p className="mt-1 text-sm text-ink-secondary">
-                    {user?.agencyName ? `الوكالة: ${user.agencyName}` : "يمكنك إدارة عروضك وحجوزاتك من لوحة الوكالة."}
+                    {user?.agencyName ? a.privilegedAgency(user.agencyName) : a.privilegedNoAgency}
                   </p>
                 </div>
               </div>
@@ -317,22 +284,18 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
                   <div>
                     <span className="inline-flex items-center gap-2 rounded-full border border-brand-panel-line bg-white/5 px-4 py-1.5 text-sm font-black text-brand-panel-accent">
                       <Sparkles className="h-4 w-4" />
-                      ALTUSplace — فضاء الشركاء
+                      {a.badge}
                     </span>
                     {/* The headline follows the mode: /agency/login used to carry the
                         register-your-property promise above a correct login form. */}
                     <h1 className="mt-5 font-serif text-3xl leading-[1.12] text-brand-panel-ink sm:text-4xl lg:text-[2.75rem]">
-                      {mode === "login"
-                        ? (language === "fr" ? "Connectez-vous à votre espace" : language === "en" ? "Sign in to your space" : "ادخل إلى فضاءك")
-                        : (language === "fr" ? "Inscrivez votre bien gratuitement" : language === "en" ? "List your property for free" : "سجل عقارك مجاناً")}
+                      {mode === "login" ? a.heroTitleLogin : a.heroTitleRegister}
                     </h1>
                     <p className="mt-3 max-w-md text-sm leading-relaxed text-brand-panel-ink-2 sm:text-base">
-                      {mode === "login"
-                        ? (language === "fr" ? "Retrouvez vos annonces, vos réservations et vos messages." : language === "en" ? "Find your listings, your bookings and your messages." : "لقي إعلاناتك وحجوزاتك والرسائل ديالك.")
-                        : (language === "fr" ? "Rejoignez ALTUSplace et présentez vos voitures et vos biens à des milliers de visiteurs au Maroc, sans frais d'annonce." : language === "en" ? "Join ALTUSplace and show your cars and properties to thousands of visitors in Morocco, with no listing fee." : "انضم إلى ALTUSplace واعرض سياراتك وعقاراتك للكراء أمام آلاف الباحثين في المغرب — بدون رسوم إدراج.")}
+                      {mode === "login" ? a.heroSubLogin : a.heroSubRegister}
                     </p>
                     <ul className="mt-6 space-y-3">
-                      {heroBullets.map((item) => (
+                      {a.heroBullets.map((item) => (
                         <li key={item} className="flex items-start gap-3">
                           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-brand-panel-accent" />
                           <span className="text-sm font-semibold text-white sm:text-base">{item}</span>
@@ -341,11 +304,11 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
                     </ul>
                     <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
                       <Button onClick={() => { setMode("register"); clearErrors(); setEmailStepDone(false); setEmailStepError(null); scrollToCard(); }} className="b2-press gap-2 bg-brand-panel-accent text-brand-panel">
-                        ابدأ الآن
+                        {a.ctaStart}
                         <ArrowLeft className="h-4 w-4" />
                       </Button>
                       <button type="button" onClick={() => { setMode("login"); clearErrors(); scrollToCard(); }} className="text-sm font-bold text-brand-panel-ink underline decoration-brand-panel-line underline-offset-4 transition hover:text-brand-panel-accent">
-                        قمت ببدء عملية التسجيل مسبقاً؟ تابع عملية تسجيلك
+                        {a.ctaResume}
                       </button>
                     </div>
                   </div>
@@ -362,14 +325,14 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
                         <form className={card} onSubmit={submitRegister} noValidate>
                           <div className="flex items-center gap-2 font-bold">
                             <Building2 className="h-4 w-4 text-brand-gold-dark" />
-                            <span>بيانات الوكالة</span>
+                            <span>{a.formTitle}</span>
                           </div>
                           <div className="space-y-1.5">
-                            <label htmlFor="agency-name" className="block text-sm font-semibold text-ink-primary">اسم الوكالة / الشركة</label>
+                            <label htmlFor="agency-name" className="block text-sm font-semibold text-ink-primary">{a.agencyNameLabel}</label>
                             <input
                               id="agency-name"
                               className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
-                              placeholder="اسم الوكالة / الشركة"
+                              placeholder={a.agencyNameLabel}
                               value={agencyName}
                               minLength={AGENCY_NAME_MIN}
                               maxLength={AGENCY_NAME_MAX}
@@ -381,15 +344,15 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
                             {fieldError ? (
                               <p id="agency-name-error" role="alert" className="rounded-lg border border-red-200 bg-red-50 p-2 text-xs font-semibold text-red-700">{fieldError}</p>
                             ) : (
-                              <p className="text-xs text-ink-secondary">من {AGENCY_NAME_MIN} إلى {AGENCY_NAME_MAX} حرفاً.</p>
+                              <p className="text-xs text-ink-secondary">{a.agencyNameHint}</p>
                             )}
                           </div>
                           <div className="space-y-1.5">
-                            <label htmlFor="agency-city" className="block text-sm font-semibold text-ink-primary">المدينة</label>
+                            <label htmlFor="agency-city" className="block text-sm font-semibold text-ink-primary">{a.cityLabel}</label>
                             <input
                               id="agency-city"
                               className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
-                              placeholder="مثال: الدار البيضاء"
+                              placeholder={a.cityPlaceholder}
                               value={city}
                               maxLength={120}
                               required
@@ -397,11 +360,11 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <label htmlFor="agency-phone" className="block text-sm font-semibold text-ink-primary">رقم الهاتف <span className="font-normal text-ink-secondary">(بالصيغة الدولية)</span></label>
+                            <label htmlFor="agency-phone" className="block text-sm font-semibold text-ink-primary">{a.phoneLabel} <span className="font-normal text-ink-secondary">{a.phoneIntlNote}</span></label>
                             <input
                               id="agency-phone"
                               className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
-                              placeholder="مثال: +212612345678"
+                              placeholder={a.phonePlaceholder}
                               value={phone}
                               maxLength={32}
                               required
@@ -409,11 +372,11 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <label htmlFor="agency-whatsapp" className="block text-sm font-semibold text-ink-primary">رقم الواتساب <span className="font-normal text-ink-secondary">(اختياري — للتواصل المباشر مع زبنائك)</span></label>
+                            <label htmlFor="agency-whatsapp" className="block text-sm font-semibold text-ink-primary">{a.whatsappLabel} <span className="font-normal text-ink-secondary">{a.whatsappNote}</span></label>
                             <input
                               id="agency-whatsapp"
                               className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
-                              placeholder="مثال: 06XXXXXXXX أو +2126XXXXXXXX"
+                              placeholder={a.whatsappPlaceholder}
                               value={whatsappNumber}
                               maxLength={32}
                               dir="ltr"
@@ -421,12 +384,12 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <label htmlFor="agency-email" className="block text-sm font-semibold text-ink-primary">البريد الإلكتروني</label>
+                            <label htmlFor="agency-email" className="block text-sm font-semibold text-ink-primary">{a.emailLabel}</label>
                             <input
                               id="agency-email"
                               type="email"
                               className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
-                              placeholder="أدخل بريد الوكالة"
+                              placeholder={a.emailPlaceholder}
                               value={email}
                               maxLength={320}
                               required
@@ -434,12 +397,12 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <label htmlFor="agency-password" className="block text-sm font-semibold text-ink-primary">كلمة المرور</label>
+                            <label htmlFor="agency-password" className="block text-sm font-semibold text-ink-primary">{a.passwordLabel}</label>
                             <input
                               id="agency-password"
                               type="password"
                               className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
-                              placeholder={`${PARTNER_PASSWORD_MIN} أحرف على الأقل`}
+                              placeholder={a.passwordPlaceholder}
                               value={password}
                               minLength={PARTNER_PASSWORD_MIN}
                               required
@@ -447,12 +410,12 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <label htmlFor="agency-password-confirm" className="block text-sm font-semibold text-ink-primary">تأكيد كلمة المرور</label>
+                            <label htmlFor="agency-password-confirm" className="block text-sm font-semibold text-ink-primary">{a.confirmLabel}</label>
                             <input
                               id="agency-password-confirm"
                               type="password"
                               className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
-                              placeholder="أعد كتابة كلمة المرور"
+                              placeholder={a.confirmPlaceholder}
                               value={confirmPassword}
                               minLength={PARTNER_PASSWORD_MIN}
                               required
@@ -463,24 +426,24 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
                             <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{serverError}</p>
                           ) : null}
                           <Button type="submit" className="b2-press w-full bg-brand-panel text-brand-panel-ink hover:bg-brand-panel-alt" disabled={submitting}>
-                            {submitting ? <><Loader2 className="ms-2 h-4 w-4 animate-spin" />جاري التسجيل...</> : "التسجيل كوكالة تأجير"}
+                            {submitting ? <><Loader2 className="ms-2 h-4 w-4 animate-spin" />{a.submittingRegister}</> : a.submitRegister}
                           </Button>
                         </form>
                       ) : (
                         <div className="space-y-4 pt-2">
                           <div className="text-start">
-                            <h2 className="text-lg font-black text-foreground">أنشئ حساب الشريك الخاص بك</h2>
-                            <p className="mt-1 text-sm text-ink-secondary">أدخل عنوان بريدك الإلكتروني لاستكمال التسجيل مجاناً — لا حاجة لبطاقة ائتمانية.</p>
+                            <h2 className="text-lg font-black text-foreground">{a.emailStepTitle}</h2>
+                            <p className="mt-1 text-sm text-ink-secondary">{a.emailStepSub}</p>
                           </div>
                           <form onSubmit={submitEmailStep} noValidate>
                             <div className="space-y-1.5">
-                              <label htmlFor="partner-email-entry" className="block text-sm font-semibold text-foreground">عنوان البريد الإلكتروني</label>
+                              <label htmlFor="partner-email-entry" className="block text-sm font-semibold text-foreground">{a.emailLabel}</label>
                               <input
                                 id="partner-email-entry"
                                 type="email"
                                 autoComplete="email"
                                 className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
-                                placeholder="أدخل بريد الوكالة"
+                                placeholder={a.emailPlaceholder}
                                 value={email}
                                 maxLength={320}
                                 required
@@ -493,13 +456,13 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
                               ) : null}
                             </div>
                             <Button type="submit" className="b2-press mt-4 w-full bg-brand-panel-accent text-brand-panel" disabled={submitting}>
-                              متابعة
+                              {a.emailStepContinue}
                             </Button>
                           </form>
                           <div className="border-t border-border pt-4 text-center">
-                            <span className="text-xs text-ink-secondary">هل لديك حساب شريك بالفعل؟ </span>
+                            <span className="text-xs text-ink-secondary">{a.haveAccount}</span>
                             <button type="button" onClick={() => setMode("login")} className="text-xs font-bold text-brand-panel hover:underline">
-                              تسجيل الدخول
+                              {a.signInLink}
                             </button>
                         </div>
                         </div>
@@ -508,15 +471,15 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
                       <form className={card} onSubmit={submitLogin} noValidate>
                         <div className="flex items-center gap-2 font-bold">
                           <LogIn className="h-4 w-4 text-brand-gold-dark" />
-                          <span>دخول الشريك</span>
+                          <span>{a.loginCardTitle}</span>
                         </div>
                         <div className="space-y-1.5">
-                          <label htmlFor="partner-login-email" className="block text-sm font-semibold text-ink-primary">البريد الإلكتروني</label>
+                          <label htmlFor="partner-login-email" className="block text-sm font-semibold text-ink-primary">{a.emailLabel}</label>
                           <input
                             id="partner-login-email"
                             type="email"
                             className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
-                            placeholder="أدخل بريد الوكالة"
+                            placeholder={a.emailPlaceholder}
                             value={email}
                             maxLength={320}
                             required
@@ -524,12 +487,12 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <label htmlFor="partner-login-password" className="block text-sm font-semibold text-ink-primary">كلمة المرور</label>
+                          <label htmlFor="partner-login-password" className="block text-sm font-semibold text-ink-primary">{a.passwordLabel}</label>
                           <input
                             id="partner-login-password"
                             type="password"
                             className="w-full rounded-xl border border-border-default bg-bg-base p-3 text-center text-ink-primary placeholder:text-ink-tertiary focus:border-brand-panel-accent focus:outline-none focus:ring-2 focus:ring-brand-panel-accent/25"
-                            placeholder="كلمة المرور"
+                            placeholder={a.passwordLabel}
                             value={password}
                             required
                             onChange={(event) => { setPassword(event.target.value); clearErrors(); }}
@@ -539,7 +502,7 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
                           <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{serverError}</p>
                         ) : null}
                         <Button type="submit" className="b2-press w-full bg-brand-panel text-brand-panel-ink hover:bg-brand-panel-alt" disabled={submitting}>
-                          {submitting ? <><Loader2 className="ms-2 h-4 w-4 animate-spin" />جاري الدخول...</> : "دخول"}
+                          {submitting ? <><Loader2 className="ms-2 h-4 w-4 animate-spin" />{a.submittingLogin}</> : a.submitLogin}
                         </Button>
                         <button type="button" onClick={() => startLogin()} className="w-full text-center text-xs font-bold text-brand-panel hover:underline">
                           {t("partnerExistingLogin")}
@@ -555,17 +518,17 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
           <section className="bg-bg-base">
             <div className="container py-14 sm:py-16">
               <div className="text-center">
-                <h2 className="font-serif text-2xl sm:text-3xl">لماذا تصبح شريكاً مع ALTUSplace؟</h2>
+                <h2 className="font-serif text-2xl sm:text-3xl">{a.whyTitle}</h2>
                 <p className="mx-auto mt-2 max-w-2xl text-sm text-ink-secondary">
-                  بيئة متكاملة تحمي عروضك، تنظّم أموالك، وتُظهرك أمام أكبر عدد من الباحثين عن الكراء في المغرب.
+                  {a.whySub}
                 </p>
               </div>
               <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {benefits.map((benefit) => (
+                {a.benefits.map((benefit, index) => (
                   <div key={benefit.title} className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-sm transition-[border-color,box-shadow] hover:border-border-default hover:shadow-gold">
                     <div className="flex items-start gap-3">
                       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-panel/10 text-brand-gold-dark">
-                        <benefit.icon className="h-5 w-5" />
+                        {(() => { const Icon = BENEFIT_ICONS[index] ?? ShieldCheck; return <Icon className="h-5 w-5" />; })()}
                       </div>
                       <div className="min-w-0">
                         <p className="text-[11px] font-black uppercase tracking-[0.16em] text-brand-gold-dark">{benefit.label}</p>
@@ -590,12 +553,12 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
           <div className="container pb-14">
             <div className="flex flex-wrap justify-center gap-3">
               <Link href="/my-bookings">
-                <Button variant="outline">الانتقال إلى حجوزاتي</Button>
+                <Button variant="outline">{a.goToBookings}</Button>
               </Link>
               <Link href="/">
                 <Button variant="ghost" className="gap-2">
                   <ArrowLeft className="h-4 w-4" />
-                  الصفحة الرئيسية
+                  {a.home}
                 </Button>
               </Link>
             </div>
