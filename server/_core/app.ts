@@ -33,7 +33,8 @@ import { icalSyncHandler } from "../cron/icalSync";
 import { leaseRemindersHandler } from "../cron/leaseReminders";
 import { demoCleanupHandler } from "../cron/demoCleanup";
 import { logger } from "./logger";
-import { getDb } from "../db";
+import { getDb, lastPreflight, poolAgeMs } from "../db";
+import { runtimeMetrics } from "./runtimeMetrics";
 import { sql } from "drizzle-orm";
 
 /**
@@ -177,16 +178,40 @@ export function createApp() {
   // fails, and the reason in the body.
   app.get("/api/health", async (_req, res) => {
     const startedAt = Date.now();
-    let database: { status: "up" | "down"; latencyMs: number; error?: string };
+    let database: {
+      status: "up" | "down";
+      latencyMs: number;
+      preflightMs: number;
+      preflightRan: boolean;
+      queryMs: number;
+      poolAgeMs: number;
+      error?: string;
+    };
     try {
       const db = await getDb();
       if (!db) throw new Error("no database connection string configured");
+      // `getDb()` runs the resume preflight when the instance has been idle, so
+      // the split below separates that wait from the query itself. Without it a
+      // slow first request is one opaque number.
+      const preflight = lastPreflight();
+      const queryStartedAt = Date.now();
       await db.execute(sql`select 1`);
-      database = { status: "up", latencyMs: Date.now() - startedAt };
+      database = {
+        status: "up",
+        latencyMs: Date.now() - startedAt,
+        preflightMs: preflight.ms,
+        preflightRan: preflight.ran,
+        queryMs: Date.now() - queryStartedAt,
+        poolAgeMs: poolAgeMs(),
+      };
     } catch (error) {
       database = {
         status: "down",
         latencyMs: Date.now() - startedAt,
+        preflightMs: lastPreflight().ms,
+        preflightRan: lastPreflight().ran,
+        queryMs: 0,
+        poolAgeMs: poolAgeMs(),
         error: error instanceof Error ? error.message : String(error),
       };
     }
@@ -195,6 +220,9 @@ export function createApp() {
     res.status(healthy ? 200 : 503).json({
       status: healthy ? "ok" : "degraded",
       database,
+      // Counters since this instance started: the next stall should be read
+      // from here instead of reconstructed from the outside.
+      runtime: runtimeMetrics(),
       timestamp: new Date().toISOString(),
     });
   });

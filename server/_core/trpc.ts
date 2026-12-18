@@ -1,4 +1,5 @@
 import { NOT_ADMIN_ERR_MSG, UNAUTHED_ERR_MSG } from '@shared/const';
+import { recordConnectionGuardHit, recordQueryDeadlineHit } from "./runtimeMetrics";
 import { initTRPC, TRPCError, type TRPCDefaultErrorShape, type TRPCErrorFormatter } from "@trpc/server";
 import superjson from "superjson";
 import type { SpamGuardSurface } from "./security";
@@ -113,6 +114,7 @@ const queryDeadline = t.middleware(async (opts) => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
+      recordQueryDeadlineHit();
       reject(new TRPCError({
         code: "TIMEOUT",
         message: "الخادم ما جاوبش على الطلب فهاد اللحظة. عاود المحاولة.",
@@ -139,6 +141,7 @@ const connectionGuard = t.middleware(async (opts) => {
   try {
     await assertDatabaseReachable(5_000);
   } catch {
+    recordConnectionGuardHit();
     throw new TRPCError({
       code: "TIMEOUT",
       message: "تعذر الوصول لقاعدة البيانات. ما تسجل والو — عاود المحاولة.",
