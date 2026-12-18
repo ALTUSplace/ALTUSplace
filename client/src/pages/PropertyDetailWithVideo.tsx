@@ -297,7 +297,33 @@ export default function PropertyDetailWithVideo() {
     );
   }
 
-  if (listingQuery.isError || !listing) {
+  // A failed load is not a removed listing. Telling a customer that a live flat
+  // was removed because one request stalled reads as a permanent fact about the
+  // property, which is the same defect class as a loading skeleton that says
+  // "no agencies". A failed request gets an error and a retry; only the server
+  // answering "no such listing" earns the removed screen.
+  if (listingQuery.isError) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 px-4 text-center" dir={direction}>
+        <h1 className="text-2xl font-bold text-ink-primary">{t("listingsLoadError")}</h1>
+        <p className="text-ink-secondary">
+          {language === "fr"
+            ? "Impossible de charger cette annonce. Rien n'a changé côté annonce : réessayez."
+            : language === "en"
+              ? "This listing could not be loaded. Nothing about the listing has changed: try again."
+              : "تعذر تحميل الإعلان. ما تبدّل والو فـ الإعلان — هادشي غير العرض، عاود جرب."}
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Button onClick={() => void listingQuery.refetch()}>
+            {language === "fr" ? "Réessayer" : language === "en" ? "Try again" : "إعادة المحاولة"}
+          </Button>
+          <Button variant="outline" onClick={() => setLocation("/search")}>{t("back")}</Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!listing) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 px-4 text-center" dir={direction}>
         <h1 className="text-2xl font-bold text-ink-primary">{t("listingsLoadError")}</h1>

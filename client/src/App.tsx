@@ -96,7 +96,10 @@ function AccessGuard({ area, children }: { area: 'authenticated' | 'admin' | 'su
   const { t } = useLanguage();
   useNoIndex();
   if (loading) return <div className="min-h-[50vh] flex items-center justify-center">{t("accessChecking")}</div>;
-  if (!user) return <div className="min-h-[50vh] flex flex-col items-center justify-center gap-4 p-6 text-center"><h1 className="text-2xl font-bold">{t("loginRequired")}</h1><p className="text-muted-foreground">{t("loginRequiredDesc")}</p><Button onClick={() => startLogin()}>{t("loginAction")}</Button></div>;
+  // An anonymous visitor gets sent to the login page, the way /profile already
+  // behaves. Rendering a "login required" heading in place of the page they
+  // asked for left /partner and /add-car as dead ends with one button.
+  if (!user) return <Redirect to="/login" replace />;
   if (user.accountStatus && user.accountStatus !== 'active') return <div className="min-h-[50vh] flex flex-col items-center justify-center gap-3 p-6 text-center"><h1 className="text-2xl font-bold">{t("accountInactive")}</h1><p className="text-muted-foreground">{t("accountInactiveDesc")}</p></div>;
   const allowed = area === 'admin'
     ? user.role === 'admin' || user.role === 'SUPER_ADMIN'

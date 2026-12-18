@@ -120,11 +120,6 @@
       "permanent": true
     },
     {
-      "source": "/refunds-cancellations",
-      "destination": "/conditions-utilisation",
-      "permanent": true
-    },
-    {
       "source": "/voitures",
       "destination": "/search",
       "permanent": true

@@ -319,9 +319,17 @@ export default function AgencyOnboarding({ initialMode = "register" }: { initial
                       <Sparkles className="h-4 w-4" />
                       ALTUSplace — فضاء الشركاء
                     </span>
-                    <h1 className="mt-5 font-serif text-3xl leading-[1.12] text-brand-panel-ink sm:text-4xl lg:text-[2.75rem]">سجل عقارك مجاناً</h1>
+                    {/* The headline follows the mode: /agency/login used to carry the
+                        register-your-property promise above a correct login form. */}
+                    <h1 className="mt-5 font-serif text-3xl leading-[1.12] text-brand-panel-ink sm:text-4xl lg:text-[2.75rem]">
+                      {mode === "login"
+                        ? (language === "fr" ? "Connectez-vous à votre espace" : language === "en" ? "Sign in to your space" : "ادخل إلى فضاءك")
+                        : (language === "fr" ? "Inscrivez votre bien gratuitement" : language === "en" ? "List your property for free" : "سجل عقارك مجاناً")}
+                    </h1>
                     <p className="mt-3 max-w-md text-sm leading-relaxed text-brand-panel-ink-2 sm:text-base">
-                      انضم إلى ALTUSplace واعرض سياراتك وعقاراتك للكراء أمام آلاف الباحثين في المغرب — بدون رسوم إدراج.
+                      {mode === "login"
+                        ? (language === "fr" ? "Retrouvez vos annonces, vos réservations et vos messages." : language === "en" ? "Find your listings, your bookings and your messages." : "لقي إعلاناتك وحجوزاتك والرسائل ديالك.")
+                        : (language === "fr" ? "Rejoignez ALTUSplace et présentez vos voitures et vos biens à des milliers de visiteurs au Maroc, sans frais d'annonce." : language === "en" ? "Join ALTUSplace and show your cars and properties to thousands of visitors in Morocco, with no listing fee." : "انضم إلى ALTUSplace واعرض سياراتك وعقاراتك للكراء أمام آلاف الباحثين في المغرب — بدون رسوم إدراج.")}
                     </p>
                     <ul className="mt-6 space-y-3">
                       {heroBullets.map((item) => (

@@ -283,6 +283,11 @@ export default function Navbar() {
       // Desktop keeps only the two shopping flows; every other destination
       // stays reachable from the mobile drawer via the hamburger.
       .filter((link) => mobile || ["cars", "properties"].includes(link.labelKey ?? ""))
+      // Staff-only destinations are hidden from anyone who is not signed in:
+      // the guard makes the links safe, but a drawer that offers an anonymous
+      // visitor "administration" and "dashboard" only advertises doors it will
+      // not open. They appear once there is a session to check a role against.
+      .filter((link) => isAuthenticated || !["admin", "dashboard"].includes(link.labelKey ?? ""))
       .map((link) => {
       const Icon = link.icon;
       const active = isActiveLink(location, link.href);
