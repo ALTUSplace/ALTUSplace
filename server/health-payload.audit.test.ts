@@ -41,10 +41,25 @@ describe("health payload instrumentation", () => {
     expect(trpc).toContain("recordConnectionGuardHit();");
   });
 
-  it("leaves the preflight deadline alone until the split measurement exists", () => {
-    // Deliberate: the 5s probe deadline is only shortened once the split says
-    // the seconds are in the probe rather than in the connect.
+  it("probes with a one-second deadline, on the 2026-12-18 sample", () => {
+    // latencyMs 4951 / preflightMs 4948 / queryMs 3 / poolAgeMs 15827: the
+    // probe spent its whole five-second deadline being told a dead socket was
+    // dead, then the database answered in 3 ms. One second, and the sample
+    // stays next to the constant so nobody raises it back without reading it.
     const db = read("server/db.ts");
-    expect(db).toContain("export async function preflightAfterResume(timeoutMs = 5_000)");
+    expect(db).toContain("const PROBE_TIMEOUT_MS = 1_000;");
+    expect(db).toContain("export async function preflightAfterResume(timeoutMs = PROBE_TIMEOUT_MS)");
+    expect(db).toContain("preflightMs 4948");
+    // The recycle behaviour is deliberately untouched.
+    expect(db).toContain("{ recycleOnFailure: true }");
+  });
+
+  it("cannot probe twice for one request", () => {
+    // The probe used to call getDb(), which runs the preflight, which calls the
+    // probe: an unbounded loop that only stopped when the innermost timer fired.
+    const db = read("server/db.ts");
+    expect(db).toContain("if (_preflightInFlight) return;");
+    const assertBlock = db.slice(db.indexOf("export async function assertDatabaseReachable"), db.indexOf("export async function preflightAfterResume"));
+    expect(assertBlock).not.toContain("= await getDb();");
   });
 });
