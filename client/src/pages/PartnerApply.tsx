@@ -533,7 +533,10 @@ export default function PartnerApply() {
           <span className="grid h-12 w-12 place-items-center rounded-xl bg-white/10 text-brand-panel-accent">
             {isCar ? <Car className="h-6 w-6" /> : <Building2 className="h-6 w-6" />}
           </span>
-          <h1 className="mt-4 font-serif text-2xl sm:text-3xl">{title}</h1>
+          {/* The section sets the light panel ink, but a global h1 rule was winning and
+              the title rendered dark navy on the dark panel. Naming the colour on
+              the heading itself is what the other panel heroes do. */}
+          <h1 className="mt-4 font-serif text-2xl text-brand-panel-ink sm:text-3xl">{title}</h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-brand-panel-ink-2">
             قدّم طلب انضمام مع بيانات وكالتك ومعلومات التواصل وصورها. سيُراجع فريقنا طلبك ويصدر حساب
             الشريك بعد الموافقة.

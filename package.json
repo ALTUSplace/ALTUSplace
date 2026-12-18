@@ -19,7 +19,8 @@
     "db:seed": "tsx server/seed/demo-listings.ts && tsx server/seed/reviews.ts",
     "check:migrations": "node scripts/check-migration-journal.mjs",
     "check:schema-parity": "node scripts/run-migration-schema-parity.mjs",
-    "prepare": "husky"
+    "prepare": "husky",
+    "check:sitemap": "node scripts/check-sitemap-urls.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.693.0",
