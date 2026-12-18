@@ -85,7 +85,7 @@ function moveFocus(doc: Document, target: HTMLElement): void {
  */
 export function useRouteAnnouncer(): RouteAnnouncement {
   const [path] = useLocation();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [announcement, setAnnouncement] = useState<RouteAnnouncement>({ first: "", second: "" });
 
   const isFirstRender = useRef(true);
@@ -96,6 +96,20 @@ export function useRouteAnnouncer(): RouteAnnouncement {
   const translate = usePersistFn(t);
 
   const comparablePath = toComparablePath(path);
+
+  // Switching the UI language must not leave the previous language's page name
+  // sitting in a live region: a screen-reader user on the English site was being
+  // handed the Arabic label («إتمام الحجز») that had been announced before the
+  // switch. Clearing is silent to assistive tech, and the next navigation
+  // announces the new page in the language now on screen.
+  const announcedLanguage = useRef(language);
+  useEffect(() => {
+    if (announcedLanguage.current === language) return;
+    announcedLanguage.current = language;
+    setAnnouncement((current) =>
+      current.first === "" && current.second === "" ? current : { first: "", second: "" },
+    );
+  }, [language]);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
