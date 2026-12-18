@@ -72,7 +72,8 @@ describe("listing rental terms", () => {
       "client/src/pages/CarDetails.tsx",
       "client/src/pages/Checkout.tsx",
       "client/src/pages/AgencyProfile.tsx",
-      "client/src/pages/PartnerWithUs.tsx",
+      // The partner page renders from its copy map, so the sentence lives there.
+      "client/src/lib/partnerWithUsCopy.ts",
     ]) {
       const source = read(path);
       expect(source, path).toMatch(/0 درهم|0 dirham/);
