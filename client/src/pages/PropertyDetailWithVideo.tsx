@@ -126,6 +126,31 @@ function toExactCoords(lat?: number | null, lng?: number | null): LatLng | null 
   return { lat: lat as number, lng: lng as number };
 }
 
+/**
+ * The three reassurance lines under the booking button.
+ *
+ * They were written as `language === "fr" ? french : arabic`, so English read
+ * Arabic while the rest of the page was English. They are copy, so they live in
+ * one map per language rather than in three inline ternaries.
+ */
+const BOOKING_SIDEBAR_NOTES = {
+  ar: {
+    contactDirect: "التواصل والدفع مباشرة مع الوكالة",
+    identityCheck: "التحقق من الهوية وإرفاق الوثائق الإلزامية مطلوب قبل تأكيد الحجز.",
+    finalPrice: "هذا هو سعرك النهائي. لا رسوم إضافية.",
+  },
+  fr: {
+    contactDirect: "Contact et paiement directement auprès de l'agence",
+    identityCheck: "Identité et pièces obligatoires requises avant confirmation.",
+    finalPrice: "C'est votre prix final. Aucun frais supplémentaire.",
+  },
+  en: {
+    contactDirect: "Contact and pay the agency directly",
+    identityCheck: "Identity and the required documents are checked before confirmation.",
+    finalPrice: "This is your final price. No extra fees.",
+  },
+} as const;
+
 export default function PropertyDetailWithVideo() {
   const params = useParams<{ id?: string }>();
   const [, setLocation] = useLocation();
@@ -154,7 +179,7 @@ export default function PropertyDetailWithVideo() {
   const imageUrl = galleryImages[0] ?? "";
   const title = language === "fr" && listing?.titleFr
     ? listing.titleFr
-    : (listing?.title || (language === "fr" ? "Détails de l'annonce" : "تفاصيل الإعلان"));
+    : (listing?.title || (language === "fr" ? "Détails de l'annonce" : language === "en" ? "Listing details" : "تفاصيل الإعلان"));
   const arabicTitle = listing?.title || "";
   useBreadcrumbLabel(title || arabicTitle);
   const description = language === "fr" && listing?.descriptionFr
@@ -184,7 +209,9 @@ export default function PropertyDetailWithVideo() {
     ? description
     : language === "fr"
       ? "Découvrez des biens immobiliers à louer partout au Maroc avec ALTUSplace."
-      : "اكتشف عقارات للإيجار في جميع مدن المغرب عبر ALTUSplace.";
+      : language === "en"
+        ? "Find property to rent across Morocco with ALTUSplace."
+        : "اكتشف عقارات للإيجار في جميع مدن المغرب عبر ALTUSplace.";
   useSEO({
     title: seoTitle,
     description: seoDescription,
@@ -586,14 +613,16 @@ export default function PropertyDetailWithVideo() {
             <span className="shrink-0 font-semibold text-ink-primary">{formatPriceAmount(monthlyPrice)} {language === "fr" ? "MAD" : language === "en" ? "MAD" : "درهم"}</span>
           </div>
           <div className="mt-1 flex items-center justify-between gap-3">
-            <span className="text-ink-secondary">× {months} {language === "fr" ? "mois" : months === 1 ? "شهر" : "شهور"}</span>
+            <span className="text-ink-secondary">× {months} {language === "fr" ? "mois" : language === "en" ? (months === 1 ? "month" : "months") : months === 1 ? "شهر" : "شهور"}</span>
             <span className="shrink-0 font-bold text-accent-clay">{formatPriceAmount(monthlyTotal)} {language === "fr" ? "MAD" : language === "en" ? "MAD" : "درهم"}</span>
           </div>
         </div>
         <p className="text-center text-xs text-ink-secondary">
           {language === "fr"
             ? `≈ ${formatPriceAmount(monthlyTotal)} MAD pour ${months} mois — ${t("estimatedTotal").toLowerCase()}`
-            : `≈ ${formatPriceAmount(monthlyTotal)} درهم لـ ${months} شهر — ${t("estimatedTotal")}`}
+            : language === "en"
+              ? `≈ ${formatPriceAmount(monthlyTotal)} MAD for ${months} ${months === 1 ? "month" : "months"} — ${t("estimatedTotal")}`
+              : `≈ ${formatPriceAmount(monthlyTotal)} درهم لـ ${months} شهر — ${t("estimatedTotal")}`}
         </p>
       </div>
       )}
@@ -627,17 +656,13 @@ export default function PropertyDetailWithVideo() {
       </p>
       <p className="flex items-center justify-center gap-1.5 text-[11px] text-ink-secondary">
         <Lock className="size-3 text-accent-green" aria-hidden="true" />
-        {language === "fr" ? "Contact et paiement directement auprès de l'agence" : "التواصل والدفع مباشرة مع الوكالة"}
+        {BOOKING_SIDEBAR_NOTES[language].contactDirect}
       </p>
       <p className="text-center text-[11px] leading-relaxed text-ink-secondary">
-        {language === "fr"
-          ? "Identité et pièces obligatoires requises avant confirmation."
-          : "التحقق من الهوية وإرفاق الوثائق الإلزامية مطلوب قبل تأكيد الحجز."}
+        {BOOKING_SIDEBAR_NOTES[language].identityCheck}
       </p>
       <p className="text-center text-[11px] text-ink-secondary">
-        {language === "fr"
-          ? "C'est votre prix final. Aucun frais supplémentaire."
-          : "هذا هو سعرك النهائي. لا رسوم إضافية."}
+        {BOOKING_SIDEBAR_NOTES[language].finalPrice}
       </p>
     </div>
   );
@@ -792,11 +817,13 @@ export default function PropertyDetailWithVideo() {
                 <div className="space-y-3">
                   <PropertyLocationMap
                     coords={exactCoords}
-                    label={language === "fr" ? `Localisation de ${title}` : `موقع ${title}`}
+                    label={language === "fr" ? `Localisation de ${title}` : language === "en" ? `Location of ${title}` : `موقع ${title}`}
                     missingTokenNotice={
                       language === "fr"
                         ? "La carte interactive n'est pas configurée sur cet environnement."
-                        : "الخريطة التفاعلية غير مهيأة في هذه البيئة."
+                        : language === "en"
+                          ? "The interactive map is not configured in this environment."
+                          : "الخريطة التفاعلية غير مهيأة في هذه البيئة."
                     }
                     openInMapsLabel={language === "fr" ? "Ouvrir dans Google Maps" : language === "en" ? "Open in Google Maps" : "افتح في خرائط جوجل"}
                     loadingLabel={language === "fr" ? "Chargement de la carte…" : language === "en" ? "Loading the map…" : "جارٍ تحميل الخريطة…"}
@@ -818,7 +845,9 @@ export default function PropertyDetailWithVideo() {
                     <MapPin className="size-4 text-accent-clay" aria-hidden="true" />
                     {language === "fr"
                       ? `Ce bien se situe à ${listing.city}. Les coordonnées exactes n'ont pas été fournies.`
-                      : `يقع هذا العقار في ${listing.city}. لم يتم توفير الإحداثيات الدقيقة.`}
+                      : language === "en"
+                        ? `This property is in ${listing.city}. Exact coordinates were not provided.`
+                        : `يقع هذا العقار في ${listing.city}. لم يتم توفير الإحداثيات الدقيقة.`}
                   </p>
                   <a
                     href={cityMapsUrl}
@@ -827,7 +856,7 @@ export default function PropertyDetailWithVideo() {
                     className="inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-accent-clay hover:underline"
                   >
                     <Navigation className="size-4" aria-hidden="true" />
-                    {language === "fr" ? `Voir ${listing.city}` : `عرض ${listing.city}`}
+                    {language === "fr" ? `Voir ${listing.city}` : language === "en" ? `View ${listing.city}` : `عرض ${listing.city}`}
                   </a>
                 </div>
               )}
@@ -838,7 +867,7 @@ export default function PropertyDetailWithVideo() {
               <section aria-labelledby="property-reviews-heading" className="rounded-3xl border border-border-subtle bg-bg-surface p-6">
                 <h2 id="property-reviews-heading" className="flex items-center gap-2 text-xl font-bold text-ink-primary">
                   <Star className="size-5 fill-accent-amber text-accent-amber" aria-hidden="true" />
-                  {language === "fr" ? "Avis clients" : t("reviewsSectionTitle")}
+                  {language === "fr" ? "Avis clients" : language === "en" ? "Customer reviews" : t("reviewsSectionTitle")}
                 </h2>
                 {propertyReviews.length > 0 ? (
                   <div className="mt-4 space-y-5">
@@ -855,7 +884,7 @@ export default function PropertyDetailWithVideo() {
                         <div key={rev.id} className="space-y-2 rounded-2xl bg-bg-muted p-4">
                           <div className="flex items-center justify-between gap-3">
                             <span className="flex flex-wrap items-center gap-2 text-sm font-bold text-ink-primary">
-                              {rev.userName || (language === "fr" ? "Utilisateur ALTUSplace" : t("reviewsAnonymousUser"))}
+                              {rev.userName || (language === "fr" ? "Utilisateur ALTUSplace" : language === "en" ? "ALTUSplace user" : t("reviewsAnonymousUser"))}
                               {rev.isVerified && (
                                 /* The green wash carries the "verified" signal;
                                    the label itself is ink-primary because

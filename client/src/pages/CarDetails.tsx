@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useBreadcrumbLabel } from "@/lib/breadcrumbLabel";
+import { localizeTaxonomyValue } from "@/lib/i18n/taxonomy";
 import { Link, useRoute, useLocation, useSearch } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Star, ShieldCheck, Users, Car as CarIcon, Fuel, MapPin, MessageCircle, CheckCircle2, Calendar, ChevronRight, Share2, Copy, Check } from 'lucide-react';
@@ -270,8 +271,11 @@ export default function CarDetails() {
     pricePerDay: listing.pricePerDay,
     image: listing.images?.[0] || listing.imageUrl || '',
     images: listing.images?.length ? listing.images : listing.imageUrl ? [listing.imageUrl] : [],
-    transmission: listing.transmission || copy.notSpecified,
-    fuel: listing.fuelType || copy.notSpecified,
+    // These columns store the agencies' own Arabic wording ("أوتوماتيك", "بنزين").
+    // It is data, not copy, so the label is localized at render and the stored
+    // value stays exactly what the agency typed.
+    transmission: localizeTaxonomyValue(listing.transmission, language) || copy.notSpecified,
+    fuel: localizeTaxonomyValue(listing.fuelType, language) || copy.notSpecified,
     seats: listing.seats && listing.seats > 0 ? listing.seats : copy.notSpecified,
     year: listing.year ? String(listing.year) : copy.notSpecified,
     features: listing.amenities ? listing.amenities.split(',').map((item) => item.trim()).filter(Boolean) : [],
@@ -288,8 +292,8 @@ export default function CarDetails() {
     pricePerDay: staticCar.pricePerUnit,
     image: staticCar.image,
     images: staticCar.image ? [staticCar.image] : [],
-    transmission: staticCar.specs?.transmission || copy.notSpecified,
-    fuel: staticCar.specs?.fuel || copy.notSpecified,
+    transmission: localizeTaxonomyValue(staticCar.specs?.transmission, language) || copy.notSpecified,
+    fuel: localizeTaxonomyValue(staticCar.specs?.fuel, language) || copy.notSpecified,
     seats: 5,
     year: copy.notSpecified,
     features: staticCar.features || [],
