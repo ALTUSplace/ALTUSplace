@@ -126,7 +126,14 @@ export default function SuperAdminDashboard() {
     onSuccess: () => void users.refetch(),
   });
 
-  if (loading) {
+  // Measured on 18 Dec: this page sat on 81 skeleton blocks indefinitely while
+  // the API was healthy and `admin.super.overviewKpis` answered 200 with real
+  // numbers when called directly. The whole-screen gate below was the reason a
+  // single stuck `loading` flag could hide a dashboard that had data to show.
+  // Now the page renders as soon as it knows who is asking; each section carries
+  // its own failure/stalled banner, and a caller without the role gets the
+  // explicit not-authorized screen instead of an endless skeleton.
+  if (loading && !user) {
     return (
       <div dir="rtl" className="min-h-screen bg-[#0b1220] px-4 py-6 text-slate-100 dark:text-[#F1F1F3] sm:px-6 lg:px-10">
         <DashboardSkeleton />
