@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
+import { useBreadcrumbLabel } from "@/lib/breadcrumbLabel";
 import { Link } from "wouter";
 import { ArrowRight, Car, MapPin, Route as RouteIcon, ShieldCheck } from "lucide-react";
 import { trpc } from "@/lib/trpc";
@@ -235,6 +236,9 @@ function RoutePageView({ page, locale }: { page: RoutePage; locale: RouteLocale 
   }, [cars]);
 
   const isEmpty = !isLoading && !isError && cars.length === 0;
+
+  // The trail ends with this route's own name, not the humanised slug.
+  useBreadcrumbLabel(copy.title);
 
   useSEO({
     title: copy.title,

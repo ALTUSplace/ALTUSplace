@@ -14,6 +14,8 @@ import { describe, expect, it } from "vitest";
  */
 const read = (path: string) => readFileSync(resolve(__dirname, "..", path), "utf8");
 const nav = read("client/src/components/BreadcrumbNav.tsx");
+// The language map lives in its own module so a test can walk every route.
+const routes = read("client/src/lib/breadcrumbRoutes.ts");
 
 describe("breadcrumb crumbs", () => {
   it("names the car and property families in all three languages", () => {
@@ -25,11 +27,11 @@ describe("breadcrumb crumbs", () => {
       'fr: "Immobilier"',
       'en: "Property"',
     ]) {
-      expect(nav, expected).toContain(expected);
+      expect(routes, expected).toContain(expected);
     }
     // The family paths must be map keys, not something the humaniser produces.
-    expect(nav).toMatch(/"\/car":\s*\{/);
-    expect(nav).toMatch(/"\/property":\s*\{/);
+    expect(routes).toMatch(/"\/car":\s*\{/);
+    expect(routes).toMatch(/"\/property":\s*\{/);
   });
 
   it("puts the provider above the routes, so pages and the breadcrumb share it", () => {
@@ -85,10 +87,11 @@ describe("breadcrumb crumbs", () => {
   it("never falls back to an English slug inside another language", () => {
     // `dynamicLabel` still humanises unknown segments, but the crumb label must
     // be read from the map first, in the visitor's language.
-    expect(nav).toContain("routeNames[currentPath]?.[language] || dynamicLabel(");
+    expect(nav).toContain("const mapped = routeNames[currentPath]?.[language];");
+    expect(nav).toContain("if (!mapped && !hasPage) return;");
     // The humaniser must not be the only source for a known family path.
     for (const family of ["/car", "/property"]) {
-      expect(nav).toContain(`"${family}": {`);
+      expect(routes).toContain(`"${family}": {`);
     }
   });
 });
