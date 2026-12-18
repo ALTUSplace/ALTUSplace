@@ -3,7 +3,8 @@ import { Headphones, Plus, MessageSquare, CheckCircle2, Clock, Send, AlertCircle
 import { Button } from '@/components/ui/button';
 import { trpc } from '@/lib/trpc';
 import { toast } from 'sonner';
-import { useLanguage } from "@/contexts/LanguageContext";
+import { useLanguage, getLocaleForLanguage } from "@/contexts/LanguageContext";
+import { TICKET_CATEGORY_VALUES, supportTicketsCopy, ticketCategoryLabel } from '@/lib/supportTicketsCopy';
 
 type TicketStatus = 'Open' | 'InProgress' | 'Resolved';
 type Ticket = {
@@ -17,21 +18,17 @@ type Ticket = {
   createdAt: Date | string;
 };
 
-const statusLabel: Record<TicketStatus, string> = {
-  Open: 'مفتوحة',
-  InProgress: 'قيد المعالجة',
-  Resolved: 'محلولة',
-};
-
-const formatDate = (value: Date | string) =>
-  new Intl.DateTimeFormat('ar-MA', { dateStyle: 'medium' }).format(new Date(value));
+const formatDate = (value: Date | string, locale: string) =>
+  new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(value));
 
 import { useDocumentTitle, useNoIndex } from "@/lib/seo";
 
 export default function SupportTickets() {
-  useDocumentTitle("تذاكر الدعم | ALTUSplace");
+  const { language, direction } = useLanguage();
+  const copy = supportTicketsCopy(language);
+  const locale = getLocaleForLanguage(language);
+  useDocumentTitle(copy.seoTitle);
   useNoIndex();
-  const { direction } = useLanguage();
   const utils = trpc.useUtils();
   const ticketsQuery = trpc.supportTickets.list.useQuery();
   const createTicket = trpc.supportTickets.create.useMutation({
@@ -40,20 +37,20 @@ export default function SupportTickets() {
       setNewSubject('');
       setNewDescription('');
       setIsCreating(false);
-      toast.success('تم فتح تذكرة الدعم بنجاح وتم إشعار فريق العمل');
+      toast.success(copy.toastCreated);
     },
-    onError: (error) => toast.error(error.message || 'تعذر فتح التذكرة حالياً.'),
+    onError: (error) => toast.error(language === 'ar' && error.message ? error.message : copy.toastCreateFailed),
   });
 
   const [newSubject, setNewSubject] = useState('');
-  const [newCategory, setNewCategory] = useState('الحجوزات والمدفوعات');
+  const [newCategory, setNewCategory] = useState<string>(TICKET_CATEGORY_VALUES[0]);
   const [newDescription, setNewDescription] = useState('');
   const [isCreating, setIsCreating] = useState(false);
 
   const handleCreateTicket = (event: React.FormEvent) => {
     event.preventDefault();
     if (!newSubject.trim() || !newDescription.trim()) {
-      toast.error('يرجى ملء كافة الحقول المطلوبة لفتح التذكرة');
+      toast.error(copy.toastMissingFields);
       return;
     }
     createTicket.mutate({
@@ -74,16 +71,16 @@ export default function SupportTickets() {
               <Headphones className="w-8 h-8" />
             </div>
             <div>
-              <span className="text-amber-500 text-xs font-extrabold uppercase tracking-widest">الدعم الفني المباشر</span>
-              <h1 className="text-2xl md:text-3xl font-black text-white">مركز تذاكر الاستفسارات والمساعدة</h1>
-              <p className="mt-2 text-xs text-ink-secondary dark:text-[#B0B0B8]">تذاكرك محفوظة في حسابك ويمكن لفريق الإدارة متابعة حالتها والرد عليها.</p>
+              <span className="text-amber-500 text-xs font-extrabold uppercase tracking-widest">{copy.kicker}</span>
+              <h1 className="text-2xl md:text-3xl font-black text-white">{copy.title}</h1>
+              <p className="mt-2 text-xs text-ink-secondary dark:text-[#B0B0B8]">{copy.lead}</p>
             </div>
           </div>
           <Button
             onClick={() => setIsCreating((open) => !open)}
             className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-6 py-3 rounded-2xl text-xs flex items-center gap-2 shadow-lg shadow-amber-500/20"
           >
-            <Plus className="w-4 h-4" /> {isCreating ? 'إغلاق النموذج' : 'فتح تذكرة دعم جديدة'}
+            <Plus className="w-4 h-4" /> {isCreating ? copy.closeForm : copy.openForm}
           </Button>
         </div>
 
@@ -91,42 +88,41 @@ export default function SupportTickets() {
           <form onSubmit={handleCreateTicket} className="bg-[#1C1C1E] border border-slate-800 dark:border-[#2C2C2E] p-6 sm:p-8 rounded-3xl shadow-xl space-y-6">
             <h2 className="text-lg font-bold text-white flex items-center gap-2 border-b border-slate-800 dark:border-[#2C2C2E] pb-4">
               <MessageSquare className="w-5 h-5 text-amber-400" />
-              تقديم استفسار أو مشكلة جديدة لفريق الدعم
+              {copy.formTitle}
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <label className="space-y-2">
-                <span className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">موضوع التذكرة</span>
+                <span className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">{copy.subject}</span>
                 <input
                   type="text"
                   value={newSubject}
                   onChange={(event) => setNewSubject(event.target.value)}
-                  placeholder="أدخل عنواناً مختصراً للمشكلة أو الاستفسار"
+                  placeholder={copy.subjectPlaceholder}
                   className="w-full bg-[#1C1C1E] border border-slate-700 dark:border-[#48484D] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
                   maxLength={255}
                   required
                 />
               </label>
               <label className="space-y-2">
-                <span className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">قسم التذكرة</span>
+                <span className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">{copy.category}</span>
                 <select
                   value={newCategory}
                   onChange={(event) => setNewCategory(event.target.value)}
                   className="w-full bg-[#1C1C1E] border border-slate-700 dark:border-[#48484D] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
                 >
-                  <option value="الحجوزات والمدفوعات">الحجوزات والمدفوعات</option>
-                  <option value="العقود الرقمية والتوقيع">العقود الرقمية والتوقيع</option>
-                  <option value="الشركاء والأرباح">الشركاء والأرباح</option>
-                  <option value="مشاكل تقنية في المنصة">مشاكل تقنية في المنصة</option>
+                  {TICKET_CATEGORY_VALUES.map((value, index) => (
+                    <option key={value} value={value}>{copy.categories[index]}</option>
+                  ))}
                 </select>
               </label>
             </div>
             <label className="space-y-2 block">
-              <span className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">وصف التفاصيل</span>
+              <span className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">{copy.description}</span>
               <textarea
                 value={newDescription}
                 onChange={(event) => setNewDescription(event.target.value)}
                 rows={4}
-                placeholder="اشرح استفسارك بالتفصيل وسيقوم فريقنا بالرد عبر هذه التذكرة..."
+                placeholder={copy.descriptionPlaceholder}
                 className="w-full bg-[#1C1C1E] border border-slate-700 dark:border-[#48484D] rounded-xl p-4 text-xs text-white focus:outline-none focus:border-amber-500"
                 maxLength={5000}
                 required
@@ -134,10 +130,10 @@ export default function SupportTickets() {
             </label>
             <div className="flex justify-end gap-3">
               <Button type="button" variant="outline" onClick={() => setIsCreating(false)} className="border-slate-700 dark:border-[#48484D] text-slate-300 dark:text-[#D6D6DB] hover:bg-[#1C1C1E] text-xs px-6 py-2.5 rounded-xl">
-                إلغاء
+                {copy.cancel}
               </Button>
               <Button type="submit" disabled={createTicket.isPending} className="bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-slate-950 font-bold text-xs px-6 py-2.5 rounded-xl shadow-lg">
-                {createTicket.isPending ? 'جاري الإرسال...' : <><Send className="w-4 h-4 ms-2 inline-block" /> إرسال التذكرة</>}
+                {createTicket.isPending ? copy.submitting : <><Send className="w-4 h-4 ms-2 inline-block" /> {copy.submit}</>}
               </Button>
             </div>
           </form>
@@ -146,19 +142,19 @@ export default function SupportTickets() {
         <div className="bg-[#1C1C1E] border border-slate-800 dark:border-[#2C2C2E] p-6 sm:p-8 rounded-3xl shadow-xl space-y-6">
           <h2 className="text-xl font-bold text-white flex items-center gap-2">
             <HelpCircle className="w-6 h-6 text-amber-400" />
-            سجل التذاكر السابقة والاستجابات ({tickets.length})
+            {copy.logTitle(tickets.length)}
           </h2>
 
           {ticketsQuery.isLoading ? (
-            <div className="rounded-2xl border border-slate-800 dark:border-[#2C2C2E] bg-[#1C1C1E] p-10 text-center text-ink-secondary dark:text-[#B0B0B8]">جاري تحميل تذاكرك...</div>
+            <div className="rounded-2xl border border-slate-800 dark:border-[#2C2C2E] bg-[#1C1C1E] p-10 text-center text-ink-secondary dark:text-[#B0B0B8]">{copy.loading}</div>
           ) : ticketsQuery.isError ? (
             <div className="rounded-2xl border border-red-500/30 bg-red-950/30 p-8 text-center text-red-200">
               <AlertCircle className="mx-auto mb-3 h-7 w-7" />
-              <p>تعذر تحميل التذاكر حالياً. تحقق من تسجيل الدخول وحاول مرة أخرى.</p>
-              <Button variant="outline" onClick={() => ticketsQuery.refetch()} className="mt-4 border-red-400/40 text-red-100 hover:bg-red-900/40">إعادة المحاولة</Button>
+              <p>{copy.loadError}</p>
+              <Button variant="outline" onClick={() => ticketsQuery.refetch()} className="mt-4 border-red-400/40 text-red-100 hover:bg-red-900/40">{copy.retry}</Button>
             </div>
           ) : tickets.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-700 dark:border-[#48484D] bg-[#1C1C1E]/60 p-10 text-center text-ink-secondary dark:text-[#B0B0B8]">لا توجد تذاكر مرتبطة بحسابك. افتح تذكرة جديدة عند الحاجة.</div>
+            <div className="rounded-2xl border border-dashed border-slate-700 dark:border-[#48484D] bg-[#1C1C1E]/60 p-10 text-center text-ink-secondary dark:text-[#B0B0B8]">{copy.empty}</div>
           ) : (
             <div className="space-y-4">
               {tickets.map((ticket) => (
@@ -169,10 +165,10 @@ export default function SupportTickets() {
                       <h3 className="text-sm font-extrabold text-white truncate">{ticket.subject}</h3>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[11px] bg-slate-800 dark:bg-[#2C2C2E] text-slate-300 dark:text-[#D6D6DB] px-3 py-1 rounded-full">{ticket.category}</span>
+                      <span className="text-[11px] bg-slate-800 dark:bg-[#2C2C2E] text-slate-300 dark:text-[#D6D6DB] px-3 py-1 rounded-full">{ticketCategoryLabel(ticket.category, language)}</span>
                       <span className={`inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full font-bold ${ticket.status === 'Resolved' ? 'bg-emerald-500/20 text-emerald-400' : ticket.status === 'InProgress' ? 'bg-bg-muted text-ink-secondary' : 'bg-amber-500/20 text-amber-400'}`}>
                         {ticket.status === 'Resolved' ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
-                        {statusLabel[ticket.status]}
+                        {copy.statusLabels[ticket.status]}
                       </span>
                     </div>
                   </div>
@@ -180,8 +176,8 @@ export default function SupportTickets() {
                   <div className="text-xs text-slate-300 dark:text-[#D6D6DB] bg-[#1C1C1E]/60 p-4 rounded-xl border border-slate-800/80 dark:border-[#2C2C2E]/80 flex items-start gap-3">
                     <MessageSquare className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
                     <div>
-                      <span className="font-bold text-ink-secondary dark:text-[#B0B0B8] block mb-1">{ticket.lastResponse ? `آخر رد من الدعم (${formatDate(ticket.respondedAt ?? ticket.createdAt)}):` : `تم فتح التذكرة في ${formatDate(ticket.createdAt)}:`}</span>
-                      <p>{ticket.lastResponse || 'تم استلام طلبكم وسيقوم فريق الدعم بالرد عليه.'}</p>
+                      <span className="font-bold text-ink-secondary dark:text-[#B0B0B8] block mb-1">{ticket.lastResponse ? copy.lastResponseLabel(formatDate(ticket.respondedAt ?? ticket.createdAt, locale)) : copy.openedLabel(formatDate(ticket.createdAt, locale))}</span>
+                      <p>{ticket.lastResponse || copy.noResponseYet}</p>
                     </div>
                   </div>
                 </article>
