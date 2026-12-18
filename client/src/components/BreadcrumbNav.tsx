@@ -3,170 +3,9 @@ import { ChevronLeft, Home } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { classifySpaPath } from "@shared/routes/spaPaths";
 import { useBreadcrumbLabelValue } from "@/lib/breadcrumbLabel";
+import { ROUTE_NAMES } from "@/lib/breadcrumbRoutes";
 
-const routeNames: Record<string, Record<string, string>> = {
-  "/": {
-    ar: "الرئيسية",
-    fr: "Accueil",
-    en: "Home"
-  },
-  "/search": {
-    ar: "بحث الإعلانات",
-    fr: "Recherche et offres",
-    en: "Search & listings"
-  },
-  "/booking": {
-    ar: "حجز موعد",
-    fr: "Réservation",
-    en: "Booking"
-  },
-  "/checkout": {
-    ar: "إتمام الدفع",
-    fr: "Paiement",
-    en: "Checkout"
-  },
-  "/success": {
-    ar: "تأكيد الحجز",
-    fr: "Confirmation",
-    en: "Confirmation"
-  },
-  "/dashboard": {
-    ar: "لوحة المالك",
-    fr: "Tableau de bord agence",
-    en: "Agency dashboard"
-  },
-  "/admin": {
-    ar: "لوحة المشرف العام",
-    fr: "Administration",
-    en: "Admin dashboard"
-  },
-  "/profile": {
-    ar: "الملف الشخصي",
-    fr: "Profil",
-    en: "Profile"
-  },
-  "/add-car": {
-    ar: "إضافة إعلان جديد",
-    fr: "Ajouter une annonce",
-    en: "Add listing"
-  },
-  "/my-bookings": {
-    ar: "إدارة الحجوزات",
-    fr: "Gérer les réservations",
-    en: "Manage bookings"
-  },
-  "/help": {
-    ar: "الدعم والمساعدة",
-    fr: "Aide et support",
-    en: "Help & support"
-  },
-  "/support-tickets": {
-    ar: "تذاكر الدعم",
-    fr: "Tickets de support",
-    en: "Support tickets"
-  },
-  "/dispute-resolution": {
-    ar: "حل النزاعات",
-    fr: "Résolution des litiges",
-    en: "Dispute resolution"
-  },
-  "/notifications": {
-    ar: "الإشعارات",
-    fr: "Notifications",
-    en: "Notifications"
-  },
-  "/favorites": {
-    ar: "المفضلة",
-    fr: "Favoris",
-    en: "Favorites"
-  },
-  "/privacy": {
-    ar: "سياسة الخصوصية",
-    fr: "Politique de confidentialité",
-    en: "Privacy policy"
-  },
-  "/terms": {
-    ar: "شروط الاستخدام",
-    fr: "Conditions d'utilisation",
-    en: "Terms of service"
-  },
-  "/host": {
-    ar: "لوحة المالك",
-    fr: "Tableau de bord propriétaire",
-    en: "Host dashboard"
-  },
-  "/host-dashboard": {
-    ar: "لوحة المالك",
-    fr: "Tableau de bord propriétaire",
-    en: "Host dashboard"
-  },
-  "/partner": {
-    ar: "لوحة المالك",
-    fr: "Tableau de partenaire",
-    en: "Partner dashboard"
-  },
-  "/partner-dashboard": {
-    ar: "لوحة المالك",
-    fr: "Tableau de partenaire",
-    en: "Partner dashboard"
-  },
-  "/blog": {
-    ar: "المدونة",
-    fr: "Blog",
-    en: "Blog"
-  },
-  // The article pages carry their own short label, so the trail stops
-  // humanising the URL slug into a sentence.
-  "/blog/conditions-location-voiture-maroc": {
-    ar: "شروط الكراء",
-    fr: "Conditions de location",
-    en: "Rental terms"
-  },
-  "/blog/reserver-voiture-en-ligne-maroc": {
-    ar: "خطوات الحجز",
-    fr: "Étapes de réservation",
-    en: "Booking steps"
-  },
-  "/blog/preparer-agence-location-altusplace": {
-    ar: "تحضير الوكالة",
-    fr: "Préparer l'agence",
-    en: "Agency prep"
-  },
-  "/agency": {
-    ar: "الوكالات",
-    fr: "Agences",
-    en: "Agencies"
-  },
-  // `/car` and `/property` are detail-page families with no page of their own.
-  // They were missing from this map, so the middle crumb fell through to the
-  // slug humaniser and printed the English word "Car" / "Property" inside an
-  // Arabic or French trail.
-  "/car": {
-    ar: "السيارات",
-    fr: "Voitures",
-    en: "Cars"
-  },
-  "/property": {
-    ar: "العقارات",
-    fr: "Immobilier",
-    en: "Property"
-  },
-  "/properties": {
-    ar: "العقارات",
-    fr: "Immobilier",
-    en: "Property"
-  },
-  "/owner-login": {
-    ar: "دخول المالكين",
-    fr: "Connexion propriétaire",
-    en: "Owner sign-in"
-  },
-  "/about": {
-    ar: "من نحن",
-    fr: "À propos",
-    en: "About"
-  },
-};
+const routeNames = ROUTE_NAMES;
 
 /**
  * Intermediate crumbs whose path segment is not a real route. `/car`, `/property`
@@ -273,8 +112,13 @@ export default function BreadcrumbNav() {
     // The label still shows for the last segment, which is not a link.
     const isLocalePrefix = items.length === 1 && /^(fr|en)$/.test(segment);
     const hasPage = !isLocalePrefix && classifySpaPath(currentPath) === "known";
+    const mapped = routeNames[currentPath]?.[language];
+    // A path the map does not know and the router does not serve is not a crumb:
+    // humanising it printed "Booking Steps" for a 404 and "Property" for a real
+    // page. The trail stops at the last real ancestor instead.
+    if (!mapped && !hasPage) return;
     items.push({
-      label: routeNames[currentPath]?.[language] || dynamicLabel(currentPath, segment, language),
+      label: mapped || dynamicLabel(currentPath, segment, language),
       path: hasPage ? currentPath : null,
     });
   });
