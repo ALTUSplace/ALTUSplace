@@ -31,12 +31,19 @@ describe("support and dispute audit contracts", () => {
     const createBlock = routerSource.match(/bookings:\s*router\(\{[\s\S]*?ownerTitle[\s\S]*?safeNotifyUser\([\s\S]*?type:\s*"booking_new"[\s\S]*?\}\);/)?.[0] ?? "";
     expect(createBlock).toMatch(/type:\s*"booking_new"/);
     expect(createBlock).not.toMatch(/type:\s*"booking_accepted"/);
-    expect(routerSource).toMatch(/ownerUpdateStatus:\s*ownerProcedure[\s\S]*?booking_accepted/);
-    expect(routerSource).toMatch(/ownerUpdateStatus:\s*ownerProcedure[\s\S]*?booking_rejected/);
-    expect(routerSource).toMatch(/ownerUpdateStatus:\s*ownerProcedure[\s\S]*?booking\.status !== "Pending"/);
-    expect(routerSource).toMatch(/ownerUpdateStatus:\s*ownerProcedure[\s\S]*?eq\(bookings\.status, "Confirmed"\)/);
-    expect(routerSource).toMatch(/ownerUpdateStatus:\s*ownerProcedure[\s\S]*?ne\(bookings\.id, booking\.bookingId\)/);
-    expect(routerSource).toMatch(/where\(and\(eq\(bookings\.id, input\.bookingId\), eq\(bookings\.status, "Pending"\)\)\)/);
+    // The answer flow moved into `answerBookingAsAgency` on 18 Dec so the agency
+    // tier could reach the SAME code instead of a copy of it. The substance is
+    // unchanged and is asserted here against the one function both procedures call.
+    const answerBlock = routerSource.match(/async function answerBookingAsAgency\([\s\S]*?\n\}\n/)?.[0] ?? "";
+    expect(answerBlock).toContain("booking_accepted");
+    expect(answerBlock).toContain("booking_rejected");
+    expect(answerBlock).toContain('booking.status !== "Pending"');
+    expect(answerBlock).toContain('eq(bookings.status, "Confirmed")');
+    expect(answerBlock).toContain("ne(bookings.id, booking.bookingId)");
+    expect(answerBlock).toMatch(/where\(and\(eq\(bookings\.id, input\.bookingId\), eq\(bookings\.status, "Pending"\)\)\)/);
+    // Both tiers still route through it, and the owner tier keeps its name.
+    expect(routerSource).toMatch(/ownerUpdateStatus: ownerProcedure[\s\S]*?answerBookingAsAgency\(ctx\.user!, input\)/);
+    expect(routerSource).toMatch(/agencyAnswer: partnerProcedure[\s\S]*?answerBookingAsAgency\(ctx\.user!, input\)/);
   });
 
   it("requires a confirmed booking before contract generation and keeps review content server-backed", () => {
