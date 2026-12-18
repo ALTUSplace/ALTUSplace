@@ -1,9 +1,10 @@
+import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { trpc } from '@/lib/trpc';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
 import { OptimizedImage } from '@/components/OptimizedImage';
-import { Search, Car, ShieldCheck, ArrowRight, CheckCircle2, Award, Clock, Lock, MapPin, Phone, Star } from 'lucide-react';
+import { Search, Car, Building2, ShieldCheck, ArrowRight, CheckCircle2, Award, Clock, Lock, MapPin, Phone, Star } from 'lucide-react';
 import { SmartRecommendations } from '@/components/SmartRecommendations';
 import { FAQSection } from '@/components/FAQSection';
 import { ListingCard } from '@/components/ui/ListingCard';
@@ -101,6 +102,38 @@ const HOME_SEO: Record<'ar' | 'fr' | 'en', { title: string; description: string 
       'Book cars and holiday homes in Morocco with platform protection and secure payment: clear prices and trusted local agencies.',
   },
 };
+
+/**
+ * The hot-deals strip draws its own image rather than using ListingCard, and it
+ * had no branch for a listing with no usable photo: the img rendered with an
+ * empty src, so a browser printed the alt text where the picture belongs.
+ */
+function DealImage({ src, alt, type }: { src: string; alt: string; type?: string | null }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-bg-muted" aria-hidden="true">
+        {type === 'real_estate' ? (
+          <Building2 className="h-12 w-12 text-ink-tertiary/60" />
+        ) : (
+          <Car className="h-12 w-12 text-ink-tertiary/60" />
+        )}
+      </div>
+    );
+  }
+  return (
+    <OptimizedImage
+      src={src}
+      alt={alt}
+      width={480}
+      height={300}
+      loading="lazy"
+      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+      className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
+      onError={() => setFailed(true)}
+    />
+  );
+}
 
 export default function Home() {
   const [, setLocation] = useLocation();
@@ -317,14 +350,13 @@ export default function Home() {
                     className="group flex flex-col overflow-hidden rounded-xl border border-border-subtle bg-bg-surface shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-border-default hover:shadow-lg"
                   >
                     <div className="relative aspect-[16/10] w-full overflow-hidden">
-                      <OptimizedImage
+                      {/* An <img> with an empty or broken src prints its alt text as if
+                          it were content. A listing without a usable photo gets the
+                          same muted placeholder the listing card uses. */}
+                      <DealImage
                         src={item.images?.[0] || item.imageUrl || ''}
                         alt={localizedTitle(item, language).text}
-                        width={480}
-                        height={300}
-                        loading="lazy"
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                        className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
+                        type={item.category}
                       />
                       {item.isDemo === true && <DemoListingBadge className="absolute left-2 top-2" />}
                     </div>
