@@ -85,7 +85,15 @@ export default function SuperAdminDashboard() {
 
   // A query that never answers must say so. See useStalledQuery for why.
   const stalled = useStalledQuery(kpis.isPending || queue.isPending || health.isPending);
-  const loadFailed = kpis.isError || queue.isError || health.isError || stalled;
+  // React Query v5 keeps `status: "success"` when a *refetch* fails while cached
+  // data is still on screen: it sets `isRefetchError`, not `isError`. Checking
+  // `isError` alone meant a dashboard that loaded once and then lost the database
+  // showed stale numbers with no banner, which is the exact defect this banner
+  // exists to prevent.
+  const failed =
+    kpis.isError || queue.isError || health.isError ||
+    kpis.isRefetchError || queue.isRefetchError || health.isRefetchError;
+  const loadFailed = failed || stalled;
 
   const moderate = trpc.admin.super.moderate.useMutation({
     onSuccess: () => {
