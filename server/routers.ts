@@ -183,10 +183,12 @@ async function answerBookingAsAgency(
         if (updated.length === 0) throw new TRPCError({ code: "CONFLICT", message: "تم تحديث الحجز من مستخدم آخر؛ أعد تحميل الصفحة." });
 
         const accepted = input.status === "Confirmed";
-        const title = accepted ? "تم قبول الحجز / Réservation acceptée" : "تم رفض الحجز / Réservation refusée";
+        const title = accepted
+          ? "تم قبول الحجز / Réservation acceptée / Booking accepted"
+          : "تم رفض الحجز / Réservation refusée / Booking declined";
         const message = accepted
-          ? `تم قبول حجزك لـ «${bookingDetails[0].listingTitle}».\nVotre réservation pour «${bookingDetails[0].listingTitle}» a été acceptée.`
-          : `تم رفض حجزك لـ «${bookingDetails[0].listingTitle}».\nVotre réservation pour «${bookingDetails[0].listingTitle}» a été refusée.`;
+          ? `تم قبول حجزك لـ «${bookingDetails[0].listingTitle}».\nVotre réservation pour «${bookingDetails[0].listingTitle}» a été acceptée.\nYour booking for «${bookingDetails[0].listingTitle}» has been accepted.`
+          : `تم رفض حجزك لـ «${bookingDetails[0].listingTitle}».\nVotre réservation pour «${bookingDetails[0].listingTitle}» a été refusée.\nYour booking for «${bookingDetails[0].listingTitle}» has been declined.`;
         await safeNotifyUser({
           userId: bookingDetails[0].renterId,
           type: accepted ? "booking_accepted" : "booking_rejected",

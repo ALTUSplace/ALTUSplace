@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { ArrowLeft, CheckCircle2, FileText, ShieldCheck, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { startOwnerLogin } from "@/const";
 import { legalDisclosure, persistLegalConsent, LEGAL_CONSENT_VERSION } from "@/lib/legalDisclosure";
@@ -208,7 +207,13 @@ export default function Register() {
           </div>
 
           <div className="mt-8 flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-            <Checkbox id="legal-consent" checked={accepted} onCheckedChange={(value) => setAccepted(value === true)} className="mt-1" />
+            <input
+              id="legal-consent"
+              type="checkbox"
+              checked={accepted}
+              onChange={(event) => setAccepted(event.target.checked)}
+              className="mt-1 h-5 w-5 shrink-0 cursor-pointer rounded border-slate-400 accent-[var(--accent-clay,#B4562F)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-clay,#B4562F)]"
+            />
             <label htmlFor="legal-consent" className="cursor-pointer text-sm font-semibold leading-6 text-slate-800">
               {t("identityVerification")}
             </label>
