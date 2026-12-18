@@ -35,6 +35,15 @@ describe("agency WhatsApp button", () => {
     }
   });
 
+  it("keeps the explanation null when there is a destination", () => {
+    // The desktop card and the phone bar print this sentence; it must be null,
+    // not a string, on a listing that has a working number.
+    const property = read("client/src/pages/PropertyDetailWithVideo.tsx");
+    expect(property).toContain("const contactNote = whatsappUrl");
+    expect(property).toMatch(/const contactNote = whatsappUrl\s*\? null/);
+    expect(property).toContain("{contactNote && (");
+  });
+
   it("says the listing is a demo rather than sitting there dead", () => {
     expect(read("client/src/pages/CarDetails.tsx")).toContain("demoContactNote");
     const property = read("client/src/pages/PropertyDetailWithVideo.tsx");
