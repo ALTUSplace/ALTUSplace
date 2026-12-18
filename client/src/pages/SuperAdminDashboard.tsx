@@ -362,7 +362,7 @@ function OverviewSection({ data, loading, onGoModeration }: {
           </CardContent>
         </Card>
       </div>
-      <div className="rounded-2xl border border-slate-800 dark:border-[#2C2C2E] bg-slate-900/70 dark:bg-[#1C1C1E]/70 p-5 text-sm text-ink-secondary dark:text-[#B0B0B8] shadow-lg shadow-black/20">
+      <div className="rounded-2xl border border-slate-800 dark:border-[#2C2C2E] bg-slate-900/70 dark:bg-[#1C1C1E]/70 p-5 text-sm on-dark-muted shadow-lg shadow-black/20">
         تتم تحديث البطاقات تلقائياً كل 30 ثانية أثناء فتح هذه اللوحة.
       </div>
     </>
@@ -719,7 +719,7 @@ function HealthSection({ data, loading, failed, onRefresh }: {
               </div>
             </div>
 
-            <div className="flex flex-col gap-2 rounded-xl border border-slate-800 dark:border-[#2C2C2E] bg-slate-950/50 dark:bg-[#111113]/50 p-4 text-sm text-ink-secondary dark:text-[#B0B0B8] sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-2 rounded-xl border border-slate-800 dark:border-[#2C2C2E] bg-slate-950/50 dark:bg-[#111113]/50 p-4 text-sm on-dark-muted sm:flex-row sm:items-center sm:justify-between">
               <p>
                 عمر الخادم: <span className="font-bold text-slate-200 dark:text-[#E8E8EB]">{Math.floor((data?.uptimeSeconds ?? 0) / 60)} دقيقة</span>
               </p>

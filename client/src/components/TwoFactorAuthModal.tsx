@@ -195,7 +195,7 @@ export function TwoFactorAuthModal({ isOpen, onClose, onSuccess }: TwoFactorAuth
               />
             </div>
 
-            <div className="flex items-center gap-2 text-[11px] text-ink-secondary dark:text-[#B0B0B8] bg-slate-900/80 dark:bg-[#1C1C1E]/80 p-3 rounded-xl border border-slate-800 dark:border-[#2C2C2E]">
+            <div className="flex items-center gap-2 text-[11px] on-dark-muted bg-slate-900/80 dark:bg-[#1C1C1E]/80 p-3 rounded-xl border border-slate-800 dark:border-[#2C2C2E]">
               <Lock className="w-4 h-4 text-amber-400 shrink-0" />
               <span>هذه الخطوة إلزامية لضمان أمان العمليات المالية وتعديل الأسطول.</span>
             </div>

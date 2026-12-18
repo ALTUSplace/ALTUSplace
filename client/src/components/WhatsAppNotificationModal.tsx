@@ -73,7 +73,7 @@ export function WhatsAppNotificationModal({ isOpen, onClose, bookingDetails }: W
                   className={`py-2.5 px-4 rounded-xl text-xs font-bold border transition-all ${
                     recipient === 'agency'
                       ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400'
-                      : 'bg-slate-900 dark:bg-[#1C1C1E] border-slate-700 dark:border-[#48484D] text-ink-secondary dark:text-[#B0B0B8] hover:bg-slate-800 dark:hover:bg-[#2C2C2E]'
+                      : 'bg-slate-900 dark:bg-[#1C1C1E] border-slate-700 dark:border-[#48484D] on-dark-muted hover:bg-slate-800 dark:hover:bg-[#2C2C2E]'
                   }`}
                 >
                   وكالة التأجير / العقارات
@@ -84,7 +84,7 @@ export function WhatsAppNotificationModal({ isOpen, onClose, bookingDetails }: W
                   className={`py-2.5 px-4 rounded-xl text-xs font-bold border transition-all ${
                     recipient === 'customer'
                       ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400'
-                      : 'bg-slate-900 dark:bg-[#1C1C1E] border-slate-700 dark:border-[#48484D] text-ink-secondary dark:text-[#B0B0B8] hover:bg-slate-800 dark:hover:bg-[#2C2C2E]'
+                      : 'bg-slate-900 dark:bg-[#1C1C1E] border-slate-700 dark:border-[#48484D] on-dark-muted hover:bg-slate-800 dark:hover:bg-[#2C2C2E]'
                   }`}
                 >
                   المستأجر / العميل

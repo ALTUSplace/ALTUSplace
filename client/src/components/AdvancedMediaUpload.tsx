@@ -149,7 +149,7 @@ export function AdvancedMediaUpload({ onImagesUploaded }: AdvancedMediaUploadPro
           className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
         />
         <div className="flex flex-col items-center justify-center space-y-3">
-          <div className="w-16 h-16 rounded-full bg-slate-900 dark:bg-[#1C1C1E] border border-slate-800 dark:border-[#2C2C2E] flex items-center justify-center text-amber-400 group-hover:scale-105 transition-transform">
+          <div className="w-16 h-16 rounded-full bg-slate-900 dark:bg-[#1C1C1E] border border-slate-800 dark:border-[#2C2C2E] flex items-center justify-center on-dark-accent group-hover:scale-105 transition-transform">
             <ImageIcon className="w-8 h-8" />
           </div>
           <div>

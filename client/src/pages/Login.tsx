@@ -52,6 +52,7 @@ export default function Login() {
         genericError: "حدث خطأ ما. حاول مرة أخرى.",
         networkError: "خطأ في الشبكة. حاول مرة أخرى.",
         ownerLogin: "دخول المالكين والشركاء",
+        partnerLogin: "وكالة أو شريك؟ دخول الوكالات",
         register: "ليس لديك حساب؟ أنشئ حساباً",
         back: "العودة إلى الرئيسية",
       },
@@ -71,6 +72,7 @@ export default function Login() {
         genericError: "Une erreur est survenue. Réessayez.",
         networkError: "Erreur réseau. Réessayez.",
         ownerLogin: "Connexion propriétaires et partenaires",
+        partnerLogin: "Agence ou partenaire ? Connexion agences",
         register: "Pas de compte ? Créez-en un",
         back: "Retour à l'accueil",
       },
@@ -90,6 +92,7 @@ export default function Login() {
         genericError: "Something went wrong. Please try again.",
         networkError: "Network error. Please try again.",
         ownerLogin: "Owner & partner login",
+        partnerLogin: "Agency or partner? Agency sign-in",
         register: "No account? Create one",
         back: "Back to home",
       },
@@ -217,6 +220,9 @@ export default function Login() {
             <button type="button" onClick={() => startOwnerLogin()} className="text-sm font-semibold text-[#1C1C1E] dark:text-[#A8ABB2] hover:text-amber-700 dark:hover:text-[#F2B441]">
               {str("ownerLogin")}
             </button>
+            <Link href="/partner-login" className="text-sm font-semibold text-[#1C1C1E] dark:text-[#A8ABB2] hover:text-amber-700 dark:hover:text-[#F2B441]">
+              {str("partnerLogin")}
+            </Link>
           </div>
         </form>
 

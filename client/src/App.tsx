@@ -72,6 +72,7 @@ const BookingMessagesPage = lazy(() => import("./pages/BookingMessages"));
 const AgencyDashboardPage = lazy(() => import("./pages/AgencyDashboard"));
 const RegisterPage = lazy(() => import("./pages/Register"));
 const LoginPage = lazy(() => import("./pages/Login"));
+const PartnerLoginPage = lazy(() => import("./pages/PartnerLogin"));
 const DirectLoginPage = lazy(() => import("./pages/DirectLogin"));
 const AgencyOnboardingPage = lazy(() => import("./pages/AgencyOnboarding"));
 const PartnerWithUsPage = lazy(() => import("./pages/PartnerWithUs"));
@@ -269,6 +270,7 @@ function Router({ location }: { location: string }) {
       <Route path="/refunds-cancellations">{() => <Suspense fallback={<PageLoader />}><RefundsCancellationsPage /></Suspense>}</Route>
       <Route path="/register">{() => <Suspense fallback={<PageLoader />}><RegisterPage /></Suspense>}</Route>
       <Route path="/login">{() => <Suspense fallback={<PageLoader />}><LoginPage /></Suspense>}</Route>
+      <Route path="/partner-login">{() => <Suspense fallback={<PageLoader />}><PartnerLoginPage /></Suspense>}</Route>
       <Route path="/owner-login">{() => <Suspense fallback={<PageLoader />}><AuthOnlyRoute><DirectLoginPage /></AuthOnlyRoute></Suspense>}</Route>
       <Route path="/become-partner">{() => <Suspense fallback={<PageLoader />}><PartnerWithUsPage /></Suspense>}</Route>
       <Route path="/become-partner/car-rental">{() => <Suspense fallback={<PageLoader />}><PartnerApplyPage /></Suspense>}</Route>

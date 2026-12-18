@@ -327,7 +327,7 @@ export function SecurePaymentModal({
             <div className="py-8 flex flex-col items-center justify-center space-y-6">
               <div className="w-20 h-20 bg-emerald-500/20 border-2 border-emerald-500/40 rounded-full flex items-center justify-center"><CheckCircle2 className="w-10 h-10 text-emerald-400" /></div>
               <div className="text-center space-y-2"><p className="text-xl font-extrabold text-white">تمت عملية الدفع بنجاح!</p><p className="text-sm text-ink-secondary dark:text-[#B0B0B8]">رقم المعاملة: <span className="text-amber-400 font-mono font-bold">{transactionId}</span></p></div>
-              <div className="bg-slate-900 dark:bg-[#1C1C1E] border border-slate-700 dark:border-[#48484D] rounded-xl p-4 w-full"><div className="flex justify-between text-sm"><span className="text-ink-secondary dark:text-[#B0B0B8]">المبلغ المدفوع:</span><span className="font-bold text-emerald-400">{amount.toLocaleString()} {currency}</span></div></div>
+              <div className="bg-slate-900 dark:bg-[#1C1C1E] border border-slate-700 dark:border-[#48484D] rounded-xl p-4 w-full"><div className="flex justify-between text-sm"><span className="on-dark-muted">المبلغ المدفوع:</span><span className="font-bold text-emerald-400">{amount.toLocaleString()} {currency}</span></div></div>
               <Button onClick={handleSuccessClose} className="w-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-bold py-3.5 rounded-xl text-sm shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2"><CheckCircle2 className="w-4 h-4" />متابعة إلى تفاصيل الحجز</Button>
             </div>
           )}
