@@ -567,7 +567,8 @@ describe("partner application — endpoint and form wiring (audit)", () => {
     expect(insert).toBeGreaterThan(-1);
     expect(validation).toBeLessThan(insert);
     expect(route).toContain('"invalid_input"');
-    expect(route).toContain("partnerFirstFieldMessage(validation.fieldErrors)");
+    // 2026-12-18: the message follows the language the form was filled in.
+    expect(route).toContain("partnerFirstFieldMessage(validation.fieldErrors, requestedLanguage)");
     // The response body carries the field -> Arabic message map.
     expect(route).toContain("...(fieldErrors ? { fieldErrors } : {})");
   });

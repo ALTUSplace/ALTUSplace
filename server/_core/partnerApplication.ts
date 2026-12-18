@@ -89,6 +89,13 @@ async function uploadStagedImage(
 export function registerPartnerApplicationRoutes(app: Express) {
   app.post("/api/auth/partner/apply", async (req: Request, res: Response) => {
     const body = (req as unknown as { body?: unknown }).body;
+    // The form sends the language it is displayed in, so a rejected application
+    // is explained in that language instead of in Arabic. Validation rules are
+    // unchanged; only the wording follows the visitor.
+    const requestedLanguage = (() => {
+      const value = (body as { language?: unknown } | null | undefined)?.language;
+      return typeof value === "string" && ["ar", "fr", "en"].includes(value) ? value : "ar";
+    })();
 
     // Strict validation gate. Everything downstream (INSERT, image upload,
     // admin notification) runs only for a fully complete application, so an
@@ -103,7 +110,7 @@ export function registerPartnerApplicationRoutes(app: Express) {
       fail(
         res,
         400,
-        partnerFirstFieldMessage(validation.fieldErrors),
+        partnerFirstFieldMessage(validation.fieldErrors, requestedLanguage),
         "invalid_input",
         validation.fieldErrors,
       );

@@ -34,6 +34,7 @@ import {
   VEHICLE_TRANSMISSION_MAX,
   isBlankVehicleDraft,
   partnerFieldLabel,
+  partnerFieldMessage,
   partnerValidationSummary,
   partnerVehicleDraftToWire,
   toOptionalNumber,
@@ -440,7 +441,10 @@ export default function PartnerApply() {
       return;
     }
 
-    const payload: ApplyPayload = {
+    const payload: ApplyPayload & { language: string } = {
+      // The server explains a rejected application in the language the form was
+      // filled in.
+      language,
       type: rawType,
       agencyName: draft.agencyName,
       city: draft.city,
@@ -513,7 +517,7 @@ export default function PartnerApply() {
   }
 
   const errorKeys = Object.keys(errors);
-  const validationSummary = partnerValidationSummary(errors);
+  const validationSummary = partnerValidationSummary(errors, language);
 
   /** Shared a11y + styling props so every invalid input is marked the same way. */
   const fieldProps = (key: string, extraClass = "") => {
@@ -565,7 +569,7 @@ export default function PartnerApply() {
                     onClick={() => setFocusField(key)}
                     className="text-end text-xs font-bold text-red-700 underline decoration-red-300 underline-offset-4 hover:decoration-red-600"
                   >
-                    {partnerFieldLabel(key)}: {errors[key]}
+                    {partnerFieldLabel(key, language)}: {partnerFieldMessage(errors[key], language)}
                   </button>
                 </li>
               ))}
