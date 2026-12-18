@@ -18,6 +18,8 @@ import { isCarCategory } from "../../client/src/lib/categories";
 import { filterMarketplaceListings } from "../../client/src/lib/listingFilters";
 import { listingOwnerFlags } from "../listingOwnerFlags";
 import { cityFromSlug, cityLabelFr, matchListingCity } from "../../client/src/data/moroccoCities";
+import { cityPageCopyFor } from "../../client/src/data/cityPageCopy";
+import type { PageCopyBlock } from "../../client/src/data/cityPageCopy";
 import { classifySpaPath } from "../../shared/routes/spaPaths";
 import {
   parseRoutePath,
@@ -51,6 +53,24 @@ function propertySchemaType(propertyType: string | null | undefined): string {
   return RESIDENTIAL_SCHEMA_TYPE[String(propertyType ?? "").toLowerCase()] ?? "RealEstateListing";
 }
 
+
+/**
+ * The page's own copy as plain semantic HTML, for the prerendered body.
+ *
+ * No classes and no components: this is what a crawler reads, and it must be
+ * this page's words, not the shell's.
+ */
+function renderCopyBody(block: PageCopyBlock): string {
+  const esc = (value: string) => escapeHtml(value);
+  const sections = block.sections
+    .map((section) => `<h2>${esc(section.h)}</h2><p>${esc(section.p)}</p>`)
+    .join("");
+  const faq = block.faq
+    .map((entry) => `<h3>${esc(entry.q)}</h3><p>${esc(entry.a)}</p>`)
+    .join("");
+  return `<article><h1>${esc(block.title)}</h1><p>${esc(block.intro)}</p>${sections}<section><h2>FAQ</h2>${faq}</section></article>`;
+}
+
 export type RouteMetadata = {
   title: string;
   description: string;
@@ -65,6 +85,12 @@ export type RouteMetadata = {
   /** Sibling URLs of the same page in other languages, for `hreflang`. */
   alternates?: ReadonlyArray<{ hreflang: string; href: string }>;
   jsonLd?: Record<string, unknown>;
+  /**
+   * The page's own visible copy, injected inside `#root` so a crawler reads it
+   * before hydration. Without this every city URL served the same shell, which
+   * is why Google saw 76 copies of one page.
+   */
+  bodyHtml?: string;
   /** True when the URL is not a real document: rendered as HTTP 404 + noindex. */
   notFound?: boolean;
 };
@@ -459,10 +485,15 @@ export async function resolveRouteMetadata(pathname: string, origin: string = SE
     const city = cityFromSlug(cityMatch[1]);
     if (city) {
       const cityFr = cityLabelFr(city);
+      const copy = cityPageCopyFor(cityMatch[1]);
+      const block = copy?.ar;
       return {
         ...base,
-        title: `كراء السيارات والعقارات في ${city} | ALTUSplace`,
-        description: `اكتشف سيارات وعقارات للكراء في ${city} (${cityFr}) مع ALTUSplace: وكالات محلية، أسعار واضحة، وحجز سهل.`,
+        title: block ? `${block.title} | ALTUSplace` : `كراء السيارات والعقارات في ${city} | ALTUSplace`,
+        description: block
+          ? block.intro
+          : `اكتشف سيارات وعقارات للكراء في ${city} (${cityFr}) مع ALTUSplace: وكالات محلية، أسعار واضحة، وحجز سهل.`,
+        ...(block ? { bodyHtml: renderCopyBody(block) } : {}),
         jsonLd: {
           "@context": "https://schema.org",
           "@type": "BreadcrumbList",
@@ -615,7 +646,14 @@ export function applyPrerenderMetadata(template: string, metadata: RouteMetadata
         )
       : stripped;
 
-  return withLang.replace("</head>", `${tags}</head>`);
+  const withHead = withLang.replace("</head>", `${tags}</head>`);
+  if (!metadata.bodyHtml) return withHead;
+  // Inside #root: React replaces it on hydration, and a crawler that does not
+  // run scripts still reads this page's own words.
+  return withHead.replace(
+    /<div id="root"><\/div>/,
+    `<div id="root">${metadata.bodyHtml}</div>`,
+  );
 }
 
 /**
