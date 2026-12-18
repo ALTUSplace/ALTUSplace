@@ -26,8 +26,8 @@ describe("sitemap + robots audit", () => {
     for (const sub of [
       "sitemap-static.xml",
       "sitemap-cities.xml",
-      "api/sitemap-listings.xml",
-      "api/sitemap-companies.xml",
+      // 2026-12-18: not advertised while the catalogue is demo-only; both answer
+      // an empty urlset. Endpoints stay, entries return with the first real agency.
     ]) {
       expect(index).toContain(`<loc>${TEST_SITE_URL}/${sub}</loc>`);
     }

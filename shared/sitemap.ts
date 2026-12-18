@@ -208,8 +208,16 @@ export function buildRobotsTxt(siteUrl: string): string {
     "/register",
     "/terms",
   ];
+  // The comment lines are part of the answer to "a customer must not find the
+  // door by reading the site's own map": the staff and account surfaces are
+  // disallowed here AND absent from every sitemap and prerender entry, and the
+  // real protection is the role check behind them, not this file. A hidden
+  // address is one leaked link away; a 403 is not.
   return [
     "User-agent: *",
+    "# Staff and account surfaces are not for customers: they are refused by a",
+    "# role check on the server. They are disallowed here only so they are not",
+    "# crawled, and they never appear in any sitemap.",
     "Allow: /",
     "Allow: /api/sitemap",
     ...disallow.map((path) => `Disallow: ${path}`),
@@ -218,12 +226,19 @@ export function buildRobotsTxt(siteUrl: string): string {
   ].join("\n");
 }
 
+/**
+ * The index advertises only the sitemaps that can carry URLs today.
+ *
+ * The listing and company sitemaps are deliberately NOT advertised: demo
+ * inventory is kept out of search (see listingFilters.ts), so both answer an
+ * empty urlset while the catalogue is demo-only, and advertising an empty
+ * sitemap to Google is a small lie that costs crawl budget. The endpoints still
+ * exist; put the two entries back the day a real agency publishes.
+ */
 export function buildSitemapIndexXml(siteUrl: string): string {
   const base = normalizeSiteUrl(siteUrl);
   return buildSitemapIndex([
     `${base}${STATIC_SITEMAP_PATH}`,
     `${base}${CITIES_SITEMAP_PATH}`,
-    `${base}${LISTINGS_SITEMAP_PATH}`,
-    `${base}${COMPANIES_SITEMAP_PATH}`,
   ]);
 }

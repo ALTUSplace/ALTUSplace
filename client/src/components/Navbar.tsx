@@ -92,7 +92,7 @@ export default function Navbar() {
   const { theme, toggleTheme } = useTheme();
   const { direction, language, setLanguage, t } = useLanguage();
   const { currency, setCurrency } = useCurrency();
-  const { isAuthenticated, logout } = useAuth();
+  const { isAuthenticated, user, logout } = useAuth();
   // A session needs a way out. Signing out clears the cookie server-side and
   // the cached auth.me entry, then sends the visitor back to the home page.
   const handleLogout = async () => {
@@ -287,7 +287,16 @@ export default function Navbar() {
       // the guard makes the links safe, but a drawer that offers an anonymous
       // visitor "administration" and "dashboard" only advertises doors it will
       // not open. They appear once there is a session to check a role against.
-      .filter((link) => isAuthenticated || !["admin", "dashboard"].includes(link.labelKey ?? ""))
+      // Staff destinations are shown only to the roles that can open them. A
+      // signed-in renter used to see "administration" and "dashboard" in the
+      // drawer; the guard refused them, so the links were only ever a door that
+      // does not open. The owner said these surfaces are for him alone.
+      .filter((link) => {
+        const key = link.labelKey ?? "";
+        if (key === "admin") return user?.role === "admin" || user?.role === "SUPER_ADMIN";
+        if (key === "dashboard") return user?.role === "owner" || user?.role === "partner" || user?.role === "admin" || user?.role === "SUPER_ADMIN";
+        return true;
+      })
       .map((link) => {
       const Icon = link.icon;
       const active = isActiveLink(location, link.href);
