@@ -75,7 +75,7 @@ describe("partner validation in the visitor's language", () => {
     const page = readFileSync(resolve(__dirname, "..", "client/src/pages/PartnerApply.tsx"), "utf8");
     expect(page).toContain("partnerValidationSummary(errors, language)");
     expect(page).toContain("partnerFieldLabel(key, language)");
-    expect(page).toContain("partnerFieldMessage(errors[key], language)");
+    expect(page).toContain("summaryLine(key, errors[key], language)");
     // The text beside each input goes through the same helper as the banner:
     // FieldError used to print the raw message, which stayed Arabic.
     const fieldError = page.slice(page.indexOf("function FieldError"), page.indexOf("export default function PartnerApply"));
@@ -84,5 +84,15 @@ describe("partner validation in the visitor's language", () => {
     expect(page).toContain("language,");
     const endpoint = require("node:fs").readFileSync(require("node:path").resolve(__dirname, "_core/partnerApplication.ts"), "utf8");
     expect(endpoint).toContain("partnerFirstFieldMessage(validation.fieldErrors, requestedLanguage)");
+  });
+});
+
+describe("the error summary does not repeat the field name", () => {
+  it("prints the reason alone when the reason already names the field", () => {
+    const page = readFileSync(resolve(__dirname, "..", "client/src/pages/PartnerApply.tsx"), "utf8");
+    expect(page).toContain("summaryLine(key, errors[key], language)");
+    expect(page).not.toContain("{partnerFieldLabel(key, language)}: {partnerFieldMessage(errors[key], language)}");
+    const helper = page.slice(page.indexOf("const summaryLine"), page.indexOf("const focusTargetFor"));
+    expect(helper).toContain("reason.includes(label) ? reason : `${label}: ${reason}`");
   });
 });
