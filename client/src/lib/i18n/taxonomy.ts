@@ -22,11 +22,15 @@ export const TAXONOMY_KEYS: Record<string, string> = {
   "بنزين": "fuelPetrol",
   "كهربائي": "fuelElectric",
   "هجين": "fuelHybrid",
+  "بنزين وديزل": "fuelDieselPetrol",
+  "ديزل وبنزين": "fuelDieselPetrol",
   "ديزل/هجين": "fuelHybrid",
   // Gearbox
   "يدوي": "transmissionManual",
   "عادي": "transmissionManual",
   "أوتوماتيك": "transmissionAutomatic",
+  "يدوي (عادي)": "transmissionManual",
+  "مانويل": "transmissionManual",
   // Property / office types
   "شقة": "propTypeApartment",
   "شقة مشتركة": "propTypeApartmentShare",
