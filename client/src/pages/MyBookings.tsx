@@ -38,6 +38,11 @@ export default function MyBookings() {
     refetchOnWindowFocus: false,
   });
   const [contractBookingId, setContractBookingId] = useState<number | null>(null);
+  const [contractWithoutDocument, setContractWithoutDocument] = useState<Set<number>>(() => new Set());
+  // A booking with no generated contract yet. The button used to stay on screen
+  // and do nothing at all: the query answered 200 with `null`, so the renter
+  // clicked, nothing opened, and nothing said why. A promise we cannot keep is
+  // worse than a plain line.
   const [reviewTarget, setReviewTarget] = useState<{ bookingId: number; listingId: number } | null>(null);
   const contractQuery = trpc.commercialLeaseContracts.getByBooking.useQuery(
     { bookingId: contractBookingId ?? 0 },
@@ -61,6 +66,11 @@ export default function MyBookings() {
   useEffect(() => {
     if (contractQuery.data?.pdfUrl) {
       window.open(contractQuery.data.pdfUrl, '_blank', 'noopener,noreferrer');
+      setContractBookingId(null);
+    } else if (contractQuery.isSuccess && contractBookingId !== null && !contractQuery.data) {
+      // 200 with no contract: say so and stop offering the action.
+      setContractWithoutDocument((current) => new Set(current).add(contractBookingId));
+      toast.message(copy.contractNotReady);
       setContractBookingId(null);
     } else if (contractQuery.isError) {
       toast.error(copy.toastContractFailed);
@@ -150,7 +160,10 @@ export default function MyBookings() {
                       layout viewport to 462px in French and 417 in English at a 390
                       device. Arabic fitted only because its labels are shorter. */}
                   <div className="w-full md:w-auto flex flex-wrap md:flex-col gap-2 shrink-0">
-                    {isConfirmed && (
+                    {isConfirmed && contractWithoutDocument.has(booking.id) && (
+                      <p className="flex-1 md:flex-none text-xs on-dark-muted md:text-end">{copy.contractNotReady}</p>
+                    )}
+                    {isConfirmed && !contractWithoutDocument.has(booking.id) && (
                       <Button
                         disabled={isContractLoading}
                         onClick={() => setContractBookingId(booking.id)}

@@ -34,6 +34,7 @@ type Block = {
   total: string;
   preparing: string;
   contract: string;
+  contractNotReady: string;
   invoicePdf: string;
   messageOther: string;
   support: string;
@@ -66,6 +67,7 @@ const ar: Block = {
   total: "المجموع",
   preparing: "جاري التحضير...",
   contract: "عقد الكراء",
+  contractNotReady: "عقد الكراء مازال ما تهيأش لهاد الحجز.",
   invoicePdf: "الفاتورة PDF",
   messageOther: "مراسلة الطرف الآخر",
   support: "الدعم",
@@ -98,6 +100,7 @@ const fr: Block = {
   total: "Total",
   preparing: "Préparation...",
   contract: "Contrat de location",
+  contractNotReady: "Le contrat de location n'est pas encore prêt pour cette réservation.",
   invoicePdf: "Facture PDF",
   messageOther: "Contacter l'autre partie",
   support: "Assistance",
@@ -130,6 +133,7 @@ const en: Block = {
   total: "Total",
   preparing: "Preparing...",
   contract: "Rental contract",
+  contractNotReady: "The rental contract is not ready for this booking yet.",
   invoicePdf: "Invoice PDF",
   messageOther: "Message the other party",
   support: "Support",
