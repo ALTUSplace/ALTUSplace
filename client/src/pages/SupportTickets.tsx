@@ -67,18 +67,18 @@ export default function SupportTickets() {
       <div className="container mx-auto max-w-5xl space-y-8">
         <div className="bg-[#1C1C1E] border border-slate-800 dark:border-[#2C2C2E] p-6 sm:p-8 rounded-3xl shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 bg-amber-500/15 border border-amber-500/30 rounded-2xl flex items-center justify-center text-amber-400">
+            <div className="w-16 h-16 bg-[#E2C79A]/15 border border-[#E2C79A]/30 rounded-2xl flex items-center justify-center text-[#E2C79A]">
               <Headphones className="w-8 h-8" />
             </div>
             <div>
-              <span className="text-amber-500 text-xs font-extrabold uppercase tracking-widest">{copy.kicker}</span>
+              <span className="text-[#E2C79A] text-xs font-extrabold uppercase tracking-widest">{copy.kicker}</span>
               <h1 className="text-2xl md:text-3xl font-black text-white">{copy.title}</h1>
-              <p className="mt-2 text-xs text-ink-secondary dark:text-[#B0B0B8]">{copy.lead}</p>
+              <p className="mt-2 text-xs text-[#B3AEA4]">{copy.lead}</p>
             </div>
           </div>
           <Button
             onClick={() => setIsCreating((open) => !open)}
-            className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-6 py-3 rounded-2xl text-xs flex items-center gap-2 shadow-lg shadow-amber-500/20"
+            className="bg-[#E2C79A] hover:bg-[#D0B58C] text-[#1C1C1E] font-bold px-6 py-3 rounded-2xl text-xs flex items-center gap-2 shadow-lg shadow-[#E2C79A]/20"
           >
             <Plus className="w-4 h-4" /> {isCreating ? copy.closeForm : copy.openForm}
           </Button>
@@ -87,7 +87,7 @@ export default function SupportTickets() {
         {isCreating && (
           <form onSubmit={handleCreateTicket} className="bg-[#1C1C1E] border border-slate-800 dark:border-[#2C2C2E] p-6 sm:p-8 rounded-3xl shadow-xl space-y-6">
             <h2 className="text-lg font-bold text-white flex items-center gap-2 border-b border-slate-800 dark:border-[#2C2C2E] pb-4">
-              <MessageSquare className="w-5 h-5 text-amber-400" />
+              <MessageSquare className="w-5 h-5 text-[#E2C79A]" />
               {copy.formTitle}
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -98,7 +98,7 @@ export default function SupportTickets() {
                   value={newSubject}
                   onChange={(event) => setNewSubject(event.target.value)}
                   placeholder={copy.subjectPlaceholder}
-                  className="w-full bg-[#1C1C1E] border border-slate-700 dark:border-[#48484D] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="w-full bg-[#1C1C1E] border border-slate-700 dark:border-[#48484D] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#E2C79A]"
                   maxLength={255}
                   required
                 />
@@ -108,7 +108,7 @@ export default function SupportTickets() {
                 <select
                   value={newCategory}
                   onChange={(event) => setNewCategory(event.target.value)}
-                  className="w-full bg-[#1C1C1E] border border-slate-700 dark:border-[#48484D] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="w-full bg-[#1C1C1E] border border-slate-700 dark:border-[#48484D] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#E2C79A]"
                 >
                   {TICKET_CATEGORY_VALUES.map((value, index) => (
                     <option key={value} value={value}>{copy.categories[index]}</option>
@@ -123,7 +123,7 @@ export default function SupportTickets() {
                 onChange={(event) => setNewDescription(event.target.value)}
                 rows={4}
                 placeholder={copy.descriptionPlaceholder}
-                className="w-full bg-[#1C1C1E] border border-slate-700 dark:border-[#48484D] rounded-xl p-4 text-xs text-white focus:outline-none focus:border-amber-500"
+                className="w-full bg-[#1C1C1E] border border-slate-700 dark:border-[#48484D] rounded-xl p-4 text-xs text-white focus:outline-none focus:border-[#E2C79A]"
                 maxLength={5000}
                 required
               />
@@ -132,7 +132,7 @@ export default function SupportTickets() {
               <Button type="button" variant="outline" onClick={() => setIsCreating(false)} className="border-slate-700 dark:border-[#48484D] text-slate-300 dark:text-[#D6D6DB] hover:bg-[#1C1C1E] text-xs px-6 py-2.5 rounded-xl">
                 {copy.cancel}
               </Button>
-              <Button type="submit" disabled={createTicket.isPending} className="bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-slate-950 font-bold text-xs px-6 py-2.5 rounded-xl shadow-lg">
+              <Button type="submit" disabled={createTicket.isPending} className="bg-[#E2C79A] hover:bg-[#D0B58C] disabled:opacity-60 text-[#1C1C1E] font-bold text-xs px-6 py-2.5 rounded-xl shadow-lg">
                 {createTicket.isPending ? copy.submitting : <><Send className="w-4 h-4 ms-2 inline-block" /> {copy.submit}</>}
               </Button>
             </div>
@@ -141,12 +141,12 @@ export default function SupportTickets() {
 
         <div className="bg-[#1C1C1E] border border-slate-800 dark:border-[#2C2C2E] p-6 sm:p-8 rounded-3xl shadow-xl space-y-6">
           <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <HelpCircle className="w-6 h-6 text-amber-400" />
+            <HelpCircle className="w-6 h-6 text-[#E2C79A]" />
             {copy.logTitle(tickets.length)}
           </h2>
 
           {ticketsQuery.isLoading ? (
-            <div className="rounded-2xl border border-slate-800 dark:border-[#2C2C2E] bg-[#1C1C1E] p-10 text-center text-ink-secondary dark:text-[#B0B0B8]">{copy.loading}</div>
+            <div className="rounded-2xl border border-slate-800 dark:border-[#2C2C2E] bg-[#1C1C1E] p-10 text-center text-[#B3AEA4]">{copy.loading}</div>
           ) : ticketsQuery.isError ? (
             <div className="rounded-2xl border border-red-500/30 bg-red-950/30 p-8 text-center text-red-200">
               <AlertCircle className="mx-auto mb-3 h-7 w-7" />
@@ -154,19 +154,19 @@ export default function SupportTickets() {
               <Button variant="outline" onClick={() => ticketsQuery.refetch()} className="mt-4 border-red-400/40 text-red-100 hover:bg-red-900/40">{copy.retry}</Button>
             </div>
           ) : tickets.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-700 dark:border-[#48484D] bg-[#1C1C1E]/60 p-10 text-center text-ink-secondary dark:text-[#B0B0B8]">{copy.empty}</div>
+            <div className="rounded-2xl border border-dashed border-slate-700 dark:border-[#48484D] bg-[#1C1C1E]/60 p-10 text-center text-[#B3AEA4]">{copy.empty}</div>
           ) : (
             <div className="space-y-4">
               {tickets.map((ticket) => (
                 <article key={ticket.id} className="bg-[#1C1C1E] border border-slate-800 dark:border-[#2C2C2E] p-5 sm:p-6 rounded-2xl space-y-3 shadow-lg">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800 dark:border-[#2C2C2E] pb-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="bg-amber-500/20 text-amber-400 font-mono text-xs font-bold px-3 py-1 rounded-xl border border-amber-500/30 shrink-0">TCK-{ticket.id}</span>
+                      <span className="bg-[#E2C79A]/20 text-[#E2C79A] font-mono text-xs font-bold px-3 py-1 rounded-xl border border-[#E2C79A]/30 shrink-0">TCK-{ticket.id}</span>
                       <h3 className="text-sm font-extrabold text-white truncate">{ticket.subject}</h3>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-[11px] bg-slate-800 dark:bg-[#2C2C2E] text-slate-300 dark:text-[#D6D6DB] px-3 py-1 rounded-full">{ticketCategoryLabel(ticket.category, language)}</span>
-                      <span className={`inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full font-bold ${ticket.status === 'Resolved' ? 'bg-emerald-500/20 text-emerald-400' : ticket.status === 'InProgress' ? 'bg-bg-muted text-ink-secondary' : 'bg-amber-500/20 text-amber-400'}`}>
+                      <span className={`inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full font-bold ${ticket.status === 'Resolved' ? 'bg-emerald-500/20 text-emerald-400' : ticket.status === 'InProgress' ? 'bg-bg-muted text-ink-secondary' : 'bg-[#E2C79A]/20 text-[#E2C79A]'}`}>
                         {ticket.status === 'Resolved' ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
                         {copy.statusLabels[ticket.status]}
                       </span>
@@ -174,9 +174,9 @@ export default function SupportTickets() {
                   </div>
                   <p className="text-xs text-slate-300 dark:text-[#D6D6DB] leading-6">{ticket.description}</p>
                   <div className="text-xs text-slate-300 dark:text-[#D6D6DB] bg-[#1C1C1E]/60 p-4 rounded-xl border border-slate-800/80 dark:border-[#2C2C2E]/80 flex items-start gap-3">
-                    <MessageSquare className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
+                    <MessageSquare className="w-4 h-4 text-[#E2C79A] mt-0.5 shrink-0" />
                     <div>
-                      <span className="font-bold text-ink-secondary dark:text-[#B0B0B8] block mb-1">{ticket.lastResponse ? copy.lastResponseLabel(formatDate(ticket.respondedAt ?? ticket.createdAt, locale)) : copy.openedLabel(formatDate(ticket.createdAt, locale))}</span>
+                      <span className="font-bold text-[#B3AEA4] block mb-1">{ticket.lastResponse ? copy.lastResponseLabel(formatDate(ticket.respondedAt ?? ticket.createdAt, locale)) : copy.openedLabel(formatDate(ticket.createdAt, locale))}</span>
                       <p>{ticket.lastResponse || copy.noResponseYet}</p>
                     </div>
                   </div>
