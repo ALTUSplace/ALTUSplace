@@ -9,7 +9,7 @@ import { RENTAL_TERMS_ARTICLE_PATH } from "./BlogArticleRentalTerms";
  * Second article: the booking flow end to end.
  *
  * Everything described here is what the shipped code does — dates and terms on
- * the car page, the document uploads at checkout (ID + driving licence for a
+ * the car page, the documents shown to the agency in person (ID + licence for a
  * car, ID only for a property), the KYC gate that blocks an unverified profile
  * from opening the flow, per-agency instant-vs-request confirmation, the
  * deposit settled at the agency rather than on the platform, the `ALT-<id>`
@@ -61,8 +61,8 @@ const COPY: Record<"ar" | "fr" | "en", ArticleCopy> = {
         body: "كتحدد تاريخ الاستلام والإرجاع وكتزيد أي إضافة كتختارها. المجموع كيتحسب قبل ما تصيفط، باش تعرف شحال غادي تخلص بلا مفاجآت.",
       },
       {
-        title: "صيفط الوثائق",
-        body: "فمرحلة الحجز كترفع بطاقة التعريف الوطنية ورخصة السياقة (للسيارة). إلا كنت داير حساب، خاص حسابك يكون متحقق منو قبل ما تحل مسار الحجز.",
+        title: "الوثائق فعين المكان",
+        body: "قبل تسليم السيارة، يعرض الزبون رخصة السياقة والبطاقة الوطنية أو جواز السفر على الوكالة مباشرة، في عين المكان. المنصة ما كتاخدش هاد الوثائق، ما كتخزنهاش، وما كتطلبش من الزبون يرفع أي صورة ديالها.",
       },
       {
         title: "تأكيد فوري ولا طلب حجز",
@@ -80,7 +80,7 @@ const COPY: Record<"ar" | "fr" | "en", ArticleCopy> = {
     notesTitle: "جوج حوايج خاصك تعرفهم",
     notes: [
       "إلا ما عندكش حساب، تقدر تصيفط طلب معلومات للوكالة بلا وثائق وبلا تسجيل حجز — مفيد إلا بغيت تسول قبل ما تخلص.",
-      "الوثائق اللي كتصيفط كتستعمل غير باش الوكالة تراجع الملف قبل التسليم، ماشي باش تنشر ولا تبان للعامة.",
+      "الوثائق كتعرضها للوكالة فعين المكان قبل التسليم. المنصة ما كتاخدهاش وما كتخزنهاش، وما كتطلبش منك تصيفط أي صورة.",
     ],
     ctaTitle: "واجد تجرب؟",
     ctaBody: "شوف العروض المتاحة، وقرا الشروط فصفحة كل سيارة قبل ما تحجز.",
@@ -111,8 +111,8 @@ const COPY: Record<"ar" | "fr" | "en", ArticleCopy> = {
         body: "Vous fixez la prise en charge et le retour et ajoutez les options choisies. Le total est calculé avant l'envoi, pour savoir ce que vous payez sans surprise.",
       },
       {
-        title: "Envoyer les documents",
-        body: "À l'étape de réservation, vous joignez la carte d'identité et le permis de conduire (pour une voiture). Si vous avez un compte, il doit être vérifié avant d'ouvrir le parcours de réservation.",
+        title: "Les documents, en personne",
+        body: "Avant la remise du véhicule, le client présente son permis de conduire et sa carte d'identité nationale ou son passeport directement à l'agence, en personne. La plateforme ne reçoit pas ces documents, ne les conserve pas et ne demande aucune image.",
       },
       {
         title: "Confirmation immédiate ou demande",
@@ -130,7 +130,7 @@ const COPY: Record<"ar" | "fr" | "en", ArticleCopy> = {
     notesTitle: "Deux choses à savoir",
     notes: [
       "Sans compte, vous pouvez envoyer une simple demande d'information à l'agence, sans documents et sans créer de réservation — utile pour poser une question avant de payer.",
-      "Les documents envoyés servent uniquement à l'agence pour vérifier le dossier avant la remise ; ils ne sont ni publiés ni visibles publiquement.",
+      "Les documents sont présentés à l'agence en personne avant la remise. La plateforme ne les reçoit pas, ne les conserve pas et ne demande aucune image.",
     ],
     ctaTitle: "Prêt à essayer ?",
     ctaBody: "Voyez les offres disponibles et lisez les conditions sur la page de chaque voiture avant de réserver.",
@@ -161,8 +161,8 @@ const COPY: Record<"ar" | "fr" | "en", ArticleCopy> = {
         body: "You set the pickup and return dates and add any options you choose. The total is calculated before you send, so there is no surprise at the end.",
       },
       {
-        title: "Send the documents",
-        body: "At the booking step you attach your ID card and driving licence (for a car). If you have an account, it has to be verified before the booking flow opens.",
+        title: "The documents, in person",
+        body: "Before the vehicle is handed over, the customer presents their driving licence and their national identity card or passport directly to the agency, in person. The platform does not receive these documents, does not store them, and asks for no image of them.",
       },
       {
         title: "Instant confirmation or a request",
@@ -180,7 +180,7 @@ const COPY: Record<"ar" | "fr" | "en", ArticleCopy> = {
     notesTitle: "Two things to know",
     notes: [
       "Without an account you can send a lightweight inquiry to the agency, with no documents and no booking record — useful for asking a question before you pay.",
-      "The documents you send are used only by the agency to check the file before handover; they are not published or publicly visible.",
+      "The documents are shown to the agency in person before handover. The platform does not receive them, does not store them, and asks for no image.",
     ],
     ctaTitle: "Ready to try it?",
     ctaBody: "See the available offers and read the terms on each car page before you book.",

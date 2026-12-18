@@ -32,7 +32,7 @@ ALTUSplace منصة إلكترونية مغربية للوساطة الإعلا�
 في حالة خلاف، يمكن للزبون فتح شكاية من مركز الدعم، وتتوسط المنصة بين الطرفين دون أن تكون طرفاً في الأداء.
 
 ## 6. الوثائق والتحقق من الهوية
-قبل تسليم السيارة، يرسل الزبون عبر المنصة صورة رخصة السياقة وصورة البطاقة الوطنية أو جواز السفر. تخزن الوثائق بشكل آمن عند مزود الاستضافة، ولا يتوصل بها إلا الوكالة التي اختارها الزبون، ولا تستعمل إلا للتحقق من الهوية وإتمام الكراء. تحذفها المنصة في أجل أقصاه ثلاثة أشهر بعد نهاية الكراء، وتحذفها الوكالة بعد انتهاء العلاقة.
+قبل تسليم السيارة، يعرض الزبون رخصة السياقة والبطاقة الوطنية أو جواز السفر على الوكالة مباشرة، في عين المكان. المنصة ما كتاخدش هاد الوثائق، ما كتخزنهاش، وما كتطلبش من الزبون يرفع أي صورة ديالها.
 
 ## 7. التأمين والمسؤولية
 
@@ -90,7 +90,7 @@ La plateforme ne rembourse aucun montant puisqu'elle n'en encaisse aucun. Toute 
 En cas de désaccord, le client peut ouvrir un litige depuis le centre d'aide ; la plateforme intervient comme médiatrice entre les parties, sans être partie au paiement.
 
 ## 6. Documents et vérification d'identité
-Avant la remise du véhicule, le client transmet via la plateforme une photo de son permis de conduire et une photo de sa carte d'identité nationale ou de son passeport. Les documents sont conservés de façon sécurisée chez le prestataire d'hébergement, transmis uniquement à l'agence choisie par le client et utilisés seulement pour vérifier son identité et conclure la location. La plateforme les supprime au plus tard trois mois après la fin de la location ; l'agence les supprime à la fin de la relation.
+Avant la remise du véhicule, le client présente son permis de conduire et sa carte d'identité nationale ou son passeport directement à l'agence, en personne. La plateforme ne reçoit pas ces documents, ne les conserve pas et ne demande aucune image.
 
 ## 7. Assurance et responsabilité
 
@@ -116,8 +116,11 @@ Les versions arabe, française et anglaise des présentes conditions ont la mêm
 
 <!--
   Source: legal department text of 2026-12-15. This page replaces /terms,
-  /conditions-utilisation and /refunds-cancellations. Article 6 is the upload
-  variant: the site still uploads the licence and the CIN.
+  /conditions-utilisation and /refunds-cancellations. Article 6 states the
+  current policy: the documents are shown to the agency in person, the platform
+  receives nothing, stores nothing and asks for no image. Do not reintroduce
+  upload or retention wording here unless the site starts collecting documents
+  again.
 
   PENDING (owner's details, deliberately not rendered): full name or company,
   address, e-mail, phone, CNDP declaration number, and the last-updated date.
@@ -160,7 +163,7 @@ In case of disagreement, the customer can open a complaint from the support cent
 
 ## 6. Documents and identity verification
 
-Before the vehicle is handed over, the customer sends through the platform a photo of their driving licence and a photo of their national identity card or passport. The documents are stored securely at the hosting provider, are received only by the agency the customer chose, and are used only to verify identity and complete the rental. The platform deletes them no later than three months after the end of the rental, and the agency deletes them after the end of the relationship.
+Before the vehicle is handed over, the customer presents their driving licence and their national identity card or passport directly to the agency, in person. The platform does not receive these documents, does not store them, and asks for no image of them.
 
 ## 7. Insurance and liability
 
