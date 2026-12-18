@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useBreadcrumbLabel } from "@/lib/breadcrumbLabel";
 import { Link } from "wouter";
 import { ArrowRight, CheckCircle2, Info } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -216,6 +217,8 @@ export default function BlogArticleAgencyPrepPage() {
   const lang: "ar" | "fr" | "en" =
     language === "fr" || language === "en" ? language : "ar";
   const copy = COPY[lang];
+  // The trail ends with the article's own title.
+  useBreadcrumbLabel(copy.title);
 
   useSEO({
     title: copy.title,

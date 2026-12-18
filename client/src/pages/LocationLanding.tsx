@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from "react";
+import { useBreadcrumbLabel } from "@/lib/breadcrumbLabel";
 import { Link, useRoute } from "wouter";
 import { ArrowRight, Car, MapPin, ShieldCheck } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -13,6 +14,7 @@ import {
   MOROCCO_REGIONS,
   cityFromSlug,
   slugForCity,
+  cityLabel,
   cityLabelFr,
   matchListingCity,
 } from "@/data/moroccoCities";
@@ -90,6 +92,7 @@ function CityLocationPage({ city, canonicalPath: canonicalPathProp }: { city: st
   const slug = slugForCity(city);
   const isArabic = language === "ar";
   const cityNameFr = cityLabelFr(city);
+  useBreadcrumbLabel(cityLabel(city, language));
   // The /city/:slug marketing routes canonicalize to themselves; the legacy
   // /locations/:slug pages keep pointing at their own canonical path.
   const cityPath = canonicalPathProp ?? `/city/${slug}`;

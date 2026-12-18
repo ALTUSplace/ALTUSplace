@@ -2,6 +2,7 @@ import { Link, useLocation } from "wouter";
 import { ChevronLeft, Home } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { classifySpaPath } from "@shared/routes/spaPaths";
+import { useBreadcrumbLabelValue } from "@/lib/breadcrumbLabel";
 
 const routeNames: Record<string, Record<string, string>> = {
   "/": {
@@ -136,10 +137,24 @@ const routeNames: Record<string, Record<string, string>> = {
     fr: "Agences",
     en: "Agencies"
   },
+  // `/car` and `/property` are detail-page families with no page of their own.
+  // They were missing from this map, so the middle crumb fell through to the
+  // slug humaniser and printed the English word "Car" / "Property" inside an
+  // Arabic or French trail.
   "/car": {
     ar: "السيارات",
     fr: "Voitures",
     en: "Cars"
+  },
+  "/property": {
+    ar: "العقارات",
+    fr: "Immobilier",
+    en: "Property"
+  },
+  "/properties": {
+    ar: "العقارات",
+    fr: "Immobilier",
+    en: "Property"
   },
   "/owner-login": {
     ar: "دخول المالكين",
@@ -241,6 +256,8 @@ const KNOWN_ROOTS = new Set<string>([
 export default function BreadcrumbNav() {
   const [location] = useLocation();
   const { t, language } = useLanguage();
+  // The page's own name, when it registered one (listing title, city, article).
+  const pageLabel = useBreadcrumbLabelValue();
   if (location === "/") return null;
 
   const pathSegments = location.split("/").filter(Boolean);
@@ -261,6 +278,12 @@ export default function BreadcrumbNav() {
       path: hasPage ? currentPath : null,
     });
   });
+
+  // The last crumb is the page itself: its own name when it has one, otherwise
+  // the family label from the map.
+  if (pageLabel && items.length > 1) {
+    items[items.length - 1] = { label: pageLabel, path: null };
+  }
 
   return (
     <nav aria-label={t("search")} className="bg-muted/30 border-b border-border/50 py-2.5 px-4 md:px-8 mb-6" dir={language === "ar" ? "rtl" : "ltr"}>

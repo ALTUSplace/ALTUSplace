@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useBreadcrumbLabel } from "@/lib/breadcrumbLabel";
 import { useIsMobile } from "@/hooks/useMobile";
 import { Link, useLocation, useParams, useSearch } from "wouter";
 import {
@@ -175,6 +176,7 @@ export default function PropertyDetailWithVideo() {
     ? listing.titleFr
     : (listing?.title || (language === "fr" ? "Détails de l'annonce" : "تفاصيل الإعلان"));
   const arabicTitle = listing?.title || "";
+  useBreadcrumbLabel(title || arabicTitle);
   const description = language === "fr" && listing?.descriptionFr
     ? listing.descriptionFr
     : (listing?.description || (language === "fr" ? "Aucune description fournie par le propriétaire." : language === "en" ? "No description provided by the owner." : "لم يضف المالك وصفاً لهذا الإعلان بعد."));
