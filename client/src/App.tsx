@@ -38,6 +38,8 @@ const ConditionsUtilisationPage = lazy(() => import('./pages/ConditionsUtilisati
 const RefundsCancellationsPage = lazy(() => import('./pages/RefundsCancellations'));
 const PolitiqueConfidentialitePage = lazy(() => import('./pages/PolitiqueConfidentialite'));
 const MentionsLegalesPage = lazy(() => import('./pages/MentionsLegales'));
+const FaqPage = lazy(() => import('./pages/Faq'));
+const ContactPage = lazy(() => import('./pages/Contact'));
 const AddCarPage = lazy(() => import("./pages/AddCar"));
 const MyBookingsPage = lazy(() => import("./pages/MyBookings"));
 const HelpPage = lazy(() => import("./pages/Help"));
@@ -238,6 +240,10 @@ function Router({ location }: { location: string }) {
       <Route path="/conditions-utilisation" component={ConditionsUtilisationPage} />
       <Route path="/politique-confidentialite" component={PolitiqueConfidentialitePage} />
       <Route path="/mentions-legales" component={MentionsLegalesPage} />
+      {/* Public FAQ and contact pages: the audit found /faq 404 and /contact
+          only redirecting to /about. Both are trilingual documents now. */}
+      <Route path="/faq" component={FaqPage} />
+      <Route path="/contact" component={ContactPage} />
       {/* The footer links to this page by name, so it opens a real page again
           instead of bouncing to the terms text. */}
       <Route path="/refunds-cancellations">{() => <Suspense fallback={<PageLoader />}><RefundsCancellationsPage /></Suspense>}</Route>

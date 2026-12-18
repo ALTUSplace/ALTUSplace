@@ -247,6 +247,18 @@ const STATIC_ROUTES = [
     description: "المعلومات القانونية لمنصة ALTUSplace: الناشر، النشاط، الاستضافة، الملكية الفكرية والقانون المغربي المطبق.",
   },
   {
+    path: "/faq",
+    file: "faq/index.html",
+    title: "الأسئلة الشائعة | ALTUSplace",
+    description: "أجوبة عن شروط الكراء، تأكيد الحجز، الوكالات الشريكة والتواصل مع الدعم فـ ALTUSplace.",
+  },
+  {
+    path: "/contact",
+    file: "contact/index.html",
+    title: "اتصل بنا | ALTUSplace",
+    description: "كيفاش تتواصل مع ALTUSplace: البريد الإلكتروني للدعم ونموذج الدعم من حسابك.",
+  },
+  {
     path: "/refunds-cancellations",
     file: "refunds-cancellations/index.html",
     title: "سياسة الإلغاء والاسترداد | ALTUSplace",

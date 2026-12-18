@@ -33,6 +33,8 @@ const NO_H1_PAGES: Record<string, string> = {
   "ComponentShowcase.tsx": "unreferenced dev-only component gallery.",
   "ConditionsUtilisation.tsx":
     "delegates to LegalDocPage with legal/conditions-utilisation.md, which starts with '# '.",
+  "Faq.tsx":
+    "delegates to LegalDocPage with legal/faq.md, which starts with '# '.",
   "MentionsLegales.tsx":
     "delegates to LegalDocPage with legal/mentions-legales.md, which starts with '# '.",
   "PolitiqueConfidentialite.tsx":

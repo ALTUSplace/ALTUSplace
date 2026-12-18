@@ -98,6 +98,14 @@ const LEGAL_PAGES: Record<string, { title: string; description: string }> = {
     title: "الإعلان القانوني | ALTUSplace",
     description: "المعلومات القانونية لمنصة ALTUSplace: الناشر، النشاط، الاستضافة، الملكية الفكرية والقانون المغربي المطبق.",
   },
+  "/faq": {
+    title: "الأسئلة الشائعة | ALTUSplace",
+    description: "أجوبة عن شروط الكراء، تأكيد الحجز، الوكالات الشريكة والتواصل مع الدعم فـ ALTUSplace.",
+  },
+  "/contact": {
+    title: "اتصل بنا | ALTUSplace",
+    description: "كيفاش تتواصل مع ALTUSplace: البريد الإلكتروني للدعم ونموذج الدعم من حسابك.",
+  },
   "/refunds-cancellations": {
     title: "سياسة الإلغاء والاسترداد | ALTUSplace",
     description: "يظهر مبلغ تأكيد الحجز باعتباره رسوماً للخدمة التقنية والربط. قبل الدفع، يجب على الزبون مراجعة شروط الإلغاء الخاصة بالحجز.",
