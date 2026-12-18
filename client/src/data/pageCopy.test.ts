@@ -6,9 +6,21 @@ const ARABIC = /[\u0600-\u06FF]/;
 const LANGS = ["ar", "fr", "en"] as const;
 
 describe("city and route page copy", () => {
-  it("carries every batch-1 slug", () => {
+  it("carries a copy block for every city slug the site links to", () => {
     expect(Object.keys(CITY_PAGE_COPY).sort()).toEqual(
-      ["agadir", "berrechid", "casablanca", "deroua", "marrakech", "mohammed-v-airport-car-rental", "nouaceur", "tanger"].sort(),
+      [
+        "agadir",
+        "berrechid",
+        "casablanca",
+        "deroua",
+        "fes",
+        "marrakech",
+        "marrakech-car-rental",
+        "mohammed-v-airport-car-rental",
+        "nouaceur",
+        "rabat",
+        "tanger",
+      ].sort(),
     );
     expect(Object.keys(ROUTE_PAGE_COPY).sort()).toEqual(
       ["casablanca-agadir", "casablanca-marrakech", "casablanca-tanger", "marrakech-agadir", "marrakech-essaouira"].sort(),
