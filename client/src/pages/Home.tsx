@@ -12,6 +12,9 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { LeadCaptureCard } from '@/components/ui/LeadCaptureCard';
 import { useFavorites } from '@/hooks/useFavorites';
 import { SearchBar } from '@/components/SearchBar';
+import HomeE1 from '@/pages/HomeE1';
+import HomeE2 from '@/pages/HomeE2';
+import HomeE3 from '@/pages/HomeE3';
 import { isCarCategory, isPropertyCategory } from '@/lib/categories';
 import { resolveCitySlug, cityLabel } from '@/data/moroccoCities';
 import { localizedTitle, originalLanguageProps } from '@/lib/i18n/listingContent';
@@ -144,6 +147,14 @@ export default function Home() {
       : `/property/${item.id}`;
     return `${base}?startDate=${dealStart}&endDate=${dealEnd}`;
   };
+
+  // Three Direction E studies live behind `?hero=e1|e2|e3` until one is chosen.
+  if (typeof window !== 'undefined') {
+    const hero = new URLSearchParams(window.location.search).get('hero');
+    if (hero === 'e1' || hero === 'e') return <HomeE1 />;
+    if (hero === 'e2') return <HomeE2 />;
+    if (hero === 'e3') return <HomeE3 />;
+  }
 
   return (
     <div className="min-h-screen bg-bg-base text-ink-primary flex flex-col" dir={direction}>
@@ -414,14 +425,14 @@ export default function Home() {
 
         {/* Asymmetric bento: full-width fleet panel */}
         <div className="grid grid-cols-1 gap-5">
-          <Link href="/search?type=car" className="md:col-span-3 group relative flex flex-col justify-between overflow-hidden bg-ink-primary dark:bg-[#1C1C1E] text-white p-6 md:p-9 rounded-lg shadow-lg min-h-[26rem]">
+          <Link href="/search?type=car" className="md:col-span-3 group relative flex flex-col justify-between overflow-hidden bg-ink-primary on-inverse p-6 md:p-9 rounded-lg shadow-lg min-h-[26rem]">
             <div className="absolute -right-16 -top-16 h-56 w-56 rotate-12 corner-cut-sm bg-accent-clay/15" aria-hidden="true" />
             <div className="relative z-10 space-y-5 max-w-lg">
               <div className="w-12 h-12 corner-cut-sm bg-accent-clay flex items-center justify-center text-[var(--primary-ink)] shadow-[var(--shadow-clay)]">
                 <Car className="w-6 h-6" />
               </div>
               <h3 className="text-2xl md:text-3xl font-bold leading-tight">{t('bentoFleetTitle')}</h3>
-              <p className="text-white/70 text-sm leading-relaxed">{t('bentoFleetDescription')}</p>
+              <p className="on-inverse-muted text-sm leading-relaxed">{t('bentoFleetDescription')}</p>
               <span className="b2-press corner-cut-sm inline-flex items-center gap-2 rounded-sm bg-accent-clay px-5 py-2.5 text-xs font-extrabold text-[var(--primary-ink)] transition-colors group-hover:bg-accent-clay-hover shadow-[var(--shadow-clay)]">
                 {t('browseCarsAvailable')}
                 {/* "forward" affordance: the glyph has to point the way the reader
@@ -587,11 +598,11 @@ export default function Home() {
       <FAQSection />
 
       {/* Trust & Features Banner */}
-      <section className="py-12 md:py-16 bg-ink-primary dark:bg-[#1C1C1E] text-white">
+      <section className="py-12 md:py-16 bg-ink-primary on-inverse">
         <div className="container mx-auto max-w-6xl px-4">
           <div className="mb-8 text-center md:mb-12">
-            <span className="section-index justify-center text-white/60">ALTUSplace</span>
-            <h2 className="mt-3 text-2xl font-bold text-white md:text-3xl">{t('trustSectionTitle')}</h2>
+            <span className="section-index justify-center on-inverse-muted">ALTUSplace</span>
+            <h2 className="mt-3 text-2xl font-bold text-bg-base md:text-3xl">{t('trustSectionTitle')}</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-10">
             <div className="flex flex-col items-center text-center space-y-3">
@@ -599,21 +610,21 @@ export default function Home() {
                 <ShieldCheck className="w-7 h-7" />
               </div>
               <h3 className="font-bold text-base md:text-lg">{t('trustTitle1')}</h3>
-              <p className="text-xs text-white/70 max-w-xs leading-relaxed">{t('trustDesc1')}</p>
+              <p className="text-xs on-inverse-muted max-w-xs leading-relaxed">{t('trustDesc1')}</p>
             </div>
-            <div className="flex flex-col items-center text-center space-y-3 md:border-s md:border-e md:border-white/10">
+            <div className="flex flex-col items-center text-center space-y-3 md:border-s md:border-e md:on-inverse-hairline">
               <div className="w-13 h-13 p-3 corner-cut-sm bg-accent-clay flex items-center justify-center text-[var(--primary-ink)] shadow-[var(--shadow-clay)]">
                 <Award className="w-7 h-7" />
               </div>
               <h3 className="font-bold text-base md:text-lg">{t('trustTitle2')}</h3>
-              <p className="text-xs text-white/70 max-w-xs leading-relaxed">{t('trustDesc2')}</p>
+              <p className="text-xs on-inverse-muted max-w-xs leading-relaxed">{t('trustDesc2')}</p>
             </div>
             <div className="flex flex-col items-center text-center space-y-3">
               <div className="w-13 h-13 p-3 corner-cut-sm bg-accent-clay flex items-center justify-center text-[var(--primary-ink)] shadow-[var(--shadow-clay)]">
                 <Clock className="w-7 h-7" />
               </div>
               <h3 className="font-bold text-base md:text-lg">{t('trustTitle3')}</h3>
-              <p className="text-xs text-white/70 max-w-xs leading-relaxed">{t('trustDesc3')}</p>
+              <p className="text-xs on-inverse-muted max-w-xs leading-relaxed">{t('trustDesc3')}</p>
             </div>
           </div>
         </div>
