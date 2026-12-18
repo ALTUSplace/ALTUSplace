@@ -25,7 +25,20 @@ const OWNER_ID = 44;
 const LISTING_ID = 7;
 const REASON = "blurry photo";
 
-const queueRow = { id: LISTING_ID, ownerId: OWNER_ID, title: "Dacia Duster", status: "Pending", category: "car" };
+// Publication needs three uploaded photos since 2026-12-18, so the moderation
+// fixture carries a real gallery.
+const queueRow = {
+  id: LISTING_ID,
+  ownerId: OWNER_ID,
+  title: "Dacia Duster",
+  status: "Pending",
+  category: "car",
+  images: [
+    "/storage/users/1248/listings/a.jpg",
+    "/storage/users/1248/listings/b.jpg",
+    "/storage/users/1248/listings/c.jpg",
+  ],
+};
 
 /**
  * A drizzle fake that records every write and, critically, every *projection*
@@ -197,7 +210,24 @@ describe("audit feed readers project notes", () => {
   it("agency.recentActivity asks the database for the notes column", async () => {
     // The agency feed returns early when the owner has no listings, so the fake
     // must hand back one or the audit select is never reached.
-    const fake = makeFakeDb((table) => (table === listings ? [{ id: LISTING_ID }] : table === bookings ? [] : []));
+    const fake = makeFakeDb((table) =>
+      table === listings
+        ? [{
+            id: LISTING_ID,
+            title: "Dacia Duster",
+            category: "car",
+            status: "Pending",
+            // Publication needs three uploaded photos since 2026-12-18.
+            images: [
+              "/storage/users/1248/listings/a.jpg",
+              "/storage/users/1248/listings/b.jpg",
+              "/storage/users/1248/listings/c.jpg",
+            ],
+          }]
+        : table === bookings
+          ? []
+          : [],
+    );
     useDb(fake);
 
     await appRouter.createCaller(context("owner")).agency.recentActivity();

@@ -161,12 +161,22 @@ const createInput = {
   city: "Casablanca",
 };
 
+// A listing can only be published with three uploaded photos (owner's rule,
+// 2026-12-18), so the moderation fixtures carry a real gallery.
+const GALLERY = [
+  "/storage/users/1248/listings/duster-1.jpg",
+  "/storage/users/1248/listings/duster-2.jpg",
+  "/storage/users/1248/listings/duster-3.jpg",
+];
+
 const queueRow = {
   id: LISTING_ID,
   ownerId: OWNER_ID,
   title: "Dacia Duster",
   status: "Pending",
   category: "car",
+  images: GALLERY,
+  imageUrl: GALLERY[0],
 };
 
 /** The single listings write a procedure performed, ignoring audit-log inserts. */
@@ -234,7 +244,7 @@ describe("moderation flow — listings are reviewed before they are public", () 
   });
 
   it("publishes a listing when an admin explicitly sets Published", async () => {
-    const fake = makeFakeDb(() => [{ status: "Pending", isFeatured: false }]);
+    const fake = makeFakeDb(() => [{ ...queueRow, status: "Pending", isFeatured: false }]);
     useDb(fake);
 
     await appRouter.createCaller(context("admin")).admin.moderateListing({
