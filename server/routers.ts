@@ -1,4 +1,6 @@
 import { COOKIE_NAME } from "@shared/const";
+import { assertPublishable, isPublicStatus, listingPhotos } from "./listingPublication";
+import { isImageScreenConfigured } from "./imageVerification";
 import { computeWeightedOverall } from "@shared/rating";
 import { normalizeWaNumber, whatsappNumberSchema } from "@shared/whatsapp";
 import { randomUUID } from "node:crypto";
@@ -1223,6 +1225,12 @@ export const appRouter = router({
         if (!db) throw new Error('Database unavailable');
         const [before] = await db.select({ status: listings.status, isFeatured: listings.isFeatured, ownerId: listings.ownerId }).from(listings).where(eq(listings.id, input.listingId)).limit(1);
         if (!before) throw new TRPCError({ code: 'NOT_FOUND', message: 'الإعلان غير موجود.' });
+        // No photo, no publication — on this path and on every other one.
+        if (isPublicStatus(input.status)) {
+          const [publishTarget] = await db.select({ id: listings.id, title: listings.title, category: listings.category, images: listings.images, imageUrl: listings.imageUrl }).from(listings).where(eq(listings.id, input.listingId)).limit(1);
+          // Same rule as toggleAvailability: the agency's own status flip is not a review.
+          assertPublishable(publishTarget ?? {}, { byHuman: true, screenConfigured: isImageScreenConfigured() });
+        }
         await db.update(listings).set({ status: input.status, ...(input.isFeatured === undefined ? {} : { isFeatured: input.isFeatured }) }).where(eq(listings.id, input.listingId));
         // Photos are public only while a public listing references them (see
         // storageProxy.canReadListingMedia). Drop the cached key set so an
@@ -1300,11 +1308,14 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new Error('Database unavailable');
         const { amenities, status, isFeatured, ownerId, ...rest } = input;
+        const targetStatus = status ?? 'Published';
+        // An admin creating a listing must not publish one without a photo either.
+        if (isPublicStatus(targetStatus)) assertPublishable({ category: rest.category, images: (rest as { images?: string[] }).images, imageUrl: rest.imageUrl }, { byHuman: true, screenConfigured: isImageScreenConfigured() });
         const [inserted] = await db.insert(listings).values({
           ...rest,
           ownerId: ownerId ?? ctx.user.id,
           isFeatured: isFeatured ?? false,
-          status: status ?? 'Published',
+          status: targetStatus,
           amenities: amenities?.length ? amenities.join(',') : null,
         }).returning({ insertId: listings.id });
         const listingId = Number(inserted.insertId);
@@ -1620,7 +1631,10 @@ export const appRouter = router({
         return db.select({
           id: listings.id, title: listings.title, category: listings.category,
           status: listings.status, pricePerDay: listings.pricePerDay, pricePerMonth: listings.pricePerMonth,
-          imageUrl: listings.imageUrl, city: listings.city, isFeatured: listings.isFeatured, createdAt: listings.createdAt,
+          imageUrl: listings.imageUrl,
+          // A reviewer judging photos needs every one of them, not just the first.
+          images: listings.images,
+          city: listings.city, isFeatured: listings.isFeatured, createdAt: listings.createdAt,
           ownerId: listings.ownerId, ownerName: users.name, ownerEmail: users.email, ownerAgencyName: users.agencyName,
         }).from(listings).leftJoin(users, eq(listings.ownerId, users.id))
           .where(eq(listings.status, 'Pending')).orderBy(asc(listings.createdAt)).limit(100);
@@ -1640,6 +1654,10 @@ export const appRouter = router({
             throw new TRPCError({ code: 'CONFLICT', message: `الإعلان محسوم بالفعل (${before.status}).` });
           }
           const nextStatus = input.action === 'approve' ? 'Approved' : 'Rejected';
+          if (isPublicStatus(nextStatus)) {
+            const [publishTarget] = await db.select({ id: listings.id, title: listings.title, category: listings.category, images: listings.images, imageUrl: listings.imageUrl }).from(listings).where(eq(listings.id, input.listingId)).limit(1);
+            assertPublishable(publishTarget ?? {}, { byHuman: true, screenConfigured: isImageScreenConfigured() });
+          }
           await db.update(listings).set({ status: nextStatus }).where(eq(listings.id, input.listingId));
           await writeAuditLog({
             actorId: ctx.user!.id, action: `listing.${input.action === 'approve' ? 'approved' : 'rejected'}`,
@@ -1754,6 +1772,9 @@ export const appRouter = router({
         return {
           db: { ok: dbOk, latencyMs: dbOk ? dbLatencyMs : null },
           whatsapp: { ...whatsapp, configured: Boolean(token && phoneNumberId), webhookConfigured: false },
+          // Whether the automated photo screen is running. When false, photos are
+          // accepted unverified and those listings wait for a human review.
+          imageScreen: { configured: isImageScreenConfigured() },
           timestamp: new Date().toISOString(),
           uptimeSeconds: Math.round(process.uptime()),
         };
@@ -2205,6 +2226,12 @@ export const appRouter = router({
         const owned = await db.select({ id: listings.id, status: listings.status }).from(listings).where(and(eq(listings.id, input.listingId), eq(listings.ownerId, ctx.user!.id))).limit(1);
         if (!owned[0]) throw new TRPCError({ code: "NOT_FOUND", message: "الإعلان غير موجود ضمن ممتلكاتك." });
         const status = input.available ? "Available" : "Rented";
+        if (isPublicStatus(status)) {
+          const [publishTarget] = await db.select({ id: listings.id, title: listings.title, category: listings.category, images: listings.images, imageUrl: listings.imageUrl }).from(listings).where(eq(listings.id, input.listingId)).limit(1);
+          // An agency flipping its own availability is not a photo review: with the
+          // screen off this only succeeds if a person already approved it.
+          assertPublishable(publishTarget ?? {}, { byHuman: false, screenConfigured: isImageScreenConfigured() });
+        }
         await db.update(listings).set({ status }).where(and(eq(listings.id, input.listingId), eq(listings.ownerId, ctx.user!.id)));
         await writeAuditLog({ actorId: ctx.user!.id, action: "listing.availability.updated", entityType: "listing", entityId: input.listingId, beforeData: { status: owned[0].status }, afterData: { status } });
         return { success: true as const, status };
@@ -2217,6 +2244,10 @@ export const appRouter = router({
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
         const owned = await db.select({ id: listings.id, status: listings.status }).from(listings).where(and(eq(listings.id, input.listingId), eq(listings.ownerId, ctx.user!.id))).limit(1);
         if (!owned[0]) throw new TRPCError({ code: "NOT_FOUND", message: "الإعلان غير موجود ضمن ممتلكاتك." });
+        if (isPublicStatus(input.status)) {
+          const [publishTarget] = await db.select({ id: listings.id, title: listings.title, category: listings.category, images: listings.images, imageUrl: listings.imageUrl }).from(listings).where(eq(listings.id, input.listingId)).limit(1);
+          assertPublishable(publishTarget ?? {}, { byHuman: false, screenConfigured: isImageScreenConfigured() });
+        }
         await db.update(listings).set({ status: input.status }).where(and(eq(listings.id, input.listingId), eq(listings.ownerId, ctx.user!.id)));
         await writeAuditLog({ actorId: ctx.user!.id, action: "listing.fleet_status.updated", entityType: "listing", entityId: input.listingId, beforeData: { status: owned[0].status }, afterData: { status: input.status } });
         return { success: true as const, status: input.status };
@@ -2830,7 +2861,13 @@ export const appRouter = router({
             ne(bookings.id, input.bookingId),
           )).limit(1);
           if (otherActive.length === 0) {
-            await db.update(listings).set({ status: "Available" }).where(eq(listings.id, bookingRow.listingId));
+            // A cancellation frees the listing back to the catalogue — but not if
+            // its photos were removed in the meantime. It goes back to Pending
+            // instead: an automatic transition must not publish a photo-less card,
+            // and throwing here would strand the booking cancellation.
+            const [freed] = await db.select({ id: listings.id, title: listings.title, category: listings.category, images: listings.images, imageUrl: listings.imageUrl }).from(listings).where(eq(listings.id, bookingRow.listingId)).limit(1);
+            const photos = freed ? listingPhotos(freed) : [];
+            await db.update(listings).set({ status: photos.length > 0 ? "Available" : "Pending" }).where(eq(listings.id, bookingRow.listingId));
           }
         }
         return { success: true };

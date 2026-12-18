@@ -83,15 +83,40 @@ function readAssistantJson(result: Awaited<ReturnType<typeof invokeLLM>>) {
   };
 }
 
+let unconfiguredLogged = false;
+
+/** Says once per process, loudly, that the screen is not running. */
+function logUnconfiguredOnce(): void {
+  if (unconfiguredLogged) return;
+  unconfiguredLogged = true;
+  console.error(
+    "[ImageVerification] BUILT_IN_FORGE_API_KEY is not set. The photo screen is NOT running: " +
+      "uploads are accepted as unverified and those listings cannot be published automatically — " +
+      "they go to human review. Set the key to turn the screen on.",
+  );
+}
+
+/** Whether the automated photo screen is running at all. */
+export function isImageScreenConfigured(): boolean {
+  return Boolean(ENV.forgeApiKey);
+}
+
 export async function verifyOriginalListingImage(input: {
   base64: string;
   mimeType: "image/jpeg" | "image/png" | "image/webp";
 }): Promise<ImageVerificationResult> {
   if (!ENV.forgeApiKey) {
-    // No AI verification backend configured (BUILT_IN_FORGE_API_KEY missing).
-    // Fall back to manual acceptance so listing creation/updates keep working;
-    // the HMAC proof is still issued per-owner/per-image and validated on create/update.
-    return { accepted: true, confidence: 0, reasons: ["manual"] };
+    // No verification backend configured (BUILT_IN_FORGE_API_KEY missing).
+    //
+    // This used to accept every image with reasons ["manual"], which meant the
+    // gate passed everything while everyone believed it was checking. A gate
+    // that fails open is worse than no gate. It now refuses, and says why, so
+    // the missing configuration is visible instead of silent.
+    // Fail to a human, not to a wall. The photo is accepted so an agency can
+    // still upload and submit, but it is flagged as unverified, and the
+    // publication gate refuses to publish it automatically: a person has to look.
+    logUnconfiguredOnce();
+    return { accepted: true, confidence: 0, reasons: ["verification_unavailable"] };
   }
   try {
     const result = await invokeLLM({
