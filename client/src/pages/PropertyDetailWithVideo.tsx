@@ -388,6 +388,22 @@ export default function PropertyDetailWithVideo() {
     contactableWhatsAppNumber(listing),
     t("waMessage").replace("{title}", listing.title).replace("{city}", listing.city),
   );
+  // Why there is no contact button, or null when there is one. Null, not a
+  // string, so the desktop card and the phone bar cannot print this sentence on
+  // a live listing that has a working number.
+  const contactNote = whatsappUrl
+    ? null
+    : listing.isDemo
+      ? language === "fr"
+        ? "Annonce de démonstration : le contact avec l'agence n'est pas actif."
+        : language === "en"
+          ? "Demo listing: contact with the agency is not active."
+          : "هاد الإعلان عرض تجريبي، والتواصل مع الوكالة ماشي خدام فيه."
+      : language === "fr"
+        ? "Aucun numéro d'agence n'est publié sur cette annonce."
+        : language === "en"
+          ? "No agency number is published on this listing."
+          : "ما كاينش رقم ديال الوكالة فهاد الإعلان.";
 
   const handleProceedToCheckout = () => {
     if (periodMode === "monthly") {
@@ -619,21 +635,11 @@ export default function PropertyDetailWithVideo() {
           <MessageCircle className="size-4" aria-hidden="true" />
           {t("waContactAgency")}
         </a>
-      ) : (
+      ) : contactNote ? (
         <p className="w-full rounded-xl border border-dashed border-border-default px-4 py-3 text-center text-[11px] font-bold text-ink-secondary">
-          {listing.isDemo
-            ? language === "fr"
-              ? "Annonce de démonstration : le contact avec l'agence n'est pas actif."
-              : language === "en"
-                ? "Demo listing: contact with the agency is not active."
-                : "هاد الإعلان عرض تجريبي، والتواصل مع الوكالة ماشي خدام فيه."
-            : language === "fr"
-              ? "Aucun numéro d'agence n'est publié sur cette annonce."
-              : language === "en"
-                ? "No agency number is published on this listing."
-                : "ما كاينش رقم ديال الوكالة فهاد الإعلان."}
+          {contactNote}
         </p>
-      )}
+      ) : null}
       <p className="text-center text-[11px] leading-relaxed text-ink-secondary">
         <Link to="/refunds-cancellations" className="font-semibold text-accent-clay hover:underline">
           {t("refundsCancellations")}
@@ -957,6 +963,14 @@ export default function PropertyDetailWithVideo() {
                   </SheetContent>
                 </Sheet>
               </div>
+              {/* The phone bar is the only contact surface at 390: with no
+                  destination it says why, instead of showing nothing. The drawer
+                  above only exists while it is open, so this cannot live there. */}
+              {contactNote && (
+                <p className="mt-2 rounded-xl border border-dashed border-border-default px-3 py-2 text-center text-[11px] font-bold text-ink-secondary">
+                  {contactNote}
+                </p>
+              )}
             </div>
           ) : (
             /* 6 — Sticky booking panel: price, dates and CTA stay reachable. */
