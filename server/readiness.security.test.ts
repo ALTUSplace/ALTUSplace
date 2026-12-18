@@ -6,6 +6,26 @@ import { describe, expect, it, vi } from "vitest";
 const root = resolve(import.meta.dirname, "..");
 const read = (relativePath: string) => readFileSync(resolve(root, relativePath), "utf8");
 
+
+/**
+ * The `max` inside ONE limiter's own declaration.
+ *
+ * These assertions used to read `/nameLimiter[\s\S]*?max:\s*N/`, a lazy match
+ * that runs past the limiter it names and finds any later `max:` in the file. On
+ * 18 Dec the payment budget went 5 -> 10 and the assertion still passed, because
+ * it matched `max: 500` on `publicReadLimiter` further down. A limit "guarded" by
+ * a pattern that can match anything is guarded by nothing.
+ */
+const limiterMax = (name: string): number | null => {
+  const security = read("server/_core/security.ts");
+  const start = security.indexOf(`export const ${name} = createRateLimiter({`);
+  if (start === -1) return null;
+  const end = security.indexOf("});", start);
+  if (end === -1) return null;
+  const match = security.slice(start, end).match(/max:\s*(\d+)/);
+  return match ? Number(match[1]) : null;
+};
+
 describe("final readiness security audit", () => {
   it("requires a server-issued image proof before direct publication", () => {
     const routers = read("server/routers.ts");
@@ -41,15 +61,16 @@ describe("final readiness security audit", () => {
 
   it("enforces tiered rate limits (strict 5/min, session 300/min, public 500/min, media 240/min, health exempt)", () => {
     const security = read("server/_core/security.ts");
-    expect(security).toMatch(/authStrictLimiter[\s\S]*?max:\s*5/);
-    // Raised from 5 on 18 Dec: 5/min per instance refused an agency working a
-    // queue, and the in-memory fallback made the real budget unpredictable.
-    expect(security).toMatch(/bookingStrictLimiter[\s\S]*?max:\s*20/);
-    expect(security).toMatch(/paymentStrictLimiter[\s\S]*?max:\s*5/);
+    expect(limiterMax("authStrictLimiter")).toBe(5);
+    // Raised 5 -> 20 on 18 Dec: 5/min per instance refused an agency
+    // answering a booking request, and the in-memory fallback made the
+    // budget unpredictable.
+    expect(limiterMax("bookingStrictLimiter")).toBe(20);
+    expect(limiterMax("paymentStrictLimiter")).toBe(10);
     // C5: tiers replace the single 100/15min budget that starved normal reads.
-    expect(security).toMatch(/publicReadLimiter[\s\S]*?max:\s*500/);
-    expect(security).toMatch(/sessionReadLimiter[\s\S]*?max:\s*300/);
-    expect(security).toMatch(/standardApiLimiter[\s\S]*?max:\s*300/);
+    expect(limiterMax("publicReadLimiter")).toBe(500);
+    expect(limiterMax("sessionReadLimiter")).toBe(300);
+    expect(limiterMax("standardApiLimiter")).toBe(300);
     expect(security).not.toMatch(/max:\s*100[^0-9]/);
     // C6: the old `req.path === "/api/health"` guard was dead code (mount
     // stripping); health must be exempt via originalUrl in EVERY limiter.
@@ -71,7 +92,7 @@ describe("final readiness security audit", () => {
     expect(security).toContain("warnMemoryFallback");
     // M-5: the /storage/* media proxy gets its own throttled tier (every
     // request mints a Supabase signed URL; it sits outside the /api/ mount).
-    expect(security).toMatch(/storageProxyLimiter[\s\S]*?max:\s*240/);
+    expect(limiterMax("storageProxyLimiter")).toBe(240);
     expect(entry).toContain('app.use("/storage/", storageProxyLimiter)');
   });
 
