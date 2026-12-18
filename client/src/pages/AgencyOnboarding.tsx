@@ -17,7 +17,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { startLogin } from "@/const";
 import { formatApiError } from "@/lib/apiError";
-import { agencyOnboardingCopy } from "@/lib/agencyOnboardingCopy";
+import { agencyOnboardingCopy } from "@/lib/agencyOnboarding/copy";
 import { getDirectionForLanguage } from "@/contexts/LanguageContext";
 import { useSEO } from "@/lib/seo";
 import { normalizeWaNumber } from "@/lib/whatsapp";
