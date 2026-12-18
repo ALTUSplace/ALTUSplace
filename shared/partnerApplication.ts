@@ -59,6 +59,84 @@ export function baseBytesLength(base64: string): number {
   return Math.floor((len * 3) / 4) - padding;
 }
 
+/* --------------------------------------------------- field labels by language */
+
+export type PartnerApplyLang = "ar" | "fr" | "en";
+
+const FIELD_LABELS: Record<PartnerApplyLang, Record<string, string>> = {
+  ar: {
+    type: "نوع طلب الانضمام",
+    agencyName: "اسم الوكالة",
+    city: "المدينة",
+    contactPerson: "اسم الشخص المسؤول",
+    phone: "رقم الهاتف (واتساب)",
+    email: "البريد الإلكتروني",
+    password: "كلمة المرور",
+    confirmPassword: "تأكيد كلمة المرور",
+    fleetSize: "حجم الأسطول (عدد السيارات)",
+    propertyCount: "عدد العقارات المتاحة للكراء",
+    website: "الموقع الإلكتروني",
+    description: "نبذة عن الوكالة",
+    logo: "شعار الوكالة",
+    gallery: "صور المعرض",
+    vehicles: "مركبات الأسطول",
+    _form: "بيانات الطلب",
+  },
+  fr: {
+    type: "Type de demande",
+    agencyName: "Nom de l'agence",
+    city: "Ville",
+    contactPerson: "Personne de contact",
+    phone: "Téléphone (WhatsApp)",
+    email: "E-mail",
+    password: "Mot de passe",
+    confirmPassword: "Confirmation du mot de passe",
+    fleetSize: "Taille de la flotte (nombre de voitures)",
+    propertyCount: "Nombre de biens à louer",
+    website: "Site web",
+    description: "Présentation de l'agence",
+    logo: "Logo de l'agence",
+    gallery: "Photos de l'agence",
+    vehicles: "Véhicules de la flotte",
+    _form: "Demande",
+  },
+  en: {
+    type: "Application type",
+    agencyName: "Agency name",
+    city: "City",
+    contactPerson: "Contact person",
+    phone: "Phone (WhatsApp)",
+    email: "Email",
+    password: "Password",
+    confirmPassword: "Confirm password",
+    fleetSize: "Fleet size (number of cars)",
+    propertyCount: "Number of properties to rent",
+    website: "Website",
+    description: "About the agency",
+    logo: "Agency logo",
+    gallery: "Agency photos",
+    vehicles: "Fleet vehicles",
+    _form: "Application",
+  },
+};
+
+const VEHICLE_LABELS: Record<PartnerApplyLang, Record<string, string>> = {
+  ar: { name: "اسم/موديل المركبة", year: "سنة الصنع", seats: "عدد المقاعد", pricePerDay: "السعر اليومي بالمدرهم", fuelType: "نوع الوقود", transmission: "ناقل الحركة" },
+  fr: { name: "Nom / modèle", year: "Année", seats: "Nombre de places", pricePerDay: "Prix par jour (dirhams)", fuelType: "Carburant", transmission: "Boîte de vitesses" },
+  en: { name: "Name / model", year: "Year", seats: "Seats", pricePerDay: "Daily price (dirhams)", fuelType: "Fuel", transmission: "Transmission" },
+};
+
+/** The vehicle index suffix, e.g. " (véhicule 2)". */
+const VEHICLE_SUFFIX: Record<PartnerApplyLang, (index: number) => string> = {
+  ar: (index) => ` (المركبة رقم ${index})`,
+  fr: (index) => ` (véhicule ${index})`,
+  en: (index) => ` (vehicle ${index})`,
+};
+
+function resolveLang(language: string | null | undefined): PartnerApplyLang {
+  return language === "fr" || language === "en" ? language : "ar";
+}
+
 /* ------------------------------------------------ Arabic field dictionary */
 
 export const PARTNER_APPLY_FIELD_LABELS = {
@@ -110,22 +188,24 @@ const VEHICLE_FIELD_LABELS: Record<string, string> = {
  * schema produces (`vehicles.0.pricePerDay` -> "السعر اليومي بالمدرهم
  * (المركبة رقم 1)").
  */
-export function partnerFieldLabel(key: string): string {
+export function partnerFieldLabel(key: string, language: string = "ar"): string {
+  const lang = resolveLang(language);
+  const labels = FIELD_LABELS[lang];
   const parts = key.split(".");
   if (parts[0] === "vehicles" && parts.length === 3) {
     const index = Number(parts[1]);
-    const base = VEHICLE_FIELD_LABELS[parts[2]] ?? parts[2];
-    return Number.isInteger(index) && index >= 0 ? `${base} (المركبة رقم ${index + 1})` : base;
+    const base = VEHICLE_LABELS[lang][parts[2]] ?? parts[2];
+    return Number.isInteger(index) && index >= 0 ? `${base}${VEHICLE_SUFFIX[lang](index + 1)}` : base;
   }
-  if (parts[0] === "gallery") return PARTNER_APPLY_FIELD_LABELS.gallery;
-  if (parts[0] === "logo") return PARTNER_APPLY_FIELD_LABELS.logo;
-  if (parts[0] === "vehicles") return PARTNER_APPLY_FIELD_LABELS.vehicles;
+  if (parts[0] === "gallery") return labels.gallery;
+  if (parts[0] === "logo") return labels.logo;
+  if (parts[0] === "vehicles") return labels.vehicles;
   // `_form` is the synthetic key used when the body is not an object at all
   // (malformedBodyFailure). It names no field, so describe the request itself
   // rather than letting the raw token reach the summary banner and the API's
   // `error` string.
-  if (key === "_form") return "بيانات الطلب";
-  return PARTNER_APPLY_FIELD_LABELS[key as PartnerApplyField] ?? key;
+  if (key === "_form") return labels._form;
+  return labels[key] ?? key;
 }
 
 /* ------------------------------------------------- Arabic error catalogue */
@@ -624,14 +704,34 @@ export function partnerVehicleDraftToWire(vehicle: PartnerVehicleDraft): Record<
 /* ------------------------------------------------------------- UX messages */
 
 /** Headline for the error summary shown above the form. */
-export function partnerValidationSummary(fieldErrors: PartnerFieldErrors): string {
+export function partnerValidationSummary(fieldErrors: PartnerFieldErrors, language: string = "ar"): string {
+  const lang = resolveLang(language);
   const count = Object.keys(fieldErrors).length;
   if (count === 0) return "";
   if (count === 1) {
     const key = Object.keys(fieldErrors)[0] as string;
-    return `تعذّر إرسال الطلب: الحقل «${partnerFieldLabel(key)}» غير مكتمل. صحّحه ثم أعد المحاولة.`;
+    const label = partnerFieldLabel(key, lang);
+    if (lang === "fr") return `Demande non envoyée : le champ « ${label} » est incomplet. Corrigez-le puis réessayez.`;
+    if (lang === "en") return `Application not sent: the "${label}" field is incomplete. Fix it and try again.`;
+    return `تعذّر إرسال الطلب: الحقل «${label}» غير مكتمل. صحّحه ثم أعد المحاولة.`;
   }
+  if (lang === "fr") return `Demande non envoyée : ${count} champs sont incomplets. Ils sont signalés en rouge — corrigez-les puis réessayez.`;
+  if (lang === "en") return `Application not sent: ${count} fields are incomplete. They are marked in red — fix them and try again.`;
   return `تعذّر إرسال الطلب: ${count} حقول غير مكتملة. تم تمييزها بالأحمر — صحّحها ثم أعد المحاولة.`;
+}
+
+/**
+ * The per-field text the form prints beside an input.
+ *
+ * The detailed reasons live in the Arabic catalogue, which the server also uses.
+ * Until that catalogue is keyed by code, a French or English visitor gets a
+ * localized generic reason instead of an Arabic sentence: less specific, but in
+ * their language. Arabic keeps the exact message.
+ */
+export function partnerFieldMessage(message: string, language: string = "ar"): string {
+  const lang = resolveLang(language);
+  if (lang === "ar") return message;
+  return lang === "fr" ? "Champ incomplet ou invalide." : "This field is incomplete or invalid.";
 }
 
 /**
@@ -639,11 +739,19 @@ export function partnerValidationSummary(fieldErrors: PartnerFieldErrors): strin
  * labelled. The full per-field map travels in `fieldErrors` so the form can
  * point at the exact input that has to be corrected.
  */
-export function partnerFirstFieldMessage(fieldErrors: PartnerFieldErrors): string {
+export function partnerFirstFieldMessage(fieldErrors: PartnerFieldErrors, language: string = "ar"): string {
+  const lang = resolveLang(language);
   const key = firstInvalidPartnerField(fieldErrors);
-  if (key === null) return "بيانات غير صالحة. تحقق من الحقول ثم أعد المحاولة.";
+  if (key === null) {
+    if (lang === "fr") return "Demande invalide. Vérifiez les champs puis réessayez.";
+    if (lang === "en") return "Invalid application. Check the fields and try again.";
+    return "بيانات غير صالحة. تحقق من الحقول ثم أعد المحاولة.";
+  }
+  const label = partnerFieldLabel(key, lang);
+  if (lang !== "ar") {
+    return lang === "fr" ? `« ${label} » : champ incomplet ou invalide.` : `"${label}": this field is incomplete or invalid.`;
+  }
   const message = fieldErrors[key] as string;
-  const label = partnerFieldLabel(key);
   return message.includes(label) ? message : `«${label}»: ${message}`;
 }
 
