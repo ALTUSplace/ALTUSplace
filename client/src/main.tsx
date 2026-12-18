@@ -48,13 +48,24 @@ const redirectToLoginIfUnauthorized = (error: unknown) => {
   }
 };
 
+/**
+ * A failed query used to log only its message. "Unable to transform response
+ * from server" then named nothing: it took a replay of every request on the page
+ * to find out which call had failed. The procedure path and the query hash are
+ * both on the error already, so the console names the query from now on.
+ */
+const describeQueryError = (error: unknown, queryHash: string): string => {
+  const path = error instanceof TRPCClientError ? (error.data as { path?: string } | null | undefined)?.path : undefined;
+  return path ? `path=${path} query=${queryHash}` : `query=${queryHash}`;
+};
+
 queryClient.getQueryCache().subscribe(event => {
   if (event.type === "updated" && event.action.type === "error") {
     const error = event.query.state.error;
     // Passive page-load failures must NEVER hijack anonymous visitors on public
     // pages to the login gate — even if a protected query leaks onto a public
     // route. Only user-initiated mutations redirect (see the mutation cache below).
-    console.error("[API Query Error]", error);
+    console.error("[API Query Error]", describeQueryError(error, event.query.queryHash), error);
   }
 });
 
