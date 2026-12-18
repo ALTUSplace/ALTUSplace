@@ -67,7 +67,10 @@ describe("support and dispute audit contracts", () => {
     expect(supportPage).toMatch(/tickets\.length === 0/);
     expect(supportPage).not.toMatch(/useState<Ticket\[\]>\(\[/);
 
-    expect(disputePage).toMatch(/trpc\.disputes\.listMine\.useQuery\(\)/);
+    // The query is gated on a session now, so it is no longer called with no
+    // arguments: a signed-out visitor must not fire it at all.
+    expect(disputePage).toMatch(/trpc\.disputes\.listMine\.useQuery\(undefined,/);
+    expect(disputePage).toMatch(/enabled: isAuthenticated && !authLoading/);
     expect(disputePage).toMatch(/disputesQuery\.isLoading/);
     expect(disputePage).toMatch(/disputesQuery\.isError/);
     expect(disputePage).toMatch(/disputes\.length === 0/);

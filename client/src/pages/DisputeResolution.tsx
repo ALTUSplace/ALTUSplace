@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { trpc } from '@/lib/trpc';
 import { toast } from 'sonner';
 import { useLanguage, getLocaleForLanguage } from "@/contexts/LanguageContext";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { useLocation } from "wouter";
 import { DISPUTE_COPY, DISPUTE_TYPE_VALUES, disputeCopy, disputeTypeLabel } from '@/lib/disputeCopy';
 
 type DisputeStatus = 'Open' | 'UnderReview' | 'Resolved' | 'Rejected';
@@ -52,8 +54,18 @@ export default function DisputeResolution() {
   const copy = disputeCopy(language);
   const locale = getLocaleForLanguage(language);
   useSEO({ title: copy.seoTitle, description: copy.seoDescription, path: "/dispute-resolution", language });
+  const { isAuthenticated, loading: authLoading } = useAuth();
+  const [, setLocation] = useLocation();
   const utils = trpc.useUtils();
-  const disputesQuery = trpc.disputes.listMine.useQuery();
+  // A signed-out visitor gets a sign-in prompt, not a failed request. Without
+  // this the query fires unauthenticated, react-query retried the 401 three
+  // times over eight seconds and the page showed its load-error state, which
+  // reads as a broken site to someone who is simply not signed in.
+  const disputesQuery = trpc.disputes.listMine.useQuery(undefined, {
+    enabled: isAuthenticated && !authLoading,
+    retry: 1,
+    refetchOnWindowFocus: false,
+  });
   const createDispute = trpc.disputes.create.useMutation({
     onSuccess: async () => {
       await utils.disputes.listMine.invalidate();
@@ -220,7 +232,16 @@ export default function DisputeResolution() {
 
         <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 space-y-6">
           <h2 className="text-xl font-bold text-slate-900 border-b pb-3">{copy.logTitle}</h2>
-          {disputesQuery.isLoading ? (
+          {authLoading ? (
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-10 text-center text-slate-500">{copy.loading}</div>
+          ) : !isAuthenticated ? (
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-10 text-center space-y-3">
+              <ShieldAlert className="mx-auto h-7 w-7 text-amber-600" />
+              <p className="font-bold text-slate-800">{copy.signInTitle}</p>
+              <p className="text-sm text-slate-600">{copy.signInBody}</p>
+              <Button onClick={() => setLocation('/login')} className="bg-[#1C1C1E] hover:bg-[#1C1C1E]/90 text-white font-medium">{copy.signInButton}</Button>
+            </div>
+          ) : disputesQuery.isLoading ? (
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-10 text-center text-slate-500">{copy.loading}</div>
           ) : disputesQuery.isError ? (
             <div className="rounded-xl border border-red-200 bg-red-50 p-8 text-center text-red-700"><AlertCircle className="mx-auto mb-3 h-7 w-7" /><p>{copy.loadError}</p><Button variant="outline" onClick={() => disputesQuery.refetch()} className="mt-4 border-red-300 text-red-700 hover:bg-red-100">{copy.retry}</Button></div>
