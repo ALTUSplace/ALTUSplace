@@ -2312,6 +2312,7 @@ export const appRouter = router({
           pricePerDay: z.number(),
           imageUrl: z.string().min(1),
           imageVerificationProof: z.string().min(1),
+          images: z.array(z.object({ url: z.string().min(1), verificationProof: z.string().min(1) })).max(6).optional(),
           city: z.string(),
           lat: z.number().min(-90).max(90).optional(),
           lng: z.number().min(-180).max(180).optional(),
@@ -2355,6 +2356,13 @@ export const appRouter = router({
           });
           throw new TRPCError({ code: "BAD_REQUEST", message: "يجب رفع الصورة عبر أداة الفحص الآمن قبل نشر الإعلان." });
         }
+        if (input.images && input.images.length > 0) {
+          for (const photo of input.images) {
+            if (!verifyImageVerificationProof({ proof: photo.verificationProof, ownerId: ctx.user!.id, url: photo.url })) {
+              throw new TRPCError({ code: "BAD_REQUEST", message: "يجب رفع كل صورة عبر أداة الفحص الآمن قبل نشر الإعلان." });
+            }
+          }
+        }
         const [inserted] = await db.insert(listings).values({
           ownerId: ctx.user!.id,
           title: input.title,
@@ -2362,6 +2370,7 @@ export const appRouter = router({
           category: input.category,
           pricePerDay: input.pricePerDay,
           imageUrl: input.imageUrl,
+          images: input.images && input.images.length > 0 ? input.images.map((photo) => photo.url) : undefined,
           city: input.city,
           lat: input.lat,
           lng: input.lng,
@@ -2422,6 +2431,7 @@ export const appRouter = router({
         lng: z.number().min(-180).max(180).optional(),
         imageUrl: z.string().optional(),
         imageVerificationProof: z.string().optional(),
+        images: z.array(z.object({ url: z.string().min(1), verificationProof: z.string().min(1) })).max(6).optional(),
         officeType: z.string().optional(),
         rentalPeriod: z.enum(['daily', 'monthly', 'yearly']).optional(),
         amenities: z.array(z.string()).optional(),
@@ -2445,12 +2455,19 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         const db = await getDb();
         if (!db) throw new Error('Database unavailable');
-        const { id, amenities, imageVerificationProof, ...fields } = input;
+        const { id, amenities, imageVerificationProof, images, ...fields } = input;
         const owned = await db.select({ id: listings.id, imageUrl: listings.imageUrl, status: listings.status, pricePerDay: listings.pricePerDay }).from(listings)
           .where(and(eq(listings.id, id), eq(listings.ownerId, ctx.user!.id))).limit(1);
         if (!owned[0]) throw new Error('الإعلان غير موجود ضمن ممتلكاتك.');
         if (fields.imageUrl !== undefined && (!imageVerificationProof || !verifyImageVerificationProof({ proof: imageVerificationProof, ownerId: ctx.user!.id, url: fields.imageUrl }))) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "يجب إعادة رفع الصورة عبر أداة الفحص الآمن قبل تعديلها." });
+        }
+        if (images && images.length > 0) {
+          for (const photo of images) {
+            if (!verifyImageVerificationProof({ proof: photo.verificationProof, ownerId: ctx.user!.id, url: photo.url })) {
+              throw new TRPCError({ code: "BAD_REQUEST", message: "يجب إعادة رفع كل صورة عبر أداة الفحص الآمن قبل تعديلها." });
+            }
+          }
         }
         // Editing never changes publication status. This used to send anything that was
         // not Pending or Rejected to "Published", so an agency could publish itself by
@@ -2458,7 +2475,13 @@ export const appRouter = router({
         // exists to stop. Publication is decided by admin.moderateListing and nowhere
         // else.
         const nextStatus = owned[0].status;
-        await db.update(listings).set({ ...fields, ...(amenities ? { amenities: amenities.join(',') } : {}), status: nextStatus }).where(eq(listings.id, id));
+        // The gallery is the source of truth for photos and the first photo is the
+        // cover: `imageUrl` keeps pointing at a real photo so every existing reader
+        // (cards, sitemap, structured data) still has one.
+        const gallery = images && images.length > 0
+          ? { images: images.map((photo) => photo.url), imageUrl: images[0]!.url }
+          : {};
+        await db.update(listings).set({ ...fields, ...gallery, ...(amenities ? { amenities: amenities.join(',') } : {}), status: nextStatus }).where(eq(listings.id, id));
         invalidateListingMediaCache(ctx.user!.id);
         const priceChanged = fields.pricePerDay !== undefined && fields.pricePerDay !== owned[0].pricePerDay;
         await writeAuditLog({
