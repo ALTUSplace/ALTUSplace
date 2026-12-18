@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useBreadcrumbLabel } from "@/lib/breadcrumbLabel";
 import { Link, useRoute, useLocation, useSearch } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Star, ShieldCheck, Users, Car as CarIcon, Fuel, MapPin, MessageCircle, CheckCircle2, Calendar, ChevronRight, Share2, Copy, Check } from 'lucide-react';
@@ -253,6 +254,8 @@ export default function CarDetails() {
   const staticCar = numericListingId === null
     ? LISTINGS.find((item) => item.id === carId && item.type === 'car')
     : undefined;
+  // The trail ends with this car's own name, not "Car details".
+  useBreadcrumbLabel(listing?.title);
   const car = listing ? {
     id: String(listing.id),
     name: listing.title,

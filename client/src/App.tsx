@@ -14,6 +14,7 @@ import { MAIN_CONTENT_ID } from "./hooks/useRouteAnnouncer";
 import BottomNavigationBar from "./components/BottomNavigationBar";
 import ConsentAnalytics from "./components/ConsentAnalytics";
 import BreadcrumbNav from "./components/BreadcrumbNav";
+import { BreadcrumbLabelProvider } from "./lib/breadcrumbLabel";
 import { PageTransition } from "./components/PageTransition";
 import { lazy, Suspense, useState } from "react";
 import { useAuth } from "./_core/hooks/useAuth";
@@ -345,7 +346,9 @@ export default function App() {
                   <RouteAnnouncer />
                   <ConsentAnalytics />
                   <Navbar />
-                  <BreadcrumbNav />
+                  <BreadcrumbLabelProvider>
+                    <BreadcrumbNav />
+                  </BreadcrumbLabelProvider>
                   {/* MAIN_CONTENT_ID is the skip-link destination and the focus
                       fallback for pages that render no <h1> (e.g. Checkout).
                       tabIndex={-1} makes it focusable without adding a tab stop. */}
