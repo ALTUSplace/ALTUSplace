@@ -127,13 +127,13 @@ async function answerBookingAsAgency(
   input: { bookingId: number; status: "Confirmed" | "Cancelled" },
 ) {
         const db = await getDb();
-        if (!db) throw new Error('Database unavailable');
-        if (!['owner', 'admin', 'partner'].includes(user.role)) throw new Error('هذه العملية مخصصة للملاك.');
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
+        if (!['owner', 'admin', 'partner'].includes(user.role)) throw new TRPCError({ code: "FORBIDDEN", message: "هذه العملية مخصصة للملاك." });
         const owned = await db.select({ id: bookings.id }).from(bookings)
           .innerJoin(listings, eq(bookings.listingId, listings.id))
           .where(and(eq(bookings.id, input.bookingId), eq(listings.ownerId, user.id)))
           .limit(1);
-        if (!owned[0]) throw new Error('الحجز غير موجود ضمن إعلاناتك.');
+        if (!owned[0]) throw new TRPCError({ code: "NOT_FOUND", message: "الحجز غير موجود ضمن إعلاناتك." });
         const bookingDetails = await db.select({
           bookingId: bookings.id,
           renterId: bookings.renterId,
@@ -148,27 +148,27 @@ async function answerBookingAsAgency(
           .leftJoin(users, eq(bookings.renterId, users.id))
           .where(eq(bookings.id, input.bookingId)).limit(1);
         const booking = bookingDetails[0];
-        if (!booking) throw new Error("الحجز غير موجود.");
+        if (!booking) throw new TRPCError({ code: "NOT_FOUND", message: "الحجز غير موجود." });
         if (booking.status !== "Pending") {
-          throw new Error("لا يمكن تغيير حالة هذا الحجز بعد حسمه.");
+          throw new TRPCError({ code: "CONFLICT", message: "لا يمكن تغيير حالة هذا الحجز بعد حسمه." });
         }
 
         const updated = await db.transaction(async (tx) => {
           if (input.status === "Confirmed") {
             const start = new Date(booking.startDate);
             const end = new Date(booking.endDate);
-            if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start >= end) throw new Error("تواريخ الحجز غير صالحة.");
+            if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start >= end) throw new TRPCError({ code: "BAD_REQUEST", message: "تواريخ الحجز غير صالحة." });
             // Row lock (SELECT ... FOR UPDATE) serializes confirmations for the same listing.
             await tx.execute(sql`SELECT listing_id FROM listings WHERE listing_id = ${booking.listingId} FOR UPDATE`);
             const currentListing = await tx.select({ status: listings.status, availability: listings.availability, icalImportedRanges: listings.icalImportedRanges }).from(listings).where(eq(listings.id, booking.listingId)).limit(1);
             if (currentListing[0]?.status === "Maintenance") {
-              throw new Error("لا يمكن قبول الحجز لأن السيارة في وضع الصيانة — الفترة محجوبة تلقائياً.");
+              throw new TRPCError({ code: "CONFLICT", message: "لا يمكن قبول الحجز لأن السيارة في وضع الصيانة — الفترة محجوبة تلقائياً." });
             }
             if (!currentListing[0] || !PUBLIC_LISTING_STATUSES.includes(currentListing[0].status)) {
-              throw new Error("لا يمكن قبول الحجز لأن الإعلان لم يعد متاحاً.");
+              throw new TRPCError({ code: "CONFLICT", message: "لا يمكن قبول الحجز لأن الإعلان لم يعد متاحاً." });
             }
             const blockedRanges = [...parseBlockedRanges(currentListing[0].availability), ...parseBlockedRanges(currentListing[0].icalImportedRanges)];
-            if (!isRangeAvailable({ start, end }, blockedRanges)) throw new Error("لا يمكن قبول الحجز لأن الفترة محجوبة.");
+            if (!isRangeAvailable({ start, end }, blockedRanges)) throw new TRPCError({ code: "CONFLICT", message: "لا يمكن قبول الحجز لأن الفترة محجوبة." });
             const overlapping = await tx.select({ id: bookings.id }).from(bookings).where(and(
               eq(bookings.listingId, booking.listingId),
               eq(bookings.status, "Confirmed"),
@@ -176,11 +176,11 @@ async function answerBookingAsAgency(
               lt(bookings.startDate, end),
               gt(bookings.endDate, start),
             )).limit(1);
-            if (overlapping[0]) throw new Error("لا يمكن قبول الحجز لأن الفترة أصبحت محجوزة.");
+            if (overlapping[0]) throw new TRPCError({ code: "CONFLICT", message: "لا يمكن قبول الحجز لأن الفترة أصبحت محجوزة." });
           }
           return tx.update(bookings).set({ status: input.status }).where(and(eq(bookings.id, input.bookingId), eq(bookings.status, "Pending"))).returning({ id: bookings.id });
         });
-        if (updated.length === 0) throw new Error("تم تحديث الحجز من مستخدم آخر؛ أعد تحميل الصفحة.");
+        if (updated.length === 0) throw new TRPCError({ code: "CONFLICT", message: "تم تحديث الحجز من مستخدم آخر؛ أعد تحميل الصفحة." });
 
         const accepted = input.status === "Confirmed";
         const title = accepted ? "تم قبول الحجز / Réservation acceptée" : "تم رفض الحجز / Réservation refusée";
