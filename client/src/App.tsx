@@ -154,13 +154,20 @@ function BottomNavGate() {
 function AuthOnlyRoute({ children }: { children: React.ReactNode }) {
   const { t } = useLanguage();
   const [hasIntent] = useState(() => hasAuthIntent());
-  const { isAuthenticated, loading } = useAuth({
+  const { isAuthenticated, user, loading } = useAuth({
     redirectOnUnauthenticated: !hasIntent,
     redirectPath: "/",
   });
   useNoIndex();
   if (loading) return <div className="min-h-[50vh] flex items-center justify-center">{t("accessChecking")}</div>;
-  if (isAuthenticated || hasIntent) return <>{children}</>;
+  // The owner asked for this page to be his alone, and a signed-in renter is a
+  // customer. Being authenticated was enough to render the form before, so a
+  // logged-in customer could open the owner login screen by URL; now only staff
+  // roles reach it, and everyone else is bounced to the home page the same way
+  // an anonymous visitor is.
+  const staffRole = user?.role === "owner" || user?.role === "admin" || user?.role === "SUPER_ADMIN";
+  if (hasIntent || (isAuthenticated && staffRole)) return <>{children}</>;
+  if (isAuthenticated) return <Redirect to="/" replace />;
   return null; // useAuth's effect is navigating the anonymous visitor to "/"
 }
 
