@@ -119,10 +119,6 @@ interface WhatsAppMessageCopy {
   duration: string;
   addOn: string;
   residency: string;
-  drivingLicense: string;
-  identityDocument: string;
-  attached: string;
-  notAttached: string;
   total: string;
   reference: string;
   thanks: string;
@@ -145,9 +141,6 @@ interface WhatsAppBookingDetails {
   addOnLabels: Record<AddOnId, string>;
   residencyLabel: string;
   identityLabel: string;
-  requireLicense: boolean;
-  licenseName: string;
-  identityName: string;
   bookingReference?: string;
   copy: WhatsAppMessageCopy;
   formatAmount: (amount: number) => string;
@@ -207,84 +200,6 @@ function buildGuestInquiryMessage(template: string, title: string, startDate: st
 
 type ResidencyStatus = 'resident' | 'foreigner';
 
-function DocumentUploadField({
-  label,
-  hint,
-  file,
-  onFileChange,
-  t,
-}: {
-  label: string;
-  hint: string;
-  file: File | null;
-  onFileChange: (file: File | null) => void;
-  t: (key: string) => string;
-}) {
-  return (
-    <div className="space-y-2">
-      <p className="text-sm font-bold text-slate-600">{label}</p>
-      {file ? (
-        <div className="flex items-center justify-between gap-3 rounded-xl border-2 border-emerald-200 bg-emerald-50 p-3 animate-in fade-in duration-200" role="status">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold text-emerald-700">{t('checkoutDocAttached')}</p>
-              <p className="truncate text-sm font-semibold text-emerald-800" dir="ltr">{file.name}</p>
-              <p className="text-[11px] text-emerald-700">{Math.max(1, Math.round(file.size / 1024))} KB — {t('checkoutDocReady')}</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              onFileChange(null);
-            }}
-            className="shrink-0 rounded-lg border border-emerald-300 bg-white/60 px-3 py-1.5 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 dark:bg-transparent"
-          >
-            {t('checkoutDocRemove')}
-          </button>
-        </div>
-      ) : (
-        <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-slate-300 p-4 text-sm font-medium text-slate-600 transition-all hover:border-amber-400 hover:bg-amber-50 active:scale-[0.99]">
-          <Upload className="h-5 w-5 shrink-0 text-amber-600" />
-          <span className="flex-1">{t('checkoutDocChoose')}</span>
-          <span className="shrink-0 rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-500">JPG / PNG / PDF</span>
-          <input
-            type="file"
-            accept="image/*,application/pdf"
-            className="sr-only"
-            onChange={(event) => {
-              const picked = event.target.files?.[0] ?? null;
-              onFileChange(picked);
-              event.currentTarget.value = '';
-            }}
-          />
-        </label>
-      )}
-      <p className="text-[11px] text-ink-secondary">{hint}</p>
-    </div>
-  );
-}
-
-const DOC_MIME_TYPES = ['image/jpeg', 'image/png', 'application/pdf'] as const;
-type DocumentMimeType = (typeof DOC_MIME_TYPES)[number];
-
-function isDocumentMimeType(value: string): value is DocumentMimeType {
-  return (DOC_MIME_TYPES as readonly string[]).includes(value);
-}
-
-// The server stores the documents server-side (Forge/S3) exactly like KYC
-// files, so the agency can review them before confirming the handover.
-function readFileAsBase64(file: File, errorMessage: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result ?? '').split(',')[1] ?? '');
-    reader.onerror = () => reject(reader.error ?? new Error(errorMessage));
-    reader.readAsDataURL(file);
-  });
-}
-
 export default function CheckoutPage() {
   const { t, language, direction } = useLanguage();
   const locale = getLocaleForLanguage(language);
@@ -310,8 +225,6 @@ export default function CheckoutPage() {
 
   const [selectedAddOns, setSelectedAddOns] = useState<AddOnId[]>(addOnsFromUrl);
   const [residency, setResidency] = useState<ResidencyStatus>('resident');
-  const [driverLicenseFile, setDriverLicenseFile] = useState<File | null>(null);
-  const [identityFile, setIdentityFile] = useState<File | null>(null);
   const [flightNumber, setFlightNumber] = useState('');
   // Kept as two fields so the date reads dd/mm/yyyy: a native
   // <input type="datetime-local"> renders in the browser locale (mm/dd/yyyy
@@ -441,16 +354,10 @@ export default function CheckoutPage() {
   const identityLabel = residencyOption.sublabel;
   const identityShortLabel = residency === 'resident' ? t('checkoutCniShort') : t('checkoutPassportShort');
   const residencyLabel = residencyOption.label;
+  // Nothing is uploaded at booking time: the customer shows the licence and
+  // the ID to the agency in person at handover, so there is no document gate.
   const missingDocumentLabels: string[] = [];
-  if (!isPropertyBooking && !driverLicenseFile) missingDocumentLabels.push(t('checkoutDrivingLicenseDoc'));
-  if (!identityFile) missingDocumentLabels.push(identityLabel);
-  const isFormValid = missingDocumentLabels.length === 0;
-  const missingDocumentReason = (label: string) => {
-    if (!isPropertyBooking && label === t('checkoutDrivingLicenseDoc')) return t('checkoutMissingDocsRequiredCar');
-    return residency === 'resident'
-      ? t('checkoutMissingDocsRequiredResident')
-      : t('checkoutMissingDocsRequiredForeigner');
-  };
+  const isFormValid = true;
 
   const bookingMessageDetails: WhatsAppBookingDetails = {
     entityTitle: resTitle,
@@ -465,9 +372,6 @@ export default function CheckoutPage() {
     addOnLabels,
     residencyLabel,
     identityLabel: identityShortLabel,
-    requireLicense: !isPropertyBooking,
-    licenseName: driverLicenseFile?.name ?? '',
-    identityName: identityFile?.name ?? '',
     copy: {
       greeting: t('checkoutWaGreeting'),
       pickup: t('checkoutWaPickup'),
@@ -475,10 +379,6 @@ export default function CheckoutPage() {
       duration: t('checkoutWaDuration'),
       addOn: t('checkoutWaAddOn'),
       residency: t('checkoutWaResidency'),
-      drivingLicense: t('checkoutWaDrivingLicense'),
-      identityDocument: t('checkoutWaIdentityDocument'),
-      attached: t('checkoutWaAttached'),
-      notAttached: t('checkoutWaNotAttached'),
       total: t('checkoutWaTotal'),
       reference: t('checkoutWaReference'),
       thanks: t('checkoutWaThanks'),
@@ -502,11 +402,11 @@ export default function CheckoutPage() {
   const { isAuthenticated, loading: authLoading } = useAuth();
   const isGuest = !isAuthenticated;
   const kycStatusQuery = trpc.kyc.status.useQuery(undefined, { enabled: isAuthenticated });
-  const kycVerified = !isAuthenticated
-    || (kycStatusQuery.data
-      ? isKycSatisfiedFor(kycStatusQuery.data.status as KycStatus, kycStatusQuery.data.approvedDocumentTypes, listing?.category ?? null)
-      : false);
-  const kycBlocked = isAuthenticated && kycStatusQuery.isSuccess && !kycVerified;
+  // No identity gate: the platform no longer collects documents, so there is
+  // nothing a customer could do to satisfy one. The agency checks the licence
+  // and the ID in person at handover.
+  const kycVerified = true;
+  const kycBlocked = false;
   const kycStatusLabel = kycStatusQuery.data
     ? KYC_STATUS_CONFIG[kycStatusQuery.data.status as KycStatus]?.label[language]
     : '';
@@ -594,38 +494,15 @@ export default function CheckoutPage() {
 
     // Real platform listing: persist the booking and upload the mandatory
     // documents so the agency can review them before handover.
-    const licenseFile = driverLicenseFile;
-    const idFile = identityFile;
-    if (!idFile || (!isPropertyBooking && !licenseFile)) return;
-    if (!isDocumentMimeType(idFile.type) || (!isPropertyBooking && !isDocumentMimeType(licenseFile!.type))) {
-      toast.error(t('checkoutUnsupportedFile'));
-      return;
-    }
 
     setIsSubmitting(true);
     try {
-      const [licenseBase64, identityBase64] = await Promise.all([
-        isPropertyBooking ? Promise.resolve('') : readFileAsBase64(licenseFile!, t('checkoutFileReadFailed')),
-        readFileAsBase64(idFile, t('checkoutFileReadFailed')),
-      ]);
       const result = await createBooking.mutateAsync({
         listingId: parsedListingId,
         startDate: bookingStart,
         endDate: bookingEnd,
         addOns: activeAddOns.length > 0 ? activeAddOns : undefined,
         residency,
-        drivingLicense: isPropertyBooking
-          ? undefined
-          : {
-              fileName: licenseFile!.name,
-              mimeType: licenseFile!.type as DocumentMimeType,
-              contentBase64: licenseBase64,
-            },
-        identityDocument: {
-          fileName: idFile.name,
-          mimeType: idFile.type,
-          contentBase64: identityBase64,
-        },
         flightNumber: isAirportPickupMohammedV ? (flightNumber.trim() || undefined) : undefined,
         arrivalTime: isAirportPickupMohammedV && arrivalDate ? `${arrivalDate}T${arrivalClock || '12:00'}` : undefined,
         // Long stays send the monthly period so the server prices the booking
@@ -865,23 +742,7 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
-                {!isPropertyBooking && (
-                  <DocumentUploadField
-                    label={t('checkoutDrivingLicenseDoc')}
-                    hint={t('checkoutDrivingLicenseHint')}
-                    file={driverLicenseFile}
-                    onFileChange={setDriverLicenseFile}
-                    t={t}
-                  />
-                )}
 
-                <DocumentUploadField
-                  label={identityLabel}
-                  hint={residency === 'resident' ? t('checkoutResidentDocHint') : t('checkoutForeignerDocHint')}
-                  file={identityFile}
-                  onFileChange={setIdentityFile}
-                  t={t}
-                />
 
                 <div className="flex items-start gap-2.5 rounded-xl border border-sky-200 bg-sky-50 p-3 text-[11px] text-sky-800 leading-relaxed" role="note">
                   <Lock className="h-4 w-4 shrink-0 text-sky-600 mt-0.5" />
@@ -890,22 +751,6 @@ export default function CheckoutPage() {
                   </p>
                 </div>
 
-                {!isFormValid && (
-                  <div className="rounded-xl border border-amber-300/40 bg-amber-50 p-3 text-xs text-amber-700 leading-relaxed" role="alert">
-                    <p className="flex items-center gap-1.5 font-bold">
-                      <ShieldAlert className="h-4 w-4" />
-                      {t('checkoutMissingDocsPrefix').replace('{documents}', missingDocumentLabels.join(t('checkoutListSeparator')))}
-                    </p>
-                    <ul className="mt-1 list-disc pe-4 space-y-0.5">
-                      {missingDocumentLabels.map((label) => (
-                        <li key={label}>
-                          {label} — {missingDocumentReason(label)}
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="mt-1">{t('checkoutMissingDocsGate')}</p>
-                  </div>
-                )}
               </CardContent>
             </Card>
             )}

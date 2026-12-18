@@ -32,13 +32,16 @@ describe("automated identity verification (kyc) audit", () => {
     expect(paymentsBlock).toContain("assertKycEligibleToBook");
   });
 
-  it("exposes kyc.status and the extended document types on the kyc router", () => {
+  it("keeps the status read and the admin review, and no longer accepts a document", () => {
     const routers = read("server/routers.ts");
-    const kycBlock = routers.slice(routers.indexOf("kyc: router({"));
+    const kycStart = routers.indexOf("kyc: router({");
+    const kycBlock = routers.slice(kycStart, routers.indexOf("\n  }),\n", kycStart));
     expect(kycBlock).toContain("status: protectedProcedure.query");
-    expect(kycBlock).toContain('"passport", "national_id"');
-    expect(kycBlock).toContain("categoryContext: z.enum");
-    expect(kycBlock).toContain("expiryDate: z.string().optional()");
+    expect(kycBlock).toContain("review: adminProcedure");
+    // The submission path is gone: the platform must not accept an identity
+    // image at all. `adminList`/`review` stay for the rows that already exist.
+    expect(kycBlock).not.toContain("submit: protectedProcedure");
+    expect(kycBlock).not.toContain("contentBase64");
   });
 
   it("mounts the signed verification webhook in the app entry point", () => {

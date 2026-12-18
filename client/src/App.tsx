@@ -66,7 +66,6 @@ const SuperDashboardPage = lazy(() => import("./pages/SuperDashboard"));
 const SuperAdminDashboardPage = lazy(() => import("./pages/SuperAdminDashboard"));
 const ProfilePage = lazy(() => import("./pages/Profile"));
 const CheckoutPage = lazy(() => import("./pages/Checkout"));
-const KycVerificationPage = lazy(() => import("./pages/KycVerification"));
 const VoucherPage = lazy(() => import("./pages/Voucher"));
 const BookingMessagesPage = lazy(() => import("./pages/BookingMessages"));
 const AgencyDashboardPage = lazy(() => import("./pages/AgencyDashboard"));
@@ -285,7 +284,6 @@ function Router({ location }: { location: string }) {
       <Route path={"/my-bookings"} component={MyBookingsPage} />
       <Route path={"/profile"} component={ProfilePage} />
       <Route path={"/checkout"} component={CheckoutPage} />
-      <Route path={"/kyc"}>{() => <Suspense fallback={<PageLoader />}><KycVerificationPage /></Suspense>}</Route>
       <Route path="/voucher/:code">{() => <AccessGuard area="authenticated"><Suspense fallback={<PageLoader />}><VoucherPage /></Suspense></AccessGuard>}</Route>
       <Route path="/messages/:bookingId">{() => <AccessGuard area="authenticated"><Suspense fallback={<PageLoader />}><BookingMessagesPage /></Suspense></AccessGuard>}</Route>
       <Route path={"/help"}>{() => <Redirect to="/support-tickets" replace />}</Route>
