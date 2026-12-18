@@ -550,15 +550,10 @@ export default function CarDetails() {
       />
       <div className="container mx-auto px-4 space-y-8">
         
-        {/* Breadcrumb */}
+        {/* No trail of its own: the site-wide breadcrumb above this page carries
+            the car's name as its last crumb. A second trail printed the same three
+            crumbs directly underneath the first one. */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-xs text-ink-secondary">
-            <span onClick={() => setLocation('/')} className="hover:text-accent-clay cursor-pointer">{t("home")}</span>
-            <ChevronRight className="w-3 h-3 rtl:-scale-x-100" aria-hidden="true" />
-            <span onClick={() => setLocation('/search')} className="hover:text-accent-clay cursor-pointer">{t("cars")}</span>
-            <ChevronRight className="w-3 h-3 rtl:-scale-x-100" aria-hidden="true" />
-            <span className="text-ink-primary font-semibold">{car.name}</span>
-          </div>
 
           {/* Share Buttons */}
           <div className="flex items-center gap-2">
