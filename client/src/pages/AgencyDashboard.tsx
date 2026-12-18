@@ -57,6 +57,7 @@ import { useDocumentTitle } from "@/lib/seo";
 import { AgencyAvailabilityDialog, type AvailabilityCar } from "@/components/AgencyAvailabilityDialog";
 import { blockedDays, parseStoredRanges } from "@/lib/agencyAvailability";
 import AgencyBookingsPanel from "@/components/AgencyBookingsPanel";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const money = (value: number | string) => `${Number(value).toLocaleString("fr-MA")} درهم`;
 
@@ -723,7 +724,20 @@ function ActivityLog({ items }: { items: ActivityItem[] }) {
   );
 }
 
+/**
+ * The tab labels a partner actually sees. The page around them is still
+ * Arabic-only (that is the page-wide language move, still open), but three words
+ * on the tabs a partner uses every day were cheap to do properly here.
+ */
+const PARTNER_TAB_LABELS = {
+  ar: { requests: "طلبات الحجز", fleet: "الأسطول والأسعار", properties: "العقارات" },
+  fr: { requests: "Demandes", fleet: "Flotte et tarifs", properties: "Biens" },
+  en: { requests: "Requests", fleet: "Fleet & pricing", properties: "Properties" },
+} as const;
+
 export default function AgencyDashboard() {
+  const { language } = useLanguage();
+  const tabLabels = PARTNER_TAB_LABELS[language];
   useDocumentTitle("لوحة الوكالة | ALTUSplace");
   const { user } = useAuth();
   // Renter bookings are owner-tier only (M-1): a self-registered `partner`
@@ -1227,9 +1241,9 @@ export default function AgencyDashboard() {
       <Tabs defaultValue={isOwnerTier ? "bookings" : "fleet"} dir="rtl">
         <TabsList className="w-full justify-start rounded-2xl border bg-card p-1 sm:w-auto">
           {isOwnerTier && <TabsTrigger value="bookings">الحجوزات والتحقق من الوثائق</TabsTrigger>}
-          {user?.role === "partner" && <TabsTrigger value="requests">طلبات الحجز</TabsTrigger>}
-          <TabsTrigger value="fleet">الأسطول والأسعار</TabsTrigger>
-          <TabsTrigger value="properties">العقارات</TabsTrigger>
+          {user?.role === "partner" && <TabsTrigger value="requests">{tabLabels.requests}</TabsTrigger>}
+          <TabsTrigger value="fleet">{tabLabels.fleet}</TabsTrigger>
+          <TabsTrigger value="properties">{tabLabels.properties}</TabsTrigger>
           {isOwnerTier && <TabsTrigger value="insights">التحليلات والتقارير</TabsTrigger>}
         </TabsList>
 
