@@ -778,12 +778,16 @@ export default function AgencyDashboard() {
   const [carForm, setCarForm] = useState<CarForm>(emptyCarForm);
   const [carImageUrl, setCarImageUrl] = useState("");
   const [carImageProof, setCarImageProof] = useState("");
+  // The whole gallery, in upload order. The first photo is the cover.
+  const [carImages, setCarImages] = useState<{ url: string; verificationProof: string }[]>([]);
 
   const [propertyFormOpen, setPropertyFormOpen] = useState(false);
   const [editingProperty, setEditingProperty] = useState<FleetCar | null>(null);
   const [propertyForm, setPropertyForm] = useState<PropertyForm>(emptyPropertyForm);
   const [propertyImageUrl, setPropertyImageUrl] = useState("");
   const [propertyImageProof, setPropertyImageProof] = useState("");
+  // The property gallery, same rule as the car: upload order, first photo is the cover.
+  const [propertyImages, setPropertyImages] = useState<{ url: string; verificationProof: string }[]>([]);
 
   const closeCarForm = () => {
     setCarFormOpen(false);
@@ -791,6 +795,7 @@ export default function AgencyDashboard() {
     setCarForm(emptyCarForm);
     setCarImageUrl("");
     setCarImageProof("");
+    setCarImages([]);
   };
 
   const closePropertyForm = () => {
@@ -799,6 +804,7 @@ export default function AgencyDashboard() {
     setPropertyForm(emptyPropertyForm);
     setPropertyImageUrl("");
     setPropertyImageProof("");
+    setPropertyImages([]);
   };
 
   const closeActiveForm = () => {
@@ -951,6 +957,7 @@ export default function AgencyDashboard() {
     setCarForm(emptyCarForm);
     setCarImageUrl("");
     setCarImageProof("");
+    setCarImages([]);
     setCarFormOpen(true);
   };
 
@@ -977,6 +984,7 @@ export default function AgencyDashboard() {
     });
     setCarImageUrl("");
     setCarImageProof("");
+    setCarImages([]);
     setCarFormOpen(true);
   };
 
@@ -1012,7 +1020,11 @@ export default function AgencyDashboard() {
           minLicenceYears: optionalNumber(carForm.minLicenceYears),
           cancellationPolicy: carForm.cancellationPolicy,
           confirmationMode: carForm.confirmationMode,
-          ...(carImageUrl && carImageProof ? { imageUrl: carImageUrl, imageVerificationProof: carImageProof } : {}),
+          ...(carImages.length > 0
+            ? { images: carImages }
+            : carImageUrl && carImageProof
+              ? { imageUrl: carImageUrl, imageVerificationProof: carImageProof }
+              : {}),
         }));
         return;
       }
@@ -1039,6 +1051,7 @@ export default function AgencyDashboard() {
         confirmationMode: carForm.confirmationMode,
         imageUrl: carImageUrl,
         imageVerificationProof: carImageProof,
+        ...(carImages.length > 0 ? { images: carImages } : {}),
       }));
     } catch (error) {
       toast.error(operationError(error));
@@ -1064,6 +1077,7 @@ export default function AgencyDashboard() {
     setPropertyForm(emptyPropertyForm);
     setPropertyImageUrl("");
     setPropertyImageProof("");
+    setPropertyImages([]);
     setPropertyFormOpen(true);
   };
 
@@ -1080,6 +1094,7 @@ export default function AgencyDashboard() {
     });
     setPropertyImageUrl("");
     setPropertyImageProof("");
+    setPropertyImages([]);
     setPropertyFormOpen(true);
   };
 
@@ -1117,7 +1132,11 @@ export default function AgencyDashboard() {
           propertyType: propertyForm.propertyType,
           rooms: propertyForm.rooms.trim() ? roomsCount : undefined,
           description: propertyForm.description.trim() || undefined,
-          ...(propertyImageUrl && propertyImageProof ? { imageUrl: propertyImageUrl, imageVerificationProof: propertyImageProof } : {}),
+          ...(propertyImages.length > 0
+            ? { images: propertyImages }
+            : propertyImageUrl && propertyImageProof
+              ? { imageUrl: propertyImageUrl, imageVerificationProof: propertyImageProof }
+              : {}),
         }));
         return;
       }
@@ -1136,6 +1155,7 @@ export default function AgencyDashboard() {
         description: propertyForm.description.trim() || undefined,
         imageUrl: propertyImageUrl,
         imageVerificationProof: propertyImageProof,
+        ...(propertyImages.length > 0 ? { images: propertyImages } : {}),
       }));
     } catch (error) {
       toast.error(operationError(error));
@@ -2126,11 +2146,11 @@ export default function AgencyDashboard() {
                 </div>
                 <AdvancedMediaUpload
                   onImagesUploaded={(images) => {
-                    const first = images[0];
-                    if (first) {
-                      setCarImageUrl(first.url);
-                      setCarImageProof(first.verificationProof);
-                    }
+                    if (images.length === 0) return;
+                    setCarImages(images);
+                    const cover = images[0]!;
+                    setCarImageUrl(cover.url);
+                    setCarImageProof(cover.verificationProof);
                   }}
                 />
               </div>
@@ -2139,11 +2159,11 @@ export default function AgencyDashboard() {
                 <span className="text-xs font-bold">صورة السيارة الرئيسية <span className="text-red-500">*</span></span>
                 <AdvancedMediaUpload
                   onImagesUploaded={(images) => {
-                    const first = images[0];
-                    if (first) {
-                      setCarImageUrl(first.url);
-                      setCarImageProof(first.verificationProof);
-                    }
+                    if (images.length === 0) return;
+                    setCarImages(images);
+                    const cover = images[0]!;
+                    setCarImageUrl(cover.url);
+                    setCarImageProof(cover.verificationProof);
                   }}
                 />
               </div>
@@ -2259,11 +2279,11 @@ export default function AgencyDashboard() {
                 </div>
                 <AdvancedMediaUpload
                   onImagesUploaded={(images) => {
-                    const first = images[0];
-                    if (first) {
-                      setPropertyImageUrl(first.url);
-                      setPropertyImageProof(first.verificationProof);
-                    }
+                    if (images.length === 0) return;
+                    setPropertyImages(images);
+                    const cover = images[0]!;
+                    setPropertyImageUrl(cover.url);
+                    setPropertyImageProof(cover.verificationProof);
                   }}
                 />
               </div>
@@ -2272,11 +2292,11 @@ export default function AgencyDashboard() {
                 <span className="text-xs font-bold">صورة العقار الرئيسية <span className="text-red-500">*</span></span>
                 <AdvancedMediaUpload
                   onImagesUploaded={(images) => {
-                    const first = images[0];
-                    if (first) {
-                      setPropertyImageUrl(first.url);
-                      setPropertyImageProof(first.verificationProof);
-                    }
+                    if (images.length === 0) return;
+                    setPropertyImages(images);
+                    const cover = images[0]!;
+                    setPropertyImageUrl(cover.url);
+                    setPropertyImageProof(cover.verificationProof);
                   }}
                 />
               </div>
