@@ -56,6 +56,7 @@ import { cityFromSlug } from "@/data/moroccoCities";
 import { useDocumentTitle } from "@/lib/seo";
 import { AgencyAvailabilityDialog, type AvailabilityCar } from "@/components/AgencyAvailabilityDialog";
 import { blockedDays, parseStoredRanges } from "@/lib/agencyAvailability";
+import AgencyBookingsPanel from "@/components/AgencyBookingsPanel";
 
 const money = (value: number | string) => `${Number(value).toLocaleString("fr-MA")} درهم`;
 
@@ -1226,10 +1227,17 @@ export default function AgencyDashboard() {
       <Tabs defaultValue={isOwnerTier ? "bookings" : "fleet"} dir="rtl">
         <TabsList className="w-full justify-start rounded-2xl border bg-card p-1 sm:w-auto">
           {isOwnerTier && <TabsTrigger value="bookings">الحجوزات والتحقق من الوثائق</TabsTrigger>}
+          {user?.role === "partner" && <TabsTrigger value="requests">طلبات الحجز</TabsTrigger>}
           <TabsTrigger value="fleet">الأسطول والأسعار</TabsTrigger>
           <TabsTrigger value="properties">العقارات</TabsTrigger>
           {isOwnerTier && <TabsTrigger value="insights">التحليلات والتقارير</TabsTrigger>}
         </TabsList>
+
+        {user?.role === "partner" && (
+          <TabsContent value="requests" className="space-y-6">
+            <AgencyBookingsPanel />
+          </TabsContent>
+        )}
 
         {isOwnerTier && <TabsContent value="bookings" className="space-y-6">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

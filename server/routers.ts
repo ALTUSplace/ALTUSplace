@@ -116,6 +116,98 @@ async function writeAuditLog(input: {
   });
 }
 
+/**
+ * Answering a booking request: accept or decline, with the availability checks,
+ * the renter notification and the audit entry. Extracted from the owner path so
+ * the agency path cannot drift from it — an agency IS the listing owner, it just
+ * reaches the same request through a different tier.
+ */
+async function answerBookingAsAgency(
+  user: { id: number; role: string },
+  input: { bookingId: number; status: "Confirmed" | "Cancelled" },
+) {
+        const db = await getDb();
+        if (!db) throw new Error('Database unavailable');
+        if (!['owner', 'admin', 'partner'].includes(user.role)) throw new Error('هذه العملية مخصصة للملاك.');
+        const owned = await db.select({ id: bookings.id }).from(bookings)
+          .innerJoin(listings, eq(bookings.listingId, listings.id))
+          .where(and(eq(bookings.id, input.bookingId), eq(listings.ownerId, user.id)))
+          .limit(1);
+        if (!owned[0]) throw new Error('الحجز غير موجود ضمن إعلاناتك.');
+        const bookingDetails = await db.select({
+          bookingId: bookings.id,
+          renterId: bookings.renterId,
+          listingId: bookings.listingId,
+          startDate: bookings.startDate,
+          endDate: bookings.endDate,
+          status: bookings.status,
+          listingTitle: listings.title,
+          renterEmail: users.email,
+        }).from(bookings)
+          .innerJoin(listings, eq(bookings.listingId, listings.id))
+          .leftJoin(users, eq(bookings.renterId, users.id))
+          .where(eq(bookings.id, input.bookingId)).limit(1);
+        const booking = bookingDetails[0];
+        if (!booking) throw new Error("الحجز غير موجود.");
+        if (booking.status !== "Pending") {
+          throw new Error("لا يمكن تغيير حالة هذا الحجز بعد حسمه.");
+        }
+
+        const updated = await db.transaction(async (tx) => {
+          if (input.status === "Confirmed") {
+            const start = new Date(booking.startDate);
+            const end = new Date(booking.endDate);
+            if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start >= end) throw new Error("تواريخ الحجز غير صالحة.");
+            // Row lock (SELECT ... FOR UPDATE) serializes confirmations for the same listing.
+            await tx.execute(sql`SELECT listing_id FROM listings WHERE listing_id = ${booking.listingId} FOR UPDATE`);
+            const currentListing = await tx.select({ status: listings.status, availability: listings.availability, icalImportedRanges: listings.icalImportedRanges }).from(listings).where(eq(listings.id, booking.listingId)).limit(1);
+            if (currentListing[0]?.status === "Maintenance") {
+              throw new Error("لا يمكن قبول الحجز لأن السيارة في وضع الصيانة — الفترة محجوبة تلقائياً.");
+            }
+            if (!currentListing[0] || !PUBLIC_LISTING_STATUSES.includes(currentListing[0].status)) {
+              throw new Error("لا يمكن قبول الحجز لأن الإعلان لم يعد متاحاً.");
+            }
+            const blockedRanges = [...parseBlockedRanges(currentListing[0].availability), ...parseBlockedRanges(currentListing[0].icalImportedRanges)];
+            if (!isRangeAvailable({ start, end }, blockedRanges)) throw new Error("لا يمكن قبول الحجز لأن الفترة محجوبة.");
+            const overlapping = await tx.select({ id: bookings.id }).from(bookings).where(and(
+              eq(bookings.listingId, booking.listingId),
+              eq(bookings.status, "Confirmed"),
+              ne(bookings.id, booking.bookingId),
+              lt(bookings.startDate, end),
+              gt(bookings.endDate, start),
+            )).limit(1);
+            if (overlapping[0]) throw new Error("لا يمكن قبول الحجز لأن الفترة أصبحت محجوزة.");
+          }
+          return tx.update(bookings).set({ status: input.status }).where(and(eq(bookings.id, input.bookingId), eq(bookings.status, "Pending"))).returning({ id: bookings.id });
+        });
+        if (updated.length === 0) throw new Error("تم تحديث الحجز من مستخدم آخر؛ أعد تحميل الصفحة.");
+
+        const accepted = input.status === "Confirmed";
+        const title = accepted ? "تم قبول الحجز / Réservation acceptée" : "تم رفض الحجز / Réservation refusée";
+        const message = accepted
+          ? `تم قبول حجزك لـ «${bookingDetails[0].listingTitle}».\nVotre réservation pour «${bookingDetails[0].listingTitle}» a été acceptée.`
+          : `تم رفض حجزك لـ «${bookingDetails[0].listingTitle}».\nVotre réservation pour «${bookingDetails[0].listingTitle}» a été refusée.`;
+        await safeNotifyUser({
+          userId: bookingDetails[0].renterId,
+          type: accepted ? "booking_accepted" : "booking_rejected",
+          title,
+          message,
+          href: "/my-bookings",
+          entityType: "booking",
+          entityId: bookingDetails[0].bookingId,
+          email: bookingDetails[0].renterEmail ? { to: bookingDetails[0].renterEmail, subject: title, ...buildEmailContent(title, message, "/my-bookings") } : undefined,
+        });
+        await writeAuditLog({
+          actorId: user.id,
+          action: accepted ? "booking.approved" : "booking.rejected",
+          entityType: "booking",
+          entityId: bookingDetails[0].bookingId,
+          beforeData: { status: "Pending" },
+          afterData: { status: input.status, listingTitle: bookingDetails[0].listingTitle },
+        });
+        return { success: true };
+}
+
 export const appRouter = router({
   system: systemRouter,
   auth: router({
@@ -2942,88 +3034,38 @@ export const appRouter = router({
 
     ownerUpdateStatus: ownerProcedure
       .input(z.object({ bookingId: z.number(), status: z.enum(['Confirmed', 'Cancelled']) }))
-      .mutation(async ({ ctx, input }) => {
-        const db = await getDb();
-        if (!db) throw new Error('Database unavailable');
-        if (!['owner', 'admin', 'partner'].includes(ctx.user!.role)) throw new Error('هذه العملية مخصصة للملاك.');
-        const owned = await db.select({ id: bookings.id }).from(bookings)
-          .innerJoin(listings, eq(bookings.listingId, listings.id))
-          .where(and(eq(bookings.id, input.bookingId), eq(listings.ownerId, ctx.user!.id)))
-          .limit(1);
-        if (!owned[0]) throw new Error('الحجز غير موجود ضمن إعلاناتك.');
-        const bookingDetails = await db.select({
-          bookingId: bookings.id,
-          renterId: bookings.renterId,
-          listingId: bookings.listingId,
-          startDate: bookings.startDate,
-          endDate: bookings.endDate,
-          status: bookings.status,
-          listingTitle: listings.title,
-          renterEmail: users.email,
-        }).from(bookings)
-          .innerJoin(listings, eq(bookings.listingId, listings.id))
-          .leftJoin(users, eq(bookings.renterId, users.id))
-          .where(eq(bookings.id, input.bookingId)).limit(1);
-        const booking = bookingDetails[0];
-        if (!booking) throw new Error("الحجز غير موجود.");
-        if (booking.status !== "Pending") {
-          throw new Error("لا يمكن تغيير حالة هذا الحجز بعد حسمه.");
-        }
+      .mutation(({ ctx, input }) => answerBookingAsAgency(ctx.user!, input)),
 
-        const updated = await db.transaction(async (tx) => {
-          if (input.status === "Confirmed") {
-            const start = new Date(booking.startDate);
-            const end = new Date(booking.endDate);
-            if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start >= end) throw new Error("تواريخ الحجز غير صالحة.");
-            // Row lock (SELECT ... FOR UPDATE) serializes confirmations for the same listing.
-            await tx.execute(sql`SELECT listing_id FROM listings WHERE listing_id = ${booking.listingId} FOR UPDATE`);
-            const currentListing = await tx.select({ status: listings.status, availability: listings.availability, icalImportedRanges: listings.icalImportedRanges }).from(listings).where(eq(listings.id, booking.listingId)).limit(1);
-            if (currentListing[0]?.status === "Maintenance") {
-              throw new Error("لا يمكن قبول الحجز لأن السيارة في وضع الصيانة — الفترة محجوبة تلقائياً.");
-            }
-            if (!currentListing[0] || !PUBLIC_LISTING_STATUSES.includes(currentListing[0].status)) {
-              throw new Error("لا يمكن قبول الحجز لأن الإعلان لم يعد متاحاً.");
-            }
-            const blockedRanges = [...parseBlockedRanges(currentListing[0].availability), ...parseBlockedRanges(currentListing[0].icalImportedRanges)];
-            if (!isRangeAvailable({ start, end }, blockedRanges)) throw new Error("لا يمكن قبول الحجز لأن الفترة محجوبة.");
-            const overlapping = await tx.select({ id: bookings.id }).from(bookings).where(and(
-              eq(bookings.listingId, booking.listingId),
-              eq(bookings.status, "Confirmed"),
-              ne(bookings.id, booking.bookingId),
-              lt(bookings.startDate, end),
-              gt(bookings.endDate, start),
-            )).limit(1);
-            if (overlapping[0]) throw new Error("لا يمكن قبول الحجز لأن الفترة أصبحت محجوزة.");
-          }
-          return tx.update(bookings).set({ status: input.status }).where(and(eq(bookings.id, input.bookingId), eq(bookings.status, "Pending"))).returning({ id: bookings.id });
-        });
-        if (updated.length === 0) throw new Error("تم تحديث الحجز من مستخدم آخر؛ أعد تحميل الصفحة.");
+    // The agency that owns the listing answers the same request through its own
+    // tier. Both the read and the write are scoped to `listings.ownerId = user.id`,
+    // and renter email, phone and documents are not part of what it may see here.
+    // What the agency sees of its own requests: the reference, the dates, the
+    // amount, the state, the listing and the renter's display name. Deliberately
+    // NOT the renter's email, phone or document keys — those stay on the owner
+    // tier until the owner asks for them.
+    agencyList: partnerProcedure.query(async ({ ctx }) => {
+      const db = await getDb();
+      if (!db) return [];
+      return db.select({
+        id: bookings.id,
+        listingId: bookings.listingId,
+        listingTitle: listings.title,
+        startDate: bookings.startDate,
+        endDate: bookings.endDate,
+        totalPrice: bookings.totalPrice,
+        status: bookings.status,
+        createdAt: bookings.createdAt,
+        renterName: users.name,
+      }).from(bookings)
+        .innerJoin(listings, eq(bookings.listingId, listings.id))
+        .leftJoin(users, eq(bookings.renterId, users.id))
+        .where(eq(listings.ownerId, ctx.user!.id))
+        .orderBy(desc(bookings.createdAt));
+    }),
 
-        const accepted = input.status === "Confirmed";
-        const title = accepted ? "تم قبول الحجز / Réservation acceptée" : "تم رفض الحجز / Réservation refusée";
-        const message = accepted
-          ? `تم قبول حجزك لـ «${bookingDetails[0].listingTitle}».\nVotre réservation pour «${bookingDetails[0].listingTitle}» a été acceptée.`
-          : `تم رفض حجزك لـ «${bookingDetails[0].listingTitle}».\nVotre réservation pour «${bookingDetails[0].listingTitle}» a été refusée.`;
-        await safeNotifyUser({
-          userId: bookingDetails[0].renterId,
-          type: accepted ? "booking_accepted" : "booking_rejected",
-          title,
-          message,
-          href: "/my-bookings",
-          entityType: "booking",
-          entityId: bookingDetails[0].bookingId,
-          email: bookingDetails[0].renterEmail ? { to: bookingDetails[0].renterEmail, subject: title, ...buildEmailContent(title, message, "/my-bookings") } : undefined,
-        });
-        await writeAuditLog({
-          actorId: ctx.user!.id,
-          action: accepted ? "booking.approved" : "booking.rejected",
-          entityType: "booking",
-          entityId: bookingDetails[0].bookingId,
-          beforeData: { status: "Pending" },
-          afterData: { status: input.status, listingTitle: bookingDetails[0].listingTitle },
-        });
-        return { success: true };
-      }),
+    agencyAnswer: partnerProcedure
+      .input(z.object({ bookingId: z.number(), status: z.enum(['Confirmed', 'Cancelled']) }))
+      .mutation(({ ctx, input }) => answerBookingAsAgency(ctx.user!, input)),
   }),
 
   payments: router({
