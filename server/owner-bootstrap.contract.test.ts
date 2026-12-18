@@ -17,8 +17,10 @@ describe("owner bootstrap contract", () => {
   const page = readFileSync(resolve(process.cwd(), "client/src/pages/DirectLogin.tsx"), "utf8");
 
   it("reports whether the bootstrap is available, without leaking the token", () => {
-    expect(serverSource).toMatch(/setupAvailable: Boolean\(normalizeSecret\(ENV\.ownerSetupToken\)\)/);
-    expect(serverSource).toMatch(/res\.json\(\{ configured: await isOwnerConfigured\(\), setupAvailable \}\)/);
+    // 2026-12-18: the flag now means "a claim can still succeed", so a
+    // configured owner must switch it off even when a token is present.
+    expect(serverSource).toMatch(/const tokenConfigured = Boolean\(normalizeSecret\(ENV\.ownerSetupToken\)\);/);
+    expect(serverSource).toMatch(/res\.json\(\{ configured, setupAvailable: tokenConfigured && !configured \}\)/);
     // The token VALUE must never be serialised to a client; only the boolean is.
     expect(serverSource).not.toMatch(/res\.json\([^)]*(?:expectedToken|providedToken)/);
   });
