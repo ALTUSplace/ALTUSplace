@@ -127,6 +127,24 @@ export async function getDb() {
  * the execution limit. Their documented fix is a liveness preflight that races a
  * trivial statement against a few seconds and recycles the client if it loses.
  */
+/**
+ * How long the liveness probe waits before calling the socket dead.
+ *
+ * One second, not five. Measured 2026-12-18 16:01 UTC on the first request
+ * after an idle gap: `latencyMs 4951, preflightMs 4948, queryMs 3,
+ * poolAgeMs 15827`. The probe waited out its entire five-second deadline and
+ * the database then answered in 3 ms, so those five seconds bought nothing —
+ * a dead socket never answers, it does not answer slowly. A healthy socket on
+ * the same machine answers in single-digit milliseconds, so anything that has
+ * not answered in a second is already a failure, and the extra four seconds
+ * were only lengthening the visitor's first page load.
+ *
+ * The recycle behaviour below is deliberately unchanged: the probe is right,
+ * only its patience was wrong. Do not raise this back to 5s without reading
+ * the sample above.
+ */
+const PROBE_TIMEOUT_MS = 1_000;
+
 function resumeProbeIdleMs(): number {
   const raw = Number(process.env.DB_RESUME_PROBE_MS ?? "");
   if (!Number.isFinite(raw) || raw <= 0) return 10_000;
@@ -163,9 +181,16 @@ async function recyclePool(): Promise<void> {
  * Reads do not need this: their tRPC deadline already turns a stall into an
  * error, and a second round trip per read would cost more than it is worth.
  */
-export async function assertDatabaseReachable(timeoutMs = 5_000, options?: { recycleOnFailure?: boolean }): Promise<void> {
-  const db = await getDb();
-  if (!db || !_client) return; // degraded mode is handled by the caller
+export async function assertDatabaseReachable(
+  timeoutMs = PROBE_TIMEOUT_MS,
+  options?: { recycleOnFailure?: boolean },
+): Promise<void> {
+  // Reads the module state directly instead of calling getDb(): getDb() runs
+  // the resume preflight, which calls back into this function, so the old
+  // `await getDb()` here was an unbounded re-entrancy loop. It only stopped
+  // when the innermost timer fired, which meant several probes and several
+  // recycles for one request. Degraded mode is handled by the caller.
+  if (!_client) return;
   const client = _client;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -191,8 +216,10 @@ export async function assertDatabaseReachable(timeoutMs = 5_000, options?: { rec
  * its race, the pool is recycled so the caller builds fresh sockets. Called from
  * getDb(), so every procedure gets it, not only mutations.
  */
-export async function preflightAfterResume(timeoutMs = 5_000): Promise<void> {
+export async function preflightAfterResume(timeoutMs = PROBE_TIMEOUT_MS): Promise<void> {
   if (!_client) return;
+  // One probe per resume, never a nested one.
+  if (_preflightInFlight) return;
   if (_lastQueryAt && Date.now() - _lastQueryAt < resumeProbeIdleMs()) {
     _lastPreflightMs = 0;
     _lastPreflightRan = false;
@@ -200,11 +227,13 @@ export async function preflightAfterResume(timeoutMs = 5_000): Promise<void> {
   }
   const startedAt = Date.now();
   _lastPreflightRan = true;
+  _preflightInFlight = true;
   try {
     await assertDatabaseReachable(timeoutMs, { recycleOnFailure: true });
   } catch {
     // recyclePool() has already run; the caller builds a fresh client.
   } finally {
+    _preflightInFlight = false;
     _lastPreflightMs = Date.now() - startedAt;
   }
 }
@@ -219,6 +248,7 @@ export async function preflightAfterResume(timeoutMs = 5_000): Promise<void> {
  */
 let _lastPreflightMs = 0;
 let _lastPreflightRan = false;
+let _preflightInFlight = false;
 
 export function lastPreflight(): { ms: number; ran: boolean } {
   return { ms: _lastPreflightMs, ran: _lastPreflightRan };
