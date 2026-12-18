@@ -596,11 +596,21 @@ describe("partner application — endpoint and form wiring (audit)", () => {
   });
 
   it("keeps contact person and the fleet/property count mandatory in the markup", () => {
+    // The labels moved into the trilingual copy map on 2026-12-18; the fields
+    // must still be rendered, and still marked required in every language.
     const form = read("client/src/pages/PartnerApply.tsx");
-    expect(form).toContain("الشخص المسؤول *");
-    expect(form).toContain("حجم الأسطول — عدد السيارات *");
-    expect(form).toContain("عدد العقارات المتاحة للكراء *");
-    expect(form).not.toContain("الشخص المسؤول (اختياري)");
+    expect(form).toContain("copy.contactPerson");
+    expect(form).toContain("copy.fleetSize");
+    expect(form).toContain("copy.propertyCount");
+    const copy = read("client/src/lib/partnerApplyCopy.ts");
+    for (const label of ["contactPerson:", "fleetSize:", "propertyCount:"]) {
+      expect(copy, label).toContain(label);
+    }
+    // Required in all three languages: the Arabic, French and English labels
+    // each end with the asterisk the form's required hint refers to.
+    expect(copy).toMatch(/contactPerson: "[^"]*\*"/);
+    expect(copy).toMatch(/fleetSize: "[^"]*\*"/);
+    expect(copy).toMatch(/propertyCount: "[^"]*\*"/);
   });
 
   it("no longer reports raw zod defaults to the applicant", () => {

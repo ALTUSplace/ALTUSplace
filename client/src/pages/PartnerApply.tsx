@@ -15,6 +15,9 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useSEO } from "@/lib/seo";
+import { getDirectionForLanguage, useLanguage } from "@/contexts/LanguageContext";
+
+import { partnerApplyCopy, type PartnerApplyLanguage } from "@/lib/partnerApplyCopy";
 import {
   AGENCY_NAME_MAX,
   CITY_MAX,
@@ -101,7 +104,7 @@ const emptyVehicle = (): VehicleDraft => ({
   transmission: "",
 });
 
-function fileToStaged(file: File): Promise<StagedImage> {
+function fileToStaged(file: File, copy: ReturnType<typeof partnerApplyCopy>): Promise<StagedImage> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -111,17 +114,17 @@ function fileToStaged(file: File): Promise<StagedImage> {
       const mime = meta.split(";")[0] || file.type || "image/jpeg";
       const contentBase64 = comma !== -1 ? result.slice(comma + 1) : "";
       if (!contentBase64) {
-        reject(new Error("تعذر قراءة الصورة."));
+        reject(new Error(copy.errorImageRead));
         return;
       }
       resolve({ fileName: file.name, mimeType: mime, contentBase64, previewUrl: result });
     };
-    reader.onerror = () => reject(new Error("تعذر قراءة الصورة."));
+    reader.onerror = () => reject(new Error(copy.errorImageRead));
     reader.readAsDataURL(file);
   });
 }
 
-async function callApply(body: unknown): Promise<{ success: boolean; applicationId: number; status: string }> {
+async function callApply(body: unknown, copy: ReturnType<typeof partnerApplyCopy>): Promise<{ success: boolean; applicationId: number; status: string }> {
   const timeoutMs = 30_000;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -136,7 +139,7 @@ async function callApply(body: unknown): Promise<{ success: boolean; application
     });
   } catch (error) {
     if (controller.signal.aborted) {
-      throw new Error("انتهت مهلة العملية — تحقق من اتصالك بالإنترنت وحاول مجدداً.");
+      throw new Error(copy.errorTimeout);
     }
     throw error;
   } finally {
@@ -155,7 +158,7 @@ async function callApply(body: unknown): Promise<{ success: boolean; application
   if (!response.ok) {
     // A 400 from the intake endpoint carries per-field Arabic messages; hand
     // them back so the form can highlight the exact inputs.
-    const error = new Error(payload?.error || "حدث خطأ غير متوقع. حاول مرة أخرى.") as Error & {
+    const error = new Error(payload?.error || copy.errorUnexpected) as Error & {
       fieldErrors?: PartnerFieldErrors;
     };
     if (payload?.reason === "invalid_input" && payload.fieldErrors) {
@@ -186,21 +189,24 @@ function FieldError({ fieldKey, message }: { fieldKey: string; message?: string 
 }
 
 export default function PartnerApply() {
+  const { language } = useLanguage();
+  const copy = partnerApplyCopy(language);
+  const direction = getDirectionForLanguage(language);
   const [match, params] = useRoute("/become-partner/:type");
   const rawType = params?.type === "real-estate" ? "real_estate" : "car_rental";
   const isCar = rawType === "car_rental";
 
   const title = useMemo(
-    () => (isCar ? "الانضمام كشريك — وكالة كراء السيارات" : "الانضمام كشريك — وكالة عقارية"),
-    [isCar],
+    () => (isCar ? copy.seoTitleCar : copy.seoTitleProperty),
+    [isCar, copy],
   );
 
   useSEO({
     title,
-    description:
-      "قدّم طلب انضمام كشريك في ALTUSplace: بيانات وكالتك، معلومات التواصل، وشعار وصور وكالتك. ستُراجع طلباتك ليصدر حساب شر كك بعد الموافقة.",
+    description: copy.seoDescription,
     path: match ? `/become-partner/${params?.type}` : "/become-partner",
     canonicalPath: match ? `/become-partner/${params?.type}` : "/become-partner",
+    language,
   });
 
   const [agencyName, setAgencyName] = useState("");
@@ -307,17 +313,17 @@ export default function PartnerApply() {
     if (!file) return;
     clearImageErrors("logo");
     if (!file.type.startsWith("image/")) {
-      toast.error("يرجى اختيار ملف صورة صالح.");
+      toast.error(copy.errorInvalidFile);
       return;
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      toast.error("حجم الصورة كبير جداً — الحد الأقصى 6 ميجابايت.");
+      toast.error(copy.errorImageTooLarge);
       return;
     }
     try {
-      setLogo(await fileToStaged(file));
+      setLogo(await fileToStaged(file, copy));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "تعذر قراءة الصورة.");
+      toast.error(error instanceof Error ? error.message : copy.errorImageRead);
     }
   };
 
@@ -327,29 +333,29 @@ export default function PartnerApply() {
     if (files.length === 0) return;
     clearImageErrors("gallery");
     if (gallery.length + files.length > MAX_GALLERY_IMAGES) {
-      toast.error(`يمكن رفع ${MAX_GALLERY_IMAGES} صور كحد أقصى في المعرض.`);
+      toast.error(copy.errorGalleryMax(MAX_GALLERY_IMAGES));
       return;
     }
     if (totalImageCount + files.length > MAX_TOTAL_IMAGES) {
-      toast.error(`يمكن رفع ${MAX_TOTAL_IMAGES} صور كحد أقصى (الشعار + المعرض).`);
+      toast.error(copy.errorTotalMax(MAX_TOTAL_IMAGES));
       return;
     }
     try {
       const staged: StagedImage[] = [];
       for (const file of files) {
         if (!file.type.startsWith("image/")) {
-          toast.error("يرجى اختيار ملفات صور صالحة.");
+          toast.error(copy.errorInvalidFiles);
           return;
         }
         if (file.size > MAX_IMAGE_BYTES) {
-          toast.error("حجم صورة كبيرة جداً — الحد الأقصى 6 ميجابايت لكل صورة.");
+          toast.error(copy.errorOneImageTooLarge);
           return;
         }
-        staged.push(await fileToStaged(file));
+        staged.push(await fileToStaged(file, copy));
       }
       setGallery((current) => [...current, ...staged]);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "تعذر قراءة الصور.");
+      toast.error(error instanceof Error ? error.message : copy.errorImagesRead);
     }
   };
 
@@ -462,7 +468,7 @@ export default function PartnerApply() {
 
     setSubmitting(true);
     try {
-      await callApply(payload);
+      await callApply(payload, copy);
       setErrors({});
       setSubmitted(true);
     } catch (error) {
@@ -474,7 +480,7 @@ export default function PartnerApply() {
         setFocusField(focusTargetFor(fieldErrors));
       }
       const message =
-        error instanceof Error ? error.message : "حدث خطأ غير متوقع. حاول مرة أخرى.";
+        error instanceof Error ? error.message : copy.errorUnexpected;
       setServerError(message);
       toast.error(message);
     } finally {
@@ -484,22 +490,21 @@ export default function PartnerApply() {
 
   if (submitted) {
     return (
-      <div dir="rtl" className="grid min-h-screen place-items-center bg-bg-base px-4 py-16 text-ink-primary">
+      <div dir={direction} className="grid min-h-screen place-items-center bg-bg-base px-4 py-16 text-ink-primary">
         <div className="w-full max-w-lg rounded-2xl border border-border-subtle bg-bg-surface p-8 text-center shadow-sm">
           <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-brand-gold-light text-brand-gold-dark">
             <CheckCircle2 className="h-9 w-9" />
           </span>
-          <h1 className="mt-5 font-serif text-2xl text-ink-primary">تم استلام طلبك بنجاح</h1>
+          <h1 className="mt-5 font-serif text-2xl text-ink-primary">{copy.successTitle}</h1>
           <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
-            شكراً لاهتمامك بالانضمام إلى ALTUSplace. سيراجع فريقنا طلبك وسيصدر لك حساب شريك فور
-            الموافقة، وسيمكنك بعدها من تسجيل الدخول بالبريد الإلكتروني وكلمة المرور اللذين أدخلتهما.
+            {copy.successBody}
           </p>
           <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
             <Link href="/">
-              <Button className="b2-press w-full bg-brand-panel text-brand-panel-ink hover:bg-brand-panel-alt">العودة إلى الرئيسية</Button>
+              <Button className="b2-press w-full bg-brand-panel text-brand-panel-ink hover:bg-brand-panel-alt">{copy.backHome}</Button>
             </Link>
             <Link href="/partner">
-              <Button variant="outline" className="w-full">فضاء الشركاء — تسجيل الدخول</Button>
+              <Button variant="outline" className="w-full">{copy.partnerSpace}</Button>
             </Link>
           </div>
         </div>
@@ -522,11 +527,11 @@ export default function PartnerApply() {
   };
 
   return (
-    <div dir="rtl" className="min-h-screen bg-bg-base px-4 py-10 text-ink-primary sm:px-6 lg:px-10">
+    <div dir={direction} className="min-h-screen bg-bg-base px-4 py-10 text-ink-primary sm:px-6 lg:px-10">
       <div className="mx-auto max-w-3xl">
         <Link href="/become-partner" className="inline-flex items-center gap-1 text-xs font-bold text-ink-tertiary hover:text-ink-primary">
           <ChevronRight className="h-4 w-4" />
-          كل مسارات الانضمام
+          {copy.backToPaths}
         </Link>
 
         <section className="relative isolate overflow-hidden rounded-2xl bg-brand-panel p-6 text-brand-panel-ink">
@@ -538,8 +543,7 @@ export default function PartnerApply() {
               the heading itself is what the other panel heroes do. */}
           <h1 className="mt-4 font-serif text-2xl text-brand-panel-ink sm:text-3xl">{title}</h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-brand-panel-ink-2">
-            قدّم طلب انضمام مع بيانات وكالتك ومعلومات التواصل وصورها. سيُراجع فريقنا طلبك ويصدر حساب
-            الشريك بعد الموافقة.
+            {copy.introBody}
           </p>
         </section>
 
@@ -577,45 +581,45 @@ export default function PartnerApply() {
 
         <form onSubmit={submit} noValidate className="mt-6 space-y-6">
           <section className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-sm">
-            <h2 className="text-sm font-black uppercase tracking-[0.12em] text-brand-gold-dark">بيانات الوكالة</h2>
-            <p className="mt-1 text-xs text-ink-tertiary">الحقول المعلَّمة بـ * إلزامية.</p>
+            <h2 className="text-sm font-black uppercase tracking-[0.12em] text-brand-gold-dark">{copy.agencySection}</h2>
+            <p className="mt-1 text-xs text-ink-tertiary">{copy.requiredHint}</p>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div className="text-sm font-semibold sm:col-span-2">
-                <label htmlFor={fieldId("agencyName")}>اسم الوكالة *</label>
+                <label htmlFor={fieldId("agencyName")}>{copy.agencyName}</label>
                 <input
                   {...fieldProps("agencyName")}
                   value={agencyName}
                   onChange={(event) => { setAgencyName(event.target.value); clearError("agencyName"); }}
                   maxLength={AGENCY_NAME_MAX}
-                  placeholder="مثال: وكالة الأطلس للكراء"
+                  placeholder={copy.agencyNamePlaceholder}
                 />
                 <FieldError fieldKey="agencyName" message={errors.agencyName} />
               </div>
               <div className="text-sm font-semibold">
-                <label htmlFor={fieldId("city")}>المدينة *</label>
+                <label htmlFor={fieldId("city")}>{copy.city}</label>
                 <input
                   {...fieldProps("city")}
                   value={city}
                   onChange={(event) => { setCity(event.target.value); clearError("city"); }}
                   maxLength={CITY_MAX}
-                  placeholder="مراكش"
+                  placeholder={copy.cityPlaceholder}
                 />
                 <FieldError fieldKey="city" message={errors.city} />
               </div>
               <div className="text-sm font-semibold">
-                <label htmlFor={fieldId("contactPerson")}>الشخص المسؤول *</label>
+                <label htmlFor={fieldId("contactPerson")}>{copy.contactPerson}</label>
                 <input
                   {...fieldProps("contactPerson")}
                   value={contactPerson}
                   onChange={(event) => { setContactPerson(event.target.value); clearError("contactPerson"); }}
                   maxLength={CONTACT_PERSON_MAX}
-                  placeholder="الاسم الكامل"
+                  placeholder={copy.contactPersonPlaceholder}
                 />
                 <FieldError fieldKey="contactPerson" message={errors.contactPerson} />
               </div>
               {isCar ? (
                 <div className="text-sm font-semibold">
-                  <label htmlFor={fieldId("fleetSize")}>حجم الأسطول — عدد السيارات *</label>
+                  <label htmlFor={fieldId("fleetSize")}>{copy.fleetSize}</label>
                   <input
                     {...fieldProps("fleetSize")}
                     type="number"
@@ -623,13 +627,13 @@ export default function PartnerApply() {
                     step="1"
                     value={fleetSize}
                     onChange={(event) => { setFleetSize(event.target.value); clearError("fleetSize"); }}
-                    placeholder="مثال: 10"
+                    placeholder={copy.fleetSizePlaceholder}
                   />
                   <FieldError fieldKey="fleetSize" message={errors.fleetSize} />
                 </div>
               ) : (
                 <div className="text-sm font-semibold">
-                  <label htmlFor={fieldId("propertyCount")}>عدد العقارات المتاحة للكراء *</label>
+                  <label htmlFor={fieldId("propertyCount")}>{copy.propertyCount}</label>
                   <input
                     {...fieldProps("propertyCount")}
                     type="number"
@@ -637,18 +641,18 @@ export default function PartnerApply() {
                     step="1"
                     value={propertyCount}
                     onChange={(event) => { setPropertyCount(event.target.value); clearError("propertyCount"); }}
-                    placeholder="مثال: 15"
+                    placeholder={copy.propertyCountPlaceholder}
                   />
                   <FieldError fieldKey="propertyCount" message={errors.propertyCount} />
                 </div>
               )}
               {isCar && Number(fleetSize) > 0 && vehicles.every(isBlankVehicleDraft) ? (
                 <p className="rounded-lg bg-brand-gold-light p-2 text-xs text-brand-gold-dark sm:col-span-2">
-                  أُدخل حجم الأسطول ({fleetSize}) دون تسجيل تفاصيل المركبات في قسم «مركبات الأسطول» أعلاه — لن تُنشر أي سيارات تلقائياً بعد الموافقة إلا إذا أدرجت مركباتك.
+                  {copy.fleetSizeWithoutVehicles(fleetSize)}
                 </p>
               ) : null}
               <div className="text-sm font-semibold">
-                <label htmlFor={fieldId("website")}>الموقع الإلكتروني (اختياري)</label>
+                <label htmlFor={fieldId("website")}>{copy.website}</label>
                 <input
                   {...fieldProps("website")}
                   type="url"
@@ -660,13 +664,13 @@ export default function PartnerApply() {
                 <FieldError fieldKey="website" message={errors.website} />
               </div>
               <div className="text-sm font-semibold sm:col-span-2">
-                <label htmlFor={fieldId("description")}>نبذة عن الوكالة (اختياري)</label>
+                <label htmlFor={fieldId("description")}>{copy.description}</label>
                 <textarea
                   {...fieldProps("description", "min-h-24")}
                   value={description}
                   onChange={(event) => { setDescription(event.target.value); clearError("description"); }}
                   maxLength={DESCRIPTION_MAX}
-                  placeholder="تخصصكم، الخدمات، عدد الفروع..."
+                  placeholder={copy.descriptionPlaceholder}
                 />
                 <FieldError fieldKey="description" message={errors.description} />
               </div>
@@ -677,10 +681,9 @@ export default function PartnerApply() {
             <section className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-sm font-black uppercase tracking-[0.12em] text-brand-gold-dark">مركبات الأسطول (اختياري)</h2>
+                  <h2 className="text-sm font-black uppercase tracking-[0.12em] text-brand-gold-dark">{copy.fleetSection}</h2>
                   <p className="mt-1 text-xs leading-relaxed text-ink-tertiary">
-                    أدرج سياراتك التي ستُنشر تلقائياً في الموقع فور اعتماد طلب الشراكة — اسم المركبة،
-                    السنة، المقاعد، والسعر اليومي بالدرهم.
+                    {copy.fleetHint}
                   </p>
                 </div>
                 <Button
@@ -691,38 +694,37 @@ export default function PartnerApply() {
                   disabled={vehicles.length >= MAX_VEHICLES}
                 >
                   <Plus className="ms-1 h-4 w-4" />
-                  إضافة مركبة
+                  {copy.addVehicle}
                 </Button>
               </div>
               <div className="mt-4 space-y-4">
                 {vehicles.length === 0 && (
                   <p className="rounded-lg bg-bg-muted p-3 text-xs text-ink-secondary">
-                    لم تُضف أي مركبات بعد — يمكن للوكالة إضافة مركباتها لاحقاً من فضاء الشريك بعد
-                    الموافقة.
+                    {copy.noVehicles}
                   </p>
                 )}
                 {vehicles.map((vehicle, index) => (
                   <div key={index} className="rounded-xl border border-border-subtle bg-bg-muted p-4">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-black text-ink-tertiary">مركبة {index + 1}</span>
+                      <span className="text-xs font-black text-ink-tertiary">{copy.vehicle(index + 1)}</span>
                       <button
                         type="button"
                         onClick={() => removeVehicle(index)}
                         className="inline-flex items-center gap-1 text-xs font-bold text-red-500 hover:text-red-700"
-                        aria-label={`حذف المركبة ${index + 1}`}
+                        aria-label={copy.removeVehicle(index + 1)}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
-                        حذف
+                        {copy.remove}
                       </button>
                     </div>
                     <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                       <div className="text-sm font-semibold sm:col-span-2 lg:col-span-3">
-                        <label htmlFor={fieldId(`vehicles.${index}.name`)}>الاسم / الموديل *</label>
+                        <label htmlFor={fieldId(`vehicles.${index}.name`)}>{copy.vehicleName}</label>
                         <input
                           {...fieldProps(`vehicles.${index}.name`)}
                           value={vehicle.name}
                           onChange={(event) => updateVehicle(index, { name: event.target.value })}
-                          placeholder="مثال: داسيا داستر 2022"
+                          placeholder={copy.vehicleNamePlaceholder}
                           maxLength={VEHICLE_NAME_MAX}
                         />
                         <FieldError
@@ -731,7 +733,7 @@ export default function PartnerApply() {
                         />
                       </div>
                       <div className="text-sm font-semibold">
-                        <label htmlFor={fieldId(`vehicles.${index}.year`)}>سنة الصنع</label>
+                        <label htmlFor={fieldId(`vehicles.${index}.year`)}>{copy.vehicleYear}</label>
                         <input
                           {...fieldProps(`vehicles.${index}.year`)}
                           type="number"
@@ -740,7 +742,7 @@ export default function PartnerApply() {
                           step="1"
                           value={vehicle.year}
                           onChange={(event) => updateVehicle(index, { year: event.target.value })}
-                          placeholder="مثال: 2022"
+                          placeholder={copy.vehicleYearPlaceholder}
                         />
                         <FieldError
                           fieldKey={`vehicles.${index}.year`}
@@ -748,7 +750,7 @@ export default function PartnerApply() {
                         />
                       </div>
                       <div className="text-sm font-semibold">
-                        <label htmlFor={fieldId(`vehicles.${index}.seats`)}>عدد المقاعد</label>
+                        <label htmlFor={fieldId(`vehicles.${index}.seats`)}>{copy.vehicleSeats}</label>
                         <input
                           {...fieldProps(`vehicles.${index}.seats`)}
                           type="number"
@@ -757,7 +759,7 @@ export default function PartnerApply() {
                           step="1"
                           value={vehicle.seats}
                           onChange={(event) => updateVehicle(index, { seats: event.target.value })}
-                          placeholder="مثال: 5"
+                          placeholder={copy.vehicleSeatsPlaceholder}
                         />
                         <FieldError
                           fieldKey={`vehicles.${index}.seats`}
@@ -766,7 +768,7 @@ export default function PartnerApply() {
                       </div>
                       <div className="text-sm font-semibold">
                         <label htmlFor={fieldId(`vehicles.${index}.pricePerDay`)}>
-                          السعر اليومي (درهم) *
+                          {copy.vehiclePrice}
                         </label>
                         <input
                           {...fieldProps(`vehicles.${index}.pricePerDay`)}
@@ -777,7 +779,7 @@ export default function PartnerApply() {
                           onChange={(event) =>
                             updateVehicle(index, { pricePerDay: event.target.value })
                           }
-                          placeholder="مثال: 350"
+                          placeholder={copy.vehiclePricePlaceholder}
                         />
                         <FieldError
                           fieldKey={`vehicles.${index}.pricePerDay`}
@@ -785,14 +787,14 @@ export default function PartnerApply() {
                         />
                       </div>
                       <div className="text-sm font-semibold">
-                        <label htmlFor={fieldId(`vehicles.${index}.fuelType`)}>نوع الوقود</label>
+                        <label htmlFor={fieldId(`vehicles.${index}.fuelType`)}>{copy.fuelType}</label>
                         <input
                           {...fieldProps(`vehicles.${index}.fuelType`)}
                           value={vehicle.fuelType}
                           onChange={(event) =>
                             updateVehicle(index, { fuelType: event.target.value })
                           }
-                          placeholder="ديزل"
+                          placeholder={copy.fuelPlaceholder}
                           maxLength={VEHICLE_FUEL_MAX}
                         />
                         <FieldError
@@ -802,7 +804,7 @@ export default function PartnerApply() {
                       </div>
                       <div className="text-sm font-semibold">
                         <label htmlFor={fieldId(`vehicles.${index}.transmission`)}>
-                          ناقل الحركة
+                          {copy.transmission}
                         </label>
                         <input
                           {...fieldProps(`vehicles.${index}.transmission`)}
@@ -810,7 +812,7 @@ export default function PartnerApply() {
                           onChange={(event) =>
                             updateVehicle(index, { transmission: event.target.value })
                           }
-                          placeholder="أوتوماتيك"
+                          placeholder={copy.transmissionPlaceholder}
                           maxLength={VEHICLE_TRANSMISSION_MAX}
                         />
                         <FieldError
@@ -826,10 +828,10 @@ export default function PartnerApply() {
           )}
 
           <section className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-sm">
-            <h2 className="text-sm font-black uppercase tracking-[0.12em] text-brand-gold-dark">معلومات التواصل والحساب</h2>
+            <h2 className="text-sm font-black uppercase tracking-[0.12em] text-brand-gold-dark">{copy.contactSection}</h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div className="text-sm font-semibold">
-                <label htmlFor={fieldId("phone")}>رقم الهاتف (واتساب) *</label>
+                <label htmlFor={fieldId("phone")}>{copy.phone}</label>
                 <input
                   {...fieldProps("phone")}
                   type="tel"
@@ -841,20 +843,20 @@ export default function PartnerApply() {
                 <FieldError fieldKey="phone" message={errors.phone} />
               </div>
               <div className="text-sm font-semibold">
-                <label htmlFor={fieldId("email")}>البريد الإلكتروني *</label>
+                <label htmlFor={fieldId("email")}>{copy.email}</label>
                 <input
                   {...fieldProps("email")}
                   type="email"
                   dir="ltr"
                   value={email}
                   onChange={(event) => { setEmail(event.target.value); clearError("email"); }}
-                  placeholder="أدخل بريدك الإلكتروني"
+                  placeholder={copy.emailPlaceholder}
                 />
                 <FieldError fieldKey="email" message={errors.email} />
               </div>
               <div className="text-sm font-semibold">
                 <label htmlFor={fieldId("password")}>
-                  كلمة المرور ({PARTNER_PASSWORD_MIN} أحرف على الأقل) *
+                  {copy.password(PARTNER_PASSWORD_MIN)}
                 </label>
                 <input
                   {...fieldProps("password")}
@@ -866,7 +868,7 @@ export default function PartnerApply() {
                 <FieldError fieldKey="password" message={errors.password} />
               </div>
               <div className="text-sm font-semibold">
-                <label htmlFor={fieldId("confirmPassword")}>تأكيد كلمة المرور *</label>
+                <label htmlFor={fieldId("confirmPassword")}>{copy.confirmPassword}</label>
                 <input
                   {...fieldProps("confirmPassword")}
                   type="password"
@@ -879,14 +881,14 @@ export default function PartnerApply() {
             </div>
             <p className="mt-4 flex items-start gap-2 rounded-lg bg-bg-muted p-3 text-xs text-ink-tertiary">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-              ستستخدم هذه البيانات لتسجيل الدخول إلى فضاء الشركاء فور موافقة فريقنا على طلبك.
+              {copy.loginNote}
             </p>
           </section>
 
           <section className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-sm">
-            <h2 className="text-sm font-black uppercase tracking-[0.12em] text-brand-gold-dark">صور الوكالة</h2>
+            <h2 className="text-sm font-black uppercase tracking-[0.12em] text-brand-gold-dark">{copy.imagesSection}</h2>
             <p className="mt-1 text-xs text-ink-tertiary">
-              الشعار اختياري، ويمكن رفع حتى {MAX_GALLERY_IMAGES} صور إضافية للوكالة أو الأسطول (كل صورة حتى 6 ميجابايت).
+              {copy.imagesHint(MAX_GALLERY_IMAGES)}
             </p>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -896,11 +898,11 @@ export default function PartnerApply() {
               <div className="flex flex-col">
                 <label className="relative flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border-default bg-bg-muted p-6 text-center transition-colors hover:border-brand-panel-accent">
                   {logo ? (
-                    <img src={logo.previewUrl} alt="شعار الوكالة" className="max-h-24 rounded-lg object-contain" />
+                    <img src={logo.previewUrl} alt={copy.logoAlt} className="max-h-24 rounded-lg object-contain" />
                   ) : (
                     <ImagePlus className="h-6 w-6 text-ink-secondary" />
                   )}
-                  <span className="text-xs font-bold text-ink-secondary">{logo ? "تغيير الشعار" : "رفع شعار الوكالة (اختياري)"}</span>
+                  <span className="text-xs font-bold text-ink-secondary">{logo ? copy.changeLogo : copy.uploadLogo}</span>
                   <input type="file" accept="image/*" className="sr-only" onChange={pickLogo} {...fileFieldProps("logo", logoErrors.whole)} />
                   {logo && (
                     <button
@@ -910,7 +912,7 @@ export default function PartnerApply() {
                         clearImageErrors("logo");
                       }}
                       className="absolute start-2 top-2 rounded-full bg-red-50 p-1.5 text-red-600 hover:bg-red-100"
-                      aria-label="إزالة الشعار"
+                      aria-label={copy.removeLogo}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -922,7 +924,7 @@ export default function PartnerApply() {
               <div className="flex flex-col">
                 <label className="relative flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border-default bg-bg-muted p-6 text-center transition-colors hover:border-brand-panel-accent">
                   <ImagePlus className="h-6 w-6 text-ink-secondary" />
-                  <span className="text-xs font-bold text-ink-secondary">رفع صور المعرض ({gallery.length}/{MAX_GALLERY_IMAGES})</span>
+                  <span className="text-xs font-bold text-ink-secondary">{copy.galleryUpload(gallery.length, MAX_GALLERY_IMAGES)}</span>
                   <input type="file" accept="image/*" multiple className="sr-only" onChange={pickGallery} {...fileFieldProps("gallery", galleryErrors.whole)} />
                 </label>
                 <FieldError fieldKey="gallery" message={galleryErrors.whole} />
@@ -933,7 +935,7 @@ export default function PartnerApply() {
               <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-4">
                 {gallery.map((image, index) => (
                   <div key={`${image.fileName}-${index}`} className="relative">
-                    <img src={image.previewUrl} alt={`صورة معرض ${index + 1}`} className="h-24 w-full rounded-lg object-cover" />
+                    <img src={image.previewUrl} alt={copy.galleryAlt(index + 1)} className="h-24 w-full rounded-lg object-cover" />
                     <button
                       type="button"
                       onClick={() => {
@@ -941,7 +943,7 @@ export default function PartnerApply() {
                         clearImageErrors("gallery");
                       }}
                       className="absolute end-1 top-1 rounded-full bg-red-50 p-1 text-red-600 hover:bg-red-100"
-                      aria-label="إزالة الصورة"
+                      aria-label={copy.removeImage}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -965,14 +967,14 @@ export default function PartnerApply() {
             {submitting ? (
               <>
                 <Loader2 className="ms-2 h-5 w-5 animate-spin" />
-                جارٍ إرسال الطلب...
+                {copy.submitting}
               </>
             ) : (
-              "إرسال طلب الانضمام"
+              copy.submit
             )}
           </Button>
           <p className="text-center text-xs text-ink-tertiary">
-            بإرسالك الطلب فإنك توافق على مراجعة فريق ALTUSplace لبياناتك قبل إصدار حساب الشريك.
+            {copy.consent}
           </p>
         </form>
       </div>
