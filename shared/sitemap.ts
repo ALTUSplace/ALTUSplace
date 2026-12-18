@@ -102,6 +102,8 @@ export const STATIC_PAGES: ReadonlyArray<StaticPage> = [
   { path: "/conditions-utilisation", changefreq: "yearly", priority: "0.3" },
   { path: "/politique-confidentialite", changefreq: "yearly", priority: "0.3" },
   { path: "/mentions-legales", changefreq: "yearly", priority: "0.3" },
+  { path: "/faq", changefreq: "monthly", priority: "0.5" },
+  { path: "/contact", changefreq: "yearly", priority: "0.5" },
 ];
 
 /** Hand-maintained landing pages with their own copy. */
