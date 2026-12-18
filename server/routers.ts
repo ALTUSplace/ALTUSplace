@@ -898,7 +898,10 @@ export const appRouter = router({
                   year: vehicle.year,
                   fuelType: vehicle.fuelType,
                   transmission: vehicle.transmission,
-                  status: "Published",
+                  // Pending, not Published: a partner application's fleet is a
+                  // submission like any other and must pass listing moderation.
+                  // Publishing it here meant partner approval was itself a publication.
+                  status: "Pending",
                 }).returning({ id: listings.id });
                 createdListingIds.push(Number(insertedListing?.id ?? 0));
               } catch (insertError) {
@@ -1247,7 +1250,7 @@ export const appRouter = router({
         };
       }),
     moderateListing: adminProcedure
-      .input(z.object({ listingId: z.number().int().positive(), status: z.enum(['Published', 'Approved', 'Rejected']), isFeatured: z.boolean().optional(), reason: z.string().trim().min(1).max(500).optional() }).refine((value) => value.status !== 'Rejected' || Boolean(value.reason), { message: 'سبب الرفض مطلوب عند رفض الإعلان.', path: ['reason'] }))
+      .input(z.object({ listingId: z.number().int().positive(), status: z.enum(['Published', 'Approved', 'Pending', 'Rejected']), isFeatured: z.boolean().optional(), reason: z.string().trim().min(1).max(500).optional() }).refine((value) => value.status !== 'Rejected' || Boolean(value.reason), { message: 'سبب الرفض مطلوب عند رفض الإعلان.', path: ['reason'] }))
       .mutation(async ({ ctx, input }) => {
         const db = await getDb();
         if (!db) throw new Error('Database unavailable');
@@ -1259,9 +1262,15 @@ export const appRouter = router({
         // approval makes them visible on the next image request instead of
         // after the TTL, and an unpublish hides them immediately.
         invalidateListingMediaCache(before.ownerId);
-        // The unpublish path reuses this mutation with status 'Rejected', so a reason is
-        // mandatory here too: without one the audit trail recorded a moderation decision
-        // that nobody could later justify.
+        // Two ways out of public, and they mean different things. 'Pending' takes a
+        // listing back to the review queue with no judgement attached — it is what an
+        // admin wants when the listing is not wrong, just not ready to be live, and it
+        // tells the agency nothing untrue. 'Rejected' is a decision against the listing
+        // and therefore demands a reason; without one the audit trail recorded a
+        // moderation decision nobody could later justify.
+        //
+        // Before this, 'Rejected' was the only way out of public: every takedown told
+        // the agency its listing had been refused.
         await writeAuditLog({ actorId: ctx.user.id, action: 'listing.moderated', entityType: 'listing', entityId: input.listingId, beforeData: before, afterData: { status: input.status, isFeatured: input.isFeatured ?? before.isFeatured }, notes: input.reason ?? null });
         return { success: true as const };
       }),
@@ -2445,13 +2454,12 @@ export const appRouter = router({
         if (fields.imageUrl !== undefined && (!imageVerificationProof || !verifyImageVerificationProof({ proof: imageVerificationProof, ownerId: ctx.user!.id, url: fields.imageUrl }))) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "يجب إعادة رفع الصورة عبر أداة الفحص الآمن قبل تعديلها." });
         }
-        // A Pending listing must stay Pending when its owner edits it: promoting it to
-        // "Published" here would let any single edit bypass the moderation review that
-        // listings.create deliberately routes the submission through. Only the owner
-        // (or an admin via admin.moderateListing) may move a listing to Published.
-        const nextStatus = owned[0].status === "Rejected" ? "Rejected"
-          : owned[0].status === "Pending" ? "Pending"
-          : "Published";
+        // Editing never changes publication status. This used to send anything that was
+        // not Pending or Rejected to "Published", so an agency could publish itself by
+        // editing a listing an admin had merely approved — the exact bypass moderation
+        // exists to stop. Publication is decided by admin.moderateListing and nowhere
+        // else.
+        const nextStatus = owned[0].status;
         await db.update(listings).set({ ...fields, ...(amenities ? { amenities: amenities.join(',') } : {}), status: nextStatus }).where(eq(listings.id, id));
         invalidateListingMediaCache(ctx.user!.id);
         const priceChanged = fields.pricePerDay !== undefined && fields.pricePerDay !== owned[0].pricePerDay;
