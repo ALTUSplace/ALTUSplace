@@ -171,6 +171,12 @@ function AuthOnlyRoute({ children }: { children: React.ReactNode }) {
   return null; // useAuth's effect is navigating the anonymous visitor to "/"
 }
 
+/** /route/:slug in the visitor's language; the prefixed routes stay fixed. */
+function RouteLandingAutoLocale({ slug }: { slug: string }) {
+  const { language } = useLanguage();
+  return <RouteLandingPage slug={slug} locale={language} />;
+}
+
 function Router({ location }: { location: string }) {
   return (
     <>
@@ -197,7 +203,11 @@ function Router({ location }: { location: string }) {
       <Route path="/locations">{() => <Suspense fallback={<PageLoader />}><LocationLandingPage /></Suspense>}</Route>
       <Route path="/locations/:slug">{({ slug }) => <Redirect to={`/city/${slug}`} replace />}</Route>
       <Route path="/city/:slug">{({ slug }) => <Suspense fallback={<PageLoader />}><LocationLandingPage slug={slug} canonicalPath={`/city/${slug}`} /></Suspense>}</Route>
-      <Route path="/route/:slug">{({ slug }) => <Suspense fallback={<PageLoader />}><RouteLandingPage slug={slug} /></Suspense>}</Route>
+      {/* The bare /route/:slug page used to render Arabic whatever the UI language
+          was, because the locale prop defaults to "ar" and this route passed none.
+          It now follows the language the visitor actually selected; the /fr and
+          /en prefixed routes stay pinned to their own locale. */}
+      <Route path="/route/:slug">{({ slug }) => <Suspense fallback={<PageLoader />}><RouteLandingAutoLocale slug={slug} /></Suspense>}</Route>
       <Route path="/fr/route/:slug">{({ slug }) => <Suspense fallback={<PageLoader />}><RouteLandingPage slug={slug} locale="fr" /></Suspense>}</Route>
       <Route path="/en/route/:slug">{({ slug }) => <Suspense fallback={<PageLoader />}><RouteLandingPage slug={slug} locale="en" /></Suspense>}</Route>
       <Route path="/car/:id">
