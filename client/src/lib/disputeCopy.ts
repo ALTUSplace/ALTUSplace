@@ -58,6 +58,9 @@ type Block = {
   evidence: string;
   close: string;
   logTitle: string;
+  signInTitle: string;
+  signInBody: string;
+  signInButton: string;
   loading: string;
   loadError: string;
   retry: string;
@@ -114,6 +117,9 @@ const ar: Block = {
   evidence: "المرفقات والأدلة",
   close: "إغلاق",
   logTitle: "سجل النزاعات والطلبات النشطة",
+  signInTitle: "تسجيل الدخول مطلوب لعرض نزاعاتك",
+  signInBody: "سجّل الدخول أولاً للاطلاع على نزاعاتك وطلباتك المرتبطة بحجوزاتك.",
+  signInButton: "تسجيل الدخول",
   loading: "جاري تحميل النزاعات...",
   loadError: "تعذر تحميل النزاعات حالياً. حاول مرة أخرى.",
   retry: "إعادة المحاولة",
@@ -177,6 +183,9 @@ const fr: Block = {
   evidence: "Pièces et preuves",
   close: "Fermer",
   logTitle: "Historique des litiges et demandes en cours",
+  signInTitle: "Connectez-vous pour voir vos litiges",
+  signInBody: "Connectez-vous d'abord pour consulter vos litiges et vos demandes liées à vos réservations.",
+  signInButton: "Se connecter",
   loading: "Chargement des litiges...",
   loadError: "Impossible de charger les litiges. Réessayez dans un instant.",
   retry: "Réessayer",
@@ -240,6 +249,9 @@ const en: Block = {
   evidence: "Documents and evidence",
   close: "Close",
   logTitle: "Dispute log and open requests",
+  signInTitle: "Sign in to see your disputes",
+  signInBody: "Sign in first to see your disputes and the requests tied to your bookings.",
+  signInButton: "Sign in",
   loading: "Loading disputes...",
   loadError: "Could not load disputes. Try again in a moment.",
   retry: "Try again",

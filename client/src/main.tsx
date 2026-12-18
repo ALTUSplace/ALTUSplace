@@ -10,7 +10,21 @@ import App from "./App";
 import { startLogin } from "./const";
 import "./index.css";
 
-const queryClient = new QueryClient();
+/**
+ * A 401 is not a retryable failure: the answer will not change, and the default
+ * 1s/2s/4s backoff turned a signed-out visitor into eight seconds of nothing
+ * before a page showed its error state. Everything else keeps the default.
+ */
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: (failureCount, error) => {
+        if (error instanceof TRPCClientError && error.message === UNAUTHED_ERR_MSG) return false;
+        return failureCount < 3;
+      },
+    },
+  },
+});
 
 let redirectingToLogin = false;
 

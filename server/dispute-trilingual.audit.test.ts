@@ -43,7 +43,7 @@ describe("dispute resolution page is trilingual", () => {
     const ar = stringKeys(DISPUTE_COPY.ar as unknown as Record<string, unknown>);
     expect(ar.length).toBeGreaterThan(35);
     // 38 plain strings plus ten keys that build text from a value.
-    expect(Object.keys(DISPUTE_COPY.ar)).toHaveLength(48);
+    expect(Object.keys(DISPUTE_COPY.ar)).toHaveLength(51);
     expect(stringKeys(DISPUTE_COPY.fr as unknown as Record<string, unknown>)).toEqual(ar);
     expect(stringKeys(DISPUTE_COPY.en as unknown as Record<string, unknown>)).toEqual(ar);
   });
@@ -119,5 +119,32 @@ describe("dispute resolution page is trilingual", () => {
     expect(copySource).toContain("const ar: Block");
     expect(copySource).toContain("const fr: Block");
     expect(copySource).toContain("const en: Block");
+  });
+});
+
+describe("a signed-out visitor gets a sign-in prompt, not a load error", () => {
+  const mainSource = readFileSync(resolve(__dirname, "..", "client/src/main.tsx"), "utf8");
+
+  it("does not fire the disputes query without a session", () => {
+    expect(page).toContain("enabled: isAuthenticated && !authLoading");
+    expect(page).toContain("!isAuthenticated ?");
+    expect(page).toContain("copy.signInTitle");
+    expect(page).toContain("copy.signInButton");
+  });
+
+  it("never retries a 401", () => {
+    expect(mainSource).toContain("error.message === UNAUTHED_ERR_MSG) return false");
+    expect(mainSource).toContain("return failureCount < 3");
+  });
+
+  it("says the same thing in all three languages", () => {
+    for (const language of ["ar", "fr", "en"] as const) {
+      const copy = DISPUTE_COPY[language];
+      expect(copy.signInTitle.length).toBeGreaterThan(5);
+      expect(copy.signInBody.length).toBeGreaterThan(10);
+      expect(copy.signInButton.length).toBeGreaterThan(3);
+    }
+    expect(DISPUTE_COPY.fr.signInButton).toBe("Se connecter");
+    expect(DISPUTE_COPY.en.signInButton).toBe("Sign in");
   });
 });
