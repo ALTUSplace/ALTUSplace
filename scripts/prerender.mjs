@@ -18,6 +18,7 @@
  * still passes. Only head metadata tags are swapped.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dirname, "..");
@@ -58,14 +59,29 @@ function escapeHtml(value) {
   );
 }
 
-/** The six prerendered city marketing pages, Arabic-default copy. */
+/**
+ * Per-city copy, shared with the app: the same JSON `client/src/data/cityPageCopy.ts`
+ * imports. This script is the renderer that actually serves `/city/<slug>` in
+ * production, so the copy has to be written here as well as rendered by React —
+ * the runtime renderer in `server/_core/prerender.ts` only answers the edge
+ * crawler path, and a change to one of the two proves nothing about the other.
+ */
+const CITY_COPY = JSON.parse(readFileSync(resolve(ROOT, "client", "src", "data", "cityPageCopy.json"), "utf8"));
+
+/** The prerendered city marketing pages, Arabic-default copy. */
 const CITIES = [
   { slug: "casablanca", ar: "الدار البيضاء" },
   { slug: "marrakech", ar: "مراكش" },
   { slug: "agadir", ar: "أغادير" },
   { slug: "rabat", ar: "الرباط" },
-  { slug: "tangier", ar: "طنجة" },
+  // The copy file spells this one `tanger`, the site spells the page `tangier`.
+  { slug: "tangier", ar: "طنجة", copySlug: "tanger" },
   { slug: "fes", ar: "فاس" },
+  // Batch 1 wrote copy for these three and no shell was ever written for them,
+  // so they served the generic SPA shell with the site-wide title.
+  { slug: "deroua", ar: "الدروة" },
+  { slug: "nouaceur", ar: "النواصر" },
+  { slug: "berrechid", ar: "برشيد" },
 ];
 
 function websiteJsonLd() {
@@ -95,6 +111,29 @@ function websiteJsonLd() {
       },
     ],
   };
+}
+
+/**
+ * The city's own copy as plain semantic HTML, for the prerendered body.
+ *
+ * This is the file Google actually reads for `/city/<slug>`: the shell used to
+ * ship `<div id="root"></div>`, so all 76 city URLs looked like one page.
+ */
+export function renderCityBody(block) {
+  const sections = block.sections
+    .map((section) => `<h2>${escapeHtml(section.h)}</h2><p>${escapeHtml(section.p)}</p>`)
+    .join("");
+  const faq = block.faq
+    .map((entry) => `<h3>${escapeHtml(entry.q)}</h3><p>${escapeHtml(entry.a)}</p>`)
+    .join("");
+  return `<article><h1>${escapeHtml(block.title)}</h1><p>${escapeHtml(block.intro)}</p>${sections}<section><h2>FAQ</h2>${faq}</section></article>`;
+}
+
+/** One route's finished shell: head tags plus, when it has copy, the body. */
+export function buildRouteShell(template, route) {
+  const withHead = template.replace("</head>", `${renderHead(route)}</head>`);
+  if (!route.bodyHtml) return withHead;
+  return withHead.replace(/<div id="root"><\/div>/, `<div id="root">${route.bodyHtml}</div>`);
 }
 
 function cityJsonLd(city) {
@@ -310,6 +349,7 @@ const BESPOKE_CITY_ROUTES = [
     title: "كراء السيارات في مراكش: أسعار واضحة وحجز آمن | ALTUSplace",
     description:
       "اكتشف سيارات موثوقة للكراء في مراكش، قرب المدينة القديمة، كليز والمطار، مع وكالات محلية وأسعار واضحة عبر ALTUSplace.",
+    bodyHtml: renderCityBody(CITY_COPY["marrakech-car-rental"].ar),
     jsonLd: cityJsonLd({
       slug: "marrakech-car-rental",
       ar: "مراكش",
@@ -322,6 +362,7 @@ const BESPOKE_CITY_ROUTES = [
     title: "كراء السيارات في مطار محمد الخامس: استلام سهل | ALTUSplace",
     description:
       "احجز سيارة عند الوصول إلى مطار محمد الخامس واستلمها بسهولة من شركاء ALTUSplace، مع أسعار واضحة وحجز آمن.",
+    bodyHtml: renderCityBody(CITY_COPY["mohammed-v-airport-car-rental"].ar),
     jsonLd: cityJsonLd({
       slug: "mohammed-v-airport-car-rental",
       ar: "مطار محمد الخامس",
@@ -334,13 +375,19 @@ const BESPOKE_CITY_ROUTES = [
 const ROUTES = [
   ...STATIC_ROUTES,
   ...BESPOKE_CITY_ROUTES,
-  ...CITIES.map((city) => ({
+  ...CITIES.map((city) => {
+    const copy = CITY_COPY[city.copySlug ?? city.slug]?.ar;
+    return {
     path: `/city/${city.slug}`,
     file: `city/${city.slug}/index.html`,
-    title: `كراء السيارات والعقارات في ${city.ar} | ALTUSplace`,
-    description: `اكتشف سيارات وعقارات للكراء في ${city.ar} مع ALTUSplace: وكالات محلية، أسعار واضحة، وحجز سهل عبر الإنترنت.`,
+    title: copy ? `${copy.title} | ALTUSplace` : `كراء السيارات والعقارات في ${city.ar} | ALTUSplace`,
+    description: copy
+      ? copy.intro
+      : `اكتشف سيارات وعقارات للكراء في ${city.ar} مع ALTUSplace: وكالات محلية، أسعار واضحة، وحجز سهل عبر الإنترنت.`,
+    ...(copy ? { bodyHtml: renderCityBody(copy) } : {}),
     jsonLd: cityJsonLd(city),
-  })),
+    };
+  }),
 ];
 
 function link(rel, href, hreflang) {
@@ -402,7 +449,7 @@ function main() {
   const stripped = stripRouteHeadTemplate(template);
 
   for (const route of ROUTES) {
-    const html = stripped.replace("</head>", `${renderHead(route)}</head>`);
+    const html = buildRouteShell(stripped, route);
     const output = resolve(PUBLIC_DIR, route.file);
     mkdirSync(resolve(output, ".."), { recursive: true });
     writeFileSync(output, html, "utf8");
@@ -410,4 +457,7 @@ function main() {
   }
 }
 
-main();
+export const PRERENDER_ROUTES = ROUTES;
+
+// Only build when this file is run, so a test can import the builders.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
