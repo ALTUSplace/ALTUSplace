@@ -563,8 +563,10 @@ export default function CarDetails() {
             crumbs directly underneath the first one. */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
 
-          {/* Share Buttons */}
-          <div className="flex items-center gap-2">
+          {/* Share Buttons — wraps: at 390 the three buttons plus the label are
+              wider than the phone, and an unwrapped row pushed the layout
+              viewport to 425 (FR) / 405 (EN) instead of 390. */}
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs text-ink-secondary flex items-center gap-1"><Share2 className="w-3.5 h-3.5 text-accent-amber" aria-hidden="true" /> {copy.shareLabel}</span>
             {numericListingId !== null && (
               <FavoriteButton listingId={numericListingId} size="sm" />
