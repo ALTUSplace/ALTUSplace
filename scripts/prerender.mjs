@@ -78,6 +78,51 @@ const { getTranslation } = await import(
   `data:text/javascript;base64,${Buffer.from(TRANSLATIONS_JS, "utf8").toString("base64")}`
 );
 
+// The partner pages' copy, from the two modules the pages themselves import.
+const PARTNER_MODULES = await Promise.all(
+  ["client/src/lib/partnerWithUsCopy.ts", "client/src/lib/partnerApplyCopy.ts"].map(async (relative) => {
+    const code = transformSync(readFileSync(resolve(ROOT, relative), "utf8"), { loader: "ts", format: "esm" }).code;
+    return import(`data:text/javascript;base64,${Buffer.from(code, "utf8").toString("base64")}`);
+  }),
+);
+const { partnerWithUsCopy } = PARTNER_MODULES[0];
+const { partnerApplyCopy } = PARTNER_MODULES[1];
+
+/** The partner pages, rendered from those modules. */
+function renderPartnerWithUsBody() {
+  const copy = partnerWithUsCopy("ar");
+  const list = (items) => `<ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`;
+  const paths = copy.paths
+    .map(
+      (path) =>
+        `<h2>${escapeHtml(path.title)}</h2><p>${escapeHtml(path.subtitle)}</p>${list(path.points)}<p><a href="/become-partner">${escapeHtml(path.cta)}</a></p>`,
+    )
+    .join("");
+  return [
+    `<article><h1>${escapeHtml(copy.h1Line1)} ${escapeHtml(copy.h1Line2)}</h1><p>${escapeHtml(copy.intro)}</p>`,
+    list(copy.chips),
+    `<h2>${escapeHtml(copy.beforeAfterTitle)}</h2>`,
+    `<h3>${escapeHtml(copy.beforeTitle)}</h3>${list(copy.before)}`,
+    `<h3>${escapeHtml(copy.afterTitle)}</h3>${list(copy.after)}`,
+    `<p>${escapeHtml(copy.feeLine)}</p>`,
+    paths,
+    `<p>${escapeHtml(copy.existingAgency)} <a href="/partner/login">${escapeHtml(copy.existingAgencyCta)}</a></p>`,
+    `</article>`,
+  ].join("");
+}
+
+function renderPartnerApplyBody(kind) {
+  const copy = partnerApplyCopy("ar");
+  const title = kind === "car" ? copy.seoTitleCar : copy.seoTitleProperty;
+  return [
+    `<article><h1>${escapeHtml(title)}</h1>`,
+    `<h2>${escapeHtml(copy.introTitle)}</h2><p>${escapeHtml(copy.introBody)}</p>`,
+    `<h2>${escapeHtml(copy.agencySection)}</h2><p>${escapeHtml(copy.requiredHint)}</p>`,
+    `<h2>${escapeHtml(copy.fleetSection)}</h2><p>${escapeHtml(copy.fleetHint)}</p>`,
+    `</article>`,
+  ].join("");
+}
+
 const BLOG_TS_SOURCE = readFileSync(resolve(ROOT, "shared", "blogCopy.ts"), "utf8");
 const BLOG_TS_JS = transformSync(BLOG_TS_SOURCE, { loader: "ts", format: "esm" }).code;
 const BLOG = await import(
@@ -311,6 +356,27 @@ const STATIC_ROUTES = [
     title: "الأسئلة الشائعة | ALTUSplace",
     description: "أجوبة عن شروط الكراء، تأكيد الحجز، الوكالات الشريكة والتواصل مع الدعم فـ ALTUSplace.",
     bodyHtml: renderLegalBody(legalDocSource("/faq")),
+  },
+  {
+    path: "/become-partner",
+    file: "become-partner/index.html",
+    title: withBrand(partnerWithUsCopy("ar").seoTitle),
+    description: partnerWithUsCopy("ar").seoDescription,
+    bodyHtml: renderPartnerWithUsBody(),
+  },
+  {
+    path: "/become-partner/car-rental",
+    file: "become-partner/car-rental/index.html",
+    title: withBrand(partnerApplyCopy("ar").seoTitleCar),
+    description: partnerApplyCopy("ar").seoDescription,
+    bodyHtml: renderPartnerApplyBody("car"),
+  },
+  {
+    path: "/become-partner/real-estate",
+    file: "become-partner/real-estate/index.html",
+    title: withBrand(partnerApplyCopy("ar").seoTitleProperty),
+    description: partnerApplyCopy("ar").seoDescription,
+    bodyHtml: renderPartnerApplyBody("property"),
   },
   {
     path: "/contact",
