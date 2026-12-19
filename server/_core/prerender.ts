@@ -19,6 +19,7 @@ import { filterMarketplaceListings } from "../../client/src/lib/listingFilters";
 import { listingOwnerFlags } from "../listingOwnerFlags";
 import { cityFromSlug, cityLabelFr, matchListingCity } from "../../client/src/data/moroccoCities";
 import { cityPageCopyFor } from "../../client/src/data/cityPageCopy";
+import { aboutCopy } from "../../shared/aboutCopy";
 import { blogIndexCopyFor, blogPostCopyFor, blogBlocks, type BlogPostCopy, type BlogIndexCopy } from "../../shared/blogCopy";
 import { getTranslation } from "../../shared/translations";
 import { legalDocFor } from "../../shared/legalDocs";
@@ -890,7 +891,8 @@ export async function resolveRouteMetadata(pathname: string, origin: string = SE
 
   const staticPage = STATIC_PAGE_METADATA[path];
   if (staticPage) {
-    return { ...base, ...staticPage };
+    // /about has its own copy module; the rest of these are head-only.
+    return { ...base, ...staticPage, ...(path === "/about" ? { bodyHtml: renderAboutBody() } : {}) };
   }
 
   // The owner/admin login is auth-flow-only: noindex it in the prerendered
@@ -933,6 +935,21 @@ export type RenderedSpaDocument = {
 };
 
 /** Build the document head from resolved metadata (pure string transform). */
+/**
+ * The About page, written from the same copy the page renders.
+ *
+ * It answered a crawler with a title and an empty root - the last page of that
+ * kind. Nothing here is new copy: the heading, the intro and the three cards are
+ * the page's own strings.
+ */
+export function renderAboutBody(): string {
+  const copy = aboutCopy("ar");
+  const cards = copy.cards
+    .map((card) => `<h2>${escapeHtml(card.title)}</h2><p>${escapeHtml(card.body)}</p>`)
+    .join("");
+  return `<article><p>${escapeHtml(copy.kicker)}</p><h1>${escapeHtml(copy.heading)}</h1><p>${escapeHtml(copy.intro)}</p>${cards}</article>`;
+}
+
 export function applyPrerenderMetadata(template: string, metadata: RouteMetadata): string {
   const tags = [
     `<title>${escapeHtml(metadata.title)}</title>`,
