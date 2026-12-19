@@ -13,7 +13,7 @@ ALTUSplace منصة إلكترونية مغربية للوساطة الإعلا�
 
 ## 3. مجانية الخدمة
 
-التسجيل ونشر الإعلانات مجاني تماماً للوكالات وأصحاب العقارات: لا عمولة على الحجوزات، ولا رسوم اشتراك، ولا رسوم تأكيد، ولا اقتطاع من قيمة الكراء.
+التسجيل ونشر الإعلانات مجاني تماماً للوكالات وأصحاب العقارات: العمولة 0% على الحجوزات، ولا رسوم اشتراك، ولا رسوم تأكيد، ولا اقتطاع من قيمة الكراء.
 لا تقدم المنصة اليوم أي خدمة مدفوعة، ولذلك لا تصدر أي فاتورة ولا تحصّل أي مبلغ ولا أي ضريبة على القيمة المضافة.
 إذا أدخلت المنصة خدمة مدفوعة مستقبلاً (اشتراك)، تعلم الشركاء كتابياً قبل 30 يوماً على الأقل، ولا يسري الثمن الجديد إلا على الفترة اللاحقة، دون أي أثر رجعي.
 
@@ -71,7 +71,7 @@ La plateforme publie les annonces des partenaires et leur transmet les demandes 
 
 ## 3. Gratuité du service
 
-L'inscription et la publication des annonces sont entièrement gratuites pour les agences et les propriétaires : aucune commission sur les réservations, aucun frais d'abonnement, aucun frais de confirmation, aucune retenue sur le prix de location.
+L'inscription et la publication des annonces sont entièrement gratuites pour les agences et les propriétaires : commission de 0 % sur les réservations, aucun frais d'abonnement, aucun frais de confirmation, aucune retenue sur le prix de location.
 La plateforme ne fournit aujourd'hui aucun service payant : elle n'émet donc aucune facture, n'encaisse aucun montant et ne perçoit aucune TVA.
 Si la plateforme introduit un jour un service payant (abonnement), elle en informe les partenaires par écrit au moins 30 jours à l'avance ; le nouveau tarif ne s'applique qu'à la période suivante, sans effet rétroactif.
 
@@ -143,7 +143,7 @@ The platform publishes the partners' listings and forwards booking requests to t
 
 ## 3. Free service
 
-Registration and the publication of listings are entirely free for agencies and property owners: no commission on bookings, no subscription fee, no confirmation fee, no deduction from the rental price.
+Registration and the publication of listings are entirely free for agencies and property owners: 0% commission on bookings, no subscription fee, no confirmation fee, no deduction from the rental price.
 The platform provides no paid service today, and therefore issues no invoice, collects no amount and charges no value added tax.
 If the platform introduces a paid service (subscription) in future, it will inform partners in writing at least 30 days in advance; the new price applies only to the following period, with no retroactive effect.
 
