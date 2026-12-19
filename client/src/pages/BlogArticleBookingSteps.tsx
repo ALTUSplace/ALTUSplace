@@ -43,13 +43,25 @@ type ArticleCopy = {
 // The text lives in `shared/blogCopy.ts` so the client page and
 // both prerenderers render the same words, and the article cannot be empty
 // for a crawler while it is 2,951 characters for a browser.
-const COPY = blogPostCopyFor("reserver-voiture-en-ligne-maroc") as unknown as Record<"ar" | "fr" | "en", ArticleCopy>;
+const SLUG = "reserver-voiture-en-ligne-maroc";
+
+/**
+ * The article's copy for one language.
+ *
+ * `blogPostCopyFor(slug, language)` returns ONE language, not a map of all
+ * three, so indexing its result by the current language gave `undefined` and
+ * the page crashed on `copy.title` in every language. The fallback to Arabic
+ * matters for the same reason it does in the prerenderer: a language with no
+ * translation shows the document that exists instead of a blank page.
+ */
+const copyFor = (language: "ar" | "fr" | "en"): ArticleCopy =>
+  (blogPostCopyFor(SLUG, language) ?? blogPostCopyFor(SLUG, "ar")) as ArticleCopy;
 
 export default function BlogArticleBookingStepsPage() {
   const { direction, language } = useLanguage();
   const lang: "ar" | "fr" | "en" =
     language === "fr" || language === "en" ? language : "ar";
-  const copy = COPY[lang];
+  const copy = copyFor(lang);
   // The trail ends with the article's own title.
   useBreadcrumbLabel(copy.title);
 
