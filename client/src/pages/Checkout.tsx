@@ -27,6 +27,7 @@ import { buildContactWhatsAppUrl } from '@/lib/whatsapp';
 import { isPropertyCategory } from '@/lib/categories';
 import { trackEvent } from '@/lib/analytics';
 import { MarketplaceDisclaimer } from '@/components/MarketplaceDisclaimer';
+import { formatIsoDate } from '@/lib/format';
 import { useSEO } from '@/lib/seo';
 import { BOOKING_TERMS_CONSENT_LABEL, BOOKING_TERMS_PATH, BOOKING_TERMS_VERSION, type BookingTermsLanguage } from '@shared/bookingTermsConsent';
 
@@ -362,8 +363,11 @@ export default function CheckoutPage() {
   const bookingMessageDetails: WhatsAppBookingDetails = {
     entityTitle: resTitle,
     entityLabel: isPropertyBooking ? t('checkoutEntityProperty') : t('checkoutEntityCar'),
-    startDate: bookingStart,
-    endDate: bookingEnd,
+    // The fields beside this message show dd/mm/yyyy; the message used to print
+    // the raw ISO string (2026-12-20), so the customer pasted a date that read
+    // like a different system. Same formatter as the page.
+    startDate: formatIsoDate(bookingStart, language),
+    endDate: formatIsoDate(bookingEnd, language),
     isMonthly: isMonthlyBooking,
     days,
     months,
@@ -394,7 +398,12 @@ export default function CheckoutPage() {
 
   // Guests send a lightweight inquiry (no documents, no booking record) in the
   // active locale, so the WhatsApp handoff still converts anonymous visitors.
-  const guestInquiryMessage = buildGuestInquiryMessage(t('checkoutGuestInquiryMessage'), resTitle, bookingStart, bookingEnd);
+  const guestInquiryMessage = buildGuestInquiryMessage(
+    t('checkoutGuestInquiryMessage'),
+    resTitle,
+    formatIsoDate(bookingStart, language),
+    formatIsoDate(bookingEnd, language),
+  );
   const guestWhatsappUrl = buildContactWhatsAppUrl(agencyPhone, guestInquiryMessage);
 
   // KYC gate — mirrors the server-side enforcement in bookings.create:
@@ -519,6 +528,8 @@ export default function CheckoutPage() {
       // The request is recorded. The WhatsApp handoff is now the customer's own
       // second step, and its message carries the booking reference so the agency
       // can match the message to the request in its dashboard.
+      // Same details, same formatters: the message the customer sends carries
+      // the dates and the amount exactly as the page showed them.
       const referenceMessage = buildWhatsAppBookingMessage({
         ...bookingMessageDetails,
         bookingReference: `#${result.bookingId}`,

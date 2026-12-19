@@ -9,9 +9,15 @@ import { trpc } from "@/lib/trpc";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { profileCopy } from "@/lib/profileCopy";
+import { formatPriceAmount } from "@/lib/pricing";
+import type { Language } from "@/contexts/LanguageContext";
 import type { InvoicePdfInput } from "@/lib/invoicePdf";
 
-const money = (value: number, currency = "MAD") => `${new Intl.NumberFormat("fr-MA").format(value)} ${currency}`;
+// One formatter for money on this page, with the page language. The hardcoded
+// "fr-MA" locale printed "1.250" on an English page while /my-bookings printed
+// "1,250" for the same amount.
+const money = (value: number, language: Language, currency = "MAD") =>
+  `${formatPriceAmount(value, language)} ${currency}`;
 const date = (value: string | Date | null | undefined) => value ? new Date(value).toLocaleDateString("fr-MA") : "—";
 
 
@@ -187,11 +193,15 @@ export default function Profile() {
               return <div key={booking.id} className="bg-card border border-border rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2 mb-2"><span className="text-xs font-bold text-amber-600">BK-{booking.id}</span><span className="text-xs rounded-full px-2 py-1 bg-muted">{copy.status[booking.status] || booking.status}</span></div>
-                  <p className="font-bold">{copy.bookingListing(booking.listingId)}</p>
+                  {/* The vehicle or property, not the number: a renter with two
+                      bookings could not tell them apart when every card read
+                      "Booking for listing 22". The reference is the small line
+                      above. */}
+                  <p className="font-bold">{booking.listingTitle || copy.bookingListing(booking.listingId)}</p>
                   <p className="text-sm text-muted-foreground">{date(booking.startDate)} — {date(booking.endDate)}</p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <strong className="text-amber-600">{money(booking.totalPrice)}</strong>
+                  <strong className="text-amber-600">{money(booking.totalPrice, language)}</strong>
                   {invoice && <Button type="button" size="sm" variant="outline" onClick={() => downloadInvoice(invoice)}><Download className="w-4 h-4 ms-1" /> {copy.invoiceButton}</Button>}
                 </div>
               </div>;
@@ -208,7 +218,7 @@ export default function Profile() {
                 <p className="text-sm">{copy.invoiceBooking(invoice.bookingId)} · {invoice.listingTitle || copy.listingFallback}</p>
                 <p className="text-xs text-muted-foreground mt-1">{copy.paymentPrefix} {copy.status[invoice.paymentStatus] || invoice.paymentStatus} · {date(invoice.issuedAt)}</p>
               </div>
-              <div className="flex items-center gap-4"><strong className="text-lg">{money(invoice.total, invoice.currency)}</strong><Button type="button" className="bg-amber-500 text-slate-950 hover:bg-amber-400 font-bold" onClick={() => downloadInvoice(invoice)}><Download className="w-4 h-4 ms-1" /> {copy.downloadPdf}</Button></div>
+              <div className="flex items-center gap-4"><strong className="text-lg">{money(invoice.total, language, invoice.currency)}</strong><Button type="button" className="bg-amber-500 text-slate-950 hover:bg-amber-400 font-bold" onClick={() => downloadInvoice(invoice)}><Download className="w-4 h-4 ms-1" /> {copy.downloadPdf}</Button></div>
             </div>) : <EmptyState text={copy.noInvoices} />}
           </section>
         )}

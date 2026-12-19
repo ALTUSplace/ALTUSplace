@@ -26,13 +26,17 @@ import { myBookingsCopy } from '@/lib/myBookingsCopy';
 import { useDocumentTitle, useNoIndex } from "@/lib/seo";
 import { cityLabel } from "@/data/moroccoCities";
 import { isCarCategory } from "@shared/listingCategory";
+import { formatPriceAmount } from "@/lib/pricing";
 
 export default function MyBookings() {
   const { language, direction, t } = useLanguage();
   const copy = myBookingsCopy(language);
   const locale = getLocaleForLanguage(language);
   const formatDate = (value: string | Date) => new Date(value).toLocaleDateString(locale);
-  const formatMoney = (value: number) => new Intl.NumberFormat(locale).format(value);
+  // The shared formatter, with the page language: /profile printed "1.250 MAD"
+  // and this page "1,250 MAD" for the same two bookings in English, because one
+  // page followed the browser's locale and the other a hardcoded French one.
+  const formatMoney = (value: number) => formatPriceAmount(value, language);
   useDocumentTitle(copy.seoTitle);
   useNoIndex();
   const { isAuthenticated, loading: authLoading } = useAuth();
@@ -73,6 +77,10 @@ export default function MyBookings() {
   // confirm is dismissed silently in the browsers the site is opened from, and
   // the click then does nothing at all with no way for a test to see why.
   const [cancelTarget, setCancelTarget] = useState<number | null>(null);
+  // What the destructive confirm is about. The dialog used to ask "Cancel this
+  // booking?" with nothing to check against, while the card behind it carried
+  // the vehicle, the dates and the total. Same standard as the agency dialogs.
+  const cancelRow = cancelTarget === null ? null : dbBookings.find((booking) => booking.id === cancelTarget) ?? null;
   const [contractWithoutDocument, setContractWithoutDocument] = useState<Set<number>>(() => new Set());
   // A booking with no generated contract yet. The button used to stay on screen
   // and do nothing at all: the query answered 200 with `null`, so the renter
@@ -276,6 +284,26 @@ export default function MyBookings() {
               <AlertDialogTitle>{copy.cancelDialogTitle}</AlertDialogTitle>
               <AlertDialogDescription>{copy.cancelConfirm}</AlertDialogDescription>
             </AlertDialogHeader>
+            {cancelRow && (
+              <dl className="grid grid-cols-1 gap-3 rounded-2xl border bg-muted/40 p-4 text-sm sm:grid-cols-3">
+                <div>
+                  <dt className="text-xs text-muted-foreground">{copy.cancelDialogListing}</dt>
+                  <dd className="font-semibold">
+                    {listingById.get(cancelRow.listingId)?.title || copy.listingFallback(cancelRow.listingId)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">{copy.cancelDialogDates}</dt>
+                  <dd className="font-semibold">
+                    {formatDate(cancelRow.startDate)} — {formatDate(cancelRow.endDate)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">{copy.cancelDialogTotal}</dt>
+                  <dd className="font-semibold">{formatMoney(cancelRow.totalPrice)} MAD</dd>
+                </div>
+              </dl>
+            )}
             <AlertDialogFooter>
               <AlertDialogCancel>{copy.cancelDialogBack}</AlertDialogCancel>
               <AlertDialogAction
