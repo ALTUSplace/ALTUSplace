@@ -35,6 +35,11 @@ type Copy = {
   cancelling: string;
   cancelDone: string;
   cancelRefused: string;
+  cancelDialogTitle: string;
+  cancelDialogConfirm: string;
+  cancelDialogBack: string;
+  cancelEmailFailed: string;
+  cancelClosed: string;
 };
 
 export const AGENCY_BOOKINGS_COPY: Record<AgencyBookingsLanguage, Copy> = {
@@ -64,6 +69,11 @@ export const AGENCY_BOOKINGS_COPY: Record<AgencyBookingsLanguage, Copy> = {
     cancelling: "جاري الإلغاء...",
     cancelDone: "تلغى الحجز، والمستأجر تعلم، والتواريخ رجعو متاحين.",
     cancelRefused: "ما قدرناش نلغيو الحجز. عاود المحاولة ولا تواصل مع الدعم.",
+    cancelDialogTitle: "إلغاء حجز مؤكد",
+    cancelDialogConfirm: "نعم، ألغي الحجز",
+    cancelDialogBack: "رجّعني",
+    cancelEmailFailed: "تلغى الحجز، ولكن الإيميل ما تصيفطش للمستأجر. كيشوف الإشعار فحسابو.",
+    cancelClosed: "الكراء بدا، الإلغاء كيتم عبر الدعم.",
   },
   fr: {
     heading: "Demandes de réservation",
@@ -91,6 +101,11 @@ export const AGENCY_BOOKINGS_COPY: Record<AgencyBookingsLanguage, Copy> = {
     cancelling: "Annulation...",
     cancelDone: "Réservation annulée, le locataire a été prévenu et les dates sont libérées.",
     cancelRefused: "L'annulation n'a pas abouti. Réessayez ou contactez l'assistance.",
+  cancelDialogTitle: "Annuler une réservation confirmée",
+  cancelDialogConfirm: "Oui, annuler",
+  cancelDialogBack: "Retour",
+  cancelEmailFailed: "Réservation annulée, mais l'e-mail au locataire n'a pas pu être envoyé. Il voit la notification dans son compte.",
+  cancelClosed: "La location a commencé : l'annulation passe par l'assistance.",
   },
   en: {
     heading: "Booking requests",
@@ -118,5 +133,10 @@ export const AGENCY_BOOKINGS_COPY: Record<AgencyBookingsLanguage, Copy> = {
     cancelling: "Cancelling...",
     cancelDone: "Booking cancelled, the renter was told and the dates are free again.",
     cancelRefused: "The cancellation did not go through. Try again or contact support.",
+  cancelDialogTitle: "Cancel a confirmed booking",
+  cancelDialogConfirm: "Yes, cancel",
+  cancelDialogBack: "Go back",
+  cancelEmailFailed: "Booking cancelled, but the email to the renter could not be sent. They see the notification in their account.",
+  cancelClosed: "The rental has started: cancellation goes through support.",
   },
 };
