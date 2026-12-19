@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { getDirectionForLanguage, getLocaleForLanguage, useLanguage } from "@/contexts/LanguageContext";
 import { AGENCY_BOOKINGS_COPY } from "@/lib/agencyBookingsCopy";
+import { canCancelBooking } from "@shared/bookingCancellation";
 import { toast } from "sonner";
 
 /**
@@ -132,7 +133,9 @@ export default function AgencyBookingsPanel() {
                 </div>
               </dl>
 
-              {row.status === "Confirmed" && (
+              {row.status === "Confirmed" &&
+                canCancelBooking({ status: row.status, startDate: row.startDate }, "partner")
+                  .allowed && (
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Button
                     type="button"
