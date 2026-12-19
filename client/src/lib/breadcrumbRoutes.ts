@@ -215,6 +215,13 @@ export const ROUTE_NAMES: Record<string, Record<CrumbLanguage, string>> = {
     fr: "Immobilier",
     en: "Property"
   },
+  // Owner-issued reset link. The token segment is never a crumb of its own
+  // (see the audit test's DYNAMIC_FAMILIES): it is a credential, not a title.
+  "/reset-password": {
+    ar: "كلمة السر",
+    fr: "Mot de passe",
+    en: "Password"
+  },
   "/login": {
     ar: "تسجيل الدخول",
     fr: "Connexion",

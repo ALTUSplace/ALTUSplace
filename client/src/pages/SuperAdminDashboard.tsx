@@ -3,6 +3,7 @@ import { Link } from 'wouter';
 import {
   Activity, Ban, Building2, Car, Check, Database, Frown, Gauge, LayoutDashboard, ListChecks,
   RefreshCw, Search, ShieldCheck, Smartphone, Users as UsersIcon, X,
+  KeyRound,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -532,6 +533,17 @@ function UsersSection({ rows, loading, query, onQuery, role, onRole, status, onS
   onSetRole: (userId: number, role: 'renter' | 'owner' | 'admin' | 'partner' | 'user' | 'SUPER_ADMIN') => void;
   onSetStatus: (userId: number, status: 'active' | 'suspended' | 'banned') => void;
 }) {
+  // The site cannot send email (no verified sending domain), so a password reset
+  // is a link the owner generates here and hands over in person. The link is
+  // shown once, with its expiry, because it cannot be recovered afterwards.
+  const [issued, setIssued] = useState<{ url: string; expiresAt: string; email: string | null } | null>(null);
+  const createResetLink = trpc.passwordReset.createPasswordResetLink.useMutation({
+    onSuccess: (data, variables) => {
+      const row = rows.find((r) => r.id === variables.userId);
+      setIssued({ url: `${window.location.origin}${data.path}`, expiresAt: data.expiresAt, email: row?.email ?? null });
+    },
+    onError: (err) => toast.error(err.message),
+  });
   return (
     <Card className="border-slate-800 dark:border-[#2C2C2E] bg-slate-900/70 dark:bg-[#1C1C1E]/70 shadow-lg shadow-black/20">
       <CardHeader>
@@ -540,6 +552,28 @@ function UsersSection({ rows, loading, query, onQuery, role, onRole, status, onS
           إدارة المستخدمين والأدوار
           <Badge variant="secondary">{rows.length}</Badge>
         </CardTitle>
+        {issued ? (
+          <div className="mt-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
+            <p className="text-xs text-amber-200">
+              رابط إعادة تعيين كلمة السر {issued.email ? `لـ ${issued.email}` : ''} — كيتستعمل مرة وحدة، وصالح حتى{' '}
+              {new Date(issued.expiresAt).toLocaleString('fr-MA')}.
+            </p>
+            <div className="mt-2 flex gap-2">
+              <Input readOnly value={issued.url} onFocus={(e) => e.currentTarget.select()} className="text-xs" />
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(issued.url);
+                  toast.success('تنسخ الرابط');
+                }}
+              >
+                نسخ
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setIssued(null)}>سد</Button>
+            </div>
+          </div>
+        ) : null}
         <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
@@ -630,6 +664,17 @@ function UsersSection({ rows, loading, query, onQuery, role, onRole, status, onS
                         onClick={() => onSetStatus(u.id, 'banned')}
                       >
                         <Ban className="ms-1 h-3 w-3" />حظر
+                      </Button>
+                    )}
+                    {!['admin', 'SUPER_ADMIN'].includes(u.role) && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/10"
+                        disabled={createResetLink.isPending}
+                        onClick={() => createResetLink.mutate({ userId: u.id })}
+                      >
+                        <KeyRound className="ms-1 h-3 w-3" />رابط إعادة التعيين
                       </Button>
                     )}
                   </div>

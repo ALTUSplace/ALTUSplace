@@ -16,6 +16,16 @@ export const RENTER_NAME_MAX = 80;
 const PASSWORD_MIN = 8;
 const SCRYPT_KEYLEN = 64;
 
+/**
+ * The single place a password is turned into what gets stored, so renter signup
+ * and an owner-issued reset link can never drift into two different rules.
+ */
+export function hashPasswordForStorage(password: string): { passwordHash: string; passwordSalt: string } {
+  const passwordSalt = randomBytes(16).toString("hex");
+  const passwordHash = scryptSync(password, passwordSalt, SCRYPT_KEYLEN).toString("hex");
+  return { passwordHash, passwordSalt };
+}
+
 const emailSchema = z.string().trim().toLowerCase().email().max(320);
 const passwordSchema = z.string().min(PASSWORD_MIN).max(256);
 const nameSchema = z.string().trim().min(RENTER_NAME_MIN).max(RENTER_NAME_MAX);
