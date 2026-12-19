@@ -21,6 +21,7 @@ import { cityFromSlug, cityLabelFr, matchListingCity } from "../../client/src/da
 import { cityPageCopyFor } from "../../client/src/data/cityPageCopy";
 import { blogIndexCopyFor, blogPostCopyFor, blogBlocks, type BlogPostCopy, type BlogIndexCopy } from "../../shared/blogCopy";
 import { getTranslation } from "../../shared/translations";
+import { legalDocFor } from "../../shared/legalDocs";
 import { formatTitle } from "../../shared/pageTitle";
 import type { PageCopyBlock } from "../../client/src/data/cityPageCopy";
 import { classifySpaPath } from "../../shared/routes/spaPaths";
@@ -169,6 +170,53 @@ function renderHomeBody(): string {
     `<ul>${cities}</ul>`,
     `<p><a href="/search">${esc(t("heroSearchCta"))}</a></p></article>`,
   ].join("");
+}
+
+/** The URL segments whose body is a markdown legal document. */
+const LEGAL_DOC_SLUGS: Record<string, string> = {
+  "/faq": "faq",
+  "/conditions-utilisation": "conditions-utilisation",
+  "/politique-confidentialite": "politique-confidentialite",
+  "/mentions-legales": "mentions-legales",
+};
+
+/**
+ * Markdown to the small amount of HTML these documents use: headings and
+ * paragraphs, with `**bold**` inside a paragraph.
+ *
+ * The pages themselves render the same markdown through `LegalDocPage`; this is
+ * the server's half of that, so a crawler reads the document instead of an empty
+ * root. Nothing is reformatted, and no sentence is added.
+ */
+function renderLegalBody(source: string): string {
+  const esc = escapeHtml;
+  const inline = (text: string) =>
+    esc(text).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  const parts: string[] = [];
+  let paragraph: string[] = [];
+  const flush = () => {
+    if (paragraph.length) {
+      parts.push(`<p>${inline(paragraph.join(" "))}</p>`);
+      paragraph = [];
+    }
+  };
+  for (const raw of source.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) {
+      flush();
+      continue;
+    }
+    const heading = line.match(/^(#{1,3})\s+(.*)$/);
+    if (heading) {
+      flush();
+      const level = heading[1].length;
+      parts.push(`<h${level}>${inline(heading[2])}</h${level}>`);
+      continue;
+    }
+    paragraph.push(line);
+  }
+  flush();
+  return `<article>${parts.join("")}</article>`;
 }
 
 export type RouteMetadata = {
@@ -670,7 +718,9 @@ export async function resolveRouteMetadata(pathname: string, origin: string = SE
 
   const legalPage = LEGAL_PAGES[path];
   if (legalPage) {
-    return { ...base, ...legalPage };
+    const slug = LEGAL_DOC_SLUGS[path];
+    const document = slug ? legalDocFor(slug, "ar") : undefined;
+    return { ...base, ...legalPage, ...(document ? { bodyHtml: renderLegalBody(document) } : {}) };
   }
 
   if (path === "/" || path === "") {
