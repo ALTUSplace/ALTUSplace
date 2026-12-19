@@ -142,10 +142,27 @@ const readMigrationFile = (entry) => readFileSync(resolve(migrationsDir, `${entr
 const hashOf = (content) => createHash("sha256").update(content).digest("hex");
 const normalizeHash = (value) => String(value ?? "").toLowerCase().replace(/^\\x/, "");
 
-const splitStatements = (content) =>
+/**
+ * Splits a migration file into statements.
+ *
+ * Leading `--` comment lines are stripped from each statement. They are never
+ * executable, but every shape check below is anchored at `^ALTER TABLE` /
+ * `^CREATE TABLE`, and these files lead each statement with an explanatory
+ * comment: without this, the checks silently matched nothing and every
+ * statement went to Postgres raw — which is why 0022 failed on "constraint
+ * already exists" instead of being skipped.
+ */
+export function stripLeadingComments(statement) {
+  const lines = String(statement).split("\n");
+  let index = 0;
+  while (index < lines.length && (lines[index].trim() === "" || lines[index].trim().startsWith("--"))) index++;
+  return lines.slice(index).join("\n").trim();
+}
+
+export const splitStatements = (content) =>
   content
     .split(/--> statement-breakpoint|;\s*(?:\r?\n|$)/)
-    .map((s) => s.trim().replace(/;+\s*$/, ""))
+    .map((s) => stripLeadingComments(s).replace(/;+\s*$/, "").trim())
     .filter(Boolean);
 
 const enumExists = (sql, name) => sql`select 1 from pg_type where typname = ${name} and typtype = 'e'`;
@@ -219,13 +236,34 @@ export function buildEnumAddValue({ typeName, label, position = null, anchor = n
   };
 }
 
+/**
+ * Recognises the two DDL shapes that carry a name we can check before running
+ * them, tolerating the line breaks these files actually use.
+ *
+ * 0022 writes `ALTER TABLE "listings"` then `ADD CONSTRAINT ...` on the next
+ * line. The previous patterns required a single space between the two, so the
+ * existence check never ran for that file, the raw statement went to Postgres,
+ * and every deploy failed on "constraint ... already exists" — which blocked
+ * 0023 and everything after it. A migration that cannot be re-run blocks the
+ * whole journal, so these must match regardless of whitespace.
+ */
+export function matchesAddConstraint(statement) {
+  const match = String(statement).match(/^ALTER TABLE\s+"?(?:public"?\.)?"?([a-z_][a-z0-9_]*)"?\s+ADD\s+CONSTRAINT\s+"?([a-z_][a-z0-9_]*)"?/i);
+  return match ? { table: match[1], name: match[2] } : null;
+}
+
+export function matchesAddColumn(statement) {
+  const match = String(statement).match(/^ALTER TABLE\s+"?(?:public"?\.)?"?([a-z_][a-z0-9_]*)"?\s+ADD\s+COLUMN\s+"?([a-z_][a-z0-9_]*)"?/i);
+  return match ? { table: match[1], column: match[2] } : null;
+}
+
 async function applyMigration(tx, entry) {
   const content = readMigrationFile(entry);
   for (const statement of splitStatements(content)) {
     const createEnum = statement.match(/^CREATE TYPE "?(?:public"?\.)?"?([a-z_]+)"? AS ENUM\(/);
     const alterEnum = parseEnumAddValue(statement);
     const createTable = statement.match(/^CREATE TABLE "?(?:public\.)?"?([a-z_]+)"? \(/);
-    const addColumn = statement.match(/^ALTER TABLE "?(?:public\.)?"?([a-z_]+)"? ADD COLUMN "?([a-z_]+)"? /);
+    const addColumn = matchesAddColumn(statement);
     const createIndex = statement.match(/^CREATE (UNIQUE )?INDEX "?([a-z_]+)"? ON /);
 
     if (createIndex) {
@@ -278,15 +316,15 @@ async function applyMigration(tx, entry) {
       continue;
     }
     if (addColumn) {
-      const [table, column] = [addColumn[1], addColumn[2]];
+      const { table, column } = addColumn;
       if ((await columnExists(tx, table, column)).length) { console.log(`  - column ${table}.${column} already exists -> skip`); continue; }
       await tx.unsafe(statement);
       console.log(`  - column ${table}.${column} added`);
       continue;
     }
-    const addConstraint = statement.match(/^ALTER TABLE "?(?:public\.)?"?([a-z_]+)"? ADD CONSTRAINT "?([a-z_]+)"? /);
+    const addConstraint = matchesAddConstraint(statement);
     if (addConstraint) {
-      const [table, name] = [addConstraint[1], addConstraint[2]];
+      const { table, name } = addConstraint;
       if ((await constraintExists(tx, table, name)).length) { console.log(`  - constraint ${name} already exists -> skip`); continue; }
       await tx.unsafe(statement);
       console.log(`  - constraint ${name} added on ${table}`);
