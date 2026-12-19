@@ -16,8 +16,11 @@ describe("agency contract + WhatsApp alert audit contracts", () => {
     expect(routerSource).toMatch(/rental_contract\.generated/);
   });
 
-  it("waits for the renter's KYC verification before booking (identity gate preserved)", () => {
-    expect(routerSource).toMatch(/assertKycEligibleToBook\(/);
+  it("does not require an identity document before a booking reaches the agency", () => {
+    // The gate that stood here is gone: the platform collects no identity
+    // document, so requiring an approved one refused people for a document the
+    // site no longer accepts. The agency checks the licence and the CIN itself.
+    expect(routerSource).not.toMatch(/assertKycEligibleToBook\(/);
   });
 
   it("fires an instant WhatsApp alert to the agency phone when a booking is created", () => {

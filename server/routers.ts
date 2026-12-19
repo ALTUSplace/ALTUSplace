@@ -44,7 +44,6 @@ import { getTranslatedListing, getTranslationStats, invalidateTranslationCache, 
 import { ENV } from "./_core/env";
 import { partnerOpenId } from "./_core/partnerAuth";
 import { getKycStatusPayload } from "./verification/eligibility";
-import { assertKycEligibleToBook } from "./verification/eligibility";
 import { maskDocumentNumber, normalizeBookingCategory } from "./verification/requirements";
 import { listingOwnerFlags } from "./listingOwnerFlags";
 import { attachListingTranslations } from "./listingTranslations";
@@ -415,6 +414,15 @@ async function buildCarRentalContract(
   }
   return { reference, pdfUrl: stored.url };
 }
+
+/**
+ * Whether the platform takes payment online. It does not: the customer pays the
+ * agency, and no screen calls `payments.create`. While this is false the
+ * procedure refuses at its first line, so a guessed procedure name cannot create
+ * a charge, an invoice or an escrow entry. Setting it to true is the whole
+ * change if the product ever takes payment.
+ */
+const ONLINE_PAYMENT_ENABLED: boolean = false;
 
 export const appRouter = router({
   system: systemRouter,
@@ -3568,6 +3576,21 @@ export const appRouter = router({
         currency: z.enum(["MAD", "EUR", "USD"]).default("MAD"),
       }))
       .mutation(async ({ ctx, input }) => {
+
+        // No online payment is offered: ALTUSplace takes no money and the
+        // customer pays the agency. This refusal is the switch. The provider
+        // plumbing below is kept for the day the product takes payment, but
+        // until then nothing may reach it: no screen in the app calls this
+        // procedure, so the only caller is someone who guessed its name, and
+        // that caller must not be able to create a charge, a payment row, an
+        // invoice or an escrow entry.
+        if (!ONLINE_PAYMENT_ENABLED) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message:
+              "الدفع الإلكتروني غير متاح على المنصة: الدفع يتم مباشرة مع الوكالة / Le paiement en ligne n'est pas proposé : le paiement se fait auprès de l'agence / Online payment is not offered: you pay the agency directly.",
+          });
+        }
         const db = await getDb();
         if (!db) throw new Error("Database unavailable");
 
@@ -3592,16 +3615,6 @@ export const appRouter = router({
           throw new Error("لا يمكنك الدفع لحجز لا يخص حسابك.");
         }
         if (booking.status === "Cancelled") throw new Error("لا يمكن دفع حجز ملغى.");
-
-        // Identity gate: a verified identity with the document required for the
-        // listing category is mandatory before any money moves.
-        const paymentListing = await db.select({ category: listings.category }).from(listings)
-          .where(eq(listings.id, booking.listingId)).limit(1);
-        await assertKycEligibleToBook({
-          db,
-          user: ctx.user!,
-          category: paymentListing[0]?.category ?? null,
-        });
 
         const existingPaymentRows = await db.select().from(payments)
           .where(and(eq(payments.bookingId, input.bookingId), eq(payments.payerId, booking.renterId)))
