@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { generateCarRentalContractPdf, type CarRentalContractInput } from "./carRentalPdf";
 
@@ -65,5 +67,23 @@ describe("Moroccan car rental contract PDF", () => {
       city: null,
     });
     expect(buffer.slice(0, 5).toString("ascii")).toBe("%PDF-");
+  });
+});
+
+describe("the PDF is not mirrored", () => {
+  // jsPDF's setR2L does not reorder the words: it flips the page transform, so
+  // every document drawn after it comes out as a mirror image. The Arabic
+  // contract was rendered that way in production: the agency name read
+  // backwards and the deposit printed as «DAM 000.5».
+  //
+  // A rendered page is the only real test, so the guard is that the call is
+  // gone from both generators. RTL text is placed by shapeArabic and the
+  // right-aligned `align: "right"` the templates already use.
+  const read = (relative: string) => readFileSync(join(process.cwd(), relative), "utf8");
+
+  it("never calls setR2L, which mirrors the whole page", () => {
+    for (const file of ["server/carRentalPdf.ts", "server/commercialLeasePdf.ts"]) {
+      expect(read(file), `${file} still calls setR2L`).not.toContain("setR2L");
+    }
   });
 });
