@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CITY_PAGE_COPY } from "./cityPageCopy";
+import { cityFromSlug } from "./moroccoCities";
 import { ROUTE_PAGE_COPY } from "./routePageCopy";
 
 const ARABIC = /[\u0600-\u06FF]/;
@@ -25,6 +26,20 @@ describe("city and route page copy", () => {
     expect(Object.keys(ROUTE_PAGE_COPY).sort()).toEqual(
       ["casablanca-agadir", "casablanca-marrakech", "casablanca-tanger", "marrakech-agadir", "marrakech-essaouira"].sort(),
     );
+  });
+
+  it("can actually render every city it has copy for", () => {
+    // The copy for Deroua and Nouaceur was written and never rendered, because
+    // neither slug was in the city catalogue: /city/deroua fell through to the
+    // hub with the generic "مدن المغرب" title and none of the copy. Copy without
+    // a resolvable slug is a page that cannot exist.
+    // The airport page and the marrakech-car-rental alias are not catalogue cities:
+    // each has its own route in App.tsx, so they are the copy blocks that must not
+    // resolve through the city catalogue.
+    const notACity = new Set(["mohammed-v-airport-car-rental", "marrakech-car-rental"]);
+    for (const slug of Object.keys(CITY_PAGE_COPY).filter((s) => !notACity.has(s))) {
+      expect(cityFromSlug(slug), `${slug} has copy but no city in the catalogue`).not.toBeNull();
+    }
   });
 
   it("has a complete block in all three languages for every page", () => {
