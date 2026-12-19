@@ -13,6 +13,7 @@ export type TranslationLanguage = "ar" | "fr" | "en";
 
 export const translations: Record<TranslationLanguage, Record<string, string>> = {
   ar: {
+    emailNotDelivered: "تحدّث الحجز، ولكن الإيميل ما تصيفطش. المستأجر كيشوف الإشعار فحسابو.",
     searchCityOdgency: "اختر المدينة أو الوكالة",
     search: "بحث",
     advancedFilters: "فلاتر متقدمة",
@@ -667,6 +668,7 @@ export const translations: Record<TranslationLanguage, Record<string, string>> =
     listingUnavailableTitle: "هذا العرض غير متوفر",
   },
   fr: {
+    emailNotDelivered: "La réservation est mise à jour, mais l'e-mail n'a pas pu être envoyé. Le locataire voit la notification dans son compte.",
     searchCityOdgency: "Ville ou agence",
     search: "Recherche",
     advancedFilters: "Filtres avancés",
@@ -1321,6 +1323,7 @@ export const translations: Record<TranslationLanguage, Record<string, string>> =
     listingUnavailableTitle: "Cette annonce n'est plus disponible",
   },
   en: {
+    emailNotDelivered: "The booking is updated, but the email could not be sent. The renter sees the notification in their account.",
     searchCityOdgency: "City or Agency",
     search: "Search",
     advancedFilters: "Advanced filters",
