@@ -710,7 +710,10 @@ export async function resolveRouteMetadata(
   origin: string = SEO_SITE_URL,
 ): Promise<RouteMetadata> {
   const metadata = await resolveRouteMetadataForPath(pathname, origin);
-  const path = (pathname || "/").split(/[?#]/)[0] || "/";
+  // Strip a trailing slash before matching: `/owner-login/` is the same page as
+  // `/owner-login`, and matching it as an unknown-but-known SPA path served the
+  // shell with no robots directive at all - an indexable copy of a login page.
+  const path = (pathname || "/").split(/[?#]/)[0].replace(/\/+$/, "") || "/";
   if (path === "/") return metadata;
   if (metadata.title !== DEFAULT_TITLE && metadata.description !== DEFAULT_DESCRIPTION) return metadata;
   return {
@@ -730,7 +733,10 @@ async function resolveRouteMetadataForPath(pathname: string, origin: string = SE
     canonical: canonicalFor(pathname, origin),
   };
 
-  const path = (pathname || "/").split(/[?#]/)[0] || "/";
+  // Strip a trailing slash before matching: `/owner-login/` is the same page as
+  // `/owner-login`, and matching it as an unknown-but-known SPA path served the
+  // shell with no robots directive at all - an indexable copy of a login page.
+  const path = (pathname || "/").split(/[?#]/)[0].replace(/\/+$/, "") || "/";
   const listingMatch = path.match(/^\/(car|property)\/(\d+)/);
   if (listingMatch) {
     const metadata = await listingMetadata(Number(listingMatch[2]), origin);

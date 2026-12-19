@@ -19,7 +19,6 @@ import { PageTransition } from "./components/PageTransition";
 import { lazy, Suspense, useState } from "react";
 import { useAuth } from "./_core/hooks/useAuth";
 import { DEFAULT_TITLE, useDocumentTitle, useNoIndex } from "@/lib/seo";
-import { hasAuthIntent } from "@/lib/legalDisclosure";
 import { startLogin } from "./const";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
@@ -141,38 +140,6 @@ function BottomNavGate() {
   return <BottomNavigationBar />;
 }
 
-/**
- * Strict auth-only route isolation for /owner-login only. Anonymous visitors
- * (no session AND no active owner-login intent cookie) are redirected to the
- * public homepage "/" instead of seeing the owner login UI — the SPA-side
- * counterpart of the server middleware in server/_core/routeGuard.ts (which
- * matters on Vercel static hosting, where page requests never hit Express).
- * The short-lived b2_auth_intent marker set by startOwnerLogin() lets the
- * ACTIVE owner-login flow pass through before a session exists.
- *
- * /register, /terms and /login are PUBLIC routes (native renter signup, legal
- * content and native renter login respectively) and are NOT wrapped here.
- */
-function AuthOnlyRoute({ children }: { children: React.ReactNode }) {
-  const { t } = useLanguage();
-  const [hasIntent] = useState(() => hasAuthIntent());
-  const { isAuthenticated, user, loading } = useAuth({
-    redirectOnUnauthenticated: !hasIntent,
-    redirectPath: "/",
-  });
-  useNoIndex();
-  if (loading) return <div className="min-h-[50vh] flex items-center justify-center">{t("accessChecking")}</div>;
-  // The owner asked for this page to be his alone, and a signed-in renter is a
-  // customer. Being authenticated was enough to render the form before, so a
-  // logged-in customer could open the owner login screen by URL; now only staff
-  // roles reach it, and everyone else is bounced to the home page the same way
-  // an anonymous visitor is.
-  const staffRole = user?.role === "owner" || user?.role === "admin" || user?.role === "SUPER_ADMIN";
-  if (hasIntent || (isAuthenticated && staffRole)) return <>{children}</>;
-  if (isAuthenticated) return <Redirect to="/" replace />;
-  return null; // useAuth's effect is navigating the anonymous visitor to "/"
-}
-
 function Router({ location }: { location: string }) {
   return (
     <>
@@ -281,7 +248,7 @@ function Router({ location }: { location: string }) {
           says the link is not valid instead of the host answering 404. */}
       <Route path="/reset-password">{() => <Suspense fallback={<PageLoader />}><ResetPasswordPage token="" /></Suspense>}</Route>
       <Route path="/partner-login">{() => <Suspense fallback={<PageLoader />}><PartnerLoginPage /></Suspense>}</Route>
-      <Route path="/owner-login">{() => <Suspense fallback={<PageLoader />}><AuthOnlyRoute><DirectLoginPage /></AuthOnlyRoute></Suspense>}</Route>
+      <Route path="/owner-login">{() => <Suspense fallback={<PageLoader />}><DirectLoginPage /></Suspense>}</Route>
       <Route path="/become-partner">{() => <Suspense fallback={<PageLoader />}><PartnerWithUsPage /></Suspense>}</Route>
       <Route path="/become-partner/car-rental">{() => <Suspense fallback={<PageLoader />}><PartnerApplyPage /></Suspense>}</Route>
       <Route path="/become-partner/real-estate">{() => <Suspense fallback={<PageLoader />}><PartnerApplyPage /></Suspense>}</Route>
