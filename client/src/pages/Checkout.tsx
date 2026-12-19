@@ -456,9 +456,9 @@ export default function CheckoutPage() {
       ));
       return;
     }
-    // No identity gate on the request itself: the customer sends the request
-    // with the licence and the ID attached and completes verification in person
-    // at the agency. KYC is still enforced by the server on the payment path.
+    // No identity gate anywhere: the request carries the dates and the customer's
+    // details, the agency checks the licence and the CIN in person at handover, and
+    // the payment procedure refuses outright because the platform takes no payment.
     const handoffUrl = isGuest ? guestWhatsappUrl : whatsappUrl;
     // No published agency number: a guest has nothing to send the request to,
     // so they are routed to the account flow by the auth gate above. A

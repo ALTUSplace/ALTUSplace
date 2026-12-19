@@ -31,10 +31,14 @@ export const ROUTE_NAMES: Record<string, Record<CrumbLanguage, string>> = {
     fr: "Réservation",
     en: "Booking"
   },
+  // The flow takes no payment: it records a booking request the agency then
+  // confirms, and the customer pays the agency. "Complete the payment" headed
+  // both the form and its success state, which is a promise the screen never
+  // keeps — there is no payment step on this site.
   "/checkout": {
-    ar: "إتمام الدفع",
-    fr: "Paiement",
-    en: "Checkout"
+    ar: "طلب الحجز",
+    fr: "Demande de réservation",
+    en: "Booking request"
   },
   "/success": {
     ar: "تأكيد الحجز",
