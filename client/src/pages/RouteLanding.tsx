@@ -59,6 +59,36 @@ type RouteUi = {
   cards: ReadonlyArray<{ title: string; body: string }>;
 };
 
+/**
+ * The one line that answers "I opened a link and it is not in my language".
+ *
+ * The URL decides the language of a route page: /route/x is Arabic,
+ * /fr/route/x is French, /en/route/x is English. A visitor whose browser is set
+ * to another language would otherwise be stranded on the Arabic page, which is
+ * what a browser-language redirect was once used to fix - and a redirect hides
+ * the Arabic from Googlebot, which browses as en-US.
+ *
+ * So: a real link, visible, near the top, only when the browser language has a
+ * translation and the page is not already in it. No redirect, no interstitial,
+ * no state toggle - the target is a URL the crawler can also follow.
+ */
+export function routeAffordance(
+  browserLanguage: string | null | undefined,
+  locale: RouteLocale,
+  slug: string,
+): { href: string; label: string } | null {
+  const base = (browserLanguage || "").toLowerCase().split("-")[0];
+  const target: RouteLocale | null = base === "fr" ? "fr" : base === "en" ? "en" : base === "ar" ? "ar" : null;
+  if (!target || target === locale) return null;
+  const label =
+    target === "fr"
+      ? "Lire cette page en français"
+      : target === "en"
+        ? "Read this page in English"
+        : "اقرأ هذه الصفحة بالعربية";
+  return { href: routePathFor(slug, target), label };
+}
+
 const ROUTE_UI: Record<RouteLocale, RouteUi> = {
   ar: {
     dir: "rtl",
@@ -305,12 +335,27 @@ function RoutePageView({ page, locale }: { page: RoutePage; locale: RouteLocale 
     if (language !== locale) setLanguage(locale);
   }, [language, locale, setLanguage]);
 
+  // Read the browser's own language, not the app context: this page syncs the
+  // context to `locale` on mount, so the context would always agree with the URL
+  // and the affordance would never show.
+  const affordance = useMemo(
+    () => routeAffordance(typeof navigator === "undefined" ? null : navigator.language, locale, page.slug),
+    [locale, page.slug],
+  );
+
   const otherRoutes = ROUTE_PAGES.filter((entry) => entry.slug !== page.slug).slice(0, 4);
 
   return (
     <div className="min-h-screen bg-slate-50 px-4 py-12" dir={ui.dir} lang={locale}>
       <div className="mx-auto max-w-5xl space-y-8">
         <section className="rounded-3xl bg-ink-primary p-8 text-white shadow-xl md:p-12">
+          {affordance && (
+            <p className="mb-4 text-sm">
+              <a href={affordance.href} className="text-amber-300 underline underline-offset-4 hover:text-amber-200">
+                {affordance.label}
+              </a>
+            </p>
+          )}
           <div className="mb-4 flex flex-wrap items-center gap-2 text-amber-300">
             <MapPin className="h-5 w-5" />
             <span>ALTUSplace Morocco</span>
