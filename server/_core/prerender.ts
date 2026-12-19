@@ -374,6 +374,52 @@ async function countVisibleCarsInCity(city: string): Promise<number | null> {
   }
 }
 
+/**
+ * The listing page, rendered for a crawler.
+ *
+ * Measured 2026-12-19: `/car/30` returned a complete listing head — its own
+ * title, description, canonical, og:image and Vehicle JSON-LD with the 250 MAD
+ * offer — and `<div id="root"></div>` as the body. Every listing an agency
+ * publishes was invisible to search for the same reason.
+ *
+ * Everything here comes from the row the head already read; the labels are the
+ * site's own dictionary keys.
+ */
+export function renderListingBody(facts: {
+  id: number;
+  title: string;
+  description: string;
+  city: string;
+  cityFr: string | null;
+  priceLabel: string;
+  isCar: boolean;
+  seats: number | null;
+  rooms: number | null;
+  area: number | null;
+  year: number | null;
+  fuelType: string | null;
+  transmission: string | null;
+  agency: string | null;
+  url: string;
+}): string {
+  const esc = escapeHtml;
+  const t = (key: string) => getTranslation("ar", key);
+  const rows = [
+    `<li>${esc(t("price"))}: ${esc(facts.priceLabel)}</li>`,
+    `<li>${esc(facts.cityFr ? `${facts.city} (${facts.cityFr})` : facts.city)}</li>`,
+    facts.seats ? `<li>${facts.seats} ${esc(t("seatsShort"))}</li>` : "",
+    facts.rooms ? `<li>${facts.rooms} ${esc(t("roomsShort"))}</li>` : "",
+    facts.area ? `<li>${esc(String(facts.area))}</li>` : "",
+    facts.year ? `<li>${esc(String(facts.year))}</li>` : "",
+    facts.fuelType ? `<li>${esc(facts.fuelType)}</li>` : "",
+    facts.transmission ? `<li>${esc(facts.transmission)}</li>` : "",
+    facts.agency ? `<li>${esc(facts.agency)}</li>` : "",
+  ]
+    .filter(Boolean)
+    .join("");
+  return `<article><h1>${esc(facts.title)}</h1><p>${esc(facts.description)}</p><ul>${rows}</ul><p><a href="${esc(facts.url)}">${esc(facts.title)}</a></p></article>`;
+}
+
 async function listingMetadata(id: number, origin: string): Promise<RouteMetadata | null> {
   try {
     const db = await getDb();
@@ -400,6 +446,8 @@ async function listingMetadata(id: number, origin: string): Promise<RouteMetadat
         // The owner's openId is how the demo flag is derived everywhere else
         // (server/listingOwnerFlags.ts); the sitemap and the page must agree.
         ownerOpenId: users.openId,
+        // The agency's own name, for the body a crawler reads.
+        ownerName: users.name,
       })
       .from(listings)
       .leftJoin(users, eq(listings.ownerId, users.id))
@@ -495,6 +543,23 @@ async function listingMetadata(id: number, origin: string): Promise<RouteMetadat
       description,
       image,
       type: isCar ? "product" : "place",
+      bodyHtml: renderListingBody({
+        id,
+        title: listing.title,
+        description,
+        city: listing.city,
+        cityFr,
+        priceLabel,
+        isCar,
+        seats: listing.seats,
+        rooms: listing.rooms,
+        area: listing.area,
+        year: listing.year,
+        fuelType: listing.fuelType,
+        transmission: listing.transmission,
+        agency: listing.ownerName ?? null,
+        url,
+      }),
       // Demo inventory is seeded so the marketplace is not empty: it is not a
       // real offer and must not be indexed. Same flag the demo chip uses.
       robots: listingOwnerFlags({ openId: listing.ownerOpenId }).isDemo
