@@ -78,6 +78,14 @@ const { getTranslation } = await import(
   `data:text/javascript;base64,${Buffer.from(TRANSLATIONS_JS, "utf8").toString("base64")}`
 );
 
+const LEGAL_PENDING_JS = transformSync(
+  readFileSync(resolve(ROOT, "shared", "legalPending.ts"), "utf8"),
+  { loader: "ts", format: "esm" },
+).code;
+const { LEGAL_PENDING_TOKEN, LEGAL_STRAY_TOKEN, legalPendingNotice } = await import(
+  `data:text/javascript;base64,${Buffer.from(LEGAL_PENDING_JS, "utf8").toString("base64")}`
+);
+
 const BLOG_TS_SOURCE = readFileSync(resolve(ROOT, "shared", "blogCopy.ts"), "utf8");
 const BLOG_TS_JS = transformSync(BLOG_TS_SOURCE, { loader: "ts", format: "esm" }).code;
 const BLOG = await import(
@@ -486,8 +494,15 @@ function renderLegalBody(source) {
       paragraph = [];
     }
   };
-  for (const raw of source.split(/\r?\n/)) {
-    const line = raw.trim();
+  const visible = source.replace(/<!--[\s\S]*?-->/g, "");
+  for (const raw of visible.split(/\r?\n/)) {
+    const trimmed = raw.trim();
+    if (trimmed === LEGAL_PENDING_TOKEN) {
+      flush();
+      parts.push(`<p>${inline(legalPendingNotice("ar"))}</p>`);
+      continue;
+    }
+    const line = trimmed.replace(LEGAL_STRAY_TOKEN, "").trim();
     if (!line) {
       flush();
       continue;

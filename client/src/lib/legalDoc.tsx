@@ -1,6 +1,13 @@
 import type { ReactNode } from "react";
 
 import { SUPPORT_EMAIL } from "@/config/brand";
+import {
+  LEGAL_PENDING_NOTICE,
+  LEGAL_PENDING_TOKEN,
+  LEGAL_STRAY_TOKEN,
+} from "../../../shared/legalPending";
+
+export { LEGAL_PENDING_NOTICE, LEGAL_PENDING_TOKEN };
 
 /**
  * Rendering helpers for the legal documents in `/legal`.
@@ -23,12 +30,6 @@ import { SUPPORT_EMAIL } from "@/config/brand";
 
 export type LegalLanguage = "ar" | "fr" | "en";
 
-/** One line shown where the document is waiting for the owner's details. */
-export const LEGAL_PENDING_NOTICE: Record<LegalLanguage, string> = {
-  ar: "المعلومات القانونية للمشغّل (الاسم الكامل أو الشركة، العنوان، البريد الإلكتروني، الهاتف) ورقم تصريح CNDP وتاريخ آخر تحديث قيد الاستكمال، وستُنشر في هذه الصفحة بمجرد التوصل بها.",
-  fr: "Mentions légales en cours de finalisation : l’éditeur (nom ou société, adresse, e-mail, téléphone), le numéro de déclaration CNDP et la date de dernière mise à jour seront publiés sur cette page dès réception.",
-  en: "Legal details are being finalised: the publisher (name or company, address, e-mail, phone), the CNDP declaration number and the last-updated date will be published on this page as soon as they are supplied.",
-};
 
 /**
  * Shown when the visitor's language has no version of the document: the page
@@ -138,9 +139,6 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
     ),
   );
 }
-
-/** The `{{legal-pending}}` token: where the "being finalised" line goes. */
-export const LEGAL_PENDING_TOKEN = "{{legal-pending}}";
 
 /**
  * Renders the small, controlled subset of markdown the legal docs use, plus the
