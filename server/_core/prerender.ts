@@ -22,6 +22,8 @@ import { cityPageCopyFor } from "../../client/src/data/cityPageCopy";
 import { blogIndexCopyFor, blogPostCopyFor, blogBlocks, type BlogPostCopy, type BlogIndexCopy } from "../../shared/blogCopy";
 import { getTranslation } from "../../shared/translations";
 import { legalDocFor } from "../../shared/legalDocs";
+import { partnerWithUsCopy } from "../../client/src/lib/partnerWithUsCopy";
+import { partnerApplyCopy } from "../../client/src/lib/partnerApplyCopy";
 import { formatTitle } from "../../shared/pageTitle";
 import type { PageCopyBlock } from "../../client/src/data/cityPageCopy";
 import { classifySpaPath } from "../../shared/routes/spaPaths";
@@ -217,6 +219,58 @@ function renderLegalBody(source: string): string {
   }
   flush();
   return `<article>${parts.join("")}</article>`;
+}
+
+/**
+ * The partner pages, rendered for a crawler.
+ *
+ * Measured 2026-12-19: `/become-partner`, `/become-partner/car-rental` and
+ * `/become-partner/real-estate` returned zero visible characters inside `#root`
+ * while a browser rendered the whole page. Their copy already lived in two
+ * import-free modules — `partnerWithUsCopy` and `partnerApplyCopy` — so the
+ * server can read exactly what the page reads; nothing here is new text.
+ */
+const PARTNER_PAGE_BODIES: Record<string, () => string> = {
+  "/become-partner": () => renderPartnerWithUsBody(),
+  "/become-partner/car-rental": () => renderPartnerApplyBody("car"),
+  "/become-partner/real-estate": () => renderPartnerApplyBody("property"),
+};
+
+function renderPartnerWithUsBody(): string {
+  const esc = escapeHtml;
+  const copy = partnerWithUsCopy("ar");
+  const list = (items: readonly string[]) =>
+    `<ul>${items.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`;
+  const paths = copy.paths
+    .map(
+      (path) =>
+        `<h2>${esc(path.title)}</h2><p>${esc(path.subtitle)}</p>${list(path.points)}<p><a href="/become-partner">${esc(path.cta)}</a></p>`,
+    )
+    .join("");
+  return [
+    `<article><h1>${esc(copy.h1Line1)} ${esc(copy.h1Line2)}</h1><p>${esc(copy.intro)}</p>`,
+    list(copy.chips),
+    `<h2>${esc(copy.beforeAfterTitle)}</h2>`,
+    `<h3>${esc(copy.beforeTitle)}</h3>${list(copy.before)}`,
+    `<h3>${esc(copy.afterTitle)}</h3>${list(copy.after)}`,
+    `<p>${esc(copy.feeLine)}</p>`,
+    paths,
+    `<p>${esc(copy.existingAgency)} <a href="/partner/login">${esc(copy.existingAgencyCta)}</a></p>`,
+    `</article>`,
+  ].join("");
+}
+
+function renderPartnerApplyBody(kind: "car" | "property"): string {
+  const esc = escapeHtml;
+  const copy = partnerApplyCopy("ar");
+  const title = kind === "car" ? copy.seoTitleCar : copy.seoTitleProperty;
+  return [
+    `<article><h1>${esc(title)}</h1>`,
+    `<h2>${esc(copy.introTitle)}</h2><p>${esc(copy.introBody)}</p>`,
+    `<h2>${esc(copy.agencySection)}</h2><p>${esc(copy.requiredHint)}</p>`,
+    `<h2>${esc(copy.fleetSection)}</h2><p>${esc(copy.fleetHint)}</p>`,
+    `</article>`,
+  ].join("");
 }
 
 export type RouteMetadata = {
@@ -721,6 +775,13 @@ export async function resolveRouteMetadata(pathname: string, origin: string = SE
     const slug = LEGAL_DOC_SLUGS[path];
     const document = slug ? legalDocFor(slug, "ar") : undefined;
     return { ...base, ...legalPage, ...(document ? { bodyHtml: renderLegalBody(document) } : {}) };
+  }
+
+  // The partner pages keep the titles and descriptions they already had in
+  // STATIC_PAGE_METADATA; only the body is new.
+  const partnerPage = PARTNER_PAGE_BODIES[path];
+  if (partnerPage) {
+    return { ...base, ...(STATIC_PAGE_METADATA[path] ?? {}), bodyHtml: partnerPage() };
   }
 
   if (path === "/" || path === "") {
