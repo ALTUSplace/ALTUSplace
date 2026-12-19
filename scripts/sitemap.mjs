@@ -21,12 +21,14 @@ import {
   buildStaticSitemap,
   buildCitiesSitemap,
   buildRobotsTxt,
+  CITY_SITEMAP_SLUGS,
 } from "../shared/sitemap.ts";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const PUBLIC_DIR = resolve(ROOT, "client", "public");
 
-const CITY_SLUGS = ["casablanca", "marrakech", "agadir", "rabat", "tangier", "fes"];
+// One list, in shared/sitemap.ts, checked against the city copy by a test.
+const CITY_SLUGS = CITY_SITEMAP_SLUGS;
 
 function readEnvFile(name) {
   try {
