@@ -5,6 +5,9 @@
  * (midday-anchored dates, ceil duration, guarded subtotal).
  */
 
+import { formatAmount } from "@/lib/format";
+import type { Language } from "@/contexts/LanguageContext";
+
 /** Daily baby-seat fee applied when the renter opts into the add-on. */
 export const BABY_SEAT_FEE_PER_DAY = 50;
 
@@ -152,9 +155,16 @@ export function hasValidPrice(amount: unknown): boolean {
 }
 
 /** Groups thousands with a comma: `1200` -> `"1,200"` (never `"1200 DH"`). */
-export function formatPriceAmount(amount: number): string {
-  if (!Number.isFinite(amount)) return "0";
-  return Math.round(amount).toLocaleString("en-US");
+/**
+ * A price amount, formatted the way the page's language writes numbers.
+ *
+ * It used `en-US` unconditionally, which is how one page ended up showing
+ * "7,000 MAD" next to "2.250 MAD": two formatters, one page. The language is
+ * optional so existing callers keep working, and defaults to Arabic, the site's
+ * source language.
+ */
+export function formatPriceAmount(amount: number, language: Language = "ar"): string {
+  return formatAmount(amount, language);
 }
 
 /** Field-level pricing problems that block publishing a listing. */
