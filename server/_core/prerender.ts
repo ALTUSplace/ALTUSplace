@@ -17,7 +17,7 @@ import { listings, reviews, users } from "../../drizzle/schema";
 import { isCarCategory } from "../../client/src/lib/categories";
 import { filterMarketplaceListings } from "../../client/src/lib/listingFilters";
 import { listingOwnerFlags } from "../listingOwnerFlags";
-import { cityFromSlug, cityLabelFr, matchListingCity } from "../../client/src/data/moroccoCities";
+import { MOROCCO_REGIONS, cityFromSlug, cityLabelFr, matchListingCity, slugForCity } from "../../client/src/data/moroccoCities";
 import { cityPageCopyFor } from "../../client/src/data/cityPageCopy";
 import { aboutCopy } from "../../shared/aboutCopy";
 import { blogIndexCopyFor, blogPostCopyFor, blogBlocks, type BlogPostCopy, type BlogIndexCopy } from "../../shared/blogCopy";
@@ -26,6 +26,7 @@ import { legalDocFor } from "../../shared/legalDocs";
 import { LEGAL_PENDING_TOKEN, LEGAL_STRAY_TOKEN, legalPendingNotice } from "../../shared/legalPending";
 import { partnerWithUsCopy } from "../../client/src/lib/partnerWithUsCopy";
 import { partnerApplyCopy } from "../../client/src/lib/partnerApplyCopy";
+import { locationsHubCopy } from "../../client/src/lib/locationsHubCopy";
 import { formatTitle } from "../../shared/pageTitle";
 import type { PageCopyBlock } from "../../client/src/data/cityPageCopy";
 import { classifySpaPath } from "../../shared/routes/spaPaths";
@@ -308,6 +309,14 @@ export type RouteMetadata = {
   /** True when the URL is not a real document: rendered as HTTP 404 + noindex. */
   notFound?: boolean;
 };
+
+/**
+ * What a declared page carries when no branch below describes it.
+ *
+ * Deliberately just the brand: it is true of every page, it claims nothing
+ * about content, and it cannot collide with the home page's title.
+ */
+const BRAND_ONLY_TITLE = "ALTUSplace";
 
 const DEFAULT_TITLE = "كراء السيارات والعقارات في المغرب | ALTUSplace";
 const DEFAULT_DESCRIPTION =
@@ -670,7 +679,40 @@ const STATIC_PAGE_METADATA: Record<string, { title: string; description: string 
   "/dispute-resolution": { title: "حل الخلافات | ALTUSplace", description: "كيفاش كتتعامل ALTUSplace مع خلاف بين الزبون والوكالة: الخطوات، المدة، والوثائق المطلوبة." },
 };
 
-export async function resolveRouteMetadata(pathname: string, origin: string = SEO_SITE_URL): Promise<RouteMetadata> {
+/**
+ * The metadata a crawler gets for a path.
+ *
+ * Every branch below starts from `base`, which carries the home page's title,
+ * description and OG image, and most branches override only some of them. So a
+ * declared page could wear the home identity in one field while showing its own
+ * title in another - `/locations` and `/dispute-resolution` did exactly that,
+ * and `/become-agency` and `/search` wore all of it.
+ *
+ * The rule this enforces: only "/" may describe itself as the home page. Any
+ * other path that would inherit a home field gets the brand alone instead. It
+ * claims nothing about the page's content, so it cannot be wrong, and it cannot
+ * collide with another page.
+ *
+ * This is the identity half. A path with no body renderer still has an empty
+ * root - the missing-copy half - which `server/prerender-identity.audit.test.ts`
+ * tracks page by page.
+ */
+export async function resolveRouteMetadata(
+  pathname: string,
+  origin: string = SEO_SITE_URL,
+): Promise<RouteMetadata> {
+  const metadata = await resolveRouteMetadataForPath(pathname, origin);
+  const path = (pathname || "/").split(/[?#]/)[0] || "/";
+  if (path === "/") return metadata;
+  if (metadata.title !== DEFAULT_TITLE && metadata.description !== DEFAULT_DESCRIPTION) return metadata;
+  return {
+    ...metadata,
+    ...(metadata.title === DEFAULT_TITLE ? { title: BRAND_ONLY_TITLE } : {}),
+    ...(metadata.description === DEFAULT_DESCRIPTION ? { description: "" } : {}),
+  };
+}
+
+async function resolveRouteMetadataForPath(pathname: string, origin: string = SEO_SITE_URL): Promise<RouteMetadata> {
   const base: RouteMetadata = {
     title: DEFAULT_TITLE,
     description: DEFAULT_DESCRIPTION,
@@ -840,10 +882,12 @@ export async function resolveRouteMetadata(pathname: string, origin: string = SE
   }
 
   if (path === "/locations") {
+    const hub = locationsHubCopy("ar");
     return {
       ...base,
-      title: "مدن المغرب: سيارات وعقارات للكراء | ALTUSplace",
-      description: "تصفح العروض حسب المدينة في جميع أنحاء المغرب: من الدار البيضاء والرباط إلى أغادير والداخلة.",
+      title: formatTitle(hub.seoTitle),
+      description: hub.seoDescription,
+      bodyHtml: renderLocationsBody(),
     };
   }
 
@@ -948,6 +992,25 @@ export function renderAboutBody(): string {
     .map((card) => `<h2>${escapeHtml(card.title)}</h2><p>${escapeHtml(card.body)}</p>`)
     .join("");
   return `<article><p>${escapeHtml(copy.kicker)}</p><h1>${escapeHtml(copy.heading)}</h1><p>${escapeHtml(copy.intro)}</p>${cards}</article>`;
+}
+
+/**
+ * /locations, from the copy the hub renders plus the region list it shows.
+ *
+ * The region names and city names come from `MOROCCO_REGIONS`, the same data
+ * the page maps over, and each city links to its own page - which is also how a
+ * crawler finds them from here rather than only from the sitemap.
+ */
+export function renderLocationsBody(): string {
+  const esc = escapeHtml;
+  const hub = locationsHubCopy("ar");
+  const regions = MOROCCO_REGIONS.map((region) => {
+    const cities = region.cities
+      .map((city) => `<li><a href="/city/${esc(slugForCity(city))}">${esc(city)}</a></li>`)
+      .join("");
+    return `<h2>${esc(region.name)}</h2><ul>${cities}</ul>`;
+  }).join("");
+  return `<article><h1>${esc(hub.heading)}</h1><p>${esc(hub.intro)}</p>${regions}</article>`;
 }
 
 export function applyPrerenderMetadata(template: string, metadata: RouteMetadata): string {
