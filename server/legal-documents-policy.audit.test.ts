@@ -13,10 +13,7 @@ import { describe, expect, it } from "vitest";
 const ROOT = resolve(__dirname, "..");
 const LEGAL = readFileSync(resolve(ROOT, "legal", "conditions-utilisation.md"), "utf8");
 const PRIVACY = readFileSync(resolve(ROOT, "legal", "politique-confidentialite.md"), "utf8");
-// The article text moved into `client/src/data/blogCopy.json`, shared by the page
-// and both prerenderers. The claim this test protects is unchanged; only the
-// file that holds the words moved.
-const BLOG = readFileSync(resolve(ROOT, "client", "src", "data", "blogCopy.json"), "utf8");
+const BLOG = readFileSync(resolve(ROOT, "client", "src", "pages", "BlogArticleBookingSteps.tsx"), "utf8");
 
 /** Phrases that only make sense if the platform receives or keeps documents. */
 const UPLOAD_LANGUAGE: ReadonlyArray<readonly [string, string]> = [

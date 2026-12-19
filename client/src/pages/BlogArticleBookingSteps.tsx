@@ -5,7 +5,6 @@ import { ArrowRight, CheckCircle2, Info } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { renderJsonLd, useSEO, SITE_URL } from "@/lib/seo";
 import { RENTAL_TERMS_ARTICLE_PATH } from "./BlogArticleRentalTerms";
-import { blogPostCopyFor } from "@/data/blogCopy";
 
 /**
  * Second article: the booking flow end to end.
@@ -40,10 +39,158 @@ type ArticleCopy = {
   publishedLabel: string;
 };
 
-// The text lives in `client/src/data/blogCopy.json` so the client page and
-// both prerenderers render the same words, and the article cannot be empty
-// for a crawler while it is 2,951 characters for a browser.
-const COPY = blogPostCopyFor("reserver-voiture-en-ligne-maroc") as unknown as Record<"ar" | "fr" | "en", ArticleCopy>;
+const COPY: Record<"ar" | "fr" | "en", ArticleCopy> = {
+  ar: {
+    title: "كيفاش تحجز سيارة أونلاين فالمغرب: الخطوات من البحث حتى الاستلام",
+    description:
+      "دليل عملي لخطوات الحجز فـ ALTUSplace: اختيار السيارة والتواريخ، قراية الشروط، رفع الوثائق، التأكيد الفوري ولا طلب الحجز، والضمان اللي كيتخلص عند الوكالة.",
+    kicker: "دليل الحجز",
+    heading: "كيفاش كتحجز سيارة: الخطوات واحدة بواحدة",
+    intro:
+      "الحجز أونلاين كيخاف منو الناس حيت ما كيعرفوش شنو غادي يوقع من بعد ما يدقو على الزر. هنا الخطوات بالترتيب، وشنو كيتوقع منك فكل واحدة، وشنو كيوقع من بعد ما تصيفط الطلب.",
+    steps: [
+      {
+        title: "اختار المدينة والتواريخ",
+        body: "من صفحة البحث كتختار المدينة ونوع العرض (سيارة ولا عقار) والتواريخ. النتائج كتبين غير العروض اللي كاينة فداك المجال، وكل عرض كيبين الثمن فالنهار وشنو كاين فيه.",
+      },
+      {
+        title: "قرا الشروط فصفحة السيارة",
+        body: "قبل ما تحجز، صفحة كل سيارة كتبين الضمان، الفرانشيز، الكيلومترات، الوقود، السن الأدنى، سنوات الرخصة وسياسة الإلغاء. هاد الشروط ديال الوكالة، وماشي ديال المنصة.",
+      },
+      {
+        title: "عمر المعطيات ديال الحجز",
+        body: "كتحدد تاريخ الاستلام والإرجاع وكتزيد أي إضافة كتختارها. المجموع كيتحسب قبل ما تصيفط، باش تعرف شحال غادي تخلص بلا مفاجآت.",
+      },
+      {
+        title: "الوثائق فعين المكان",
+        body: "قبل تسليم السيارة، يعرض الزبون رخصة السياقة والبطاقة الوطنية أو جواز السفر على الوكالة مباشرة، في عين المكان. المنصة ما كتاخدش هاد الوثائق، ما كتخزنهاش، وما كتطلبش من الزبون يرفع أي صورة ديالها.",
+      },
+      {
+        title: "تأكيد فوري ولا طلب حجز",
+        body: "كل وكالة كتحدد: يا إما التأكيد فوري — الحجز كيتأكد دغيا من بعد ما تصيفط، يا إما طلب حجز — الوكالة كتأكد قبل التسليم. الحالتين مكتوبين فصفحة السيارة قبل ما تبدا.",
+      },
+      {
+        title: "الدفع والضمان عند الوكالة",
+        body: "المنصة ماكتاخذش الفلوس: الكراء والضمان كيتخلصو مباشرة مع الوكالة عند التسليم، والضمان كيرجع من بعد إرجاع السيارة بلا ضرر.",
+      },
+      {
+        title: "من بعد الحجز",
+        body: "كتوصلك صفحة فيها رقم الحجز (بصيغة ALT-…) وملخص الطلب، وكتلقى الحجز فـ«حجوزاتي». التواصل مع الوكالة كيكون فخيط رسائل خاص بكل حجز.",
+      },
+    ],
+    notesTitle: "جوج حوايج خاصك تعرفهم",
+    notes: [
+      "إلا ما عندكش حساب، تقدر تصيفط طلب معلومات للوكالة بلا وثائق وبلا تسجيل حجز — مفيد إلا بغيت تسول قبل ما تخلص.",
+      "الوثائق كتعرضها للوكالة فعين المكان قبل التسليم. المنصة ما كتاخدهاش وما كتخزنهاش، وما كتطلبش منك تصيفط أي صورة.",
+    ],
+    ctaTitle: "واجد تجرب؟",
+    ctaBody: "شوف العروض المتاحة، وقرا الشروط فصفحة كل سيارة قبل ما تحجز.",
+    ctaLabel: "شوف السيارات المتاحة",
+    termsLabel: "قرا دليل الشروط",
+    backLabel: "رجع للمدونة",
+    publishedLabel: "نشر فـ",
+  },
+  fr: {
+    title: "Réserver une voiture en ligne au Maroc : les étapes, du choix à la remise",
+    description:
+      "Guide pratique des étapes de réservation sur ALTUSplace : choisir la voiture et les dates, lire les conditions, envoyer les documents, confirmation immédiate ou demande, et caution réglée à l'agence.",
+    kicker: "Guide réservation",
+    heading: "Réserver une voiture : les étapes, une par une",
+    intro:
+      "Réserver en ligne fait hésiter parce qu'on ne sait pas ce qui se passe après le clic. Voici les étapes dans l'ordre, ce qui est attendu de vous à chacune, et ce qui arrive une fois la demande envoyée.",
+    steps: [
+      {
+        title: "Choisir la ville et les dates",
+        body: "Depuis la recherche, vous choisissez la ville, le type d'offre (voiture ou bien) et les dates. Les résultats ne montrent que les offres disponibles sur ce créneau, avec le prix par jour et ce qui est inclus.",
+      },
+      {
+        title: "Lire les conditions sur la page de la voiture",
+        body: "Avant de réserver, chaque page affiche la caution, la franchise, le kilométrage, le carburant, l'âge minimum, l'ancienneté du permis et la politique d'annulation. Ces conditions sont celles de l'agence, pas celles de la plateforme.",
+      },
+      {
+        title: "Renseigner la réservation",
+        body: "Vous fixez la prise en charge et le retour et ajoutez les options choisies. Le total est calculé avant l'envoi, pour savoir ce que vous payez sans surprise.",
+      },
+      {
+        title: "Les documents, en personne",
+        body: "Avant la remise du véhicule, le client présente son permis de conduire et sa carte d'identité nationale ou son passeport directement à l'agence, en personne. La plateforme ne reçoit pas ces documents, ne les conserve pas et ne demande aucune image.",
+      },
+      {
+        title: "Confirmation immédiate ou demande",
+        body: "Chaque agence choisit : soit confirmation immédiate — la réservation est validée dès l'envoi, soit demande de réservation — l'agence confirme avant la remise. Les deux cas sont indiqués sur la page de la voiture.",
+      },
+      {
+        title: "Paiement et caution à l'agence",
+        body: "La plateforme n'encaisse pas l'argent : la location et la caution se règlent directement avec l'agence à la remise, et la caution est restituée après le retour du véhicule sans dommage.",
+      },
+      {
+        title: "Après la réservation",
+        body: "Une page affiche la référence (au format ALT-…) et le récapitulatif, et la réservation apparaît dans « Mes réservations ». Les échanges avec l'agence passent par une messagerie propre à chaque réservation.",
+      },
+    ],
+    notesTitle: "Deux choses à savoir",
+    notes: [
+      "Sans compte, vous pouvez envoyer une simple demande d'information à l'agence, sans documents et sans créer de réservation — utile pour poser une question avant de payer.",
+      "Les documents sont présentés à l'agence en personne avant la remise. La plateforme ne les reçoit pas, ne les conserve pas et ne demande aucune image.",
+    ],
+    ctaTitle: "Prêt à essayer ?",
+    ctaBody: "Voyez les offres disponibles et lisez les conditions sur la page de chaque voiture avant de réserver.",
+    ctaLabel: "Voir les voitures disponibles",
+    termsLabel: "Lire le guide des conditions",
+    backLabel: "Retour au blog",
+    publishedLabel: "Publié le",
+  },
+  en: {
+    title: "Booking a car online in Morocco: the steps, from search to handover",
+    description:
+      "A practical walkthrough of booking on ALTUSplace: choosing the car and dates, reading the terms, uploading documents, instant confirmation or a request, and the deposit settled at the agency.",
+    kicker: "Booking guide",
+    heading: "Booking a car: the steps, one by one",
+    intro:
+      "People hesitate to book online because they do not know what happens after the button. Here are the steps in order, what is expected of you at each one, and what happens once the request is sent.",
+    steps: [
+      {
+        title: "Pick the city and the dates",
+        body: "From search you choose the city, the type of listing (car or property) and the dates. Results show only what is available for that window, with the daily price and what is included.",
+      },
+      {
+        title: "Read the terms on the car page",
+        body: "Before booking, each car page shows the deposit, the excess, the mileage, the fuel rule, the minimum age, the licence years and the cancellation policy. Those are the agency's terms, not the platform's.",
+      },
+      {
+        title: "Fill in the booking",
+        body: "You set the pickup and return dates and add any options you choose. The total is calculated before you send, so there is no surprise at the end.",
+      },
+      {
+        title: "The documents, in person",
+        body: "Before the vehicle is handed over, the customer presents their driving licence and their national identity card or passport directly to the agency, in person. The platform does not receive these documents, does not store them, and asks for no image of them.",
+      },
+      {
+        title: "Instant confirmation or a request",
+        body: "Each agency sets this: either instant confirmation — the booking is confirmed as soon as you send it, or request to book — the agency confirms before handover. Both are stated on the car page.",
+      },
+      {
+        title: "Payment and deposit at the agency",
+        body: "The platform does not take the money: the rental and the deposit are settled directly with the agency at handover, and the deposit comes back after the car is returned with no damage.",
+      },
+      {
+        title: "After the booking",
+        body: "A page shows your reference (ALT-…) and the summary, and the booking appears under My bookings. Messages with the agency go through a thread for that booking.",
+      },
+    ],
+    notesTitle: "Two things to know",
+    notes: [
+      "Without an account you can send a lightweight inquiry to the agency, with no documents and no booking record — useful for asking a question before you pay.",
+      "The documents are shown to the agency in person before handover. The platform does not receive them, does not store them, and asks for no image.",
+    ],
+    ctaTitle: "Ready to try it?",
+    ctaBody: "See the available offers and read the terms on each car page before you book.",
+    ctaLabel: "See available cars",
+    termsLabel: "Read the terms guide",
+    backLabel: "Back to the blog",
+    publishedLabel: "Published",
+  },
+};
 
 export default function BlogArticleBookingStepsPage() {
   const { direction, language } = useLanguage();
