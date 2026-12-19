@@ -139,9 +139,12 @@ export function BookingWidget(props: BookingWidgetProps) {
 
   const widgetContent = (
     <div className="flex flex-col gap-4">
-      <div className="flex items-baseline gap-1.5">
-        <span className="text-2xl font-bold text-ink-primary">{money(pricePerDay)}</span>
-        <span className="text-sm font-medium text-ink-secondary">{currency}</span>
+      {/* The daily price is the number the page is decided on, so it leads
+          the card and is set apart from the controls. Same order and wording
+          as the phone bar: price, currency, unit. */}
+      <div className="flex items-baseline gap-1.5 border-b border-border-subtle pb-4">
+        <span className="text-3xl font-black leading-none text-ink-primary">{money(pricePerDay)}</span>
+        <span className="text-sm font-bold text-ink-secondary">{currency}</span>
         <span className="text-sm text-ink-tertiary">{copy.perDay}</span>
       </div>
       {rating != null && rating > 0 && (
@@ -174,11 +177,11 @@ export function BookingWidget(props: BookingWidgetProps) {
       <Button onClick={handleReserve} disabled={!canReserve} className="w-full rounded-xl bg-accent-clay py-3.5 text-sm font-bold text-[var(--primary-ink)] shadow-md transition-all duration-200 hover:bg-accent-clay-hover hover:shadow-lg disabled:opacity-50">{copy.reserve}</Button>
       <p className="text-center text-xs text-ink-tertiary">{copy.notCharged}</p>
       <div className="flex flex-col gap-3 border-t border-border-subtle pt-4">
-        <div className="flex justify-between text-sm"><span className="text-ink-secondary underline decoration-dotted">{money(pricePerDay)} × {nights} {dayLabel}</span><span className="font-medium text-ink-primary">{money(subtotal)} {currency}</span></div>
+        <div className="flex justify-between text-sm"><span className="text-ink-secondary underline decoration-dotted">{money(pricePerDay)} × {nights} {dayLabel}</span><span className="flex items-baseline gap-1 font-medium text-ink-primary"><span>{money(subtotal)}</span><span>{currency}</span></span></div>
         {addOnsTotal > 0 && (
-          <div className="flex justify-between text-sm"><span className="text-ink-secondary">{copy.addOns}</span><span className="font-medium text-ink-primary">{money(addOnsTotal)} {currency}</span></div>
+          <div className="flex justify-between text-sm"><span className="text-ink-secondary">{copy.addOns}</span><span className="flex items-baseline gap-1 font-medium text-ink-primary"><span>{money(addOnsTotal)}</span><span>{currency}</span></span></div>
         )}
-        <div className="flex justify-between border-t border-border-subtle pt-3"><span className="text-sm font-bold text-ink-primary">{copy.total}</span><span className="text-sm font-bold text-ink-primary">{money(total)} {currency}</span></div>
+        <div className="flex justify-between border-t border-border-subtle pt-3"><span className="text-sm font-bold text-ink-primary">{copy.total}</span><span className="flex items-baseline gap-1 text-sm font-bold text-ink-primary"><span>{money(total)}</span><span>{currency}</span></span></div>
       </div>
       <div className="flex items-center gap-2 rounded-lg bg-bg-muted px-3 py-2.5"><ShieldCheck className="h-4 w-4 text-accent-green" aria-hidden="true" /><span className="text-xs text-ink-secondary">{copy.secure}</span></div>
     </div>
