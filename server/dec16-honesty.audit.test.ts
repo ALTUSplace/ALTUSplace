@@ -163,12 +163,26 @@ describe("page chrome speaks the visitor's language", () => {
 
   it.each([
     ["client/src/pages/Home.tsx", "HOME_SEO[language]"],
-    ["client/src/pages/Search.tsx", "SEARCH_SEO[language]"],
     ["client/src/pages/Login.tsx", 't("loginSeoTitle")'],
     ["client/src/pages/About.tsx", "copy.seoTitle"],
     ["client/src/pages/AgencyOnboarding.tsx", 't("partnerSeoTitle")'],
   ])("%s picks its title from the language", (file, marker) => {
     expect(read(file)).toContain(marker);
+  });
+
+  it("the search page picks its title from the language, and not from a block of its own", () => {
+    // This row used to assert `SEARCH_SEO[language]` inside Search.tsx. The
+    // metadata moved to `client/src/lib/searchCopy.ts` so the prerenderer reads
+    // the same strings; what this guard exists for is that the page still takes
+    // its title per language and does not grow a second, hardcoded SEO block
+    // beside the shared one.
+    const page = read("client/src/pages/Search.tsx");
+    const copy = read("client/src/lib/searchCopy.ts");
+    expect(page, "Search.tsx no longer reads the copy module").toContain("searchCopy(language)");
+    expect(page, "Search.tsx grew a hardcoded SEO block again").not.toContain("SEARCH_SEO");
+    for (const lang of ["ar", "fr", "en"]) {
+      expect(copy, `searchCopy.ts is missing ${lang}`).toContain(`${lang}: {`);
+    }
   });
 
   it("keeps the privacy and legal-notice headings translated", () => {

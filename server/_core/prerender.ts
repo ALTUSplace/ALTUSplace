@@ -17,7 +17,7 @@ import { listings, reviews, users } from "../../drizzle/schema";
 import { isCarCategory } from "../../client/src/lib/categories";
 import { filterMarketplaceListings } from "../../client/src/lib/listingFilters";
 import { listingOwnerFlags } from "../listingOwnerFlags";
-import { MOROCCO_REGIONS, cityFromSlug, cityLabelFr, matchListingCity, slugForCity } from "../../client/src/data/moroccoCities";
+import { MOROCCO_REGIONS, POPULAR_MOROCCO_CITIES, cityFromSlug, cityLabelFr, matchListingCity, slugForCity } from "../../client/src/data/moroccoCities";
 import { cityPageCopyFor } from "../../client/src/data/cityPageCopy";
 import { aboutCopy } from "../../shared/aboutCopy";
 import { blogIndexCopyFor, blogPostCopyFor, blogBlocks, type BlogPostCopy, type BlogIndexCopy } from "../../shared/blogCopy";
@@ -27,6 +27,12 @@ import { LEGAL_PENDING_TOKEN, LEGAL_STRAY_TOKEN, legalPendingNotice } from "../.
 import { partnerWithUsCopy } from "../../client/src/lib/partnerWithUsCopy";
 import { partnerApplyCopy } from "../../client/src/lib/partnerApplyCopy";
 import { cancellationRefundPolicy } from "../../client/src/lib/legalDisclosure";
+import { agencyOnboardingCopy } from "../../client/src/lib/agencyOnboarding/copy";
+import { contactCopy } from "../../client/src/lib/contactCopy";
+import { propertiesForRentCopy } from "../../client/src/lib/propertiesForRentCopy";
+import { disputeCopy } from "../../client/src/lib/disputeCopy";
+import { searchCopy } from "../../client/src/lib/searchCopy";
+import { SUPPORT_EMAIL } from "../../client/src/config/brand";
 import { locationsHubCopy } from "../../client/src/lib/locationsHubCopy";
 import { formatTitle } from "../../shared/pageTitle";
 import type { PageCopyBlock } from "../../client/src/data/cityPageCopy";
@@ -851,9 +857,9 @@ async function resolveRouteMetadataForPath(pathname: string, origin: string = SE
     // description to Googlebot for this URL.
     return {
       ...base,
-      title: "شقق للكراء في المغرب: أسعار واضحة وحجز آمن | ALTUSplace",
-      description:
-        "اكتشف شقق للكراء في المغرب: شقق مؤثثة وفلل ومكاتب للكراء الشهري في الدار البيضاء ومراكش وأغادير، مع وكالات محلية ودفع آمن عبر ALTUSplace.",
+      title: propertiesForRentCopy("ar").title,
+      description: propertiesForRentCopy("ar").description,
+      bodyHtml: renderPropertiesForRentBody(),
       image: `${origin}/images/og-default.png`,
       jsonLd: {
         "@context": "https://schema.org",
@@ -875,10 +881,12 @@ async function resolveRouteMetadataForPath(pathname: string, origin: string = SE
   }
 
   if (path === "/search") {
+    const copy = searchCopy("ar");
     return {
       ...base,
-      title: "كراء السيارات والعقارات في المغرب | ALTUSplace",
-      description: "قارن عروض كراء السيارات والعقارات في جميع مدن المغرب بأسعار واضحة وحجز آمن عبر الإنترنت.",
+      title: formatTitle(copy.title),
+      description: copy.description,
+      bodyHtml: renderSearchBody(),
     };
   }
 
@@ -904,11 +912,34 @@ async function resolveRouteMetadataForPath(pathname: string, origin: string = SE
     };
   }
 
+  // /contact: the two channels the page offers, in the page's own words.
+  // Before LEGAL_PAGES: that map carries a /contact entry, so the generic legal
+  // branch would answer first and the page kept an empty root.
+  if (path === "/contact") {
+    const copy = contactCopy("ar");
+    return {
+      ...base,
+      title: formatTitle(copy.title),
+      description: copy.description,
+      bodyHtml: renderContactBody(),
+    };
+  }
+
   const legalPage = LEGAL_PAGES[path];
   if (legalPage) {
     const slug = LEGAL_DOC_SLUGS[path];
     const document = slug ? legalDocFor(slug, "ar") : undefined;
     return { ...base, ...legalPage, ...(document ? { bodyHtml: renderLegalBody(document) } : {}) };
+  }
+
+  // /become-agency: the page an agency lands on from the nav.
+  if (path === "/become-agency") {
+    return {
+      ...base,
+      title: formatTitle(getTranslation("ar", "partnerSeoTitle")),
+      description: getTranslation("ar", "partnerSeoDescription"),
+      bodyHtml: renderAgencyBody(),
+    };
   }
 
   // The partner pages keep the titles and descriptions they already had in
@@ -943,6 +974,17 @@ async function resolveRouteMetadataForPath(pathname: string, origin: string = SE
       title: formatTitle(copy.title),
       description: copy.description,
       bodyHtml: renderBlogBody(copy),
+    };
+  }
+
+  // /dispute-resolution: the page's own words.
+  if (path === "/dispute-resolution") {
+    const copy = disputeCopy("ar");
+    return {
+      ...base,
+      title: formatTitle(copy.seoTitle),
+      description: copy.seoDescription,
+      bodyHtml: renderDisputeBody(),
     };
   }
 
@@ -1037,6 +1079,98 @@ export function renderRefundsBody(): string {
   const policy = cancellationRefundPolicy.ar;
   const points = policy.points.map((point) => `<li>${esc(point)}</li>`).join("");
   return `<article><h1>${esc(policy.title)}</h1><p>${esc(policy.summary)}</p><ul>${points}</ul></article>`;
+}
+
+/**
+ * /become-agency, from the copy the page itself renders.
+ */
+export function renderAgencyBody(): string {
+  const esc = escapeHtml;
+  const copy = agencyOnboardingCopy("ar");
+  const bullets = `<ul>${copy.heroBullets.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`;
+  const benefits = copy.benefits
+    .map(
+      (benefit) =>
+        `<h2>${esc(benefit.title)}</h2><p>${esc(benefit.description)}</p>` +
+        `<ul>${benefit.points.map((point) => `<li>${esc(point)}</li>`).join("")}</ul>`,
+    )
+    .join("");
+  return [
+    `<article><p>${esc(copy.badge)}</p>`,
+    `<h1>${esc(copy.heroTitleRegister)}</h1>`,
+    `<p>${esc(copy.heroSubRegister)}</p>`,
+    bullets,
+    `<h2>${esc(copy.whyTitle)}</h2><p>${esc(copy.whySub)}</p>`,
+    benefits,
+    `</article>`,
+  ].join("");
+}
+
+/**
+ * /contact, from the copy the page renders. Two channels, the same two the page
+ * offers; no phone number is published here or anywhere else on the site.
+ */
+export function renderContactBody(): string {
+  const esc = escapeHtml;
+  const copy = contactCopy("ar");
+  return [
+    `<article><h1>${esc(copy.heading)}</h1><p>${esc(copy.intro)}</p>`,
+    `<h2>${esc(copy.emailLabel)}</h2>`,
+    `<p><a href="mailto:${esc(SUPPORT_EMAIL)}">${esc(SUPPORT_EMAIL)}</a></p>`,
+    `<h2>${esc(copy.formCta)}</h2>`,
+    `<p>${esc(copy.formLead)}</p>`,
+    `<p><a href="/support-tickets">${esc(copy.formCta)}</a></p>`,
+    `</article>`,
+  ].join("");
+}
+
+/** /properties/for-rent, from the copy the page renders. */
+export function renderPropertiesForRentBody(): string {
+  const esc = escapeHtml;
+  const copy = propertiesForRentCopy("ar");
+  const types = `<ul>${copy.propertyTypes.map((type) => `<li>${esc(type)}</li>`).join("")}</ul>`;
+  const cities = `<ul>${POPULAR_MOROCCO_CITIES.map(
+    (city) => `<li><a href="/city/${esc(slugForCity(city))}">${esc(city)}</a></li>`,
+  ).join("")}</ul>`;
+  return [
+    `<article><h1>${esc(copy.h1)}</h1><p>${esc(copy.intro)}</p>`,
+    `<h2>${esc(copy.typesTitle)}</h2>${types}`,
+    `<h2>${esc(copy.citiesTitle)}</h2>${cities}`,
+    `<p><a href="/search">${esc(copy.browseAll)}</a></p>`,
+    `</article>`,
+  ].join("");
+}
+
+/**
+ * /dispute-resolution, from the copy the page renders. Short on purpose: the
+ * page is a stub in the browser too.
+ */
+export function renderDisputeBody(): string {
+  const esc = escapeHtml;
+  const copy = disputeCopy("ar");
+  const stages = copy.stages
+    .map((stage) => `<li><strong>${esc(stage.label)}</strong> — ${esc(stage.desc)}</li>`)
+    .join("");
+  return [
+    `<article><p>${esc(copy.kicker)}</p>`,
+    `<h1>${esc(copy.title)}</h1>`,
+    `<p>${esc(copy.lead)}</p>`,
+    `<h2>${esc(copy.stagesTitle)}</h2><ol>${stages}</ol>`,
+    `</article>`,
+  ].join("");
+}
+
+/** /search, from the copy the page sets. */
+export function renderSearchBody(): string {
+  const esc = escapeHtml;
+  const copy = searchCopy("ar");
+  const heading = getTranslation("ar", "searchHubTitle");
+  return [
+    `<article><h1>${esc(heading)}</h1><p>${esc(copy.description)}</p>`,
+    `<ul><li><a href="/search?type=car">${esc(getTranslation("ar", "searchHubTitleCars"))}</a></li>`,
+    `<li><a href="/properties/for-rent">${esc(getTranslation("ar", "searchHubTitleProperties"))}</a></li></ul>`,
+    `</article>`,
+  ].join("");
 }
 
 export function applyPrerenderMetadata(template: string, metadata: RouteMetadata): string {
