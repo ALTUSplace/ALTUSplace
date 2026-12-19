@@ -20,7 +20,14 @@ const BOT_USER_AGENT =
 export const config = {
   // `storage` is excluded too: `/storage/(.*)` rewrites to `/api/index` and
   // extensionless storage keys must never be classified as unknown SPA paths.
-  matcher: "/((?!api|storage|assets|_next/static|_next/image|favicon.ico|.*\\..*).*)",
+  //
+  // The matcher used to skip every path containing a dot (`.*\..*`), which sent
+  // unknown addresses like `/indexnow.txt` and `/.well-known/indexnow` to
+  // vercel.json's `"/(.*)"` rewrite and answered them with the app shell and a
+  // 200. Google reads that as a soft 404 on every typo. Only real files are
+  // skipped now, by extension plus the four root files the site publishes.
+  matcher:
+    "/((?!api|storage|assets|_next/static|_next/image|favicon.ico|robots.txt|manifest.json|google[0-9a-f]+\\.html|[a-f0-9]{32}\\.txt|.*\\.(?:js|mjs|css|map|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|eot|xml|webmanifest|pdf)$).*)",
 };
 
 // Bare, dependency-free 404 document. No inline styles/scripts: the edge
