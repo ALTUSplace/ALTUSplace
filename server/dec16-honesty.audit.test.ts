@@ -204,20 +204,47 @@ describe("the copy tells one story", () => {
   // read it; the assertion is about the words, not about which file holds them.
   const i18n = read("shared/translations.ts");
 
-  it("states the 48-hour cancellation window in all three languages", () => {
-    expect(i18n).toMatch(/faqAnswer4: "[^"]*48/);
-    expect(i18n.match(/faqAnswer4: "[^"]*48/g)?.length).toBe(3);
+  // The 48-hour window this used to assert did not exist in the code: the only
+  // boundary in `shared/bookingCancellation.ts` is the rental start, so the copy
+  // now states that boundary and nothing else. The assertions below are the rule
+  // the code actually applies, in each language, and the old window is gone.
+  it("states the cancellation rule the code applies, in all three languages", () => {
+    const answers = i18n.match(/faqAnswer4: "[^"]*"/g) ?? [];
+    expect(answers).toHaveLength(3);
+    for (const answer of answers) {
+      expect(answer, "a fixed number of hours is not the rule").not.toMatch(/48|24|72/);
+    }
     expect(i18n).not.toContain("24 ساعة");
     expect(i18n).not.toContain("24 heures");
     expect(i18n).not.toContain("24 hours");
+    // Until the rental starts, cancel from your bookings; after that, support.
+    expect(answers.filter((answer) => /حجوزاتي/.test(answer))).toHaveLength(1);
+    expect(answers.filter((answer) => /Mes réservations/.test(answer))).toHaveLength(1);
+    expect(answers.filter((answer) => /from your bookings/.test(answer))).toHaveLength(1);
+    expect(answers.filter((answer) => /الدعم|support|assistance/i.test(answer))).toHaveLength(3);
   });
 
-  it("states the same window on the booking bar, the checkout and the listing", () => {
-    expect(read("client/src/components/ui/BookingWidget.tsx").match(/48/g)?.length).toBe(3);
-    expect(read("client/src/pages/Checkout.tsx")).toContain("48 ساعة قبل الاستلام");
-    expect(read("client/src/pages/CarDetails.tsx")).toContain("48 ساعة قبل الاستلام");
-    expect(TERMS).toContain("48 ساعة");
-    expect(TERMS).toContain("48 heures");
+  it("states the same rule on the booking bar, the listing and the terms", () => {
+    // One boundary, three surfaces: the rental start. The bar and the listing
+    // carry the sentence, the terms carry the same sentence in article 5.
+    // Comments are not shipped copy: a comment that explains the old window is
+    // gone is the opposite of a claim, so the match runs over the code and the
+    // strings, not over the notes beside them.
+    const shipped = (source: string) =>
+      source
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/^\s*\/\/.*$/gm, "");
+    const bar = shipped(read("client/src/components/ui/BookingWidget.tsx"));
+    const listing = shipped(read("client/src/pages/CarDetails.tsx"));
+    expect(bar).not.toMatch(/48 ساعة|48 heures|48 hours/);
+    expect(listing).not.toMatch(/48 ساعة|48 heures|48 hours/);
+    expect(TERMS).not.toMatch(/48 ساعة|48 heures|48 hours/);
+    // The rule itself, where a visitor reads it: the rental start is the line.
+    expect(bar).toContain("الإلغاء ممكن حتى بداية الكراء");
+    expect(listing).toContain("الإلغاء ممكن حتى بداية الكراء");
+    expect(TERMS).toContain("حتى تبدأ مدة الكراء");
+    expect(TERMS).toContain("jusqu'au début de la location");
+    expect(TERMS).toContain("until the rental starts");
   });
 
   it("claims no platform fee anywhere in the refunds copy", () => {

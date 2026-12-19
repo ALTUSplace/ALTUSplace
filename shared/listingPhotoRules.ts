@@ -39,3 +39,45 @@ export function photosBelowMinimum(listing: {
   const needed = requiredPhotoCount(listing?.category);
   return { found, needed, short: found < needed };
 }
+
+/**
+ * The most photos a listing can carry. The mutation's own `images` field is
+ * capped at this number, so an append has to respect the same ceiling.
+ */
+export const MAX_LISTING_PHOTOS = 6;
+
+/**
+ * Adding photos to a gallery: existing photos keep their places, new ones are
+ * appended in the order they were uploaded, a photo already in the gallery is
+ * not added twice, and anything past `MAX_LISTING_PHOTOS` comes back in
+ * `dropped` so the caller can say so instead of losing it silently.
+ *
+ * One rule for both sides: the agency screen merges what the uploader just
+ * returned, and the server merges what the request asks to append. Two copies
+ * of this rule is how the gallery came to replace itself in the first place.
+ */
+export function mergeListingPhotos<T extends { url: string }>(
+  existing: readonly T[],
+  added: readonly T[],
+): { photos: T[]; dropped: T[] } {
+  const photos: T[] = [];
+  const seen = new Set<string>();
+  for (const photo of existing) {
+    const url = (photo?.url ?? "").trim();
+    if (!url || seen.has(url) || photos.length >= MAX_LISTING_PHOTOS) continue;
+    seen.add(url);
+    photos.push(photo);
+  }
+  const dropped: T[] = [];
+  for (const photo of added) {
+    const url = (photo?.url ?? "").trim();
+    if (!url || seen.has(url)) continue;
+    if (photos.length >= MAX_LISTING_PHOTOS) {
+      dropped.push(photo);
+      continue;
+    }
+    seen.add(url);
+    photos.push(photo);
+  }
+  return { photos, dropped };
+}

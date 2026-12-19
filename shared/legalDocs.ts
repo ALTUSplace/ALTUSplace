@@ -90,7 +90,7 @@ ALTUSplace منصة إلكترونية مغربية للوساطة الإعلا�
 
 ## 5. الإلغاء
 
-كل إعلان يبين سياسة الإلغاء الخاصة به قبل تأكيد الحجز، وهي التي تطبق. وإذا لم يحدد الإعلان أي سياسة، فقاعدة المنصة هي الإلغاء المجاني حتى 48 ساعة قبل الاستلام.
+يمكن للزبون إلغاء الحجز من حسابه، دون أي رسوم، حتى تبدأ مدة الكراء. بعد بداية الكراء، يتواصل الزبون مع الدعم أو مع الوكالة مباشرة، ولا يتم الإلغاء الذاتي.
 تطبق هذه القواعد دون المساس بحق الرجوع خلال سبعة أيام المنصوص عليه في القانون 31-08 بالنسبة للعقود عن بعد. وإذا طلب الزبون أن يبدأ الكراء قبل انتهاء هذا الأجل، فإنه يعبر عن موافقته الصريحة عند الحجز.
 المنصة لا تعيد أي مبلغ، لأنها لا تحصّل أي مبلغ. كل طلب استرداد يوجه إلى الشريك الذي يطبقه وفق سياسته ووفق الحقوق التي يمنحها القانون للزبون.
 في حالة خلاف، يمكن للزبون فتح شكاية من مركز الدعم، وتتوسط المنصة بين الطرفين دون أن تكون طرفاً في الأداء.
@@ -146,7 +146,7 @@ Les prix affichés sont ceux du partenaire, en dirhams ; le partenaire est seul 
 
 ## 5. Annulation
 
-Chaque annonce affiche sa politique d'annulation avant la confirmation de la réservation ; c'est cette politique qui s'applique. À défaut de politique affichée, la règle de la plateforme est l'annulation gratuite jusqu'à 48 heures avant la prise en charge.
+Le client peut annuler sa réservation depuis son compte, sans frais, jusqu'au début de la location. Une fois la location commencée, il contacte l'assistance ou l'agence directement ; l'annulation en libre-service n'est plus possible.
 Ces règles s'appliquent sans préjudice du droit de rétractation de sept jours prévu par la loi 31-08 pour les contrats à distance. Lorsque le client demande que la location commence avant la fin de ce délai, il en donne l'accord exprès au moment de la réservation.
 La plateforme ne rembourse aucun montant puisqu'elle n'en encaisse aucun. Toute demande de remboursement est adressée au partenaire, qui l'applique selon sa politique et selon les droits reconnus au consommateur par la loi.
 En cas de désaccord, le client peut ouvrir un litige depuis le centre d'aide ; la plateforme intervient comme médiatrice entre les parties, sans être partie au paiement.
@@ -216,7 +216,7 @@ The prices shown are the partner's prices in dirhams, and the partner alone is r
 
 ## 5. Cancellation
 
-Each listing shows its cancellation policy before the booking is confirmed, and that policy applies. Where a listing shows no policy, the platform's rule is free cancellation up to 48 hours before pickup.
+The customer can cancel a booking from their account, at no charge, until the rental starts. Once the rental has started, the customer contacts support or the agency directly; self-service cancellation is no longer available.
 These rules apply without prejudice to the seven-day right of withdrawal provided by Law 31-08 for distance contracts. Where the customer asks for the rental to start before the end of that period, they give express agreement at the time of booking.
 The platform refunds no amount, because it collects none. Any refund request is addressed to the partner, which applies it according to its policy and according to the rights the law grants the customer.
 In case of disagreement, the customer can open a complaint from the support centre; the platform mediates between the parties without being a party to the payment.

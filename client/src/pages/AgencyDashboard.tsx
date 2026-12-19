@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
+import { MAX_LISTING_PHOTOS, mergeListingPhotos } from "@shared/listingPhotoRules";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -827,6 +828,28 @@ export default function AgencyDashboard() {
   // The whole gallery, in upload order. The first photo is the cover.
   const [carImages, setCarImages] = useState<{ url: string; verificationProof: string }[]>([]);
 
+  /**
+   * One upload adds to the photos this dialog already holds.
+   *
+   * The uploader hands back the files it just stored; the screen used to replace
+   * its list with them, so a second upload of two threw away the first two and the
+   * save wrote whatever the last selection was. Order is the order they were
+   * uploaded in, the first photo stays the cover, and the same rule the server
+   * applies on save caps the gallery and tells the agency what did not fit.
+   */
+  const addUploadedPhotos = (
+    current: { url: string; verificationProof: string }[],
+    uploaded: { url: string; verificationProof: string }[],
+    apply: (photos: { url: string; verificationProof: string }[]) => void,
+  ) => {
+    if (uploaded.length === 0) return;
+    const merged = mergeListingPhotos(current, uploaded);
+    apply(merged.photos);
+    if (merged.dropped.length > 0) {
+      toast.warning(`الحد الأقصى ${MAX_LISTING_PHOTOS} صور للإعلان. ${merged.dropped.length} صورة ما تزادتش.`);
+    }
+  };
+
   const [propertyFormOpen, setPropertyFormOpen] = useState(false);
   const [editingProperty, setEditingProperty] = useState<FleetCar | null>(null);
   const [propertyForm, setPropertyForm] = useState<PropertyForm>(emptyPropertyForm);
@@ -1075,8 +1098,11 @@ export default function AgencyDashboard() {
           minLicenceYears: optionalNumber(carForm.minLicenceYears),
           cancellationPolicy: carForm.cancellationPolicy,
           confirmationMode: carForm.confirmationMode,
+          // An edit adds the photos just uploaded to the ones the listing already
+          // has. Sending them as `images` replaced the gallery, which is how two
+          // uploads of two left a listing at two photos both times.
           ...(carImages.length > 0
-            ? { images: carImages }
+            ? { appendImages: carImages }
             : carImageUrl && carImageProof
               ? { imageUrl: carImageUrl, imageVerificationProof: carImageProof }
               : {}),
@@ -1188,7 +1214,7 @@ export default function AgencyDashboard() {
           rooms: propertyForm.rooms.trim() ? roomsCount : undefined,
           description: propertyForm.description.trim() || undefined,
           ...(propertyImages.length > 0
-            ? { images: propertyImages }
+            ? { appendImages: propertyImages }
             : propertyImageUrl && propertyImageProof
               ? { imageUrl: propertyImageUrl, imageVerificationProof: propertyImageProof }
               : {}),
@@ -2261,26 +2287,26 @@ export default function AgencyDashboard() {
                   الصورة الحالية: {editingCar.imageUrl ? "مرفوعة سابقاً" : "بدون صورة"} — ارفع صورة جديدة فقط إذا أردت إعادة فحصها وتغييرها.
                 </div>
                 <AdvancedMediaUpload
-                  onImagesUploaded={(images) => {
-                    if (images.length === 0) return;
-                    setCarImages(images);
-                    const cover = images[0]!;
-                    setCarImageUrl(cover.url);
-                    setCarImageProof(cover.verificationProof);
-                  }}
+                  onImagesUploaded={(images) =>
+                    addUploadedPhotos(carImages, images, (photos) => {
+                      setCarImages(photos);
+                      setCarImageUrl(photos[0]!.url);
+                      setCarImageProof(photos[0]!.verificationProof);
+                    })
+                  }
                 />
               </div>
             ) : (
               <div className="space-y-2">
                 <span className="text-xs font-bold">صورة السيارة الرئيسية <span className="text-red-500">*</span></span>
                 <AdvancedMediaUpload
-                  onImagesUploaded={(images) => {
-                    if (images.length === 0) return;
-                    setCarImages(images);
-                    const cover = images[0]!;
-                    setCarImageUrl(cover.url);
-                    setCarImageProof(cover.verificationProof);
-                  }}
+                  onImagesUploaded={(images) =>
+                    addUploadedPhotos(carImages, images, (photos) => {
+                      setCarImages(photos);
+                      setCarImageUrl(photos[0]!.url);
+                      setCarImageProof(photos[0]!.verificationProof);
+                    })
+                  }
                 />
               </div>
             )}
@@ -2394,26 +2420,26 @@ export default function AgencyDashboard() {
                   الصورة الحالية: {editingProperty.imageUrl ? "مرفوعة سابقاً" : "بدون صورة"} — ارفع صورة جديدة فقط إذا أردت إعادة فحصها وتغييرها.
                 </div>
                 <AdvancedMediaUpload
-                  onImagesUploaded={(images) => {
-                    if (images.length === 0) return;
-                    setPropertyImages(images);
-                    const cover = images[0]!;
-                    setPropertyImageUrl(cover.url);
-                    setPropertyImageProof(cover.verificationProof);
-                  }}
+                  onImagesUploaded={(images) =>
+                    addUploadedPhotos(propertyImages, images, (photos) => {
+                      setPropertyImages(photos);
+                      setPropertyImageUrl(photos[0]!.url);
+                      setPropertyImageProof(photos[0]!.verificationProof);
+                    })
+                  }
                 />
               </div>
             ) : (
               <div className="space-y-2">
                 <span className="text-xs font-bold">صورة العقار الرئيسية <span className="text-red-500">*</span></span>
                 <AdvancedMediaUpload
-                  onImagesUploaded={(images) => {
-                    if (images.length === 0) return;
-                    setPropertyImages(images);
-                    const cover = images[0]!;
-                    setPropertyImageUrl(cover.url);
-                    setPropertyImageProof(cover.verificationProof);
-                  }}
+                  onImagesUploaded={(images) =>
+                    addUploadedPhotos(propertyImages, images, (photos) => {
+                      setPropertyImages(photos);
+                      setPropertyImageUrl(photos[0]!.url);
+                      setPropertyImageProof(photos[0]!.verificationProof);
+                    })
+                  }
                 />
               </div>
             )}

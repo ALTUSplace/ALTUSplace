@@ -40,6 +40,13 @@ type Copy = {
   cancelDialogBack: string;
   cancelEmailFailed: string;
   cancelClosed: string;
+  acceptDialogTitle: string;
+  acceptDialogLead: string;
+  acceptDialogConfirm: string;
+  acceptDialogBack: string;
+  acceptDone: string;
+  declineDone: string;
+  answerEmailFailed: string;
 };
 
 export const AGENCY_BOOKINGS_COPY: Record<AgencyBookingsLanguage, Copy> = {
@@ -74,6 +81,13 @@ export const AGENCY_BOOKINGS_COPY: Record<AgencyBookingsLanguage, Copy> = {
     cancelDialogBack: "رجّعني",
     cancelEmailFailed: "تلغى الحجز، ولكن الإيميل ما تصيفطش للمستأجر. كيشوف الإشعار فحسابو.",
     cancelClosed: "الكراء بدا، الإلغاء كيتم عبر الدعم.",
+    acceptDialogTitle: "قبول الطلب",
+    acceptDialogLead: "ملي تقبل، الطلب كيتأكد، والتواريخ كيتسدّو على السيارة، والمستأجر كيتعلم بالقرار. راجع المعطيات قبل ما تأكد.",
+    acceptDialogConfirm: "نعم، قبل الطلب",
+    acceptDialogBack: "رجّعني",
+    acceptDone: "تقبل الطلب، والمستأجر تعلم.",
+    declineDone: "ترفض الطلب، والمستأجر تعلم.",
+    answerEmailFailed: "تسجل القرار، ولكن الإيميل ما تصيفطش للمستأجر. كيشوف الإشعار فحسابو.",
   },
   fr: {
     heading: "Demandes de réservation",
@@ -106,6 +120,13 @@ export const AGENCY_BOOKINGS_COPY: Record<AgencyBookingsLanguage, Copy> = {
   cancelDialogBack: "Retour",
   cancelEmailFailed: "Réservation annulée, mais l'e-mail au locataire n'a pas pu être envoyé. Il voit la notification dans son compte.",
   cancelClosed: "La location a commencé : l'annulation passe par l'assistance.",
+    acceptDialogTitle: "Accepter la demande",
+    acceptDialogLead: "En confirmant, la demande est acceptée, les dates sont bloquées sur le véhicule et le locataire est prévenu. Vérifiez les informations avant de confirmer.",
+    acceptDialogConfirm: "Oui, accepter",
+    acceptDialogBack: "Retour",
+    acceptDone: "Demande acceptée, le locataire est prévenu.",
+    declineDone: "Demande refusée, le locataire est prévenu.",
+    answerEmailFailed: "La décision est enregistrée, mais l'e-mail au locataire n'est pas parti. Il voit la notification dans son compte.",
   },
   en: {
     heading: "Booking requests",
@@ -138,5 +159,12 @@ export const AGENCY_BOOKINGS_COPY: Record<AgencyBookingsLanguage, Copy> = {
   cancelDialogBack: "Go back",
   cancelEmailFailed: "Booking cancelled, but the email to the renter could not be sent. They see the notification in their account.",
   cancelClosed: "The rental has started: cancellation goes through support.",
+    acceptDialogTitle: "Accept the request",
+    acceptDialogLead: "Confirming accepts the request, blocks the dates on the vehicle and tells the renter. Check the details before you confirm.",
+    acceptDialogConfirm: "Yes, accept",
+    acceptDialogBack: "Go back",
+    acceptDone: "Request accepted, the renter has been told.",
+    declineDone: "Request declined, the renter has been told.",
+    answerEmailFailed: "The decision is saved, but the email to the renter did not go out. They see the notification in their account.",
   },
 };
