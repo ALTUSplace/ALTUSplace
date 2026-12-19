@@ -500,6 +500,23 @@ export const refundRequests = pgTable("refund_requests", {
   pendingStatusIdx: index("refund_requests_pending_status_idx").on(table.status).where(sql`status = 'Pending'`),
 }));
 
+/**
+ * Owner-issued, single-use password reset links.
+ *
+ * The token itself is never stored: only its SHA-256 hash. A link is valid for
+ * `expires_at` and dies the first time it is redeemed (`used_at`), so a link the
+ * owner hands to an agency in person cannot be replayed afterwards.
+ */
+export const passwordResetTokens = pgTable("password_reset_tokens", {
+  id: integer("token_id").generatedAlwaysAsIdentity().primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: varchar("token_hash", { length: 64 }).notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  createdBy: integer("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const platformSettings = pgTable("platform_settings", {
   id: integer("setting_id").generatedAlwaysAsIdentity().primaryKey(),
   commissionRateBasisPoints: integer("commission_rate_basis_points").default(1000).notNull(),
