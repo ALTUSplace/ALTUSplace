@@ -97,9 +97,13 @@ const CAR_DETAILS_COPY = {
     termsLicence: 'أقدمية رخصة السياقة',
     termsLicenceValue: (years: number) => (years === 1 ? 'عام واحد على الأقل' : `${years} سنين على الأقل`),
     termsCancellation: 'إلغاء الحجز',
-    termsCancellationFlexible: 'إلغاء مجاني حتى 48 ساعة قبل الاستلام',
-    termsCancellationModerate: 'إلغاء مجاني حتى 7 أيام قبل الاستلام',
-    termsCancellationStrict: 'الحجز غير قابل للإلغاء من بعد التأكيد',
+    // One line for all three tiers: the code enforces no tier. `canCancelBooking`
+    // looks at the booking's status and its start, never at the listing's
+    // cancellationPolicy, so a "strict" listing cancels exactly like a flexible
+    // one and a "48 hours" window does not exist. See shared/bookingCancellation.ts.
+    termsCancellationFlexible: 'الإلغاء ممكن حتى بداية الكراء',
+    termsCancellationModerate: 'الإلغاء ممكن حتى بداية الكراء',
+    termsCancellationStrict: 'الإلغاء ممكن حتى بداية الكراء',
     termsConfirmationInstant: 'تأكيد فوري — الحجز كيتأكد دغيا',
     termsConfirmationRequest: 'طلب حجز — الوكالة كتأكد قبل التسليم',
     termsNote: 'هاد الشروط كتلتزم بيها الوكالة اللي كتكري ليك. الدفع والضمان كيتمو مباشرة مع الوكالة: ALTUSplace مجانية للوكالات — 0 درهم، بلا كوميسيون وبلا اشتراك، وما كتحتافظش بالفلوس.',
@@ -166,9 +170,10 @@ const CAR_DETAILS_COPY = {
     termsLicence: 'Ancienneté du permis',
     termsLicenceValue: (years: number) => (years === 1 ? '1 an minimum' : `${years} ans minimum`),
     termsCancellation: 'Annulation',
-    termsCancellationFlexible: 'Annulation gratuite jusqu’à 48 h avant la prise en charge',
-    termsCancellationModerate: 'Annulation gratuite jusqu’à 7 jours avant la prise en charge',
-    termsCancellationStrict: 'Non annulable après confirmation',
+    // Same line for all three tiers; no tier is enforced (shared/bookingCancellation.ts).
+    termsCancellationFlexible: 'Annulation possible jusqu’au début de la location',
+    termsCancellationModerate: 'Annulation possible jusqu’au début de la location',
+    termsCancellationStrict: 'Annulation possible jusqu’au début de la location',
     termsConfirmationInstant: 'Confirmation immédiate — la réservation est validée tout de suite',
     termsConfirmationRequest: 'Demande de réservation — l’agence confirme avant la remise',
     termsNote: 'Ces conditions sont celles de l’agence qui loue le véhicule. Le paiement et la caution se règlent directement avec elle : ALTUSplace est gratuit pour les agences — 0 MAD, aucune commission, aucun abonnement, et la plateforme ne détient pas l’argent.',
@@ -235,9 +240,10 @@ const CAR_DETAILS_COPY = {
     termsLicence: 'Licence held for',
     termsLicenceValue: (years: number) => (years === 1 ? 'At least 1 year' : `At least ${years} years`),
     termsCancellation: 'Cancellation',
-    termsCancellationFlexible: 'Free cancellation up to 48 hours before pickup',
-    termsCancellationModerate: 'Free cancellation up to 7 days before pickup',
-    termsCancellationStrict: 'Not cancellable once confirmed',
+    // Same line for all three tiers; no tier is enforced (shared/bookingCancellation.ts).
+    termsCancellationFlexible: 'Cancellation until the rental starts',
+    termsCancellationModerate: 'Cancellation until the rental starts',
+    termsCancellationStrict: 'Cancellation until the rental starts',
     termsConfirmationInstant: 'Instant confirmation — the booking is confirmed straight away',
     termsConfirmationRequest: 'Request to book — the agency confirms before handover',
     termsNote: 'These terms are the renting agency’s. Payment and the deposit are settled directly with the agency: ALTUSplace is free for agencies — 0 MAD, no commission, no subscription, and the platform never holds the money.',
