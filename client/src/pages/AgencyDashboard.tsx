@@ -753,6 +753,16 @@ export default function AgencyDashboard() {
       toast.success("تم تحديث حالة الحجز.");
     },
   });
+  // A confirmed booking could not be cancelled by the agency at all:
+  // `ownerUpdateStatus` refuses anything that is no longer Pending. This is the
+  // other door, with the same rule the renter side uses.
+  const cancelPartnerBooking = trpc.bookings.cancelByPartner.useMutation({
+    onSuccess: () => {
+      bookings.refetch();
+      toast.success("تلغى الحجز، وتم إخبار المستأجر.");
+    },
+    onError: (error) => toast.error(operationError(error)),
+  });
   const createCar = trpc.listings.create.useMutation({
     onSuccess: () => {
       fleet.refetch();
@@ -947,6 +957,18 @@ export default function AgencyDashboard() {
     setBusyBookingId(bookingId);
     try {
       await withTimeout(updateStatus.mutateAsync({ bookingId, status: "Cancelled" }));
+    } catch (error) {
+      toast.error(operationError(error));
+    } finally {
+      setBusyBookingId(null);
+    }
+  };
+
+  const cancelConfirmed = async (bookingId: number) => {
+    if (!window.confirm("واش بصح بغيت تلغي هاد الحجز المؤكد؟ المستأجر غادي يتخبر.")) return;
+    setBusyBookingId(bookingId);
+    try {
+      await withTimeout(cancelPartnerBooking.mutateAsync({ bookingId }));
     } catch (error) {
       toast.error(operationError(error));
     } finally {
@@ -1376,10 +1398,24 @@ export default function AgencyDashboard() {
                               </Button>
                             </div>
                           ) : booking.status === "Confirmed" ? (
-                            <Button size="sm" variant="outline" onClick={() => handleGenerateContract(booking.id)} disabled={busyContractId !== null}>
-                              {busyContractId === booking.id ? <Loader2 className="ms-1 h-3.5 w-3.5 animate-spin" /> : <FileText className="ms-1 h-3.5 w-3.5" />}
-                              {busyContractId === booking.id ? "جارٍ..." : "عقد PDF"}
-                            </Button>
+                            <div className="flex flex-wrap gap-2">
+                              <Button size="sm" variant="outline" onClick={() => handleGenerateContract(booking.id)} disabled={busyContractId !== null}>
+                                {busyContractId === booking.id ? <Loader2 className="ms-1 h-3.5 w-3.5 animate-spin" /> : <FileText className="ms-1 h-3.5 w-3.5" />}
+                                {busyContractId === booking.id ? "جارٍ..." : "عقد PDF"}
+                              </Button>
+                              {new Date(booking.startDate).getTime() > Date.now() && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="text-red-600 border-red-300 hover:bg-red-50"
+                                  onClick={() => cancelConfirmed(booking.id)}
+                                  disabled={busyBookingId !== null}
+                                >
+                                  {busyBookingId === booking.id ? <Loader2 className="ms-1 h-4 w-4 animate-spin" /> : <X className="ms-1 h-4 w-4" />}
+                                  {busyBookingId === booking.id ? "جارٍ..." : "إلغاء الحجز"}
+                                </Button>
+                              )}
+                            </div>
                           ) : (
                             <span className="text-xs text-ink-secondary">—</span>
                           )}
