@@ -114,7 +114,17 @@ export default function PropertiesForRent() {
             <Building2 className="h-5 w-5" aria-hidden="true" />
             <span>ALTUSplace Morocco</span>
           </div>
-          <h1 className="max-w-3xl text-3xl font-black leading-tight md:text-5xl">
+          {/* The colour is set on the heading itself, not inherited from the
+              section. The unlayered `h1..h6 { color: var(--ink-primary) }` rule in
+              index.css declares a colour on the element, and a declared colour
+              always beats an inherited one, so `text-white` on the section never
+              reached this heading: it rendered rgb(26,26,26) on the card's
+              rgb(28,28,30), about 1:1, in all three languages. /locations sets
+              the same inline value for the same reason. */}
+          <h1
+            className="max-w-3xl text-3xl font-black leading-tight md:text-5xl"
+            style={{ color: "var(--brand-panel-ink)" }}
+          >
             {copy.h1}
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-8 text-slate-200">{copy.intro}</p>
