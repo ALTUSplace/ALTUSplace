@@ -624,15 +624,15 @@ export default function PropertyDetailWithVideo() {
           </div>
           <div className="mt-1 flex items-center justify-between gap-3">
             <span className="text-ink-secondary">× {months} {language === "fr" ? "mois" : language === "en" ? (months === 1 ? "month" : "months") : months === 1 ? "شهر" : "شهور"}</span>
-            <span className="shrink-0 font-bold text-accent-clay">{formatPriceAmount(monthlyTotal)} {language === "fr" ? "MAD" : language === "en" ? "MAD" : "درهم"}</span>
+            <span className="shrink-0 font-bold text-accent-clay">{formatPriceAmount(monthlyTotal, language)} {language === "fr" ? "MAD" : language === "en" ? "MAD" : "درهم"}</span>
           </div>
         </div>
         <p className="text-center text-xs text-ink-secondary">
           {language === "fr"
-            ? `≈ ${formatPriceAmount(monthlyTotal)} MAD pour ${months} mois — ${t("estimatedTotal").toLowerCase()}`
+            ? `≈ ${formatPriceAmount(monthlyTotal, language)} MAD pour ${months} mois — ${t("estimatedTotal").toLowerCase()}`
             : language === "en"
-              ? `≈ ${formatPriceAmount(monthlyTotal)} MAD for ${months} ${months === 1 ? "month" : "months"} — ${t("estimatedTotal")}`
-              : `≈ ${formatPriceAmount(monthlyTotal)} درهم لـ ${months} شهر — ${t("estimatedTotal")}`}
+              ? `≈ ${formatPriceAmount(monthlyTotal, language)} MAD for ${months} ${months === 1 ? "month" : "months"} — ${t("estimatedTotal")}`
+              : `≈ ${formatPriceAmount(monthlyTotal, language)} درهم لـ ${months} شهر — ${t("estimatedTotal")}`}
         </p>
       </div>
       )}
@@ -932,7 +932,7 @@ export default function PropertyDetailWithVideo() {
             <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border-subtle bg-bg-surface px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
               <div className="flex items-baseline gap-1.5">
                 <span className="price-figure text-lg text-ink-primary">
-                  {hasValidPrice(safePrice) ? formatPriceAmount(safePrice) : t("priceOnRequest")}
+                  {hasValidPrice(safePrice) ? formatPriceAmount(safePrice, language) : t("priceOnRequest")}
                 </span>
                 {hasValidPrice(safePrice) && (
                   <span className="text-xs font-medium text-ink-secondary">{unitLabel}</span>
@@ -940,7 +940,7 @@ export default function PropertyDetailWithVideo() {
               </div>
               {supportsMonthly && (
                 <p className="mt-0.5 text-[11px] font-bold text-accent-clay">
-                  {formatPriceAmount(monthlyPrice)} {t("madPerMonth")}
+                  {formatPriceAmount(monthlyPrice, language)} {t("madPerMonth")}
                 </p>
               )}
               {rangeBlocked && (
@@ -997,14 +997,14 @@ export default function PropertyDetailWithVideo() {
             <div className="space-y-4 lg:sticky lg:top-28">
               <div className="rounded-3xl border border-border-subtle bg-bg-surface p-6 shadow-card">
                 <p className="text-2xl font-bold text-ink-primary">
-                  {hasValidPrice(safePrice) ? formatPriceAmount(safePrice) : t("priceOnRequest")}{" "}
+                  {hasValidPrice(safePrice) ? formatPriceAmount(safePrice, language) : t("priceOnRequest")}{" "}
                   {hasValidPrice(safePrice) && (
                     <span className="text-sm font-normal text-ink-secondary">{unitLabel}</span>
                   )}
                 </p>
                 {supportsMonthly && (
                   <p className="mt-1 text-sm font-bold text-accent-clay">
-                    {language === "fr" ? "ou" : language === "en" ? "or" : "أو"} {formatPriceAmount(monthlyPrice)} {t("madPerMonth")}
+                    {language === "fr" ? "ou" : language === "en" ? "or" : "أو"} {formatPriceAmount(monthlyPrice, language)} {t("madPerMonth")}
                   </p>
                 )}
               </div>
