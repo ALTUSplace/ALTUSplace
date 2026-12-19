@@ -136,15 +136,25 @@ export default function AIChatWidget() {
     // was inside the nav's box, invisible and untappable. Sit above it and above
     // it in the stack; from `md` up the nav is hidden and the old position is
     // restored.
-    <div className="fixed left-6 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[46] md:bottom-6">
+    // Phone width: the button was a 56px circle sitting 24px from the left
+    // edge, which covered the left edge of full-width CTAs that scrolled
+    // underneath it (the second /become-partner card's button at 390, the
+    // Accept button on the dashboards). Shrinking it to 44px - still the
+    // minimum comfortable tap target, with the icon, the ring and the AI badge
+    // all kept - and pulling it 8px closer to the edge cuts the incursion into
+    // a CTA's left edge from ~40px to ~24px without moving it onto the mobile
+    // bottom navigation, which is fixed at z-45 and ends at
+    // 4.25rem + safe-area-inset. From `md` up the nav is gone and the original
+    // 56px button at `bottom-6` is restored.
+    <div className="fixed left-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[46] md:left-6 md:bottom-6">
       {!isOpen && showBubble && (
         <button
           onClick={() => setIsOpen(true)}
-          className="bg-[#1C1C1E] hover:bg-[#1C1C1E]/90 text-white p-4 rounded-full shadow-2xl flex items-center gap-3 transition-transform hover:scale-105 group border-2 border-accent-clay"
+          className="bg-[#1C1C1E] hover:bg-[#1C1C1E]/90 text-white p-3 sm:p-4 rounded-full shadow-2xl flex items-center gap-3 transition-transform hover:scale-105 group border-2 border-accent-clay"
           title={t('assistantTitle')}
           aria-label={t('assistantTitle')}
         >
-          <Bot className="w-6 h-6 text-accent-warm animate-bounce" />
+          <Bot className="w-5 h-5 sm:w-6 sm:h-6 text-accent-warm animate-bounce" />
           <span className="hidden sm:inline font-bold text-sm tracking-wide">{t('assistantLabel')}</span>
           <span className="absolute -top-1 -right-1 bg-accent-clay text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full">AI</span>
         </button>

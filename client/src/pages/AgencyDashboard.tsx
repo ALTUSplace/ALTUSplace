@@ -58,6 +58,16 @@ import { AgencyAvailabilityDialog, type AvailabilityCar } from "@/components/Age
 import { blockedDays, parseStoredRanges } from "@/lib/agencyAvailability";
 import AgencyBookingsPanel from "@/components/AgencyBookingsPanel";
 import { useLanguage } from "@/contexts/LanguageContext";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const money = (value: number | string) => `${Number(value).toLocaleString("fr-MA")} درهم`;
 
@@ -736,7 +746,7 @@ const PARTNER_TAB_LABELS = {
 } as const;
 
 export default function AgencyDashboard() {
-  const { language, t } = useLanguage();
+  const { language, direction, t } = useLanguage();
   const tabLabels = PARTNER_TAB_LABELS[language];
   useDocumentTitle("لوحة الوكالة | ALTUSplace");
   const { user } = useAuth();
@@ -795,6 +805,13 @@ export default function AgencyDashboard() {
   });
 
   const [busyBookingId, setBusyBookingId] = useState<number | null>(null);
+  // What the person is about to do, before they do it. Accepting a booking
+  // commits a rental; it used to happen on one click through a native confirm
+  // dialog, which is invisible to automation and says nothing about the
+  // consequence.
+  const [pendingBookingAction, setPendingBookingAction] = useState<
+    { kind: "accept" | "decline" | "cancel"; bookingId: number } | null
+  >(null);
   const [busyContractId, setBusyContractId] = useState<number | null>(null);
   const [busyStatusId, setBusyStatusId] = useState<number | null>(null);
   const [busyForm, setBusyForm] = useState<"car" | "property" | null>(null);
@@ -946,7 +963,6 @@ export default function AgencyDashboard() {
   }
 
   const confirm = async (bookingId: number) => {
-    if (!window.confirm("هل تؤكد هذا الحجز بعد فحص وثائق المستأجر؟")) return;
     setBusyBookingId(bookingId);
     try {
       await withTimeout(updateStatus.mutateAsync({ bookingId, status: "Confirmed" }));
@@ -957,7 +973,6 @@ export default function AgencyDashboard() {
     }
   };
   const decline = async (bookingId: number) => {
-    if (!window.confirm("هل تريد رفض هذا الحجز؟")) return;
     setBusyBookingId(bookingId);
     try {
       await withTimeout(updateStatus.mutateAsync({ bookingId, status: "Cancelled" }));
@@ -969,7 +984,6 @@ export default function AgencyDashboard() {
   };
 
   const cancelConfirmed = async (bookingId: number) => {
-    if (!window.confirm("واش بصح بغيت تلغي هاد الحجز المؤكد؟ المستأجر غادي يتخبر.")) return;
     setBusyBookingId(bookingId);
     try {
       await withTimeout(cancelPartnerBooking.mutateAsync({ bookingId }));
@@ -1221,7 +1235,47 @@ export default function AgencyDashboard() {
   const carBusy = busyForm === "car";
 
   return (
-    <div className="container mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
+    // pb-28, not pb-6: the assistant bubble is fixed to the bottom-left corner
+    // and at 1280x720 it sat over the last row's Accept button and its dates.
+    // Bottom padding on the page container means the last row can always be
+    // scrolled clear of it, at any viewport height, instead of the bubble being
+    // moved around per page.
+    <div className="container mx-auto max-w-6xl space-y-6 p-4 pb-28 sm:p-6 sm:pb-28">
+      <AlertDialog open={pendingBookingAction !== null} onOpenChange={(open) => { if (!open) setPendingBookingAction(null); }}>
+        <AlertDialogContent dir={direction}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {pendingBookingAction?.kind === "accept"
+                ? t("bookingAcceptTitle")
+                : pendingBookingAction?.kind === "decline"
+                  ? t("bookingDeclineTitle")
+                  : t("bookingCancelTitle")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingBookingAction?.kind === "accept"
+                ? t("bookingAcceptBody")
+                : pendingBookingAction?.kind === "decline"
+                  ? t("bookingDeclineBody")
+                  : t("bookingCancelBody")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("bookingActionBack")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                const action = pendingBookingAction;
+                setPendingBookingAction(null);
+                if (!action) return;
+                if (action.kind === "accept") void confirm(action.bookingId);
+                else if (action.kind === "decline") void decline(action.bookingId);
+                else void cancelConfirmed(action.bookingId);
+              }}
+            >
+              {t("bookingActionConfirm")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <header className="flex flex-col gap-4 rounded-3xl bg-brand-panel p-6 text-brand-panel-ink shadow-xl sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <div className="mb-3 flex items-center gap-2 text-amber-400">
@@ -1392,11 +1446,11 @@ export default function AgencyDashboard() {
                         <td className="px-3 py-3">
                           {booking.status === "Pending" ? (
                             <div className="flex gap-2">
-                              <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => confirm(booking.id)} disabled={busyBookingId !== null}>
+                              <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => setPendingBookingAction({ kind: "accept", bookingId: booking.id })} disabled={busyBookingId !== null}>
                                 {busyBookingId === booking.id ? <Loader2 className="ms-1 h-4 w-4 animate-spin" /> : <Check className="ms-1 h-4 w-4" />}
                                 {busyBookingId === booking.id ? "جارٍ التأكيد..." : "قبول"}
                               </Button>
-                              <Button size="sm" variant="outline" className="text-red-600 border-red-300 hover:bg-red-50" onClick={() => decline(booking.id)} disabled={busyBookingId !== null}>
+                              <Button size="sm" variant="outline" className="text-red-600 border-red-300 hover:bg-red-50" onClick={() => setPendingBookingAction({ kind: "decline", bookingId: booking.id })} disabled={busyBookingId !== null}>
                                 {busyBookingId === booking.id ? <Loader2 className="ms-1 h-4 w-4 animate-spin" /> : <X className="ms-1 h-4 w-4" />}
                                 {busyBookingId === booking.id ? "جارٍ..." : "رفض"}
                               </Button>
@@ -1412,7 +1466,7 @@ export default function AgencyDashboard() {
                                   size="sm"
                                   variant="outline"
                                   className="text-red-600 border-red-300 hover:bg-red-50"
-                                  onClick={() => cancelConfirmed(booking.id)}
+                                  onClick={() => setPendingBookingAction({ kind: "cancel", bookingId: booking.id })}
                                   disabled={busyBookingId !== null}
                                 >
                                   {busyBookingId === booking.id ? <Loader2 className="ms-1 h-4 w-4 animate-spin" /> : <X className="ms-1 h-4 w-4" />}
@@ -1985,11 +2039,11 @@ export default function AgencyDashboard() {
 
               {docBooking.status === "Pending" && (
                 <DialogFooter className="flex flex-wrap gap-2 sm:justify-end">
-                  <Button variant="outline" className="text-red-600 border-red-300 hover:bg-red-50" onClick={() => decline(docBooking.id)} disabled={busyBookingId !== null}>
+                  <Button variant="outline" className="text-red-600 border-red-300 hover:bg-red-50" onClick={() => setPendingBookingAction({ kind: "decline", bookingId: docBooking.id })} disabled={busyBookingId !== null}>
                     {busyBookingId === docBooking.id ? <Loader2 className="ms-1 h-4 w-4 animate-spin" /> : <X className="ms-1 h-4 w-4" />}
                     {busyBookingId === docBooking.id ? "جارٍ الرفض..." : "رفض الطلب"}
                   </Button>
-                  <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => confirm(docBooking.id)} disabled={busyBookingId !== null}>
+                  <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => setPendingBookingAction({ kind: "accept", bookingId: docBooking.id })} disabled={busyBookingId !== null}>
                     {busyBookingId === docBooking.id ? <Loader2 className="ms-1 h-4 w-4 animate-spin" /> : <Check className="ms-1 h-4 w-4" />}
                     {busyBookingId === docBooking.id ? "جارٍ التأكيد..." : "قبول وتأكيد الحجز"}
                   </Button>
