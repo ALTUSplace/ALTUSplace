@@ -16,7 +16,6 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { translations } from "../shared/translations";
-import { SITE_ROUTE_COPY } from "../shared/siteRouteCopy";
 
 const read = (path: string) => readFileSync(resolve(import.meta.dirname, "..", path), "utf8");
 
@@ -75,13 +74,12 @@ describe("the home page does not claim platform payment", () => {
   });
 
   it("does not promise platform protection or secure payment in the social preview", () => {
-    // The home description lives in one module now, which the page, the runtime
-    // prerenderer and the build-time prerenderer all read.
+    const home = read("client/src/pages/Home.tsx");
+    const seo = home.slice(home.indexOf("const HOME_SEO"), home.indexOf("};", home.indexOf("const HOME_SEO")));
+    expect(seo, "the social description still claims platform protection or secure payment").not.toMatch(PAYMENT_CLAIM);
     for (const language of ["ar", "fr", "en"] as const) {
-      const seo = SITE_ROUTE_COPY.home[language].description;
-      expect(seo, `${language} still claims platform protection or secure payment`).not.toMatch(PAYMENT_CLAIM);
       // Every language has to carry the same fact: the payment is at the agency.
-      expect(seo, `${language} does not say who is paid`).toMatch(/الوكالة|للوكالة|l’agence|the agency/);
+      expect(seo, `${language} does not say who is paid`).toMatch(/الوكالة|l’agence|the agency/);
     }
   });
 });

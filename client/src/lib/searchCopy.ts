@@ -8,14 +8,26 @@
  * may refine it - the point was to stop the duplicate, not to settle the words.
  */
 import type { Language } from "@/contexts/LanguageContext";
-import { SITE_ROUTE_COPY } from "@shared/siteRouteCopy";
 
 export type SearchCopy = {
   title: string;
   description: string;
 };
 
-export const SEARCH_COPY: Record<Language, SearchCopy> = SITE_ROUTE_COPY.search;
+export const SEARCH_COPY: Record<Language, SearchCopy> = {
+  ar: {
+    title: "البحث عن سيارات وعقارات للكراء",
+    description: "ابحث في إعلانات الكراء بالمغرب: سيارات وشقق، بالمدينة والتاريخ والسعر.",
+  },
+  fr: {
+    title: "Rechercher une voiture ou un bien à louer",
+    description: "Recherchez parmi les annonces de location au Maroc : voitures et appartements, par ville, par date et par prix.",
+  },
+  en: {
+    title: "Search cars and properties for rent",
+    description: "Search rental listings in Morocco: cars and apartments, by city, by date and by price.",
+  },
+};
 
 export function searchCopy(language: Language): SearchCopy {
   return SEARCH_COPY[language] ?? SEARCH_COPY.ar;

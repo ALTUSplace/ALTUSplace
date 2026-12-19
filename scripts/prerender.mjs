@@ -33,9 +33,6 @@ import {
   routeCopyFor,
   routePathFor,
 } from "../shared/routes/routePages.ts";
-// The three marketing routes' title and description, from the one module the
-// client pages and the runtime prerenderer read too. No copy of them here.
-import { SITE_ROUTE_COPY } from "../shared/siteRouteCopy.ts";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const PUBLIC_DIR = resolve(ROOT, "dist", "public");
@@ -344,22 +341,23 @@ const STATIC_ROUTES = [
   {
     path: "/",
     file: "index.html",
-    title: withBrand(SITE_ROUTE_COPY.home.ar.title),
-    description: SITE_ROUTE_COPY.home.ar.description,
+    title: "كراء السيارات والعقارات في المغرب | ALTUSplace",
+    description: "كراء السيارات والعقارات في المغرب من وكالات محلية: ALTUSplace وسيط بين الوكالات والزبائن، والدفع مباشرة مع الوكالة.",
     bodyHtml: renderHomeBody(),
     jsonLd: websiteJsonLd(),
   },
   {
     path: "/search",
     file: "search/index.html",
-    title: withBrand(SITE_ROUTE_COPY.search.ar.title),
-    description: SITE_ROUTE_COPY.search.ar.description,
+    title: "كراء السيارات والعقارات في المغرب | ALTUSplace",
+    description: "قارن عروض كراء السيارات والعقارات في جميع مدن المغرب بأسعار واضحة وحجز آمن عبر الإنترنت.",
   },
   {
     path: "/properties/for-rent",
     file: "properties/for-rent/index.html",
-    title: withBrand(SITE_ROUTE_COPY.propertiesForRent.ar.title),
-    description: SITE_ROUTE_COPY.propertiesForRent.ar.description,
+    title: "شقق للكراء في المغرب: أسعار واضحة وحجز آمن | ALTUSplace",
+    description:
+      "اكتشف شقق للكراء في المغرب: شقق مؤثثة وفلل ومكاتب للكراء الشهري في الدار البيضاء ومراكش وأغادير، مع وكالات محلية والدفع مباشرة مع الوكالة.",
     jsonLd: propertiesHubJsonLd(),
   },
   {
