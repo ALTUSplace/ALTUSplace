@@ -254,7 +254,13 @@ function Router({ location }: { location: string }) {
           transaction-mode pooler once a request carries 3+ procedures. */}
       <Route path="/admin/moderation">{() => <AccessGuard area="admin"><Suspense fallback={<PageLoader />}><TrpcUnbatchedProvider><AdminModerationPage /></TrpcUnbatchedProvider></Suspense></AccessGuard>}</Route>
       <Route path="/admin/super">{() => <AccessGuard area="superadmin"><Suspense fallback={<PageLoader />}><SuperDashboardPage /></Suspense></AccessGuard>}</Route>
-      <Route path="/admin/super/dashboard">{() => <AccessGuard area="superadmin"><Suspense fallback={<PageLoader />}><SuperAdminDashboardPage /></Suspense></AccessGuard>}</Route>
+      {/* Unbatched for the same reason /admin and /admin/moderation are: one
+          procedure that hangs must not take the others down with it. On this page
+          `admin.super.overviewKpis` can stall for minutes; batched, that single
+          stall left every section — the review queue and the health card included
+          — with no data and no visible request. Unbatched, each section answers
+          or fails on its own. */}
+      <Route path="/admin/super/dashboard">{() => <AccessGuard area="superadmin"><Suspense fallback={<PageLoader />}><TrpcUnbatchedProvider><SuperAdminDashboardPage /></TrpcUnbatchedProvider></Suspense></AccessGuard>}</Route>
       <Route path="/dispute-resolution" component={DisputeResolutionPage} />
       {/* One legal page since 2026-12-15: /terms and /refunds-cancellations carried
           rules that contradicted it, so both now land on the single text. */}
