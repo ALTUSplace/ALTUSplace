@@ -61,7 +61,7 @@
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "public, max-age=3600"
+          "value": "public, max-age=60, s-maxage=60, stale-while-revalidate=300"
         }
       ]
     },
@@ -136,6 +136,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/index"
+    },
     {
       "source": "/storage/(.*)",
       "destination": "/api/index"

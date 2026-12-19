@@ -15,7 +15,17 @@ import { listingOwnerFlags } from "../listingOwnerFlags";
 import { SEO_LISTING_STATUSES } from "../constants/listingStatuses";
 import { isCarCategory } from "../../client/src/lib/categories";
 import { logger } from "./logger";
-import { buildUrlset, normalizeSiteUrl } from "../../shared/sitemap";
+import {
+  buildCitiesSitemap,
+  buildSitemapIndexFromChildren,
+  buildStaticSitemap,
+  buildUrlset,
+  normalizeSiteUrl,
+  CITY_SITEMAP_SLUGS,
+  LISTINGS_SITEMAP_PATH,
+  COMPANIES_SITEMAP_PATH,
+  type SitemapChildCount,
+} from "../../shared/sitemap";
 
 /** Raised when a sitemap could not be built, as opposed to built and empty. */
 export class SitemapBuildError extends Error {}
@@ -114,6 +124,41 @@ export function buildCompaniesSitemap(): string {
   return buildUrlset([]);
 }
 
+/** How many URLs a sitemap document carries. */
+export function countSitemapUrls(xml: string): number {
+  return (xml.match(/<loc>/g) ?? []).length;
+}
+
+/**
+ * The children and how many URLs each carries right now.
+ *
+ * This is the one decision the index and the children share: a child is listed
+ * when it answers with at least one `<loc>`. The index used to be written at
+ * build time and always named all four children, so it advertised two empty maps
+ * until the next build - and the first real listing would not have appeared in it
+ * without one.
+ */
+export async function sitemapChildCounts(
+  fetcher?: () => Promise<SitemapListingRow[]>,
+): Promise<SitemapChildCount[]> {
+  return [
+    { path: "/sitemap-static.xml", urlCount: countSitemapUrls(buildStaticSitemap(SEO_SITE_URL)) },
+    {
+      path: "/sitemap-cities.xml",
+      urlCount: countSitemapUrls(buildCitiesSitemap(SEO_SITE_URL, CITY_SITEMAP_SLUGS)),
+    },
+    { path: LISTINGS_SITEMAP_PATH, urlCount: countSitemapUrls(await buildListingsSitemap(fetcher)) },
+    { path: COMPANIES_SITEMAP_PATH, urlCount: countSitemapUrls(buildCompaniesSitemap()) },
+  ];
+}
+
+/** `/sitemap.xml`, built from the children that actually have entries. */
+export async function buildRuntimeSitemapIndex(
+  fetcher?: () => Promise<SitemapListingRow[]>,
+): Promise<string> {
+  return buildSitemapIndexFromChildren(SEO_SITE_URL, await sitemapChildCounts(fetcher));
+}
+
 function sendXml(res: Response, body: string): void {
   res.setHeader("Content-Type", "application/xml; charset=utf-8");
   // One hour at the edge, not a day. The listings sub-sitemap is built from the
@@ -130,6 +175,20 @@ function sendXml(res: Response, body: string): void {
 }
 
 export function registerSitemapRoutes(app: Express): void {
+  // The index is a route now, not a build artifact: it asks the same question the
+  // children answer, so it cannot advertise a map that answers empty and cannot
+  // miss one that has URLs.
+  app.get("/sitemap.xml", async (_req, res) => {
+    try {
+      sendXml(res, await buildRuntimeSitemapIndex());
+    } catch (error) {
+      logger.error("[sitemap] index route failed", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      res.status(503).type("text/plain").send("sitemap temporarily unavailable");
+    }
+  });
+
   app.get("/api/sitemap-listings.xml", async (_req, res) => {
     try {
       sendXml(res, await buildListingsSitemap());
