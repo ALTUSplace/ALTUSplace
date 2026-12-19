@@ -19,6 +19,14 @@ export type SitemapEntry = {
 
 export const STATIC_SITEMAP_PATH = "/sitemap-static.xml";
 export const CITIES_SITEMAP_PATH = "/sitemap-cities.xml";
+/**
+ * The sub-sitemaps that are built at runtime from the database.
+ *
+ * They existed and were unreferenced: the index listed only the two build-time
+ * maps, so the moment a real agency published a listing its URL would have sat in
+ * a sitemap no crawler had been told about. An unlinked sitemap is a file, not a
+ * discovery path.
+ */
 export const LISTINGS_SITEMAP_PATH = "/api/sitemap-listings.xml";
 export const COMPANIES_SITEMAP_PATH = "/api/sitemap-companies.xml";
 
@@ -242,5 +250,7 @@ export function buildSitemapIndexXml(siteUrl: string): string {
   return buildSitemapIndex([
     `${base}${STATIC_SITEMAP_PATH}`,
     `${base}${CITIES_SITEMAP_PATH}`,
+    `${base}${LISTINGS_SITEMAP_PATH}`,
+    `${base}${COMPANIES_SITEMAP_PATH}`,
   ]);
 }
