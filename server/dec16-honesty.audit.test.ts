@@ -4,6 +4,7 @@ import { Fragment, createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { SITE_ROUTE_COPY } from "../shared/siteRouteCopy";
 import {
   LEGAL_PENDING_NOTICE,
   renderLegalMarkdown,
@@ -180,8 +181,15 @@ describe("page chrome speaks the visitor's language", () => {
     const copy = read("client/src/lib/searchCopy.ts");
     expect(page, "Search.tsx no longer reads the copy module").toContain("searchCopy(language)");
     expect(page, "Search.tsx grew a hardcoded SEO block again").not.toContain("SEARCH_SEO");
-    for (const lang of ["ar", "fr", "en"]) {
-      expect(copy, `searchCopy.ts is missing ${lang}`).toContain(`${lang}: {`);
+    expect(copy, "searchCopy.ts no longer reads from the shared route copy module").toContain(
+      'import { SITE_ROUTE_COPY } from "@shared/siteRouteCopy";',
+    );
+    expect(copy, "searchCopy.ts no longer shares the search copy with the prerenderer").toContain(
+      "= SITE_ROUTE_COPY.search",
+    );
+    for (const lang of ["ar", "fr", "en"] as const) {
+      expect(SITE_ROUTE_COPY.search[lang].title, `shared search copy is missing ${lang} title`).toBeTruthy();
+      expect(SITE_ROUTE_COPY.search[lang].description, `shared search copy is missing ${lang} description`).toBeTruthy();
     }
   });
 

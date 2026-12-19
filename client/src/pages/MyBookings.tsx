@@ -3,6 +3,16 @@ import { Link, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { trpc } from '@/lib/trpc';
 import { toast } from 'sonner';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { BookmarkCheck, Calendar, CheckCircle, Clock, Phone, Download, Receipt, MessageCircle, Loader2, AlertTriangle, Star, X } from 'lucide-react';
 import type { InvoicePdfInput } from '@/lib/invoicePdf';
 import { OptimizedImage } from '@/components/OptimizedImage';
@@ -49,12 +59,20 @@ export default function MyBookings() {
   // read-only or a message. The server refuses once the rental has started, so
   // the button is only a shortcut to the same rule.
   const cancelBooking = trpc.bookings.cancelByRenter.useMutation({
-    onSuccess: () => {
-      toast.success(copy.cancelDone);
+    onSuccess: (data) => {
+      // The server answers with what happened to the email as well as the
+      // cancellation, and a refused send used to look exactly like a delivered
+      // one on this screen.
+      if (data?.email && data.email.status === "failed") toast.warning(copy.cancelEmailFailed);
+      else toast.success(copy.cancelDone);
       void refetchBookings();
     },
     onError: (error) => toast.error(error.message || copy.cancelRefused),
   });
+  // The confirmation is a dialog this page owns, not `window.confirm`: a native
+  // confirm is dismissed silently in the browsers the site is opened from, and
+  // the click then does nothing at all with no way for a test to see why.
+  const [cancelTarget, setCancelTarget] = useState<number | null>(null);
   const [contractWithoutDocument, setContractWithoutDocument] = useState<Set<number>>(() => new Set());
   // A booking with no generated contract yet. The button used to stay on screen
   // and do nothing at all: the query answered 200 with `null`, so the renter
@@ -224,14 +242,14 @@ export default function MyBookings() {
                       <Button
                         type="button"
                         disabled={cancelBooking.isPending}
-                        onClick={() => {
-                          if (!window.confirm(copy.cancelConfirm)) return;
-                          cancelBooking.mutate({ bookingId: booking.id });
-                        }}
+                        onClick={() => setCancelTarget(booking.id)}
                         className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 px-4 py-2.5 rounded-xl text-xs font-semibold"
                       >
                         <X className="w-4 h-4" /> {copy.cancelBooking}
                       </Button>
+                    )}
+                    {(booking.status === "Pending" || booking.status === "Confirmed") && new Date(booking.startDate).getTime() <= Date.now() && (
+                      <p className="flex-1 md:flex-none text-xs on-dark-muted md:text-end">{copy.cancelClosed}</p>
                     )}
                     <Link href={`/messages/${booking.id}`} className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-[#1C1C1E] hover:bg-[#1C1C1E]/90 text-white px-4 py-2.5 rounded-xl text-xs font-semibold">
                       <MessageCircle className="w-4 h-4" /> {copy.messageOther}
@@ -250,6 +268,29 @@ export default function MyBookings() {
         {invoicesError && <p className="text-center text-[11px] on-dark-accent">{copy.invoicesError}</p>}
         <p className="text-center text-[11px] on-dark-muted">{copy.footerNote}</p>
       </div>
+
+      {cancelTarget !== null && (
+        <AlertDialog open onOpenChange={(open) => { if (!open) setCancelTarget(null); }}>
+          <AlertDialogContent dir={direction}>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{copy.cancelDialogTitle}</AlertDialogTitle>
+              <AlertDialogDescription>{copy.cancelConfirm}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{copy.cancelDialogBack}</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => {
+                  const bookingId = cancelTarget;
+                  setCancelTarget(null);
+                  if (bookingId !== null) cancelBooking.mutate({ bookingId });
+                }}
+              >
+                {copy.cancelDialogConfirm}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
 
       {reviewTarget && (
         <ReviewDialog

@@ -1,4 +1,15 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { trpc } from "@/lib/trpc";
 import { getDirectionForLanguage, getLocaleForLanguage, useLanguage } from "@/contexts/LanguageContext";
 import { AGENCY_BOOKINGS_COPY } from "@/lib/agencyBookingsCopy";
@@ -34,14 +45,21 @@ export default function AgencyBookingsPanel() {
   // (`shared/bookingCancellation.ts`); only the screen is different, because a
   // self-registered agency never sees that table.
   const cancel = trpc.bookings.cancelByPartner.useMutation({
-    onSuccess: () => {
-      toast.success(copy.cancelDone);
+    onSuccess: (data) => {
+      // The cancellation can succeed while the email to the renter does not.
+      // The server says so in the same answer; the screen used to drop it.
+      if (data?.email && data.email.status === "failed") toast.warning(copy.cancelEmailFailed);
+      else toast.success(copy.cancelDone);
       void list.refetch();
     },
     onError: (error) => {
       toast.error(error.message || copy.cancelRefused);
     },
   });
+  // A dialog in the panel, not `window.confirm`: the native confirm is dismissed
+  // without a word in embedded browsers and by any browser told to stop showing
+  // dialogs, which left the button looking dead.
+  const [cancelTarget, setCancelTarget] = useState<number | null>(null);
 
   const rows = list.data ?? [];
   const pending = rows.filter((row) => row.status === "Pending");
@@ -133,22 +151,21 @@ export default function AgencyBookingsPanel() {
                 </div>
               </dl>
 
-              {row.status === "Confirmed" &&
-                canCancelBooking({ status: row.status, startDate: row.startDate }, "partner")
-                  .allowed && (
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="min-h-[44px] font-bold"
-                    disabled={cancel.isPending}
-                    onClick={() => {
-                      if (!window.confirm(copy.cancelConfirm)) return;
-                      cancel.mutate({ bookingId: row.id });
-                    }}
-                  >
-                    {cancel.isPending ? copy.cancelling : copy.cancelBooking}
-                  </Button>
+              {row.status === "Confirmed" && (
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  {canCancelBooking({ status: row.status, startDate: row.startDate }, "partner").allowed ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-[44px] font-bold"
+                      disabled={cancel.isPending}
+                      onClick={() => setCancelTarget(row.id)}
+                    >
+                      {cancel.isPending ? copy.cancelling : copy.cancelBooking}
+                    </Button>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">{copy.cancelClosed}</p>
+                  )}
                 </div>
               )}
 
@@ -180,6 +197,29 @@ export default function AgencyBookingsPanel() {
 
       {rows.length > 0 && pending.length === 0 && (
         <p className="text-xs text-muted-foreground">{copy.emptyHint}</p>
+      )}
+
+      {cancelTarget !== null && (
+        <AlertDialog open onOpenChange={(open) => { if (!open) setCancelTarget(null); }}>
+          <AlertDialogContent dir={direction}>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{copy.cancelDialogTitle}</AlertDialogTitle>
+              <AlertDialogDescription>{copy.cancelConfirm}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{copy.cancelDialogBack}</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => {
+                  const bookingId = cancelTarget;
+                  setCancelTarget(null);
+                  if (bookingId !== null) cancel.mutate({ bookingId });
+                }}
+              >
+                {copy.cancelDialogConfirm}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       )}
     </section>
   );

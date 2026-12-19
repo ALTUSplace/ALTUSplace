@@ -93,12 +93,19 @@ describe("agency cancellation of a confirmed booking", () => {
     // Only a confirmed booking can be cancelled, and the button is inside the
     // agency list the partner actually sees.
     const confirmed = panel.slice(panel.indexOf('row.status === "Confirmed"'));
-    expect(confirmed).toContain("cancel.mutate({ bookingId: row.id })");
+    expect(confirmed).toContain("setCancelTarget(row.id)");
     expect(confirmed).toContain("copy.cancelBooking");
+    // The press opens the panel's own dialog, and the dialog fires the mutation.
+    expect(panel).toContain("cancel.mutate({ bookingId })");
   });
 
-  it("asks before cancelling and says what happened afterwards", () => {
-    expect(panel).toContain("window.confirm(copy.cancelConfirm)");
+  it("asks in a dialog before cancelling and says what happened afterwards", () => {
+    // A native confirm is dismissed without a word in the browsers the site is
+    // opened from — which is how the live press looked dead — so the question
+    // has to be one the page renders itself.
+    expect(panel).not.toContain("window.confirm(");
+    expect(panel).toContain("<AlertDialog");
+    expect(panel).toContain("{copy.cancelDialogConfirm}");
     expect(panel).toContain("toast.success(copy.cancelDone)");
     expect(panel).toContain("toast.error(error.message || copy.cancelRefused)");
   });
@@ -123,12 +130,14 @@ describe("agency cancellation of a confirmed booking", () => {
 describe("the agency button asks the rule, not the status", () => {
   const panel = read("client/src/components/AgencyBookingsPanel.tsx");
 
-  it("hides the control when the shared rule refuses the cancellation", () => {
+  it("replaces the control with the reason when the shared rule refuses", () => {
     const at = panel.indexOf('canCancelBooking({ status: row.status, startDate: row.startDate }, "partner")');
     expect(at).toBeGreaterThan(-1);
     // The rule guards the button that actually cancels, not some other branch.
-    expect(panel.slice(at, at + 620)).toContain("cancel.mutate({ bookingId: row.id })");
-    expect(panel.slice(at, at + 140)).toContain(".allowed");
+    expect(panel.slice(at, at + 700)).toContain("setCancelTarget(row.id)");
+    expect(panel.slice(at, at + 160)).toContain(".allowed");
+    // Refused by the rule: the row says who to ask, instead of showing nothing.
+    expect(panel.slice(at, at + 700)).toContain("copy.cancelClosed");
   });
 
   it("asks with the agency clock, which is the start day", () => {

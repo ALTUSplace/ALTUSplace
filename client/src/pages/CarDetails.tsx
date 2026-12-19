@@ -77,8 +77,8 @@ const CAR_DETAILS_COPY = {
     fullCoverage: 'تأمين شامل كل يوم',
     fullCoverageNote: (fee: number, unit: string) => `تغطية كاملة ${fee} ${unit}`,
     babySeat: 'كرسي أطفال',
-    addOnsNote: 'تُضاف الاختيارات تلقائياً إلى ملخص الدفع الآمن',
-    agencyNote: 'تفتح محادثة واتساب للاستفسار، بينما يتم تأكيد الحجز عبر صفحة الدفع الآمنة.',
+    addOnsNote: 'تُضاف الاختيارات تلقائياً إلى ملخص الحجز',
+    agencyNote: 'تفتح محادثة واتساب للاستفسار، بينما يتم تأكيد الحجز مباشرة مع الوكالة.',
     noContactNumber: 'ما كاينش رقم ديال الوكالة فهاد الإعلان.',
     demoContactNote: 'هاد الإعلان عرض تجريبي، والتواصل مع الوكالة ماشي خدام فيه.',
     termsTitle: 'شروط الكراء',
@@ -115,9 +115,9 @@ const CAR_DETAILS_COPY = {
     seoDefaultTitle: 'Location de voitures et d’immeubles au Maroc',
     seoCarTitle: (name: string, city: string) => `${name} — location de voitures à ${city} | ALTUSplace`,
     seoDescriptionWithPrice: (name: string, city: string, price: string, unit: string) =>
-      `Louez ${name} à ${city} pour ${price} ${unit} sur ALTUSplace, avec paiement sécurisé et assurance complète.`,
+      `Louez ${name} à ${city} pour ${price} ${unit} sur ALTUSplace : comparez les offres et payez directement à l’agence.`,
     seoDescription: (name: string, city: string) =>
-      `Louez ${name} à ${city} sur ALTUSplace, avec paiement sécurisé et assurance complète.`,
+      `Louez ${name} à ${city} sur ALTUSplace : comparez les offres et payez directement à l’agence.`,
     seoDefaultDescription: 'Découvrez les offres de location de voitures et d’immeubles de partenaires locaux fiables au Maroc.',
     shareText: (name: string, city: string) => `Louez ${name} à ${city} sur ALTUSplace, la plateforme de référence !`,
     linkCopied: 'Lien de l’annonce copié avec succès',
@@ -146,8 +146,8 @@ const CAR_DETAILS_COPY = {
     fullCoverage: 'Assurance tous risques par jour',
     fullCoverageNote: (fee: number, unit: string) => `Couverture complète ${fee} ${unit}`,
     babySeat: 'Siège bébé',
-    addOnsNote: 'Les options sélectionnées sont ajoutées automatiquement au récapitulatif du paiement sécurisé.',
-    agencyNote: 'WhatsApp ouvre une conversation pour vous renseigner ; la réservation est confirmée via la page de paiement sécurisée.',
+    addOnsNote: 'Les options sélectionnées sont ajoutées automatiquement au récapitulatif de la réservation.',
+    agencyNote: 'WhatsApp ouvre une conversation pour vous renseigner ; la réservation se confirme directement avec l’agence.',
     noContactNumber: "Aucun numéro d'agence n'est publié sur cette annonce.",
     demoContactNote: "Annonce de démonstration : le contact avec l'agence n'est pas actif.", 
     termsTitle: 'Conditions de location',
@@ -215,8 +215,8 @@ const CAR_DETAILS_COPY = {
     fullCoverage: 'Full coverage per day',
     fullCoverageNote: (fee: number, unit: string) => `Full coverage ${fee} ${unit}`,
     babySeat: 'Baby seat',
-    addOnsNote: 'Selected add-ons are added automatically to the secure checkout summary.',
-    agencyNote: 'WhatsApp opens a chat for questions; booking confirmation happens on the secure checkout page.',
+    addOnsNote: 'Selected add-ons are added automatically to the booking summary.',
+    agencyNote: 'WhatsApp opens a chat for questions; the booking is confirmed directly with the agency.',
     noContactNumber: 'No agency number is published on this listing.',
     demoContactNote: 'This is a demo listing: contact with the agency is not active.',
     termsTitle: 'Rental terms',
@@ -880,7 +880,7 @@ export default function CarDetails() {
             {/* Marketplace vs direct: legal disclosure (section 0 — nature of the service). */}
             <MarketplaceDisclaimer />
 
-            {/* Add-on options — flow through to the secure checkout */}
+            {/* Add-on options — flow through to the booking request */}
             <div className="bg-bg-surface border border-border-subtle rounded-3xl p-5 space-y-3">
               <h2 className="text-sm font-bold text-ink-primary">{copy.addOnsTitle}</h2>
               <button

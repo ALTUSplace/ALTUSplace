@@ -90,14 +90,32 @@ function DialogOverlay({
 
 DialogOverlay.displayName = "DialogOverlay";
 
+/**
+ * The accessible name for a dialog's close control.
+ *
+ * `explicit` wins: a dialog whose body is written in one language (the
+ * moderation preview is Arabic throughout) passes that language, so its close
+ * control cannot announce a different one. Otherwise the page language decides.
+ */
+export function dialogCloseLabel(explicit: string | undefined, translate: (key: string) => string): string {
+  return explicit ?? translate("close");
+}
+
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  closeLabel,
   onEscapeKeyDown,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
+  /**
+   * Overrides the accessible name of the close control. The default follows the
+   * page language; a dialog whose own body is written in one language passes
+   * that language here, so the label cannot disagree with the buttons beside it.
+   */
+  closeLabel?: string;
 }) {
   const { isComposing } = useDialogComposition();
   // The close control carried a hardcoded English "Close" as its accessible
@@ -143,7 +161,7 @@ function DialogContent({
             className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon />
-            <span className="sr-only">{t("close")}</span>
+            <span className="sr-only">{dialogCloseLabel(closeLabel, t)}</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>

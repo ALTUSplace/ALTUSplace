@@ -18,6 +18,7 @@ import { resolveCitySlug, cityLabel } from '@/data/moroccoCities';
 import { localizedTitle, originalLanguageProps } from '@/lib/i18n/listingContent';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useSEO } from '@/lib/seo';
+import { SITE_ROUTE_COPY } from '@shared/siteRouteCopy';
 import { filterMarketplaceListings } from '@/lib/listingFilters';
 import { toListingItem } from '@/lib/listingMappers';
 import { hasValidPrice } from '@/lib/pricing';
@@ -85,23 +86,14 @@ function isoDaysFromNow(days: number): string {
   return `${y}-${m}-${day}`;
 }
 
-/** Route metadata per language — English used to inherit the Arabic title. */
-const HOME_SEO: Record<'ar' | 'fr' | 'en', { title: string; description: string }> = {
-  ar: {
-    title: 'كراء السيارات والعقارات في المغرب',
-    description: 'قارن عروض كراء السيارات والعقارات في المغرب. ALTUSplace وسيط، والدفع مباشرة للوكالة.',
-  },
-  fr: {
-    title: 'Location de voitures et de biens au Maroc',
-    description:
-      'ALTUSplace vous met en relation avec des agences de location au Maroc. Comparez les offres et payez directement auprès de l’agence.',
-  },
-  en: {
-    title: 'Car and property rental in Morocco',
-    description:
-      'Compare car and property rentals in Morocco. ALTUSplace connects you with agencies; you pay the agency directly.',
-  },
-};
+/**
+ * Route metadata per language, from the one module the crawler reads too.
+ *
+ * These three strings used to be written here and again in the build-time
+ * prerenderer, which is how the home page came to serve a crawler a sentence the
+ * browser never showed. English used to inherit the Arabic title as well.
+ */
+const HOME_SEO = SITE_ROUTE_COPY.home;
 
 /**
  * The hot-deals strip draws its own image rather than using ListingCard, and it

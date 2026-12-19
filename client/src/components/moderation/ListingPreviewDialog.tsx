@@ -48,7 +48,15 @@ export function ListingPreviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (!next ? onClose() : undefined)}>
-      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto" dir="rtl">
+      {/* This dialog's whole body is Arabic - the title, the photo rule, the
+          three buttons - and it is pinned RTL for that reason. Its close control
+          therefore takes its label from Arabic too: with the page in French the
+          default label read «Fermer» next to a button saying «إغلاق». */}
+      <DialogContent
+        className="max-h-[90vh] max-w-3xl overflow-y-auto"
+        dir="rtl"
+        closeLabel="إغلاق"
+      >
         <DialogHeader>
           <DialogTitle>{item?.title ?? "الإعلان"}</DialogTitle>
         </DialogHeader>

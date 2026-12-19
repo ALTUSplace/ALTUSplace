@@ -31,6 +31,7 @@ import { cancellationRefundPolicy } from "../../client/src/lib/legalDisclosure";
 import { agencyOnboardingCopy } from "../../client/src/lib/agencyOnboarding/copy";
 import { contactCopy } from "../../client/src/lib/contactCopy";
 import { propertiesForRentCopy } from "../../client/src/lib/propertiesForRentCopy";
+import { SITE_ROUTE_COPY } from "../../shared/siteRouteCopy";
 import { disputeCopy } from "../../client/src/lib/disputeCopy";
 import { searchCopy } from "../../client/src/lib/searchCopy";
 import { SUPPORT_EMAIL } from "../../client/src/config/brand";
@@ -326,9 +327,11 @@ export type RouteMetadata = {
  */
 const BRAND_ONLY_TITLE = "ALTUSplace";
 
-const DEFAULT_TITLE = "كراء السيارات والعقارات في المغرب | ALTUSplace";
-const DEFAULT_DESCRIPTION =
-  "احجز سيارات وعقارات للكراء في المغرب بضمان المنصة ودفع آمن: أسعار واضحة ووكالات محلية موثوقة.";
+const DEFAULT_TITLE = formatTitle(SITE_ROUTE_COPY.home.ar.title);
+// The home page's own description, from the module the browser and the
+// build-time prerenderer read. A second copy here is how the crawler ended up
+// with a sentence the page never showed.
+const DEFAULT_DESCRIPTION = SITE_ROUTE_COPY.home.ar.description;
 
 /**
  * Two hand-written city pages that are not cities: `/city/marrakech-car-rental`
@@ -541,8 +544,8 @@ export async function listingMetadata(id: number, origin: string): Promise<Route
     const description =
       listing.description ||
       (isCar
-        ? `استأجر ${listing.title} في ${listing.city} بسعر ${priceLabel} عبر ALTUSplace مع دفع آمن وتأمين شامل.`
-        : `${listing.propertyType || "شقة"} للكراء في ${listing.city} بسعر ${priceLabel} عبر ALTUSplace مع دفع آمن.`);
+        ? `استأجر ${listing.title} في ${listing.city} بسعر ${priceLabel} عبر ALTUSplace، والدفع مباشرة مع الوكالة.`
+        : `${listing.propertyType || "شقة"} للكراء في ${listing.city} بسعر ${priceLabel} عبر ALTUSplace، والدفع مباشرة مع الوكالة.`);
     const cityFr = cityLabelFr(listing.city);
     const ratings = await ratingSummary(db, id);
 
@@ -868,7 +871,8 @@ async function resolveRouteMetadataForPath(pathname: string, origin: string = SE
     // description to Googlebot for this URL.
     return {
       ...base,
-      title: propertiesForRentCopy("ar").title,
+      // The module stores titles without the brand; every renderer adds it once.
+      title: formatTitle(propertiesForRentCopy("ar").title),
       description: propertiesForRentCopy("ar").description,
       bodyHtml: renderPropertiesForRentBody(),
       image: `${origin}/images/og-default.png`,
@@ -1213,12 +1217,19 @@ export function applyPrerenderMetadata(template: string, metadata: RouteMetadata
     .filter(Boolean)
     .join("");
 
+  // Every route-level head tag is removed before the route's own are written,
+  // social tags included. The template is the home shell, so a page that only
+  // stripped title/description/canonical kept the HOME page's og:title, og:url
+  // and description in front of its own — and a crawler takes the first. Measured
+  // on /properties/for-rent served to a Googlebot user agent: two complete sets,
+  // the home page's first, still promising what the home page promised.
   const stripped = template
-    .replace(/<title>[\s\S]*?<\/title>/i, "")
-    .replace(/<meta name="description"[^>]*>/i, "")
-    .replace(/<meta name="robots"[^>]*>/i, "")
-    .replace(/<link rel="canonical"[^>]*>/i, "")
-    .replace(/<link rel="alternate"[^>]*>/gi, "");
+    .replace(/<title[^>]*>[\s\S]*?<\/title>/gi, "")
+    .replace(/<meta\s+name="description"[^>]*>/gi, "")
+    .replace(/<meta\s+name="robots"[^>]*>/gi, "")
+    .replace(/<link\s+rel="(?:canonical|alternate)"[^>]*>/gi, "")
+    .replace(/<meta\s+property="og:[^"]*"[^>]*>/gi, "")
+    .replace(/<meta\s+name="twitter:[^"]*"[^>]*>/gi, "");
 
   const withLang =
     metadata.lang && metadata.dir
