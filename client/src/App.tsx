@@ -274,6 +274,9 @@ function Router({ location }: { location: string }) {
       {/* Owner-issued, single-use reset link. Reachable only with a token in the
           URL; the page says plainly when the link is used, expired or unknown. */}
       <Route path="/reset-password/:token">{({ token }) => <Suspense fallback={<PageLoader />}><ResetPasswordPage token={token} /></Suspense>}</Route>
+      {/* The bare path, for a link someone trimmed or typed by hand. The page
+          says the link is not valid instead of the host answering 404. */}
+      <Route path="/reset-password">{() => <Suspense fallback={<PageLoader />}><ResetPasswordPage token="" /></Suspense>}</Route>
       <Route path="/partner-login">{() => <Suspense fallback={<PageLoader />}><PartnerLoginPage /></Suspense>}</Route>
       <Route path="/owner-login">{() => <Suspense fallback={<PageLoader />}><AuthOnlyRoute><DirectLoginPage /></AuthOnlyRoute></Suspense>}</Route>
       <Route path="/become-partner">{() => <Suspense fallback={<PageLoader />}><PartnerWithUsPage /></Suspense>}</Route>

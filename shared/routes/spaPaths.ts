@@ -30,6 +30,7 @@ export const SPA_STATIC_ROUTES: readonly string[] = [
   "/locations/marrakech-car-rental",
   "/locations/mohammed-v-airport-car-rental",
   "/locations",
+  "/reset-password",
   "/booking",
   "/success",
   "/dashboard",

@@ -103,7 +103,9 @@ export default function ResetPassword({ token: tokenProp }: { token?: string }) 
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
-  const [state, setState] = useState<"form" | "done" | "invalid" | "used" | "expired">("form");
+  // No token at all means a link someone trimmed or typed by hand: say so on
+  // arrival rather than showing a password form that cannot succeed.
+  const [state, setState] = useState<"form" | "done" | "invalid" | "used" | "expired">(token ? "form" : "invalid");
 
   const redeem = trpc.passwordReset.redeemPasswordReset.useMutation({
     onSuccess: result => {
