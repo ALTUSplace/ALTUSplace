@@ -37,6 +37,27 @@ export function formatMoney(amount: number, language: Language = "ar", currency 
   return `${formatAmount(amount, language)} ${currency}`;
 }
 
+/**
+ * A `yyyy-mm-dd` value - what a native `<input type="date">` stores - written the
+ * way the page's language writes dates.
+ *
+ * Parsed from the parts rather than `new Date(value)`: the ISO form is UTC
+ * midnight, so in any timezone behind UTC the local date is the day before and a
+ * guest's booking would read one day early.
+ */
+export function formatIsoDate(
+  value: string | null | undefined,
+  language: Language = "ar",
+  fallback = "—",
+): string {
+  if (!value) return fallback;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return formatDate(value, language, fallback);
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  if (Number.isNaN(date.getTime())) return fallback;
+  return stripBidi(date.toLocaleDateString(LOCALE_FOR_LANGUAGE[language] ?? LOCALE_FOR_LANGUAGE.ar));
+}
+
 /** A date as the page's language writes it: day first in all three. */
 export function formatDate(
   value: string | Date | null | undefined,
