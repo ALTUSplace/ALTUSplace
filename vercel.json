@@ -144,7 +144,7 @@
       "destination": "/api/index"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!index\\.html$).*)",
       "destination": "/index.html"
     }
   ]

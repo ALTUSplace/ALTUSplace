@@ -236,8 +236,18 @@ export function createApp() {
     const requested = typeof req.query.path === "string" ? req.query.path : "/";
     const targetPath = requested.startsWith("/") ? requested : `/${requested}`;
     try {
-      const indexResponse = await fetch(`${prerenderFetchOrigin(req)}/index.html`);
-      if (!indexResponse.ok) throw new Error(`index responded ${indexResponse.status}`);
+      // Fetch the site root, not `/index.html`.
+      //
+      // `vercel.json`'s catch-all rewrites `/(.*)` to `/index.html`, so a request
+      // for `/index.html` matched that rule and rewrote to itself, and Vercel
+      // refused the loop with a 404. That made this fetch throw on every request
+      // and the endpoint answer 502 for every path - the runtime prerender was
+      // dead in production from the moment that rewrite shipped, and every page
+      // that looked right was the build-time static shell. `/` resolves to the
+      // same document through the same rewrite, without the loop.
+      const shellUrl = `${prerenderFetchOrigin(req)}/`;
+      const indexResponse = await fetch(shellUrl);
+      if (!indexResponse.ok) throw new Error(`shell ${shellUrl} responded ${indexResponse.status}`);
       const template = await indexResponse.text();
       const rendered = await renderSpaDocument(template, targetPath, SEO_SITE_URL);
       res.setHeader("Content-Type", "text/html; charset=utf-8");
