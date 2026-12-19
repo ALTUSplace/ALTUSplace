@@ -346,9 +346,10 @@ const BESPOKE_CITY_ROUTES = [
   {
     path: "/city/marrakech-car-rental",
     file: "city/marrakech-car-rental/index.html",
-    title: "كراء السيارات في مراكش: أسعار واضحة وحجز آمن | ALTUSplace",
-    description:
-      "اكتشف سيارات موثوقة للكراء في مراكش، قرب المدينة القديمة، كليز والمطار، مع وكالات محلية وأسعار واضحة عبر ALTUSplace.",
+    // The copy file writes this page. A title written here as well is how the
+    // static file and the runtime response ended up disagreeing about it.
+    title: `${CITY_COPY["marrakech-car-rental"].ar.title} | ALTUSplace`,
+    description: CITY_COPY["marrakech-car-rental"].ar.intro,
     bodyHtml: renderCityBody(CITY_COPY["marrakech-car-rental"].ar),
     jsonLd: cityJsonLd({
       slug: "marrakech-car-rental",
@@ -359,9 +360,8 @@ const BESPOKE_CITY_ROUTES = [
   {
     path: "/city/mohammed-v-airport-car-rental",
     file: "city/mohammed-v-airport-car-rental/index.html",
-    title: "كراء السيارات في مطار محمد الخامس: استلام سهل | ALTUSplace",
-    description:
-      "احجز سيارة عند الوصول إلى مطار محمد الخامس واستلمها بسهولة من شركاء ALTUSplace، مع أسعار واضحة وحجز آمن.",
+    title: `${CITY_COPY["mohammed-v-airport-car-rental"].ar.title} | ALTUSplace`,
+    description: CITY_COPY["mohammed-v-airport-car-rental"].ar.intro,
     bodyHtml: renderCityBody(CITY_COPY["mohammed-v-airport-car-rental"].ar),
     jsonLd: cityJsonLd({
       slug: "mohammed-v-airport-car-rental",
