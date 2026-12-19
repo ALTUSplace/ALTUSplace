@@ -31,6 +31,7 @@ import { cancellationRefundPolicy } from "../../client/src/lib/legalDisclosure";
 import { agencyOnboardingCopy } from "../../client/src/lib/agencyOnboarding/copy";
 import { contactCopy } from "../../client/src/lib/contactCopy";
 import { propertiesForRentCopy } from "../../client/src/lib/propertiesForRentCopy";
+import { SITE_ROUTE_COPY } from "../../shared/siteRouteCopy";
 import { disputeCopy } from "../../client/src/lib/disputeCopy";
 import { searchCopy } from "../../client/src/lib/searchCopy";
 import { SUPPORT_EMAIL } from "../../client/src/config/brand";
@@ -326,9 +327,11 @@ export type RouteMetadata = {
  */
 const BRAND_ONLY_TITLE = "ALTUSplace";
 
-const DEFAULT_TITLE = "كراء السيارات والعقارات في المغرب | ALTUSplace";
-const DEFAULT_DESCRIPTION =
-  "كراء السيارات والعقارات في المغرب من وكالات محلية: ALTUSplace وسيط بين الوكالات والزبائن، والدفع مباشرة مع الوكالة.";
+const DEFAULT_TITLE = formatTitle(SITE_ROUTE_COPY.home.ar.title);
+// The home page's own description, from the module the browser and the
+// build-time prerenderer read. A second copy here is how the crawler ended up
+// with a sentence the page never showed.
+const DEFAULT_DESCRIPTION = SITE_ROUTE_COPY.home.ar.description;
 
 /**
  * Two hand-written city pages that are not cities: `/city/marrakech-car-rental`
@@ -868,7 +871,8 @@ async function resolveRouteMetadataForPath(pathname: string, origin: string = SE
     // description to Googlebot for this URL.
     return {
       ...base,
-      title: propertiesForRentCopy("ar").title,
+      // The module stores titles without the brand; every renderer adds it once.
+      title: formatTitle(propertiesForRentCopy("ar").title),
       description: propertiesForRentCopy("ar").description,
       bodyHtml: renderPropertiesForRentBody(),
       image: `${origin}/images/og-default.png`,
