@@ -10,6 +10,7 @@ import { parse as parseCookie } from "cookie";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { hashPasswordForStorage } from "./_core/renterAuth";
 import { evaluateResetToken } from "@shared/passwordReset";
+import { canCancelBooking } from "@shared/bookingCancellation";
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, ownerProcedure, partnerProcedure, protectedProcedure, publicProcedure, router, spamGuard, superAdminProcedure } from "./_core/trpc";
 import { getDb, lastPreflight, poolAgeMs, withTransaction } from "./db";
@@ -89,6 +90,59 @@ function toPublicListing<T extends object>(row: T): T {
  * load the entire table. 500 sits comfortably above the 200-row client page cap.
  */
 const MAX_LISTING_ROWS = 500;
+
+/**
+ * Everything a cancellation must do besides setting the status.
+ *
+ * Extracted so the renter door, the agency door and the admin `updateStatus`
+ * cannot drift: the listing is freed unless another confirmed booking still
+ * holds it, the other party is told, and the change is audited.
+ */
+async function cancelBookingWithSideEffects(
+  db: Awaited<ReturnType<typeof getDb>>,
+  bookingId: number,
+  listingId: number,
+  actorId: number,
+  side: "renter" | "partner",
+): Promise<void> {
+  if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
+  const [before] = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
+  await db.update(bookings).set({ status: "Cancelled" }).where(eq(bookings.id, bookingId));
+
+  const otherActive = await db.select({ id: bookings.id }).from(bookings).where(and(
+    eq(bookings.listingId, listingId),
+    eq(bookings.status, "Confirmed"),
+    ne(bookings.id, bookingId),
+  )).limit(1);
+  if (otherActive.length === 0) {
+    const [freed] = await db.select({ id: listings.id, title: listings.title, category: listings.category, images: listings.images, imageUrl: listings.imageUrl }).from(listings).where(eq(listings.id, listingId)).limit(1);
+    const photos = freed ? listingPhotos(freed) : [];
+    await db.update(listings).set({ status: photos.length > 0 ? "Available" : "Pending" }).where(eq(listings.id, listingId));
+  }
+
+  const [listing] = await db.select({ ownerId: listings.ownerId, title: listings.title }).from(listings).where(eq(listings.id, listingId)).limit(1);
+  const renterId = before?.renterId ?? null;
+  const recipientId = side === "renter" ? listing?.ownerId ?? null : renterId;
+  if (recipientId) {
+    await safeNotifyUser({
+      userId: recipientId,
+      type: "booking_rejected",
+      title: "تم إلغاء حجز / Réservation annulée",
+      message: `الحجز #${bookingId} على «${listing?.title ?? "الإعلان"}» تلغى ${side === "renter" ? "من طرف المستأجر" : "من طرف الوكالة"}.`,
+      href: side === "renter" ? "/dashboard" : "/my-bookings",
+      entityType: "booking",
+      entityId: bookingId,
+    });
+  }
+  await writeAuditLog({
+    actorId,
+    action: "booking.cancelled",
+    entityType: "booking",
+    entityId: bookingId,
+    beforeData: before ? { status: before.status } : null,
+    afterData: { status: "Cancelled", side },
+  });
+}
 
 async function writeAuditLog(input: {
   actorId: number;
@@ -3116,6 +3170,69 @@ export const appRouter = router({
           }
         }
         return { success: true };
+      }),
+
+    /**
+     * A renter cancelling their own booking.
+     *
+     * Until this existed a confirmed booking could not be cancelled by anyone:
+     * the only status-changing procedure was `updateStatus`, which is admin-only,
+     * so a renter who needed to cancel had to email and an agency could not free
+     * its own car. The rules are shared with the agency door
+     * (`shared/bookingCancellation.ts`) so the two cannot drift.
+     */
+    cancelByRenter: protectedProcedure
+      .input(z.object({ bookingId: z.number().int().positive() }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
+        const [row] = await db.select().from(bookings).where(eq(bookings.id, input.bookingId)).limit(1);
+        if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "الحجز غير موجود." });
+        if (row.renterId !== ctx.user!.id) throw new TRPCError({ code: "FORBIDDEN", message: "هاد الحجز ماشي ديالك." });
+        const decision = canCancelBooking(row, "renter");
+        if (!decision.allowed) {
+          throw new TRPCError({
+            code: "CONFLICT",
+            message: decision.reason === "started"
+              ? "الكراء بدا، ما بقاش ممكن تلغي من هنا. تواصل مع الدعم."
+              : "هاد الحجز ما يمكنش يتلغى فهاد الحالة.",
+          });
+        }
+        await cancelBookingWithSideEffects(db, row.id, row.listingId, ctx.user!.id, "renter");
+        return { success: true as const };
+      }),
+
+    /**
+     * The agency cancelling a booking on one of its own listings.
+     *
+     * Same rules, the other side: it frees the car, tells the renter, and is
+     * audited. An agency cannot cancel a rental that has already begun — that is
+     * a refund decision and goes through support.
+     */
+    cancelByPartner: ownerProcedure
+      .input(z.object({ bookingId: z.number().int().positive() }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
+        const [row] = await db.select().from(bookings).where(eq(bookings.id, input.bookingId)).limit(1);
+        if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "الحجز غير موجود." });
+        const [listing] = await db.select({ id: listings.id, ownerId: listings.ownerId, title: listings.title }).from(listings).where(eq(listings.id, row.listingId)).limit(1);
+        if (!listing) throw new TRPCError({ code: "NOT_FOUND", message: "الإعلان غير موجود." });
+        const isStaff = ["admin", "SUPER_ADMIN"].includes(ctx.user!.role);
+        if (listing.ownerId !== ctx.user!.id && !isStaff) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "هاد الحجز ماشي على إعلان ديالك." });
+        }
+        const decision = canCancelBooking(row, "partner");
+        if (!decision.allowed) {
+          throw new TRPCError({
+            code: "CONFLICT",
+            message: decision.reason === "started"
+              ? "الكراء بدا، ما بقاش ممكن تلغي من هنا. تواصل مع الدعم."
+              : "هاد الحجز ما يمكنش يتلغى فهاد الحالة.",
+          });
+        }
+        await cancelBookingWithSideEffects(db, row.id, row.listingId, ctx.user!.id, "partner");
+        return { success: true as const };
       }),
 
     // M-1: this endpoint returns renter PII (name / email / phone) for the

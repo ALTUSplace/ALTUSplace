@@ -3,7 +3,7 @@ import { Link, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { trpc } from '@/lib/trpc';
 import { toast } from 'sonner';
-import { BookmarkCheck, Calendar, CheckCircle, Clock, Phone, Download, Receipt, MessageCircle, Loader2, AlertTriangle, Star } from 'lucide-react';
+import { BookmarkCheck, Calendar, CheckCircle, Clock, Phone, Download, Receipt, MessageCircle, Loader2, AlertTriangle, Star, X } from 'lucide-react';
 import type { InvoicePdfInput } from '@/lib/invoicePdf';
 import { OptimizedImage } from '@/components/OptimizedImage';
 import { useLanguage, getLocaleForLanguage } from "@/contexts/LanguageContext";
@@ -39,6 +39,16 @@ export default function MyBookings() {
     refetchOnWindowFocus: false,
   });
   const [contractBookingId, setContractBookingId] = useState<number | null>(null);
+  // A confirmed booking had no way out for the renter: every action here was
+  // read-only or a message. The server refuses once the rental has started, so
+  // the button is only a shortcut to the same rule.
+  const cancelBooking = trpc.bookings.cancelByRenter.useMutation({
+    onSuccess: () => {
+      toast.success(copy.cancelDone);
+      void refetchBookings();
+    },
+    onError: (error) => toast.error(error.message || copy.cancelRefused),
+  });
   const [contractWithoutDocument, setContractWithoutDocument] = useState<Set<number>>(() => new Set());
   // A booking with no generated contract yet. The button used to stay on screen
   // and do nothing at all: the query answered 200 with `null`, so the renter
@@ -195,6 +205,19 @@ export default function MyBookings() {
                       <div className="flex-1 md:flex-none">
                         <WhatsAppContactButton number={booking.agencyWhatsApp} message={waMessage} className="px-4 py-2.5 rounded-xl" />
                       </div>
+                    )}
+                    {(booking.status === "Pending" || booking.status === "Confirmed") && new Date(booking.startDate).getTime() > Date.now() && (
+                      <Button
+                        type="button"
+                        disabled={cancelBooking.isPending}
+                        onClick={() => {
+                          if (!window.confirm(copy.cancelConfirm)) return;
+                          cancelBooking.mutate({ bookingId: booking.id });
+                        }}
+                        className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 px-4 py-2.5 rounded-xl text-xs font-semibold"
+                      >
+                        <X className="w-4 h-4" /> {copy.cancelBooking}
+                      </Button>
                     )}
                     <Link href={`/messages/${booking.id}`} className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-[#1C1C1E] hover:bg-[#1C1C1E]/90 text-white px-4 py-2.5 rounded-xl text-xs font-semibold">
                       <MessageCircle className="w-4 h-4" /> {copy.messageOther}
