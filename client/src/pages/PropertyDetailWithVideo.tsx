@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import NotFound from "@/pages/NotFound";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { trpc } from "@/lib/trpc";
+import { StoredValue } from "@/components/StoredValue";
 import { formatAmount, formatDate } from "@/lib/format";
 import { calculateRentalDays, calculateRentalSubtotal, formatPriceAmount, hasValidPrice, PRICE_UNIT_LABEL_KEY, resolvePriceUnit } from "@/lib/pricing";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -727,7 +728,7 @@ export default function PropertyDetailWithVideo() {
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h1 className="text-3xl font-bold text-ink-primary sm:text-4xl lg:text-5xl">{title}</h1>
+            <h1 className="text-3xl font-bold text-ink-primary sm:text-4xl lg:text-5xl"><StoredValue value={title} language={language} /></h1>
             {listing?.providerVerified === true && <PartnerVerifiedBadge />}
             {listing?.isDemo === true && <DemoListingBadge />}
           </div>
