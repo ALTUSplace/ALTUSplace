@@ -1,54 +1,14 @@
-import { useLanguage, type Language } from "@/contexts/LanguageContext";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { contactCopy } from "@/lib/contactCopy";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { useSEO } from "@/lib/seo";
 import { SUPPORT_EMAIL } from "@/config/brand";
 import { Mail, LifeBuoy } from "lucide-react";
 import { Link } from "wouter";
 
-type LocalizedText = Record<Language, string>;
-
-const COPY: Record<
-  Language,
-  { title: string; description: string; heading: string; intro: string; emailLabel: string; formLead: string; formCta: string; signInCta: string }
-> = {
-  ar: {
-    title: "اتصل بنا",
-    description: "كيفاش تتواصل مع ALTUSplace: البريد الإلكتروني للدعم ونموذج الدعم من حسابك.",
-    heading: "اتصل بنا",
-    intro:
-      "عندك سؤال على حجز، على إعلان ولا على حساب الوكالة؟ كتب لينا. كل رسالة كتوصل للفريق وكتجاوب فأقرب وقت ممكن.",
-    emailLabel: "البريد الإلكتروني للدعم",
-    formLead: "وإذا كان عندك حساب، تقدر تصيفط طلب الدعم من داخل الموقع باش تتبعو برقم المتابعة.",
-    formCta: "فتح نموذج الدعم",
-    signInCta: "دخل لحسابك باش تصيفط طلب دعم",
-  },
-  fr: {
-    title: "Contact",
-    description: "Comment joindre ALTUSplace : l'adresse e-mail du support et le formulaire de support depuis votre compte.",
-    heading: "Contact",
-    intro:
-      "Une question sur une réservation, une annonce ou un compte agence ? Écrivez-nous. Chaque message arrive à l'équipe et reçoit une réponse dans les meilleurs délais.",
-    emailLabel: "Adresse e-mail du support",
-    formLead: "Si vous avez un compte, vous pouvez aussi envoyer une demande de support depuis le site et la suivre avec son numéro de référence.",
-    formCta: "Ouvrir le formulaire de support",
-    signInCta: "Connectez-vous pour envoyer une demande",
-  },
-  en: {
-    title: "Contact",
-    description: "How to reach ALTUSplace: the support email address and the support form from your account.",
-    heading: "Contact",
-    intro:
-      "A question about a booking, a listing or an agency account? Write to us. Every message reaches the team and gets an answer as soon as we can.",
-    emailLabel: "Support email",
-    formLead: "If you have an account you can also send a support request from the site and follow it with its reference number.",
-    formCta: "Open the support form",
-    signInCta: "Sign in to send a request",
-  },
-};
-
 export default function Contact() {
   const { language, direction } = useLanguage();
-  const copy = COPY[language];
+  const copy = contactCopy(language);
   const { user } = useAuth();
 
   useSEO({
