@@ -15,7 +15,7 @@
     "verify:og": "node scripts/verify-og-assets.mjs",
     "db:push": "drizzle-kit generate && drizzle-kit migrate",
     "db:migrate": "node scripts/migrate.mjs",
-    "db:migrate:deploy": "node scripts/deploy-migrate.mjs",
+    "db:migrate:deploy": "node scripts/deploy-migrate.mjs --deploy",
     "db:seed": "tsx server/seed/demo-listings.ts && tsx server/seed/reviews.ts",
     "check:migrations": "node scripts/check-migration-journal.mjs",
     "check:schema-parity": "node scripts/run-migration-schema-parity.mjs",
