@@ -1,6 +1,7 @@
 import { COOKIE_NAME } from "@shared/const";
 import { isCarCategory } from "../shared/listingCategory";
 import { assertPublishable, isPublicStatus, listingPhotos } from "./listingPublication";
+import { MAX_LISTING_PHOTOS, mergeListingPhotos } from "../shared/listingPhotoRules";
 import { isImageScreenConfigured } from "./imageVerification";
 import { computeWeightedOverall } from "@shared/rating";
 import { normalizeWaNumber, whatsappNumberSchema } from "@shared/whatsapp";
@@ -2916,7 +2917,12 @@ export const appRouter = router({
         lng: z.number().min(-180).max(180).optional(),
         imageUrl: z.string().optional(),
         imageVerificationProof: z.string().optional(),
-        images: z.array(z.object({ url: z.string().min(1), verificationProof: z.string().min(1) })).max(6).optional(),
+        images: z.array(z.object({ url: z.string().min(1), verificationProof: z.string().min(1) })).max(MAX_LISTING_PHOTOS).optional(),
+        // Photos an edit adds to the gallery it already has. `images` replaces the
+        // gallery outright; this appends to it, which is what an agency fixing a
+        // listing one photo at a time means. Without it, two uploads of two left
+        // the listing at two photos both times: the second save replaced the first.
+        appendImages: z.array(z.object({ url: z.string().min(1), verificationProof: z.string().min(1) })).max(MAX_LISTING_PHOTOS).optional(),
         officeType: z.string().optional(),
         rentalPeriod: z.enum(['daily', 'monthly', 'yearly']).optional(),
         amenities: z.array(z.string()).optional(),
@@ -2940,8 +2946,8 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         const db = await getDb();
         if (!db) throw new Error('Database unavailable');
-        const { id, amenities, imageVerificationProof, images, ...fields } = input;
-        const owned = await db.select({ id: listings.id, imageUrl: listings.imageUrl, status: listings.status, pricePerDay: listings.pricePerDay }).from(listings)
+        const { id, amenities, imageVerificationProof, images, appendImages, ...fields } = input;
+        const owned = await db.select({ id: listings.id, imageUrl: listings.imageUrl, images: listings.images, status: listings.status, pricePerDay: listings.pricePerDay }).from(listings)
           .where(and(eq(listings.id, id), eq(listings.ownerId, ctx.user!.id))).limit(1);
         if (!owned[0]) throw new Error('الإعلان غير موجود ضمن ممتلكاتك.');
         if (fields.imageUrl !== undefined && (!imageVerificationProof || !verifyImageVerificationProof({ proof: imageVerificationProof, ownerId: ctx.user!.id, url: fields.imageUrl }))) {
@@ -2949,6 +2955,13 @@ export const appRouter = router({
         }
         if (images && images.length > 0) {
           for (const photo of images) {
+            if (!verifyImageVerificationProof({ proof: photo.verificationProof, ownerId: ctx.user!.id, url: photo.url })) {
+              throw new TRPCError({ code: "BAD_REQUEST", message: "يجب إعادة رفع كل صورة عبر أداة الفحص الآمن قبل تعديلها." });
+            }
+          }
+        }
+        if (appendImages && appendImages.length > 0) {
+          for (const photo of appendImages) {
             if (!verifyImageVerificationProof({ proof: photo.verificationProof, ownerId: ctx.user!.id, url: photo.url })) {
               throw new TRPCError({ code: "BAD_REQUEST", message: "يجب إعادة رفع كل صورة عبر أداة الفحص الآمن قبل تعديلها." });
             }
@@ -2963,9 +2976,25 @@ export const appRouter = router({
         // The gallery is the source of truth for photos and the first photo is the
         // cover: `imageUrl` keeps pointing at a real photo so every existing reader
         // (cards, sitemap, structured data) still has one.
+        // Photos already on the listing, in their existing order, so an append cannot
+        // reorder a gallery the agency built.
+        const currentPhotos = listingPhotos({ images: owned[0].images, imageUrl: owned[0].imageUrl });
+        const appended = appendImages && appendImages.length > 0
+          ? mergeListingPhotos(currentPhotos.map((url) => ({ url })), appendImages)
+          : null;
+        if (appended && appended.dropped.length > 0) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: `الإعلان كيحمل ${currentPhotos.length} صور، والحد الأقصى ${MAX_LISTING_PHOTOS}. ما زدناش ${appended.dropped.length} صورة جديدة.`,
+          });
+        }
         const gallery = images && images.length > 0
           ? { images: images.map((photo) => photo.url), imageUrl: images[0]!.url }
-          : {};
+          : appended
+            // The cover stays the photo it already was; only a listing with no photo
+            // at all takes the first appended one as its cover.
+            ? { images: appended.photos.map((photo) => photo.url), ...(currentPhotos.length === 0 ? { imageUrl: appended.photos[0]!.url } : {}) }
+            : {};
         await db.update(listings).set({ ...fields, ...gallery, ...(amenities ? { amenities: amenities.join(',') } : {}), status: nextStatus }).where(eq(listings.id, id));
         invalidateListingMediaCache(ctx.user!.id);
         const priceChanged = fields.pricePerDay !== undefined && fields.pricePerDay !== owned[0].pricePerDay;
@@ -2975,7 +3004,7 @@ export const appRouter = router({
           entityType: "listing",
           entityId: id,
           beforeData: { pricePerDay: owned[0].pricePerDay },
-          afterData: { pricePerDay: fields.pricePerDay ?? owned[0].pricePerDay, title: fields.title ?? null, transmission: fields.transmission ?? null, fuelType: fields.fuelType ?? null },
+          afterData: { pricePerDay: fields.pricePerDay ?? owned[0].pricePerDay, title: fields.title ?? null, transmission: fields.transmission ?? null, fuelType: fields.fuelType ?? null, ...(appendImages && appendImages.length > 0 ? { appendedPhotos: appendImages.length, photosAfter: appended?.photos.length ?? currentPhotos.length } : {}) },
         });
         return { success: true, status: nextStatus };
       }),
