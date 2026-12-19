@@ -3088,6 +3088,10 @@ export const appRouter = router({
         const base = db.select({
           ...getTableColumns(bookings),
           agencyWhatsApp: users.whatsappNumber,
+          // The card on /profile said "Booking for listing 22" in all three
+          // languages: the renter could not tell one booking from another. The
+          // title is what they recognise; the reference stays as the small line.
+          listingTitle: listings.title,
         }).from(bookings)
           .leftJoin(listings, eq(bookings.listingId, listings.id))
           .leftJoin(users, eq(listings.ownerId, users.id));
