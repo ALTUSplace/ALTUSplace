@@ -19,6 +19,7 @@ import { filterMarketplaceListings } from "../../client/src/lib/listingFilters";
 import { listingOwnerFlags } from "../listingOwnerFlags";
 import { cityFromSlug, cityLabelFr, matchListingCity } from "../../client/src/data/moroccoCities";
 import { cityPageCopyFor } from "../../client/src/data/cityPageCopy";
+import { cityCopySlugFor } from "../../shared/citySlugs";
 import { blogIndexCopyFor, blogPostCopyFor, blogBlocks, type BlogPostCopy, type BlogIndexCopy } from "../../shared/blogCopy";
 import { getTranslation } from "../../shared/translations";
 import { legalDocFor } from "../../shared/legalDocs";
@@ -779,7 +780,11 @@ export async function resolveRouteMetadata(pathname: string, origin: string = SE
     const city = cityFromSlug(cityMatch[1]);
     if (city) {
       const cityFr = cityLabelFr(city);
-      const copy = cityPageCopyFor(cityMatch[1]);
+      // The URL segment is not the copy key: /city/tangier is stored as
+      // `tanger`. Resolving it here is what made the crawler view of Tangier the
+      // fallback title with no body while the browser got the real page.
+      const copySlug = cityCopySlugFor(cityMatch[1]);
+      const copy = copySlug ? cityPageCopyFor(copySlug) : undefined;
       const block = copy?.ar;
       return {
         ...base,
