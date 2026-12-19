@@ -13,6 +13,9 @@
 
 type SeoLanguage = "ar" | "fr" | "en";
 
+/** The language x-default points at when a page has siblings: Arabic is unprefixed. */
+const DEFAULT_SEO_LANGUAGE = "ar";
+
 function readEnvSiteUrl(): string | undefined {
   // Static property access on purpose. Reading the whole `import.meta.env`
   // object makes Vite inline EVERY VITE_* variable into the public bundle,
@@ -112,7 +115,15 @@ export function applyLocales(
     .forEach((node) => node.remove());
   const canonical = canonicalUrl(path);
   upsertLink("canonical", canonical);
-  upsertLink("alternate", canonical, "x-default");
+  // x-default names the page Google serves when no language matches, and on a
+  // page with siblings that is the site's default language, not this page.
+  // Setting it to the current canonical made /fr/route/x declare the French URL
+  // as the default, contradicting the prerendered HTML for the same URL. With no
+  // siblings the page is its own default, which is the old behaviour.
+  const declaredDefault = alternates.find((alternate) => alternate.hreflang === "x-default");
+  const arabicSibling = alternates.find((alternate) => alternate.hreflang === DEFAULT_SEO_LANGUAGE);
+  const defaultPath = declaredDefault?.path ?? arabicSibling?.path;
+  upsertLink("alternate", defaultPath ? canonicalUrl(defaultPath) : canonical, "x-default");
   for (const alternate of alternates) {
     if (!alternate.hreflang || alternate.hreflang === "x-default") continue;
     upsertLink("alternate", canonicalUrl(alternate.path), alternate.hreflang);

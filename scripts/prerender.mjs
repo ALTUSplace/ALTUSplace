@@ -402,14 +402,26 @@ function og(property, content) {
   return `<meta property="${property}" content="${escapeHtml(content)}">`;
 }
 
-function renderHead(route) {
+/**
+ * `route.xDefault` and `route.alternates` are how a page with siblings says
+ * which URL is the default. Without them x-default falls back to the canonical,
+ * which is right for a single-language page and wrong for /fr/... — that URL
+ * would declare itself the default in the static HTML while the client declares
+ * the Arabic one. No route passes them yet; the route-page entries will.
+ */
+export function renderHead(route) {
   const canonical = `${SITE_URL}${route.path === "/" ? "/" : route.path}`;
+  const xDefault = route.xDefault ? `${SITE_URL}${route.xDefault}` : canonical;
+  const alternates = (route.alternates ?? [])
+    .filter((alternate) => alternate.hreflang && alternate.hreflang !== "x-default")
+    .map((alternate) => link("alternate", `${SITE_URL}${alternate.path}`, alternate.hreflang));
   const tags = [
     `<title>${escapeHtml(route.title)}</title>`,
     meta("description", route.description),
     meta("robots", "index, follow, max-image-preview:large"),
     link("canonical", canonical),
-    link("alternate", canonical, "x-default"),
+    link("alternate", xDefault, "x-default"),
+    ...alternates,
     og("og:type", "website"),
     og("og:site_name", "ALTUSplace"),
     og("og:title", route.title),
