@@ -100,8 +100,13 @@ export default async function middleware(request: Request): Promise<Response | u
   // when the prerenderer itself is failing (5xx).
   if (response.status >= 500) return undefined;
 
-  const robots =
-    response.headers.get("x-robots-tag") || (response.status === 404 ? "noindex" : "");
+  // The prerenderer answers under /api/*, and `vercel.json` marks /api/* noindex.
+  // Forwarding that header here made every page on the site noindex to a crawler
+  // while the body said `index, follow` — and the most restrictive rule wins, so
+  // nothing was indexable. The body meta is the accurate signal: it is
+  // conditional on whether the page has copy and stock. Only a 404 keeps a
+  // header, because that status is about the URL, not the content.
+  const robots = response.status === 404 ? "noindex" : "";
 
   return new Response(response.body, {
     status: response.status,
