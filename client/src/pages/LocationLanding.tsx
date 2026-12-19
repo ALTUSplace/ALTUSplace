@@ -139,7 +139,7 @@ function CityLocationPage({ city, canonicalPath: canonicalPathProp }: { city: st
   const isEmptyCity = !isLoading && !isError && cityListings.length === 0;
 
   const seoTitle = copyBlock?.title ?? title;
-  const seoDescription = copyBlock?.intro ?? description;
+  const seoDescription = copyBlock?.description ?? copyBlock?.intro ?? description;
 
   useSEO({
     title: seoTitle,

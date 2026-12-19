@@ -415,22 +415,23 @@
   "mohammed-v-airport-car-rental": {
     "facts": {
       "airport": "Mohammed V (CMN)",
-      "to_casablanca_km": 31,
+      "to_casablanca_km": 30,
       "to_casablanca_time": "32 min",
       "toll_mad": 7,
       "terminals": "Terminal 1 and Terminal 2"
     },
     "ar": {
-      "title": "كراء سيارة في مطار محمد الخامس",
-      "intro": "مطار محمد الخامس فيه محطتين، 1 و2، والوكالات كيكونو فيهم بجوج. القرار الأول اللي خاصك تخده هو: واش تاخد السيارة من المطار ولا من المدينة؟ من المطار حتى وسط الدار البيضاء 31 كلم والأداء 7 دراهم.",
+      "title": "كراء سيارة في مطار محمد الخامس | ALTUSplace",
+      "description": "سيارات من وكالات مطار محمد الخامس، المحطتان 1 و2، وحوالي 30 كلم حتى وسط الدار البيضاء. تأكد من محطة التسليم قبل ما تحجز.",
+      "intro": "مطار محمد الخامس فيه محطتين، 1 و2، والوكالات كيكونو فيهم بجوج. القرار الأول اللي خاصك تخده هو: واش تاخد السيارة من المطار ولا من المدينة؟ من المطار حتى وسط الدار البيضاء حوالي 30 كلم والأداء 7 دراهم.",
       "sections": [
         {
           "h": "المحطة 1 ولا المحطة 2",
-          "p": "الرحلات الدولية كتوصل غالبا للمحطة 1، والاقتصادية كتكون فالمحطة 2. المسافة بيناتهم قصيرة ولكن كتاخد وقت إلا كنت مجهد. تأكد مع الوكالة فأنه محطة غادي تسلم، حيت ماشي كل الوكالات عندها كونطوار فبجوج."
+          "p": "المحطة 1 مخصصة للارام وشركائها، والمحطة 2 للشركات الأخرى. المسافة بيناتهم قصيرة ولكن كتاخد وقت إلا كنت مجهد. تأكد مع الوكالة فأنه محطة غادي تسلم، حيت ماشي كل الوكالات عندها كونطوار فبجوج."
         },
         {
           "h": "من المطار للمدينة",
-          "p": "31 كلم حتى الوسط، شي 32 دقيقة بلا زحمة، والأداء 7 دراهم لسيارة عادية. المحطة ديال القطار كاينة تحت المطار، وكتوصلك لوسط المدينة بلا مشاكل ديال الطريق. إلا كان الفندق فالوسط والباركينغ غالي، القطار أحسن اختيار."
+          "p": "حوالي 30 كلم حتى الوسط، شي 32 دقيقة بلا زحمة، والأداء 7 دراهم لسيارة عادية. المحطة ديال القطار كاينة تحت المطار، وكتوصلك لوسط المدينة بلا مشاكل ديال الطريق. إلا كان الفندق فالوسط والباركينغ غالي، القطار أحسن اختيار."
         },
         {
           "h": "قبل ما تسافر",
@@ -440,7 +441,7 @@
       "faq": [
         {
           "q": "شحال من المطار للدار البيضاء؟",
-          "a": "حوالي 31 كلم، 32 دقيقة، والأداء 7 دراهم لسيارة من الفئة 1."
+          "a": "حوالي 30 كلم، 32 دقيقة، والأداء 7 دراهم لسيارة من الفئة 1."
         },
         {
           "q": "واش كاين تران من المطار؟",
@@ -453,16 +454,17 @@
       ]
     },
     "fr": {
-      "title": "Louer une voiture à l'aéroport Mohammed V",
-      "intro": "L'aéroport Mohammed V a deux terminaux, 1 et 2, et les agences se répartissent entre les deux. La première décision à prendre est donc simple : prendre la voiture à l'aéroport ou en ville. Le centre de Casablanca est à 31 km, avec 7 dirhams de péage.",
+      "title": "Location de voiture à l'aéroport Mohammed V | ALTUSplace",
+      "description": "Voitures des agences de l'aéroport Mohammed V (terminaux 1 et 2), à environ 30 km du centre de Casablanca. Vérifiez le terminal de remise avant de réserver.",
+      "intro": "L'aéroport Mohammed V a deux terminaux, 1 et 2, et les agences se répartissent entre les deux. La première décision à prendre est donc simple : prendre la voiture à l'aéroport ou en ville. Le centre de Casablanca est à environ 30 km, avec 7 dirhams de péage.",
       "sections": [
         {
           "h": "Terminal 1 ou terminal 2",
-          "p": "Les vols internationaux arrivent surtout au terminal 1, les vols low cost plutôt au terminal 2. La distance entre les deux est courte mais prend du temps avec des bagages. Demandez à l'agence à quel terminal elle livre : toutes n'ont pas de comptoir dans les deux."
+          "p": "Le terminal 1 est réservé à Royal Air Maroc et à ses partenaires, le terminal 2 aux autres compagnies. La distance entre les deux est courte mais prend du temps avec des bagages. Demandez à l'agence à quel terminal elle livre : toutes n'ont pas de comptoir dans les deux."
         },
         {
           "h": "De l'aéroport à la ville",
-          "p": "31 km jusqu'au centre, environ 32 minutes hors embouteillage, et 7 dirhams de péage en classe 1. La gare se trouve sous l'aéroport et rejoint le centre sans trafic : si votre hôtel est central et le parking payant, le train est souvent le meilleur choix."
+          "p": "Environ 30 km jusqu'au centre, environ 32 minutes hors embouteillage, et 7 dirhams de péage en classe 1. La gare se trouve sous l'aéroport et rejoint le centre sans trafic : si votre hôtel est central et le parking payant, le train est souvent le meilleur choix."
         },
         {
           "h": "Avant de partir",
@@ -472,7 +474,7 @@
       "faq": [
         {
           "q": "Combien de l'aéroport à Casablanca ?",
-          "a": "Environ 31 km, 32 minutes, et 7 dirhams de péage en classe 1."
+          "a": "Environ 30 km, 32 minutes, et 7 dirhams de péage en classe 1."
         },
         {
           "q": "Y a-t-il un train depuis l'aéroport ?",
@@ -485,16 +487,17 @@
       ]
     },
     "en": {
-      "title": "Renting a car at Mohammed V airport",
-      "intro": "Mohammed V has two terminals, 1 and 2, and the agencies are split between them. So the first decision is simple: collect the car at the airport or in the city. Central Casablanca is 31 km away, with a 7 dirham toll.",
+      "title": "Car rental at Mohammed V Airport | ALTUSplace",
+      "description": "Cars from agencies at Mohammed V Airport (Terminals 1 and 2), about 30 km from central Casablanca. Check the handover terminal before you book.",
+      "intro": "Mohammed V has two terminals, 1 and 2, and the agencies are split between them. So the first decision is simple: collect the car at the airport or in the city. Central Casablanca is about 30 km away, with a 7 dirham toll.",
       "sections": [
         {
           "h": "Terminal 1 or terminal 2",
-          "p": "International flights mostly land at terminal 1, low-cost flights more often at terminal 2. The distance between them is short but slow with luggage. Ask the agency which terminal it delivers to: not all of them have a desk in both."
+          "p": "Terminal 1 is for Royal Air Maroc and its partners, terminal 2 for the other airlines. The distance between them is short but slow with luggage. Ask the agency which terminal it delivers to: not all of them have a desk in both."
         },
         {
           "h": "From the airport to the city",
-          "p": "31 km to the centre, about 32 minutes outside traffic, and 7 dirhams of toll in class 1. The train station sits under the airport and reaches the centre with no traffic at all: if your hotel is central and parking is paid, the train often wins."
+          "p": "about 30 km to the centre, about 32 minutes outside traffic, and 7 dirhams of toll in class 1. The train station sits under the airport and reaches the centre with no traffic at all: if your hotel is central and parking is paid, the train often wins."
         },
         {
           "h": "Before you fly",
@@ -504,7 +507,7 @@
       "faq": [
         {
           "q": "How far is the airport from Casablanca?",
-          "a": "About 31 km, 32 minutes, and 7 dirhams of toll in class 1."
+          "a": "About 30 km, 32 minutes, and 7 dirhams of toll in class 1."
         },
         {
           "q": "Is there a train from the airport?",
@@ -1036,7 +1039,8 @@
       "purpose": "car-rental landing"
     },
     "ar": {
-      "title": "كراء سيارة في مراكش: شنو تشوف قبل ما تخلص",
+      "title": "كراء سيارة في مراكش: شنو تشيك قبل ما تخلص | ALTUSplace",
+      "description": "سيارات من وكالات مراكش، والثمن بالدرهم فكل إعلان. قبل ما تخلص، شوف الأوراق والكوسيون والكيلومترات والتشييك ديال السيارة.",
       "intro": "هاد الصفحة ماشي على المدينة، على الكراء نفسه: شنو تسول عليه الوكالة، شنو تشوف فالعقد، وشنو تشيك ف السيارة قبل ما تخرج بها.",
       "sections": [
         {
@@ -1068,7 +1072,8 @@
       ]
     },
     "fr": {
-      "title": "Louer une voiture à Marrakech : ce qu'il faut vérifier",
+      "title": "Location de voiture à Marrakech | ALTUSplace",
+      "description": "Voitures des agences de Marrakech, prix en dirhams dans chaque annonce. Avant de payer : documents, caution, kilométrage et état du véhicule.",
       "intro": "Cette page ne parle pas de la ville mais de la location elle-même : ce qu'il faut demander à l'agence, ce qu'il faut lire au contrat, et ce qu'il faut contrôler sur la voiture avant de partir.",
       "sections": [
         {
@@ -1100,7 +1105,8 @@
       ]
     },
     "en": {
-      "title": "Car rental in Marrakech: what to check before you pay",
+      "title": "Car rental in Marrakech | ALTUSplace",
+      "description": "Cars from Marrakech agencies, prices in dirhams in each listing. Before you pay: documents, deposit, mileage and the condition of the car.",
       "intro": "This page is about the rental, not the city: what to ask the agency, what to read in the contract, and what to check on the car before you drive off.",
       "sections": [
         {
