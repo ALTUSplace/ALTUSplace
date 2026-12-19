@@ -486,7 +486,19 @@ export async function resolveRouteMetadata(pathname: string, origin: string = SE
   const cityMatch = path.match(/^\/(?:city|locations)\/([^/]+)$/);
   if (cityMatch) {
     const bespoke = BESPOKE_LOCATIONS[cityMatch[1]];
-    if (bespoke) return { ...base, ...bespoke };
+    if (bespoke) {
+      // These two pages are written by hand, and the build-time renderer
+      // (scripts/prerender.mjs) gives them a full body from the same copy file
+      // the city branch reads. This branch used to stop at title and
+      // description, so a crawler got a titled shell with nothing in it while a
+      // browser got the real page.
+      const bespokeBlock = cityPageCopyFor(cityMatch[1])?.ar;
+      return {
+        ...base,
+        ...bespoke,
+        ...(bespokeBlock ? { bodyHtml: renderCopyBody(bespokeBlock) } : {}),
+      };
+    }
     const city = cityFromSlug(cityMatch[1]);
     if (city) {
       const cityFr = cityLabelFr(city);
