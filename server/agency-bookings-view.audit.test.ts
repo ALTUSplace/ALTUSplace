@@ -114,3 +114,45 @@ describe("agency cancellation of a confirmed booking", () => {
     }
   });
 });
+
+/**
+ * Two things the live press exposed on 19 Dec: the agency button stayed on a
+ * rental that had already begun, and the cancellation notice reached the renter
+ * in two languages while the accept notice speaks three.
+ */
+describe("the agency button asks the rule, not the status", () => {
+  const panel = read("client/src/components/AgencyBookingsPanel.tsx");
+
+  it("hides the control when the shared rule refuses the cancellation", () => {
+    const at = panel.indexOf('canCancelBooking({ status: row.status, startDate: row.startDate }, "partner")');
+    expect(at).toBeGreaterThan(-1);
+    // The rule guards the button that actually cancels, not some other branch.
+    expect(panel.slice(at, at + 620)).toContain("cancel.mutate({ bookingId: row.id })");
+    expect(panel.slice(at, at + 140)).toContain(".allowed");
+  });
+
+  it("asks with the agency clock, which is the start day", () => {
+    // Not the renter's clock: an agency must still be able to free a car on the
+    // morning the rental begins, which is when a no-show shows up.
+    const rule = read("shared/bookingCancellation.ts");
+    expect(rule).toContain('const startedFor = side === "renter" ? start <= now : start < startOfDay(now);');
+  });
+});
+
+describe("the cancellation notice speaks three languages", () => {
+  const routers = read("server/routers.ts");
+
+  it("carries Arabic, French and English in the title and the body", () => {
+    const start = routers.indexOf("async function cancelBookingWithSideEffects");
+    const block = routers.slice(start, start + 2400);
+    expect(block).toContain("تم إلغاء حجز / Réservation annulée / Booking cancelled");
+    expect(block).toContain("a été annulée");
+    expect(block).toContain("was cancelled");
+  });
+
+  it("matches the shape the accept notification already uses", () => {
+    const start = routers.indexOf("async function cancelBookingWithSideEffects");
+    const block = routers.slice(start, start + 2400);
+    expect(block).toContain('.join("\\n")');
+  });
+});

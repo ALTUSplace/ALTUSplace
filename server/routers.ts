@@ -127,8 +127,14 @@ async function cancelBookingWithSideEffects(
     await safeNotifyUser({
       userId: recipientId,
       type: "booking_rejected",
-      title: "تم إلغاء حجز / Réservation annulée",
-      message: `الحجز #${bookingId} على «${listing?.title ?? "الإعلان"}» تلغى ${side === "renter" ? "من طرف المستأجر" : "من طرف الوكالة"}.`,
+      // Three languages, in the same shape as the accept/decline notification:
+      // this one reached the renter in Arabic and French only.
+      title: "تم إلغاء حجز / Réservation annulée / Booking cancelled",
+      message: [
+        `الحجز #${bookingId} على «${listing?.title ?? "الإعلان"}» تلغى ${side === "renter" ? "من طرف المستأجر" : "من طرف الوكالة"}.`,
+        `La réservation #${bookingId} pour «${listing?.title ?? "l'annonce"}» a été annulée ${side === "renter" ? "par le locataire" : "par l'agence"}.`,
+        `Booking #${bookingId} for «${listing?.title ?? "the listing"}» was cancelled ${side === "renter" ? "by the renter" : "by the agency"}.`,
+      ].join("\n"),
       href: side === "renter" ? "/dashboard" : "/my-bookings",
       entityType: "booking",
       entityId: bookingId,
@@ -3206,8 +3212,10 @@ export const appRouter = router({
      * The agency cancelling a booking on one of its own listings.
      *
      * Same rules, the other side: it frees the car, tells the renter, and is
-     * audited. An agency cannot cancel a rental that has already begun — that is
-     * a refund decision and goes through support.
+     * audited. The agency clock is the start DAY, not the start instant: an
+     * agency can still cancel on the morning the rental begins, because that is
+     * when a no-show has to be freed. From the day after the start date it
+     * refuses, and the case goes through support.
      */
     // Partner tier, not owner tier: the agency that has to press this is a
     // self-registered `partner`, and the owner tier deliberately excludes that

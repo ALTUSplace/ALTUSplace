@@ -23,8 +23,18 @@ describe("canCancelBooking", () => {
     }
   });
 
-  it("treats a booking starting later today as cancellable by the agency until the day begins", () => {
+  it("treats the start DAY as the agency's window, not the start instant", () => {
+    // Deliberate, and the owner's decision: an agency has to be able to free a
+    // car on the morning of a no-show, so the agency clock is the start day
+    // while the renter's is the start instant. On the start day the two sides
+    // answer differently, and that is correct.
     expect(canCancelBooking({ status: "Confirmed", startDate: "2026-12-19T18:00:00Z" }, "partner", now)).toEqual({ allowed: true });
+    expect(canCancelBooking({ status: "Confirmed", startDate: "2026-12-19T00:00:00Z" }, "partner", now)).toEqual({ allowed: true });
+    expect(canCancelBooking({ status: "Confirmed", startDate: "2026-12-19T00:00:00Z" }, "renter", now)).toEqual({ allowed: false, reason: "started" });
+  });
+
+  it("refuses the agency from the day after the start date", () => {
+    expect(canCancelBooking({ status: "Confirmed", startDate: "2026-12-18T00:00:00Z" }, "partner", now)).toEqual({ allowed: false, reason: "started" });
   });
 
   it("refuses an unparseable start date rather than allowing it", () => {
