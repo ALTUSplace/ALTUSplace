@@ -27,7 +27,7 @@
 
 ## واش الوكالات اللي فـ المنصة موثوقة؟
 
-الإعلانات اللي كتبان فـ الموقع كتتراجع من طرف الفريق قبل النشر،  المنصة مجانية للوكالات، ما كتاخدش عمولة، وما كتحملش فلوس الحجز: المبلغ وشروط الأداء كيتفق عليهم الزبون مع الوكالة مباشرة.
+الإعلانات اللي كتبان فـ الموقع كتتراجع من طرف الفريق قبل النشر،  المنصة مجانية للوكالات وكتاخد 0٪ عمولة، وما كتحملش فلوس الحجز: المبلغ وشروط الأداء كيتفق عليهم الزبون مع الوكالة مباشرة.
 
 ## كيفاش نتواصل مع الدعم؟
 
@@ -62,7 +62,7 @@ La politique d'annulation figure sur la page de chaque annonce : souple (gratuit
 
 ## Les agences de la plateforme sont-elles fiables ?
 
-Les annonces visibles sur le site sont examinées par l'équipe avant publication. La plateforme est gratuite pour les agences, ne prend aucune commission et ne détient pas l'argent de la réservation : le montant et les conditions de paiement se règlent directement entre le client et l'agence.
+Les annonces visibles sur le site sont examinées par l'équipe avant publication. La plateforme est gratuite pour les agences, prend 0 % de commission et ne détient pas l'argent de la réservation : le montant et les conditions de paiement se règlent directement entre le client et l'agence.
 
 ## Comment contacter le support ?
 
@@ -97,7 +97,7 @@ The cancellation policy is on each listing page: flexible (free up to 48 hours b
 
 ## Are the agencies on the platform reliable?
 
-Listings that appear on the site are reviewed by the team before they are published. The platform is free for agencies, takes no commission and does not hold the booking money: the amount and the payment terms are agreed directly between the customer and the agency.
+Listings that appear on the site are reviewed by the team before they are published. The platform is free for agencies, takes 0% commission and does not hold the booking money: the amount and the payment terms are agreed directly between the customer and the agency.
 
 ## How do I contact support?
 
