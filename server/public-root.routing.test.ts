@@ -10,6 +10,7 @@ import { protectAuthOnlyPages, shouldRedirectAuthOnlyPage, AUTH_INTENT_COOKIE } 
 import { sdk } from "./_core/sdk";
 import { buildRobotsTxt } from "../shared/sitemap";
 import { buildTestSitemap, TEST_SITE_URL } from "./sitemap-fixture.mjs";
+import { SITE_ROUTE_COPY } from "../shared/siteRouteCopy";
 
 const root = resolve(import.meta.dirname, "..");
 const read = (relativePath: string) => readFileSync(resolve(root, relativePath), "utf8");
@@ -53,8 +54,8 @@ describe("GET / public routing boundary", () => {
 
     const html = await response.text();
     // Homepage listing/marketplace document markers.
-    expect(html).toContain("كراء السيارات والعقارات في المغرب");
-    expect(html).toContain("الدفع مباشرة مع الوكالة");
+    expect(html).toContain(SITE_ROUTE_COPY.home.ar.title);
+    expect(html).toContain(SITE_ROUTE_COPY.home.ar.description);
     expect(html).toContain('id="root"');
     expect(html).toContain('name="robots" content="index, follow');
     // No owner-login form markers anywhere in the home document.
