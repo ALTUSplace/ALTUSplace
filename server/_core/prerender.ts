@@ -791,13 +791,28 @@ export function applyPrerenderMetadata(template: string, metadata: RouteMetadata
       : stripped;
 
   const withHead = withLang.replace("</head>", `${tags}</head>`);
-  if (!metadata.bodyHtml) return withHead;
-  // Inside #root: React replaces it on hydration, and a crawler that does not
-  // run scripts still reads this page's own words.
-  return withHead.replace(
-    /<div id="root"><\/div>/,
-    `<div id="root">${metadata.bodyHtml}</div>`,
-  );
+  return setRootContent(withHead, metadata.bodyHtml ?? "");
+}
+
+/**
+ * Puts a page's own body inside `#root`, and empties the root when it has none.
+ *
+ * The template is `dist/public/index.html`, and since the home page got a body
+ * that file carries it inside `#root`. Matching an *empty* `<div id="root"></div>`
+ * therefore stopped working the moment the home body shipped, and every page
+ * without a body of its own served the home page's words to a crawler — measured
+ * on 2026-12-19: `/about` returned the home page's 450 characters. The root is
+ * now replaced by position, not by emptiness, and an empty `bodyHtml` clears it.
+ */
+const ROOT_CONTENT = /<div id="root">[\s\S]*<\/div>(\s*<script)/;
+
+function setRootContent(html: string, content: string): string {
+  if (ROOT_CONTENT.test(html)) {
+    return html.replace(ROOT_CONTENT, (_match, tail: string) => `<div id="root">${content}</div>${tail}`);
+  }
+  // A template with no script tag after the root: fall back to the first
+  // closing div, which is the root's own.
+  return html.replace(/<div id="root">[\s\S]*?<\/div>/, `<div id="root">${content}</div>`);
 }
 
 /**
