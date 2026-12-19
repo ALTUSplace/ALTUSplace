@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { formatAmount, formatDate, formatMoney } from "../client/src/lib/format";
+import { formatAmount, formatDate, formatIsoDate, formatMoney } from "../client/src/lib/format";
 import { formatPriceAmount } from "../client/src/lib/pricing";
 
 /**
@@ -56,5 +56,38 @@ describe("money and dates are formatted per language", () => {
         /toLocaleDateString\("(?:fr-MA|en-US|en-GB|ar-MA)"\)/,
       );
     }
+  });
+  it("writes a native date input's value day-first in every language, with no timezone shift", () => {
+    // A native <input type="date"> renders in the BROWSER's locale, which is a
+    // property of the control, not something a formatter can change. The page's
+    // own text has to be right regardless, so the chosen dates are echoed under
+    // the inputs - and that echo must never be a day off. `new Date("2026-01-01")`
+    // is UTC midnight, which is 31/12 in any timezone behind UTC; the parts are
+    // parsed by hand for that reason.
+    for (const language of ["ar", "fr", "en"] as const) {
+      // The echo must say what the rest of the page says, so it is compared
+      // against the page's own formatter rather than against a hardcoded string:
+      // ICU writes Arabic dates without a leading zero ("1/1/2026") and that is
+      // the same shape every other date on the page has.
+      expect(formatIsoDate("2026-12-20", language), language).toBe(
+        formatDate(new Date(2026, 11, 20), language),
+      );
+      expect(formatIsoDate("2026-01-01", language), language).toBe(
+        formatDate(new Date(2026, 0, 1), language),
+      );
+      // ...and day-first in all three, which is the property the sweep found
+      // broken between the car and property pages.
+      expect(formatIsoDate("2026-12-20", language), language).toMatch(/^20\D/);
+      expect(formatIsoDate("", language), language).toBe("—");
+    }
+  });
+
+  it("echoes the property page's chosen dates in the page's language", () => {
+    // The defect was two listing types disagreeing about the date order on screen
+    // in the same language. The echo is what makes the property page speak for
+    // itself; without it the only date on screen is the browser's.
+    const source = read("client/src/pages/PropertyDetailWithVideo.tsx");
+    expect(source).toContain("formatIsoDate(startDate, language)");
+    expect(source).toContain("formatIsoDate(endDate, language)");
   });
 });

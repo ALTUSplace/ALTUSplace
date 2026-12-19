@@ -25,7 +25,7 @@ import NotFound from "@/pages/NotFound";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { trpc } from "@/lib/trpc";
 import { StoredValue } from "@/components/StoredValue";
-import { formatAmount, formatDate } from "@/lib/format";
+import { formatAmount, formatDate, formatIsoDate } from "@/lib/format";
 import { calculateRentalDays, calculateRentalSubtotal, formatPriceAmount, hasValidPrice, PRICE_UNIT_LABEL_KEY, resolvePriceUnit } from "@/lib/pricing";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { listingStatusLabel, officeTypeLabel, propertyTypeLabel, rentalPeriodLabel } from "@/lib/listingLabels";
@@ -547,6 +547,15 @@ export default function PropertyDetailWithVideo() {
             onChange={(e) => setStartDate(e.target.value)}
             className="w-full rounded-xl border border-border-default bg-bg-muted px-3 py-2 text-sm text-ink-primary focus:border-accent-clay focus:outline-none"
           />
+          {/* Deliberate limitation, recorded: a native date input renders its
+              value in the BROWSER's UI locale, not the page's - an en-US browser
+              shows 12/20/2026 on an Arabic or French page, and no formatter can
+              change that. Replacing the control with a hand-written text field
+              would trade a cosmetic order difference for date parsing and
+              validation written by hand, which breaks bookings in one browser at
+              a time. So the control keeps its native rendering and the page says
+              the date itself, in its own language, underneath. */}
+          <p className="text-[11px] font-semibold text-ink-tertiary">{formatIsoDate(startDate, language)}</p>
         </div>
         <div className="space-y-1">
           <label htmlFor="booking-end" className="text-xs font-semibold text-ink-secondary">
@@ -559,6 +568,7 @@ export default function PropertyDetailWithVideo() {
             onChange={(e) => setEndDate(e.target.value)}
             className="w-full rounded-xl border border-border-default bg-bg-muted px-3 py-2 text-sm text-ink-primary focus:border-accent-clay focus:outline-none"
           />
+          <p className="text-[11px] font-semibold text-ink-tertiary">{formatIsoDate(endDate, language)}</p>
         </div>
       </div>
       <div className="flex items-center justify-between text-sm">
