@@ -1567,7 +1567,20 @@ export const appRouter = router({
           db.select({ value: count() }).from(kycSubmissions).where(eq(kycSubmissions.status, 'Pending')),
           db.select({ value: count() }).from(partnerApplications).where(eq(partnerApplications.status, 'pending')),
           db.select({ value: count() }).from(refundRequests).where(eq(refundRequests.status, 'Pending')),
-          db.select({ id: listings.id, title: listings.title, category: listings.category, city: listings.city, ownerId: listings.ownerId, ownerName: users.name, pricePerDay: listings.pricePerDay, imageUrl: listings.imageUrl, submittedAt: listings.createdAt })
+          db.select({
+            id: listings.id, title: listings.title, category: listings.category, city: listings.city,
+            ownerId: listings.ownerId, ownerName: users.name, ownerAgencyName: users.agencyName,
+            pricePerDay: listings.pricePerDay, pricePerMonth: listings.pricePerMonth,
+            imageUrl: listings.imageUrl,
+            // What a moderator needs to look at before approving: every photo, the
+            // words, and the vehicle or the property itself. The queue used to
+            // approve on a title and a city.
+            images: listings.images,
+            description: listings.description,
+            year: listings.year, seats: listings.seats, fuelType: listings.fuelType, transmission: listings.transmission,
+            propertyType: listings.propertyType, rooms: listings.rooms, area: listings.area,
+            submittedAt: listings.createdAt,
+          })
             .from(listings).leftJoin(users, eq(listings.ownerId, users.id)).where(eq(listings.status, 'Pending')).orderBy(asc(listings.createdAt)).limit(limit),
           db.select({ id: kycSubmissions.id, userId: kycSubmissions.userId, userName: users.name, documentType: kycSubmissions.documentType, applicantRole: kycSubmissions.applicantRole, documentKey: kycSubmissions.documentKey, originalFileName: kycSubmissions.originalFileName, documentNumberMasked: kycSubmissions.documentNumberMasked, submittedAt: kycSubmissions.submittedAt })
             .from(kycSubmissions).leftJoin(users, eq(kycSubmissions.userId, users.id)).where(eq(kycSubmissions.status, 'Pending')).orderBy(asc(kycSubmissions.submittedAt)).limit(limit),
@@ -2089,6 +2102,11 @@ export const appRouter = router({
           // A reviewer judging photos needs every one of them, not just the first.
           images: listings.images,
           city: listings.city, isFeatured: listings.isFeatured, createdAt: listings.createdAt,
+          // What a moderator needs to decide: the words, and the vehicle or the
+          // property itself. Without these the queue approved on a title alone.
+          description: listings.description,
+          year: listings.year, seats: listings.seats, fuelType: listings.fuelType, transmission: listings.transmission,
+          propertyType: listings.propertyType, rooms: listings.rooms, area: listings.area,
           ownerId: listings.ownerId, ownerName: users.name, ownerEmail: users.email, ownerAgencyName: users.agencyName,
         }).from(listings).leftJoin(users, eq(listings.ownerId, users.id))
           .where(eq(listings.status, 'Pending')).orderBy(asc(listings.createdAt)).limit(100);

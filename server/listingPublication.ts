@@ -1,4 +1,5 @@
 import { TRPCError } from "@trpc/server";
+import { REQUIRED_PHOTOS, requiredPhotoCount } from "../shared/listingPhotoRules";
 import { PUBLIC_LISTING_STATUSES, type ListingStatus } from "./constants/listingStatuses";
 
 /**
@@ -56,18 +57,11 @@ export function foreignPhotos(listing: {
 }
 
 /**
- * How many photos a listing needs before it may be published. The owner settled
- * this on 2026-12-18: three for a car, four for a property. A rental card is a
- * photo first, and one picture is not enough to judge a vehicle or a flat.
+ * The photo minimum lives in `shared/listingPhotoRules.ts`, because the moderator
+ * now sees the same number on the queue card: a mark that says "1 of 3" must be
+ * the rule the server enforces, not a second copy of it.
  */
-export const REQUIRED_PHOTOS: Record<"car" | "real_estate", number> = {
-  car: 3,
-  real_estate: 4,
-};
-
-export function requiredPhotoCount(category: string | null | undefined): number {
-  return category === "real_estate" ? REQUIRED_PHOTOS.real_estate : REQUIRED_PHOTOS.car;
-}
+export { REQUIRED_PHOTOS, requiredPhotoCount } from "../shared/listingPhotoRules";
 
 /** The refusal, in the words the agency reads. Arabic first, French after. */
 export function publishRefusalMessage(category?: string | null, found?: number): string {
