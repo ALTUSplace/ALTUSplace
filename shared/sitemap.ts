@@ -172,6 +172,31 @@ export function buildStaticSitemap(siteUrl: string, lastmod?: string): string {
   );
 }
 
+/**
+ * The city pages the sitemap advertises, in one place.
+ *
+ * It used to be a hand-kept array inside `scripts/sitemap.mjs` holding six slugs,
+ * while the site rendered eleven city pages. Berrechid, Deroua and Nouaceur were
+ * published with real copy and appeared in no sitemap at all, and `/city/tanger`
+ * was listed instead of the canonical `/city/tangier`. A list that has to be kept
+ * in step with the catalogue by hand drifts; this one is checked against the copy
+ * keys by `server/city-sitemap.audit.test.ts`, which fails when the two disagree.
+ *
+ * `tanger` is deliberately absent: it is an alias that resolves through
+ * `cityFromSlug`, and its canonical address is `/city/tangier`.
+ */
+export const CITY_SITEMAP_SLUGS: readonly string[] = [
+  "agadir",
+  "berrechid",
+  "casablanca",
+  "deroua",
+  "fes",
+  "marrakech",
+  "nouaceur",
+  "rabat",
+  "tangier",
+];
+
 export function buildCitiesSitemap(siteUrl: string, citySlugs: string[], lastmod?: string): string {
   const base = normalizeSiteUrl(siteUrl);
   const paths = [...BESPOKE_LOCATION_PAGES, ...citySlugs.map((slug) => `/city/${slug}`)];
