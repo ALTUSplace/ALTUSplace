@@ -11,6 +11,10 @@
  * `/ar`, `/fr` or `/en` because those routes do not exist yet.
  */
 
+import { DEFAULT_TITLE, TITLE_SUFFIX, formatTitle } from "../../../shared/pageTitle";
+
+export { DEFAULT_TITLE, TITLE_SUFFIX, formatTitle };
+
 type SeoLanguage = "ar" | "fr" | "en";
 
 /** The language x-default points at when a page has siblings: Arabic is unprefixed. */
@@ -20,8 +24,17 @@ function readEnvSiteUrl(): string | undefined {
   // Static property access on purpose. Reading the whole `import.meta.env`
   // object makes Vite inline EVERY VITE_* variable into the public bundle,
   // which is exactly how a private phone number once shipped to visitors.
-  const raw = import.meta.env.VITE_SITE_URL;
-  return typeof raw === "string" && raw.length > 0 ? raw : undefined;
+  //
+  // In a Node bundle there is no `import.meta.env`, and reading a property of it
+  // throws at module scope: that is how every `/api/*` invocation died at boot on
+  // 2026-12-19 when a server module imported this file. The guard turns that into
+  // the fallback URL below instead of an outage.
+  try {
+    const raw = import.meta.env.VITE_SITE_URL;
+    return typeof raw === "string" && raw.length > 0 ? raw : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 // There is no custom domain: the site answers on the vercel.app origin and the
@@ -32,11 +45,6 @@ export const SITE_URL = (readEnvSiteUrl() || "https://altusplace.vercel.app").re
 
 /** @deprecated Use `SITE_URL`. Kept for existing imports. */
 export const BASE_URL = SITE_URL;
-
-export const DEFAULT_TITLE = "كراء السيارات والعقارات في المغرب | ALTUSplace";
-
-/** Brand suffix appended to every document title. */
-export const TITLE_SUFFIX = " | ALTUSplace";
 
 /** Default Open Graph/Twitter card, used when a route has no image of its own. */
 export const DEFAULT_OG_IMAGE = "/images/og-default.png";
@@ -150,23 +158,6 @@ export type SeoInput = {
 
 const DEFAULT_ROBOTS = "index, follow, max-image-preview:large";
 
-/**
- * Normalizes a page title: trims it, falls back to the site default when empty
- * or missing, and appends the brand suffix exactly once (callers may pass
- * either a bare title or one that already carries the suffix).
- */
-export function formatTitle(title?: string | null, suffix: string = TITLE_SUFFIX): string {
-  const raw = (title ?? "").trim() || DEFAULT_TITLE;
-  // Collapse a suffix the caller wrote more than once ("… | ALTUSplace |
-  // ALTUSplace"), then append it exactly once. Two callers can build the same
-  // title — the page and the route fallback — and a doubled brand suffix is
-  // the visible result.
-  const brand = suffix.trim();
-  const doubled = new RegExp(`(?:\\s*\\|\\s*${brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})+\\s*$`);
-  const base = raw.replace(doubled, "").trim() || DEFAULT_TITLE;
-  if (base === brand) return brand;
-  return base.endsWith(suffix) ? base : `${base}${suffix}`;
-}
 
 /**
  * Sets `document.title` for the current route. Call from a page component body
