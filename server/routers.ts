@@ -1038,7 +1038,7 @@ export const appRouter = router({
                 const [insertedListing] = await tx.insert(listings).values({
                   ownerId: partnerUserId,
                   title: vehicle.name,
-                  description: `سيارة من أسطول «${application.agencyName}» — منشورة تلقائياً بعد اعتماد طلب الشراكة.`,
+                  description: `سيارة من أسطول «${application.agencyName}» — تسجل عند اعتماد طلب الشراكة، وكتنشر فـALTUSplace من بعد المراجعة.`,
                   category: "car",
                   pricePerDay: vehicle.pricePerDay,
                   city: application.city,
