@@ -24,9 +24,9 @@ export const LEGAL_DOCS: Record<string, Record<LegalLanguage, string>> = {
 
 الضمان كيبان بالدرهم فصفحة كل إعلان قبل ما تحجز، وكيتخلص عند الوكالة ماشي فالمنصة. كيرجع ليك من بعد ما ترجع السيارة بلا ضرر، والمدة كتحددها الوكالة.
 
-## شنو الوثائق اللي كنصيفط فالحجز؟
+## واش خاصني نصيفط وثائق فالحجز؟
 
-للسيارة: بطاقة التعريف الوطنية ورخصة السياقة، كترفعهم فمرحلة الحجز. للعقار: بطاقة التعريف. الوثائق كتستعمل غير باش الوكالة تراجع الملف قبل التسليم.
+لا. ما كتصيفطش وثائق فالحجز، لا للسيارة ولا للعقار. الوكالة كتشوف رخصة السياقة وبطاقة التعريف الوطنية فحين الاستلام ديال السيارة، وللعقار كتشوف بطاقة التعريف. المنصة ما كتجمعش الوثائق وما كتخزنهاش.
 
 ## واش خاصني حساب باش نحجز؟
 
@@ -57,9 +57,9 @@ La réservation commence par une demande : vous choisissez le service et les dat
 
 La caution est affichée en dirhams sur la page de chaque annonce avant la réservation, et se règle à l'agence, pas sur la plateforme. Elle est restituée après le retour du véhicule sans dommage ; le délai est celui de l'agence.
 
-## Quels documents envoyer au moment de la réservation ?
+## Faut-il envoyer des documents à la réservation ?
 
-Pour une voiture : carte d'identité et permis de conduire, joints à l'étape de réservation. Pour un bien : la carte d'identité. Les documents servent uniquement à l'agence pour vérifier le dossier avant la remise.
+Non. Aucun document n'est envoyé à la réservation, ni pour une voiture ni pour un bien. L'agence vérifie le permis de conduire et la carte d'identité en personne, au moment de la remise du véhicule ; pour un bien, elle vérifie la carte d'identité. La plateforme ne collecte ni ne conserve ces documents.
 
 ## Faut-il un compte pour réserver ?
 
@@ -90,9 +90,9 @@ A booking starts as a request: you choose the service and the dates, and the req
 
 The deposit is shown in dirhams on each listing page before you book, and it is paid at the agency, not on the platform. It is returned after the car comes back with no damage; the timing is the agency's.
 
-## Which documents do I send when booking?
+## Do I need to send documents when booking?
 
-For a car: an ID card and a driving licence, attached at the booking step. For a property: the ID card. The documents are used only by the agency to check the file before handover.
+No. No documents are sent when you book, for a car or for a property. The agency checks the driving licence and the identity card in person when you collect the car, and the identity card for a property. The platform neither collects nor stores them.
 
 ## Do I need an account to book?
 
