@@ -22,6 +22,7 @@ import { cityPageCopyFor } from "../../client/src/data/cityPageCopy";
 import { blogIndexCopyFor, blogPostCopyFor, blogBlocks, type BlogPostCopy, type BlogIndexCopy } from "../../shared/blogCopy";
 import { getTranslation } from "../../shared/translations";
 import { legalDocFor } from "../../shared/legalDocs";
+import { LEGAL_PENDING_TOKEN, LEGAL_STRAY_TOKEN, legalPendingNotice } from "../../shared/legalPending";
 import { formatTitle } from "../../shared/pageTitle";
 import type { PageCopyBlock } from "../../client/src/data/cityPageCopy";
 import { classifySpaPath } from "../../shared/routes/spaPaths";
@@ -188,7 +189,7 @@ const LEGAL_DOC_SLUGS: Record<string, string> = {
  * the server's half of that, so a crawler reads the document instead of an empty
  * root. Nothing is reformatted, and no sentence is added.
  */
-function renderLegalBody(source: string): string {
+export function renderLegalBody(source: string): string {
   const esc = escapeHtml;
   const inline = (text: string) =>
     esc(text).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
@@ -200,8 +201,18 @@ function renderLegalBody(source: string): string {
       paragraph = [];
     }
   };
-  for (const raw of source.split(/\r?\n/)) {
-    const line = raw.trim();
+  // Maintainer notes are HTML comments in the markdown and the pending line is a
+  // token. The browser page strips both; without this the crawler read the note
+  // and the raw token instead of the sentence.
+  const visible = source.replace(/<!--[\s\S]*?-->/g, "");
+  for (const raw of visible.split(/\r?\n/)) {
+    const trimmed = raw.trim();
+    if (trimmed === LEGAL_PENDING_TOKEN) {
+      flush();
+      parts.push(`<p>${inline(legalPendingNotice("ar"))}</p>`);
+      continue;
+    }
+    const line = trimmed.replace(LEGAL_STRAY_TOKEN, "").trim();
     if (!line) {
       flush();
       continue;
