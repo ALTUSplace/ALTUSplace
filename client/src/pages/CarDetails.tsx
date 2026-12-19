@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useBreadcrumbLabel } from "@/lib/breadcrumbLabel";
 import { localizeTaxonomyValue } from "@/lib/i18n/taxonomy";
+import { formatDate } from "@/lib/format";
 import { Link, useRoute, useLocation, useSearch } from 'wouter';
 import { Button } from '@/components/ui/button';
 import NotFound from '@/pages/NotFound';
@@ -803,7 +804,7 @@ export default function CarDetails() {
                               </span>
                             )}
                           </span>
-                          <span className="text-xs text-ink-secondary">{new Date(rev.createdAt).toLocaleDateString(locale)}</span>
+                          <span className="text-xs text-ink-secondary">{formatDate(rev.createdAt, language)}</span>
                         </div>
                         <div className="flex items-center gap-1 text-accent-amber">
                           {Array.from({ length: rev.rating }).map((_, i) => (

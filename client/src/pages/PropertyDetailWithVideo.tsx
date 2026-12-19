@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import NotFound from "@/pages/NotFound";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { trpc } from "@/lib/trpc";
+import { formatAmount, formatDate } from "@/lib/format";
 import { calculateRentalDays, calculateRentalSubtotal, formatPriceAmount, hasValidPrice, PRICE_UNIT_LABEL_KEY, resolvePriceUnit } from "@/lib/pricing";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { listingStatusLabel, officeTypeLabel, propertyTypeLabel, rentalPeriodLabel } from "@/lib/listingLabels";
@@ -563,7 +564,7 @@ export default function PropertyDetailWithVideo() {
         <span className="text-ink-secondary">
           {daysCount} {language === "fr" ? "jours" : language === "en" ? "days" : "أيام"}
         </span>
-        <span className="font-bold text-accent-clay">{totalPrice.toLocaleString("fr-MA")} {language === "fr" ? "MAD" : language === "en" ? "MAD" : "درهم"}</span>
+        <span className="font-bold text-accent-clay">{formatAmount(totalPrice, language)} {language === "fr" ? "MAD" : language === "en" ? "MAD" : "درهم"}</span>
       </div>
       {!rangeBlocked && startDate && endDate && (
         <p className="rounded-xl bg-bg-muted p-3 text-xs font-semibold text-ink-primary">
@@ -608,7 +609,7 @@ export default function PropertyDetailWithVideo() {
         <div className="rounded-2xl bg-bg-muted p-3 text-sm">
           <div className="flex items-center justify-between gap-3">
             <span className="text-ink-secondary">{t("madPerMonth")}</span>
-            <span className="shrink-0 font-semibold text-ink-primary">{formatPriceAmount(monthlyPrice)} {language === "fr" ? "MAD" : language === "en" ? "MAD" : "درهم"}</span>
+            <span className="shrink-0 font-semibold text-ink-primary">{formatPriceAmount(monthlyPrice, language)} {language === "fr" ? "MAD" : language === "en" ? "MAD" : "درهم"}</span>
           </div>
           <div className="mt-1 flex items-center justify-between gap-3">
             <span className="text-ink-secondary">× {months} {language === "fr" ? "mois" : language === "en" ? (months === 1 ? "month" : "months") : months === 1 ? "شهر" : "شهور"}</span>
@@ -894,7 +895,7 @@ export default function PropertyDetailWithVideo() {
                               )}
                             </span>
                             <span className="shrink-0 text-xs text-ink-secondary">
-                              {new Date(rev.createdAt).toLocaleDateString(language === "fr" ? "fr-MA" : language === "en" ? "en-GB" : "ar-MA")}
+                              {formatDate(rev.createdAt, language)}
                             </span>
                           </div>
                           <div className="flex items-center gap-1 text-accent-amber">
