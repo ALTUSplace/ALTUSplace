@@ -13,6 +13,7 @@
     "serve:dist": "node scripts/serve-dist.mjs",
     "verify:hero": "node scripts/verify-hero-layout.mjs",
     "verify:og": "node scripts/verify-og-assets.mjs",
+    "verify:prerender-live": "node scripts/verify-prerender-live.mjs",
     "db:push": "drizzle-kit generate && drizzle-kit migrate",
     "db:migrate": "node scripts/migrate.mjs",
     "db:migrate:deploy": "node scripts/deploy-migrate.mjs --deploy",

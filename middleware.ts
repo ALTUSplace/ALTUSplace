@@ -105,7 +105,20 @@ export default async function middleware(request: Request): Promise<Response | u
   // 4xx (including 404 for missing listings/undeclared paths) must be
   // forwarded so crawlers see the real status. Only degrade to the SPA shell
   // when the prerenderer itself is failing (5xx).
-  if (response.status >= 500) return undefined;
+  //
+  // The degrade is logged, and that log line is the whole point. On 18-19 Dec
+  // the prerenderer answered 502 for every path because its template fetch hit a
+  // rewrite loop, and this branch turned that into a normal-looking shell with no
+  // signal anywhere - a whole day of body patches looked like they had not
+  // shipped. A failing prerenderer must be loud even when the visitor still gets
+  // a page.
+  if (response.status >= 500) {
+    console.error(
+      `[prerender] ${response.status} for ${url.pathname} - serving the SPA shell instead. ` +
+        `The prerenderer is failing; crawlers get no body until it is fixed.`,
+    );
+    return undefined;
+  }
 
   // The prerenderer answers under /api/*, and `vercel.json` marks /api/* noindex.
   // Forwarding that header here made every page on the site noindex to a crawler
