@@ -160,8 +160,8 @@ export function registerPartnerAuthRoutes(app: Express) {
     // Notify the admin inbox + operator accounts (never blocks registration).
     await alertAdmins({
       type: "system",
-      title: "شريك جديد سجّل في المنصة / Nouveau partenaire inscrit",
-      message: `سجّل حساب شريك جديد: «${storedName}» — ${storedCity} — ${email} — ${normalizedPhone}.`,
+      title: "شريك جديد سجّل في المنصة / Nouveau partenaire inscrit / New partner registered",
+      message: `سجّل حساب شريك جديد: «${storedName}» — ${storedCity} — ${email} — ${normalizedPhone}.\nUn nouveau compte partenaire a été créé : «${storedName}» — ${storedCity} — ${email} — ${normalizedPhone}.\nA new partner account was registered: «${storedName}» — ${storedCity} — ${email} — ${normalizedPhone}.`,
       href: "/admin",
       entityType: "user",
       entityId: registeredUserId ?? undefined,

@@ -125,20 +125,28 @@ async function cancelBookingWithSideEffects(
   const renterId = before?.renterId ?? null;
   const recipientId = side === "renter" ? listing?.ownerId ?? null : renterId;
   if (recipientId) {
+    // Three languages, in the same shape as the accept/decline notification, and
+    // by email as well: the person whose booking is cancelled by the other side
+    // is exactly the person who may not open the app that day.
+    const cancelTitle = "تم إلغاء حجز / Réservation annulée / Booking cancelled";
+    const cancelMessage = [
+      `الحجز #${bookingId} على «${listing?.title ?? "الإعلان"}» تلغى ${side === "renter" ? "من طرف المستأجر" : "من طرف الوكالة"}.`,
+      `La réservation #${bookingId} pour «${listing?.title ?? "l'annonce"}» a été annulée ${side === "renter" ? "par le locataire" : "par l'agence"}.`,
+      `Booking #${bookingId} for «${listing?.title ?? "the listing"}» was cancelled ${side === "renter" ? "by the renter" : "by the agency"}.`,
+    ].join("\n");
+    const cancelHref = side === "renter" ? "/dashboard" : "/my-bookings";
+    const [recipient] = await db.select({ email: users.email }).from(users).where(eq(users.id, recipientId)).limit(1);
     await safeNotifyUser({
       userId: recipientId,
       type: "booking_rejected",
-      // Three languages, in the same shape as the accept/decline notification:
-      // this one reached the renter in Arabic and French only.
-      title: "تم إلغاء حجز / Réservation annulée / Booking cancelled",
-      message: [
-        `الحجز #${bookingId} على «${listing?.title ?? "الإعلان"}» تلغى ${side === "renter" ? "من طرف المستأجر" : "من طرف الوكالة"}.`,
-        `La réservation #${bookingId} pour «${listing?.title ?? "l'annonce"}» a été annulée ${side === "renter" ? "par le locataire" : "par l'agence"}.`,
-        `Booking #${bookingId} for «${listing?.title ?? "the listing"}» was cancelled ${side === "renter" ? "by the renter" : "by the agency"}.`,
-      ].join("\n"),
-      href: side === "renter" ? "/dashboard" : "/my-bookings",
+      title: cancelTitle,
+      message: cancelMessage,
+      href: cancelHref,
       entityType: "booking",
       entityId: bookingId,
+      email: recipient?.email
+        ? { to: recipient.email, subject: cancelTitle, ...buildEmailContent(cancelTitle, cancelMessage, cancelHref) }
+        : undefined,
     });
   }
   await writeAuditLog({
@@ -942,7 +950,7 @@ export const appRouter = router({
         const recipientId = ctx.user!.id === booking.renterId ? booking.ownerId : booking.renterId;
         const [inserted] = await db.insert(bookingMessages).values({ bookingId: input.bookingId, senderId: ctx.user!.id, recipientId, body: input.body }).returning({ insertId: bookingMessages.id });
         const messageId = Number(inserted.insertId);
-        await safeNotifyUser({ userId: recipientId, type: "system", title: "رسالة جديدة حول الحجز / Nouveau message", message: input.body.slice(0, 180), href: `/my-bookings?booking=${input.bookingId}`, entityType: "booking_message", entityId: messageId });
+        await safeNotifyUser({ userId: recipientId, type: "system", title: "رسالة جديدة حول الحجز / Nouveau message / New message", message: input.body.slice(0, 180), href: `/my-bookings?booking=${input.bookingId}`, entityType: "booking_message", entityId: messageId });
         return { success: true as const, messageId };
       }),
     markRead: protectedProcedure
@@ -1147,7 +1155,7 @@ export const appRouter = router({
         if (!current[0]) throw new TRPCError({ code: "NOT_FOUND", message: "طلب الاسترداد غير موجود." });
         await db.update(refundRequests).set({ status: input.status, adminNote: input.adminNote || null, reviewedBy: ctx.user!.id, reviewedAt: new Date() }).where(eq(refundRequests.id, input.refundId));
         await writeAuditLog({ actorId: ctx.user!.id, action: "refund.reviewed", entityType: "refund_request", entityId: input.refundId, beforeData: current[0], afterData: { ...current[0], status: input.status, adminNote: input.adminNote || null } });
-        await safeNotifyUser({ userId: current[0].requestedBy, type: "system", title: "تحديث طلب الاسترداد / Mise à jour du remboursement", message: `تم تحديث طلب الاسترداد #${input.refundId} إلى حالة ${input.status}.`, href: "/my-bookings", entityType: "refund_request", entityId: input.refundId });
+        await safeNotifyUser({ userId: current[0].requestedBy, type: "system", title: "تحديث طلب الاسترداد / Mise à jour du remboursement / Refund request updated", message: `تم تحديث طلب الاسترداد #${input.refundId} إلى حالة ${input.status}.\nLa demande de remboursement #${input.refundId} a été mise à jour : ${input.status}.\nRefund request #${input.refundId} was updated to ${input.status}.`, href: "/my-bookings", entityType: "refund_request", entityId: input.refundId });
         return { success: true as const };
       }),
     partnerApplications: adminProcedure.query(async () => {
@@ -1264,12 +1272,12 @@ export const appRouter = router({
             });
           }
           await writeAuditLog({ actorId: ctx.user.id, action: "partner_application.approved", entityType: "partner_application", entityId: input.id, beforeData: { status: application.status }, afterData: { status: "approved", adminNote: input.adminNote || null, vehiclesCreated: createdListingIds.length, listingIds: createdListingIds } });
-          await alertAdmins({ type: "system", title: "تمت الموافقة على طلب شريك / Partenaire approuvé", message: `تم إنشاء حساب الشريك «${application.agencyName}» (${application.email})${createdListingIds.length ? ` مع نشر ${createdListingIds.length} سيارة` : " — لم تُسجل أي مركبات في الطلب، لذلك لم تُنشر سيارات تلقائياً"}. يمكنه الآن تسجيل الدخول من فضاء الشركاء.`, href: "/admin", entityType: "partner_application", entityId: input.id, dedupeKey: `partner-application-approved:${input.id}` });
+          await alertAdmins({ type: "system", title: "تمت الموافقة على طلب شريك / Partenaire approuvé / Partner approved", message: `تم إنشاء حساب الشريك «${application.agencyName}» (${application.email})${createdListingIds.length ? ` مع نشر ${createdListingIds.length} سيارة` : " — لم تُسجل أي مركبات في الطلب، لذلك لم تُنشر سيارات تلقائياً"}. يمكنه الآن تسجيل الدخول من فضاء الشركاء.\nLe compte partenaire «${application.agencyName}» (${application.email}) a été créé${createdListingIds.length ? ` avec ${createdListingIds.length} véhicule(s) publié(s)` : " — aucun véhicule dans la demande, donc rien n'a été publié automatiquement"}. Il peut maintenant se connecter depuis l'espace partenaire.\nThe partner account «${application.agencyName}» (${application.email}) was created${createdListingIds.length ? ` with ${createdListingIds.length} published vehicle(s)` : " — no vehicles in the application, so none were published automatically"}. They can now sign in from the partner space.`, href: "/admin", entityType: "partner_application", entityId: input.id, dedupeKey: `partner-application-approved:${input.id}` });
           return { success: true as const, partnerUserId, vehiclesCreated: createdListingIds.length, listingIds: createdListingIds };
         } else {
           await db.update(partnerApplications).set({ status: "rejected", adminNote: input.adminNote || null, reviewedAt: new Date() }).where(eq(partnerApplications.id, input.id));
           await writeAuditLog({ actorId: ctx.user.id, action: "partner_application.rejected", entityType: "partner_application", entityId: input.id, beforeData: { status: application.status }, afterData: { status: "rejected", adminNote: input.adminNote || null } });
-          await alertAdmins({ type: "system", title: "رُفض طلب شريك", message: `تم رفض طلب «${application.agencyName}» (${application.email}).`, href: "/admin", entityType: "partner_application", entityId: input.id, dedupeKey: `partner-application-rejected:${input.id}` });
+          await alertAdmins({ type: "system", title: "رُفض طلب شريك / Demande de partenaire refusée / Partner request declined", message: `تم رفض طلب «${application.agencyName}» (${application.email}).\nLa demande de «${application.agencyName}» (${application.email}) a été refusée.\nThe application from «${application.agencyName}» (${application.email}) was declined.`, href: "/admin", entityType: "partner_application", entityId: input.id, dedupeKey: `partner-application-rejected:${input.id}` });
         }
         return { success: true as const };
       }),
@@ -1371,8 +1379,8 @@ export const appRouter = router({
         });
         await alertAdmins({
           type: 'system',
-          title: 'تم حذف وكالة شريكة / Partenaire supprimé',
-          message: `تم حذف «${partner.agencyName ?? partner.name ?? partner.email}» (${partner.email}) نهائياً مع ${summary.listingsRemoved} إعلان و ${summary.bookingsRemoved} حجز وكل بياناتها المرتبطة.`,
+          title: 'تم حذف وكالة شريكة / Partenaire supprimé / Partner deleted',
+          message: `تم حذف «${partner.agencyName ?? partner.name ?? partner.email}» (${partner.email}) نهائياً مع ${summary.listingsRemoved} إعلان و ${summary.bookingsRemoved} حجز وكل بياناتها المرتبطة.\n«${partner.agencyName ?? partner.name ?? partner.email}» (${partner.email}) a été supprimé définitivement avec ${summary.listingsRemoved} annonce(s), ${summary.bookingsRemoved} réservation(s) et toutes ses données liées.\n«${partner.agencyName ?? partner.name ?? partner.email}» (${partner.email}) was permanently deleted with ${summary.listingsRemoved} listing(s), ${summary.bookingsRemoved} booking(s) and all related data.`,
           href: '/admin',
           entityType: 'user',
           entityId: input.partnerUserId,
@@ -1690,8 +1698,8 @@ export const appRouter = router({
         await safeNotifyUser({
           userId: ownerId ?? ctx.user.id,
           type: 'listing_approved',
-          title: 'تم نشر إعلانك / Annonce publiée',
-          message: `تم نشر الإعلان «${input.title}» من طرف الإدارة.\n\nL'annonce «${input.title}» a été publiée par l'administration.`,
+          title: 'تم نشر إعلانك / Annonce publiée / Listing published',
+          message: `تم نشر الإعلان «${input.title}» من طرف الإدارة.\n\nL'annonce «${input.title}» a été publiée par l'administration.\n\nThe listing «${input.title}» was published by the administration.`,
           href: '/host',
           entityType: 'listing',
           entityId: listingId,
@@ -1948,7 +1956,7 @@ export const appRouter = router({
           const outcome = await freezeEscrowEntry(db, input.escrowId);
           if (!outcome.frozen) throw new TRPCError({ code: 'BAD_REQUEST', message: outcome.message });
           await writeAuditLog({ actorId: ctx.user!.id, action: 'escrow.frozen', entityType: 'escrow', entityId: input.escrowId, beforeData: { status: entry.status }, afterData: { status: 'frozen', reason: input.reason ?? null } });
-          await safeNotifyUser({ userId: entry.vendorId, type: "system", title: "تجميد دفع مؤقت / Paiement gelé", message: `تم تجميد دفع الحجز #${entry.bookingId} مؤقتاً. ${input.reason ?? ''}`, href: "/host", entityType: "escrow", entityId: input.escrowId });
+          await safeNotifyUser({ userId: entry.vendorId, type: "system", title: "تجميد دفع مؤقت / Paiement gelé / Payment frozen", message: `تم تجميد دفع الحجز #${entry.bookingId} مؤقتاً. ${input.reason ?? ''}\nLe paiement de la réservation #${entry.bookingId} a été gelé temporairement. ${input.reason ?? ''}\nThe payment for booking #${entry.bookingId} was frozen temporarily. ${input.reason ?? ''}`, href: "/host", entityType: "escrow", entityId: input.escrowId });
           return { success: true as const, message: outcome.message };
         }),
       releaseEscrow: superAdminProcedure
@@ -1973,7 +1981,7 @@ export const appRouter = router({
           const outcome = await mediateEscrowEntry(db, input.escrowId, input.resolution, input.mediationNote);
           if (!outcome.mediated) throw new TRPCError({ code: 'BAD_REQUEST', message: outcome.message });
           await writeAuditLog({ actorId: ctx.user!.id, action: `escrow.mediated.${input.resolution}`, entityType: 'escrow', entityId: input.escrowId, beforeData: { status: entry.status }, afterData: { status: 'mediated', resolution: input.resolution, mediationNote: input.mediationNote } });
-          await safeNotifyUser({ userId: entry.vendorId, type: "system", title: "نزاع محلول / Litige résolu", message: `تم حسم النزاع الخاص بالحجز #${entry.bookingId}: ${input.resolution === 'release_to_vendor' ? 'تسوية لصالح المزوّد' : 'تسوية لصالح الضيف'}.`, href: "/host", entityType: "escrow", entityId: input.escrowId });
+          await safeNotifyUser({ userId: entry.vendorId, type: "system", title: "نزاع محلول / Litige résolu / Dispute resolved", message: `تم حسم النزاع الخاص بالحجز #${entry.bookingId}: ${input.resolution === 'release_to_vendor' ? 'تسوية لصالح المزوّد' : 'تسوية لصالح الضيف'}.\nLe litige de la réservation #${entry.bookingId} a été tranché : ${input.resolution === 'release_to_vendor' ? 'en faveur du prestataire' : 'en faveur du client'}.\nThe dispute on booking #${entry.bookingId} was settled: ${input.resolution === 'release_to_vendor' ? 'in favour of the provider' : 'in favour of the customer'}.`, href: "/host", entityType: "escrow", entityId: input.escrowId });
           return { success: true as const, message: outcome.message };
         }),
       overviewKpis: superAdminProcedure.query(async () => {
@@ -2226,8 +2234,8 @@ export const appRouter = router({
         await Promise.all(admins.filter(admin => admin.id !== ctx.user!.id).map(admin => safeNotifyUser({
           userId: admin.id,
           type: "system",
-          title: "تذكرة دعم جديدة / Nouveau ticket",
-          message: `تم فتح تذكرة دعم جديدة: ${input.subject}`,
+          title: "تذكرة دعم جديدة / Nouveau ticket / New support ticket",
+          message: `تم فتح تذكرة دعم جديدة: ${input.subject}\nNouveau ticket d'assistance : ${input.subject}\nNew support ticket: ${input.subject}`,
           href: "/admin",
           entityType: "support_ticket",
           entityId: ticketId,
@@ -2273,8 +2281,8 @@ export const appRouter = router({
         await Promise.all(admins.filter(admin => admin.id !== ctx.user!.id).map(admin => safeNotifyUser({
           userId: admin.id,
           type: "system",
-          title: "نزاع جديد / Nouveau litige",
-          message: `تم فتح نزاع جديد مرتبط بالحجز #${input.bookingId}.`,
+          title: "نزاع جديد / Nouveau litige / New dispute",
+          message: `تم فتح نزاع جديد مرتبط بالحجز #${input.bookingId}.\nNouveau litige ouvert pour la réservation #${input.bookingId}.\nA new dispute was opened for booking #${input.bookingId}.`,
           href: "/admin",
           entityType: "dispute",
           entityId: disputeId,
@@ -2820,8 +2828,8 @@ export const appRouter = router({
         // Notify the admin inbox + operator accounts about the new submission.
         await alertAdmins({
           type: "system",
-          title: "إعلان جديد / Nouvelle annonce",
-          message: `أضاف ${ctx.user!.name ?? "شريك"} إعلان «${input.title}» (${input.city}) للمراجعة.`,
+          title: "إعلان جديد / Nouvelle annonce / New listing",
+          message: `أضاف ${ctx.user!.name ?? "شريك"} إعلان «${input.title}» (${input.city}) للمراجعة.\n${ctx.user!.name ?? "Un partenaire"} a ajouté l'annonce «${input.title}» (${input.city}) pour révision.\n${ctx.user!.name ?? "A partner"} added the listing «${input.title}» (${input.city}) for review.`,
           href: "/admin",
           entityType: "listing",
           entityId: listingId,
@@ -2935,8 +2943,8 @@ export const appRouter = router({
         // Notify the admin inbox + operator accounts that a listing is back for review.
         await alertAdmins({
           type: "system",
-          title: "إعلان أعيد إرساله للمراجعة / Annonce redéposée",
-          message: `أعاد ${ctx.user!.name ?? "شريك"} إرسال «${input.title}» للمراجعة.`,
+          title: "إعلان أعيد إرساله للمراجعة / Annonce redéposée / Listing resubmitted",
+          message: `أعاد ${ctx.user!.name ?? "شريك"} إرسال «${input.title}» للمراجعة.\n${ctx.user!.name ?? "Un partenaire"} a renvoyé «${input.title}» pour révision.\n${ctx.user!.name ?? "A partner"} resubmitted «${input.title}» for review.`,
           href: "/admin",
           entityType: "listing",
           entityId: input.id,
@@ -3750,23 +3758,23 @@ export const appRouter = router({
             await safeNotifyUser({
               userId: booking.renterId,
               type: "voucher_issued",
-              title: "تذكرة الوصول الذكي جاهزة / Voucher prêt",
+              title: "تذكرة الوصول الذكي جاهزة / Voucher prêt / Voucher ready",
               message: renterMessage,
               href: `/voucher/${voucher.code}`,
               entityType: "voucher",
               entityId: voucher.id,
-              email: ctx.user!.email ? { to: ctx.user!.email, subject: "ALTUSplace — تذكرة الوصول الذكي", ...buildEmailContent("تذكرة الوصول الذكي جاهزة / Voucher prêt", renterMessage, voucherUrl) } : undefined,
+              email: ctx.user!.email ? { to: ctx.user!.email, subject: "ALTUSplace — تذكرة الوصول الذكي", ...buildEmailContent("تذكرة الوصول الذكي جاهزة / Voucher prêt / Voucher ready", renterMessage, voucherUrl) } : undefined,
             });
             if (detail.ownerId !== booking.renterId) {
               await safeNotifyUser({
                 userId: detail.ownerId,
                 type: "voucher_issued",
-                title: "دفع جديد وتجهيز الخدمة / Paiement reçu",
+                title: "دفع جديد وتجهيز الخدمة / Paiement reçu / Payment received",
                 message: ownerMessage,
                 href: "/host",
                 entityType: "booking",
                 entityId: booking.id,
-                email: detail.ownerEmail ? { to: detail.ownerEmail, subject: "ALTUSplace — دفع حجز جديد", ...buildEmailContent("دفع جديد وتجهيز الخدمة / Paiement reçu", ownerMessage, `${requestOrigin}/host`) } : undefined,
+                email: detail.ownerEmail ? { to: detail.ownerEmail, subject: "ALTUSplace — دفع حجز جديد", ...buildEmailContent("دفع جديد وتجهيز الخدمة / Paiement reçu / Payment received", ownerMessage, `${requestOrigin}/host`) } : undefined,
               });
             }
           }
@@ -4141,8 +4149,8 @@ export const appRouter = router({
         });
         await alertAdmins({
           type: "system",
-          title: "طلب تأمين / Lead request",
-          message: `الاسم: ${input.name}\nالهاتف: ${canonicalPhone}\nالمطلوب: ${input.carModel}\nالمدينة: ${input.city}`,
+          title: "طلب تأمين / Demande de contact / Lead request",
+          message: `الاسم: ${input.name}\nالهاتف: ${canonicalPhone}\nالمطلوب: ${input.carModel}\nالمدينة: ${input.city}\nNom : ${input.name}\nTéléphone : ${canonicalPhone}\nDemande : ${input.carModel}\nVille : ${input.city}\nName: ${input.name}\nPhone: ${canonicalPhone}\nRequested: ${input.carModel}\nCity: ${input.city}`,
           entityType: "lead_request",
           dedupeKey: `lead:${canonicalPhone}`,
         });

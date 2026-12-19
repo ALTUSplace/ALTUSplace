@@ -272,8 +272,8 @@ export function registerPartnerApplicationRoutes(app: Express) {
 
       await alertAdmins({
         type: "system",
-        title: "طلب شريك جديد بانتظار المراجعة / Nouvelle demande de partenaire",
-        message: `طلب «${type === "car_rental" ? "كراء السيارات" : "وكالة عقارية"}» من «${storedName}» — ${storedCity} — ${email} — ${normalizedPhone}.`,
+        title: "طلب شريك جديد بانتظار المراجعة / Nouvelle demande de partenaire / New partner application",
+        message: `طلب «${type === "car_rental" ? "كراء السيارات" : "وكالة عقارية"}» من «${storedName}» — ${storedCity} — ${email} — ${normalizedPhone}.\nDemande «${type === "car_rental" ? "location de voitures" : "agence immobilière"}» de «${storedName}» — ${storedCity} — ${email} — ${normalizedPhone}.\nApplication «${type === "car_rental" ? "car rental" : "real estate agency"}» from «${storedName}» — ${storedCity} — ${email} — ${normalizedPhone}.`,
         href: "/admin",
         entityType: "partner_application",
         entityId: applicationId,

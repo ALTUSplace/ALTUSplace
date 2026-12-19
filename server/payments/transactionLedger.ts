@@ -163,7 +163,7 @@ async function settlePaymentSideEffects(db: Db, transactionId: string, bookingId
       await safeNotifyUser({
         userId: booking.renterId,
         type: "voucher_issued",
-        title: "تذكرة الوصول الذكي جاهزة / Voucher prêt",
+        title: "تذكرة الوصول الذكي جاهزة / Voucher prêt / Voucher ready",
         message: renterMessage,
         href: `/voucher/${code}`,
         entityType: "voucher",
@@ -173,7 +173,7 @@ async function settlePaymentSideEffects(db: Db, transactionId: string, bookingId
         await safeNotifyUser({
           userId: detail.ownerId,
           type: "voucher_issued",
-          title: "دفع جديد وتجهيز الخدمة / Paiement reçu",
+          title: "دفع جديد وتجهيز الخدمة / Paiement reçu / Payment received",
           message: ownerMessage,
           href: "/host",
           entityType: "booking",
