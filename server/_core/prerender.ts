@@ -100,17 +100,17 @@ const DEFAULT_TITLE = "كراء السيارات والعقارات في الم�
 const DEFAULT_DESCRIPTION =
   "احجز سيارات وعقارات للكراء في المغرب بضمان المنصة ودفع آمن: أسعار واضحة ووكالات محلية موثوقة.";
 
-const BESPOKE_LOCATIONS: Record<string, { title: string; description: string }> = {
-  "marrakech-car-rental": {
-    title: "كراء السيارات في مراكش | ALTUSplace",
-    description: "اكتشف سيارات موثوقة للكراء في مراكش، قرب المدينة القديمة، كليز والمطار.",
-  },
-  "mohammed-v-airport-car-rental": {
-    title: "كراء السيارات في مطار محمد الخامس | ALTUSplace",
-    description: "احجز سيارة عند الوصول إلى مطار محمد الخامس واستلمها بسهولة من شركاء ALTUSplace.",
-  },
-};
-
+/**
+ * Two hand-written city pages that are not cities: `/city/marrakech-car-rental`
+ * and `/city/mohammed-v-airport-car-rental`.
+ *
+ * They carry their own copy blocks in `client/src/data/cityPageCopy.json`, the
+ * same ones the client page and the build-time renderer read, so the URL
+ * segment is all this list needs to hold. It used to hold a second title and a
+ * second description written by hand here, which is how the crawler ended up
+ * with a different title from the browser for the same page.
+ */
+const BESPOKE_CITY_SLUGS = new Set(["marrakech-car-rental", "mohammed-v-airport-car-rental"]);
 /** Public legal pages (French slugs, Arabic content) — crawlers get real metadata. */
 const LEGAL_PAGES: Record<string, { title: string; description: string }> = {
   "/conditions-utilisation": {
@@ -485,18 +485,20 @@ export async function resolveRouteMetadata(pathname: string, origin: string = SE
 
   const cityMatch = path.match(/^\/(?:city|locations)\/([^/]+)$/);
   if (cityMatch) {
-    const bespoke = BESPOKE_LOCATIONS[cityMatch[1]];
-    if (bespoke) {
-      // These two pages are written by hand, and the build-time renderer
-      // (scripts/prerender.mjs) gives them a full body from the same copy file
-      // the city branch reads. This branch used to stop at title and
-      // description, so a crawler got a titled shell with nothing in it while a
-      // browser got the real page.
+    if (BESPOKE_CITY_SLUGS.has(cityMatch[1])) {
+      // The copy block writes this page: the same title, description and body
+      // the client page and the build-time renderer use, so a browser and a
+      // crawler cannot disagree about it.
       const bespokeBlock = cityPageCopyFor(cityMatch[1])?.ar;
       return {
         ...base,
-        ...bespoke,
-        ...(bespokeBlock ? { bodyHtml: renderCopyBody(bespokeBlock) } : {}),
+        ...(bespokeBlock
+          ? {
+              title: `${bespokeBlock.title} | ALTUSplace`,
+              description: bespokeBlock.intro,
+              bodyHtml: renderCopyBody(bespokeBlock),
+            }
+          : {}),
       };
     }
     const city = cityFromSlug(cityMatch[1]);
