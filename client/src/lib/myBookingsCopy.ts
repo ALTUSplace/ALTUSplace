@@ -38,6 +38,10 @@ type Block = {
   invoicePdf: string;
   messageOther: string;
   support: string;
+  cancelBooking: string;
+  cancelConfirm: string;
+  cancelDone: string;
+  cancelRefused: string;
   invoicesLoading: string;
   invoicesError: string;
   footerNote: string;
@@ -71,6 +75,10 @@ const ar: Block = {
   invoicePdf: "الفاتورة PDF",
   messageOther: "مراسلة الطرف الآخر",
   support: "الدعم",
+  cancelBooking: "إلغاء الحجز",
+  cancelConfirm: "واش بصح بغيت تلغي هاد الحجز؟ ما يمكنش ترجع فيه من هنا.",
+  cancelDone: "تلغى الحجز، وتم إخبار الوكالة.",
+  cancelRefused: "ما قدرناش نلغيو الحجز. عاود المحاولة ولا تواصل مع الدعم.",
   invoicesLoading: "جاري تحميل الفواتير...",
   invoicesError: "تعذر تحميل الفواتير؛ يمكنك إعادة المحاولة من صفحة الملف الشخصي.",
   footerNote: "الفواتير مستخرجة من قاعدة البيانات، وعقود الكراء نماذج تقنية يجب مراجعتها من طرف مهني قانوني مغربي قبل التوقيع.",
@@ -104,6 +112,10 @@ const fr: Block = {
   invoicePdf: "Facture PDF",
   messageOther: "Contacter l'autre partie",
   support: "Assistance",
+  cancelBooking: "Annuler la réservation",
+  cancelConfirm: "Voulez-vous vraiment annuler cette réservation ? Cette action ne peut pas être défaite ici.",
+  cancelDone: "Réservation annulée, l'agence a été prévenue.",
+  cancelRefused: "L'annulation n'a pas abouti. Réessayez ou contactez l'assistance.",
   invoicesLoading: "Chargement des factures...",
   invoicesError: "Impossible de charger les factures ; réessayez depuis la page de votre profil.",
   footerNote: "Les factures proviennent de la base de données, et les contrats de location sont des modèles techniques à faire vérifier par un professionnel du droit marocain avant signature.",
@@ -137,6 +149,10 @@ const en: Block = {
   invoicePdf: "Invoice PDF",
   messageOther: "Message the other party",
   support: "Support",
+  cancelBooking: "Cancel booking",
+  cancelConfirm: "Cancel this booking? This cannot be undone here.",
+  cancelDone: "Booking cancelled, the agency has been told.",
+  cancelRefused: "The cancellation did not go through. Try again or contact support.",
   invoicesLoading: "Loading invoices...",
   invoicesError: "Could not load the invoices; try again from your profile page.",
   footerNote: "Invoices come from the database, and rental contracts are technical templates that a Moroccan legal professional should review before signing.",
