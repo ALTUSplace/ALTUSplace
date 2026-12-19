@@ -3,6 +3,7 @@ import { useBreadcrumbLabel } from "@/lib/breadcrumbLabel";
 import { localizeTaxonomyValue } from "@/lib/i18n/taxonomy";
 import { Link, useRoute, useLocation, useSearch } from 'wouter';
 import { Button } from '@/components/ui/button';
+import NotFound from '@/pages/NotFound';
 import { Star, ShieldCheck, Users, Car as CarIcon, Fuel, MapPin, MessageCircle, CheckCircle2, Calendar, ChevronRight, Share2, Copy, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { trpc } from '@/lib/trpc';
@@ -422,14 +423,23 @@ export default function CarDetails() {
     );
   }
 
-  if (!car) {
+  // Two different things that used to share one message: a load that failed, and
+  // a listing that simply is not there. The query resolves to null for an id that
+  // does not exist or is not public, so that case is the site's own 404 - the same
+  // page an unknown URL gets - and the error text stays for a real failure.
+  if (listingQuery.isError) {
     return (
       <div dir={direction} className="min-h-screen flex flex-col gap-4 items-center justify-center bg-bg-page text-ink-primary">
         <p>{t("listingsLoadError")}</p>
         <p className="text-sm text-ink-secondary">{copy.listingUnavailable}</p>
-        <Button onClick={() => setLocation('/search')}>{t("back")}</Button>
+        <Button onClick={() => void listingQuery.refetch()}>{t("retry")}</Button>
+        <Button variant="outline" onClick={() => setLocation('/search')}>{t("back")}</Button>
       </div>
     );
+  }
+
+  if (!car) {
+    return <NotFound />;
   }
 
   const daysCount = calculateRentalDays(startDate, endDate) || 1;

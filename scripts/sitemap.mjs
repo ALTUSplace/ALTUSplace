@@ -1,10 +1,11 @@
 /**
  * Deterministic build-time sitemap generator.
  *
- * Writes a sitemap index (`sitemap.xml`) plus two static sub-sitemaps
+ * Writes two static sub-sitemaps
  * (`sitemap-static.xml`, `sitemap-cities.xml`) into `client/public`, copied to
- * `dist/public` by Vite. Dynamic listings/companies sub-sitemaps are served at
- * runtime by `server/_core/sitemap.ts` (`/api/sitemap-*.xml`).
+ * `dist/public` by Vite. Dynamic listings/companies sub-sitemaps and the
+ * index itself (`/sitemap.xml`) are served at runtime by `server/_core/sitemap.ts`,
+ * because only the database knows whether a child has anything in it.
  *
  * Deterministic: a fixed route list in a fixed order, and no `lastmod` is
  * emitted (no wall-clock timestamps), so the output is byte-stable across
@@ -17,7 +18,6 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
-  buildSitemapIndexXml,
   buildStaticSitemap,
   buildCitiesSitemap,
   buildRobotsTxt,
@@ -49,7 +49,6 @@ function resolveSiteUrl() {
 function main() {
   const siteUrl = resolveSiteUrl();
   mkdirSync(PUBLIC_DIR, { recursive: true });
-  writeFileSync(resolve(PUBLIC_DIR, "sitemap.xml"), buildSitemapIndexXml(siteUrl), "utf8");
   writeFileSync(resolve(PUBLIC_DIR, "sitemap-static.xml"), buildStaticSitemap(siteUrl), "utf8");
   writeFileSync(resolve(PUBLIC_DIR, "sitemap-cities.xml"), buildCitiesSitemap(siteUrl, CITY_SLUGS), "utf8");
   // robots.txt is generated, not tracked: its Sitemap line must name the same
