@@ -25,7 +25,8 @@ import NotFound from "@/pages/NotFound";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { trpc } from "@/lib/trpc";
 import { StoredValue } from "@/components/StoredValue";
-import { formatAmount, formatDate, formatIsoDate } from "@/lib/format";
+import { formatAmount, formatDate } from "@/lib/format";
+import DateInputDMY from "@/components/ui/DateInputDMY";
 import { calculateRentalDays, calculateRentalSubtotal, formatPriceAmount, hasValidPrice, PRICE_UNIT_LABEL_KEY, resolvePriceUnit } from "@/lib/pricing";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { listingStatusLabel, officeTypeLabel, propertyTypeLabel, rentalPeriodLabel } from "@/lib/listingLabels";
@@ -540,35 +541,30 @@ export default function PropertyDetailWithVideo() {
           <label htmlFor="booking-start" className="text-xs font-semibold text-ink-secondary">
             {language === "fr" ? "Début" : language === "en" ? "Start" : "البداية"}
           </label>
-          <input
+          {/* The same field the car page uses. A native date input renders in the
+              BROWSER's locale, not the page's, so an en-US browser showed
+              12/20/2026 on an Arabic page; the site's dd/mm/yyyy field is one
+              control for both pages and one format for every browser. */}
+          <DateInputDMY
             id="booking-start"
-            type="date"
+            ariaLabel={language === "fr" ? "Début" : language === "en" ? "Start" : "البداية"}
             value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
+            onChange={setStartDate}
             className="w-full rounded-xl border border-border-default bg-bg-muted px-3 py-2 text-sm text-ink-primary focus:border-accent-clay focus:outline-none"
           />
-          {/* Deliberate limitation, recorded: a native date input renders its
-              value in the BROWSER's UI locale, not the page's - an en-US browser
-              shows 12/20/2026 on an Arabic or French page, and no formatter can
-              change that. Replacing the control with a hand-written text field
-              would trade a cosmetic order difference for date parsing and
-              validation written by hand, which breaks bookings in one browser at
-              a time. So the control keeps its native rendering and the page says
-              the date itself, in its own language, underneath. */}
-          <p className="text-[11px] font-semibold text-ink-tertiary">{formatIsoDate(startDate, language)}</p>
         </div>
         <div className="space-y-1">
           <label htmlFor="booking-end" className="text-xs font-semibold text-ink-secondary">
             {language === "fr" ? "Fin" : language === "en" ? "End" : "النهاية"}
           </label>
-          <input
+          <DateInputDMY
             id="booking-end"
-            type="date"
+            ariaLabel={language === "fr" ? "Fin" : language === "en" ? "End" : "النهاية"}
             value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
+            min={startDate}
+            onChange={setEndDate}
             className="w-full rounded-xl border border-border-default bg-bg-muted px-3 py-2 text-sm text-ink-primary focus:border-accent-clay focus:outline-none"
           />
-          <p className="text-[11px] font-semibold text-ink-tertiary">{formatIsoDate(endDate, language)}</p>
         </div>
       </div>
       <div className="flex items-center justify-between text-sm">
