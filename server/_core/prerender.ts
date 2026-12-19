@@ -328,7 +328,7 @@ const BRAND_ONLY_TITLE = "ALTUSplace";
 
 const DEFAULT_TITLE = "كراء السيارات والعقارات في المغرب | ALTUSplace";
 const DEFAULT_DESCRIPTION =
-  "احجز سيارات وعقارات للكراء في المغرب بضمان المنصة ودفع آمن: أسعار واضحة ووكالات محلية موثوقة.";
+  "كراء السيارات والعقارات في المغرب من وكالات محلية: ALTUSplace وسيط بين الوكالات والزبائن، والدفع مباشرة مع الوكالة.";
 
 /**
  * Two hand-written city pages that are not cities: `/city/marrakech-car-rental`
@@ -541,8 +541,8 @@ export async function listingMetadata(id: number, origin: string): Promise<Route
     const description =
       listing.description ||
       (isCar
-        ? `استأجر ${listing.title} في ${listing.city} بسعر ${priceLabel} عبر ALTUSplace مع دفع آمن وتأمين شامل.`
-        : `${listing.propertyType || "شقة"} للكراء في ${listing.city} بسعر ${priceLabel} عبر ALTUSplace مع دفع آمن.`);
+        ? `استأجر ${listing.title} في ${listing.city} بسعر ${priceLabel} عبر ALTUSplace، والدفع مباشرة مع الوكالة.`
+        : `${listing.propertyType || "شقة"} للكراء في ${listing.city} بسعر ${priceLabel} عبر ALTUSplace، والدفع مباشرة مع الوكالة.`);
     const cityFr = cityLabelFr(listing.city);
     const ratings = await ratingSummary(db, id);
 

@@ -54,7 +54,7 @@ describe("GET / public routing boundary", () => {
     const html = await response.text();
     // Homepage listing/marketplace document markers.
     expect(html).toContain("كراء السيارات والعقارات في المغرب");
-    expect(html).toContain("احجز سيارات وعقارات للكراء في المغرب");
+    expect(html).toContain("الدفع مباشرة مع الوكالة");
     expect(html).toContain('id="root"');
     expect(html).toContain('name="robots" content="index, follow');
     // No owner-login form markers anywhere in the home document.
