@@ -43,6 +43,14 @@ const DEFAULT_GLOBAL_SETTINGS: CommissionSettings = {
  * (Terms: «لا عمولة على الحجوزات، ولا رسوم اشتراك»). Those rows stay in the
  * database, dormant: flip this flag to charge commission again, with no
  * migration and no data change.
+ *
+ * Before you flip it: the published terms promise 0% by number. Since
+ * 2026-12-19 `legal/conditions-utilisation.md` reads «العمولة 0% على الحجوزات» /
+ * "commission de 0 %" / "0% commission", in all three languages, and the
+ * partner-facing pages say the same. Turning this flag on charges the resolved
+ * tier — bronze 1000 bps, and all thirteen current users are bronze — so it
+ * makes the terms false the moment it deploys, with nothing in the data to
+ * review first. Change the terms in the same commit or do not flip it.
  */
 export const PLATFORM_COMMISSION_ENABLED = false;
 

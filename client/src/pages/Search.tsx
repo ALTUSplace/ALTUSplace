@@ -26,6 +26,7 @@ import { useSEO } from '@/lib/seo';
 import { filterMarketplaceListings } from '@/lib/listingFilters';
 import { formatPriceAmount, PRICE_UNIT_LABEL_KEY } from '@/lib/pricing';
 import { scrollToPageTop } from '@/lib/scroll';
+import { searchCopy } from "@/lib/searchCopy";
 
 // Loaded lazily, not statically: MapboxSearchMap renders the clustered map and,
 // on mount, pulls in the ~1.9 MB mapbox-gl module plus its stylesheet. It is
@@ -36,23 +37,6 @@ const MapboxSearchMap = lazy(() => import('@/components/MapboxSearchMap'));
 
 const listingRoute = (item: ListingItem) => (item.type === 'property' ? `/property/${item.id}` : `/car/${item.id}`);
 
-/** Route metadata per language — English used to inherit the Arabic title. */
-const SEARCH_SEO: Record<'ar' | 'fr' | 'en', { title: string; description: string }> = {
-  ar: {
-    title: 'كراء السيارات والعقارات في المغرب',
-    description: 'قارن عروض كراء السيارات والعقارات في جميع مدن المغرب بأسعار واضحة وحجز آمن عبر الإنترنت.',
-  },
-  fr: {
-    title: 'Location de voitures et immobilier au Maroc',
-    description:
-      'Comparez les voitures et biens à louer dans toutes les villes du Maroc, avec prix transparents et réservation en ligne sécurisée.',
-  },
-  en: {
-    title: 'Car and property rental in Morocco',
-    description:
-      'Compare cars and properties to rent in every Moroccan city, with transparent prices and secure online booking.',
-  },
-};
 
 /**
  * The results line reads "12 offres disponibles", not "Résultat(s) : 12
@@ -119,7 +103,7 @@ export default function Search() {
   // Localized amount + unit, or "price on request" when the price is not
   // publishable. Consumers render this instead of mixing priceUnit/unitLabel.
   const priceText = (item: MappedListingItem) =>
-    item.priceOnRequest ? t('priceOnRequest') : `${formatPriceAmount(item.pricePerUnit)} ${t(PRICE_UNIT_LABEL_KEY[item.priceUnit])}`;
+    item.priceOnRequest ? t('priceOnRequest') : `${formatPriceAmount(item.pricePerUnit, language)} ${t(PRICE_UNIT_LABEL_KEY[item.priceUnit])}`;
 
   // ميزة العرض السريع (Quick View Modal)
   const [quickViewItem, setQuickViewItem] = useState<MappedListingItem | null>(null);
@@ -263,8 +247,8 @@ export default function Search() {
   const resultsEmpty = !listingsQuery.isLoading && !listingsQuery.error && filteredListings.length === 0;
   const isThinSearch = hasActiveFilters || resultsEmpty;
   useSEO({
-    title: SEARCH_SEO[language].title,
-    description: SEARCH_SEO[language].description,
+    title: searchCopy(language).title,
+    description: searchCopy(language).description,
     path: '/search',
     canonicalPath: '/search',
     language,

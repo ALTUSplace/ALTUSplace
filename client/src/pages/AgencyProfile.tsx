@@ -255,13 +255,13 @@ export default function AgencyProfile() {
                         <p className="text-sm font-bold text-ink-primary">{listing.title}</p>
                         <p className="text-xs font-black text-accent-clay">
                           {isProperty && monthly > 0
-                            ? `${formatPriceAmount(monthly)} ${copy.perMonth}`
-                            : `${formatPriceAmount(listing.pricePerDay)} ${copy.perDay}`}
+                            ? `${formatPriceAmount(monthly, language)} ${copy.perMonth}`
+                            : `${formatPriceAmount(listing.pricePerDay, language)} ${copy.perDay}`}
                         </p>
                         {!isProperty ? (
                           <p className="text-[10px] text-ink-secondary">
                             {listing.depositAmount != null
-                              ? `الضمان: ${formatPriceAmount(Number(listing.depositAmount))} MAD`
+                              ? `الضمان: ${formatPriceAmount(Number(listing.depositAmount), language)} MAD`
                               : null}
                           </p>
                         ) : null}

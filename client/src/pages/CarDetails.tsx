@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useBreadcrumbLabel } from "@/lib/breadcrumbLabel";
 import { localizeTaxonomyValue } from "@/lib/i18n/taxonomy";
+import { formatDate } from "@/lib/format";
 import { Link, useRoute, useLocation, useSearch } from 'wouter';
 import { Button } from '@/components/ui/button';
+import NotFound from '@/pages/NotFound';
 import { Star, ShieldCheck, Users, Car as CarIcon, Fuel, MapPin, MessageCircle, CheckCircle2, Calendar, ChevronRight, Share2, Copy, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { trpc } from '@/lib/trpc';
 import { LISTINGS } from '@/data/altusplace';
 import { OptimizedImage } from '@/components/OptimizedImage';
+import { StoredValue } from '@/components/StoredValue';
 import { getLocaleForLanguage, useLanguage } from '@/contexts/LanguageContext';
 import { useSEO, SITE_URL, serializeJsonLd } from '@/lib/seo';
 import { trackEvent } from '@/lib/analytics';
@@ -335,7 +338,7 @@ export default function CarDetails() {
     : `ALTUSplace | ${copy.seoDefaultTitle}`;
   const seoDescription = car
     ? hasValidPrice(car.pricePerDay)
-      ? copy.seoDescriptionWithPrice(car.name, car.cityName, formatPriceAmount(Number(car.pricePerDay)), t("madPerDay"))
+      ? copy.seoDescriptionWithPrice(car.name, car.cityName, formatPriceAmount(Number(car.pricePerDay), language), t("madPerDay"))
       : copy.seoDescription(car.name, car.cityName)
     : copy.seoDefaultDescription;
   useSEO({
@@ -422,14 +425,23 @@ export default function CarDetails() {
     );
   }
 
-  if (!car) {
+  // Two different things that used to share one message: a load that failed, and
+  // a listing that simply is not there. The query resolves to null for an id that
+  // does not exist or is not public, so that case is the site's own 404 - the same
+  // page an unknown URL gets - and the error text stays for a real failure.
+  if (listingQuery.isError) {
     return (
       <div dir={direction} className="min-h-screen flex flex-col gap-4 items-center justify-center bg-bg-page text-ink-primary">
         <p>{t("listingsLoadError")}</p>
         <p className="text-sm text-ink-secondary">{copy.listingUnavailable}</p>
-        <Button onClick={() => setLocation('/search')}>{t("back")}</Button>
+        <Button onClick={() => void listingQuery.refetch()}>{t("retry")}</Button>
+        <Button variant="outline" onClick={() => setLocation('/search')}>{t("back")}</Button>
       </div>
     );
+  }
+
+  if (!car) {
+    return <NotFound />;
   }
 
   const daysCount = calculateRentalDays(startDate, endDate) || 1;
@@ -514,7 +526,7 @@ export default function CarDetails() {
     "image": galleryImages,
     "description": car.features
       ? car.features.join(', ')
-      : copy.carSchemaDescription(car.name, car.cityName, hasValidPrice(car.pricePerDay) ? formatPriceAmount(Number(car.pricePerDay)) : undefined, t("madPerDay")),
+      : copy.carSchemaDescription(car.name, car.cityName, hasValidPrice(car.pricePerDay) ? formatPriceAmount(Number(car.pricePerDay), language) : undefined, t("madPerDay")),
     "brand": {
       "@type": "Brand",
       "name": car.brand
@@ -630,7 +642,7 @@ export default function CarDetails() {
                     {providerVerified && <PartnerVerifiedBadge />}
                     {isDemo && <DemoListingBadge />}
                   </div>
-                  <h1 className="text-3xl font-black text-ink-primary">{car.name}</h1>
+                  <h1 className="text-3xl font-black text-ink-primary"><StoredValue value={car.name} language={language} /></h1>
                   <p className="text-ink-secondary text-sm leading-relaxed">{copy.carSummary}</p>
                 </div>
 
@@ -671,12 +683,12 @@ export default function CarDetails() {
                   <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="bg-bg-muted border border-border-subtle px-4 py-3 rounded-2xl">
                       <dt className="text-[10px] text-ink-tertiary">{copy.termsDeposit}</dt>
-                      <dd className="text-xs font-bold text-ink-primary">{formatPriceAmount(terms.deposit)} MAD</dd>
+                      <dd className="text-xs font-bold text-ink-primary">{formatPriceAmount(terms.deposit, language)} MAD</dd>
                       <dd className="mt-0.5 text-[10px] leading-relaxed text-ink-secondary">{copy.termsDepositNote}</dd>
                     </div>
                     <div className="bg-bg-muted border border-border-subtle px-4 py-3 rounded-2xl">
                       <dt className="text-[10px] text-ink-tertiary">{copy.termsFranchise}</dt>
-                      <dd className="text-xs font-bold text-ink-primary">{formatPriceAmount(terms.franchise)} MAD</dd>
+                      <dd className="text-xs font-bold text-ink-primary">{formatPriceAmount(terms.franchise, language)} MAD</dd>
                       <dd className="mt-0.5 text-[10px] leading-relaxed text-ink-secondary">{copy.termsFranchiseNote}</dd>
                     </div>
                     <div className="bg-bg-muted border border-border-subtle px-4 py-3 rounded-2xl">
@@ -793,7 +805,7 @@ export default function CarDetails() {
                               </span>
                             )}
                           </span>
-                          <span className="text-xs text-ink-secondary">{new Date(rev.createdAt).toLocaleDateString(locale)}</span>
+                          <span className="text-xs text-ink-secondary">{formatDate(rev.createdAt, language)}</span>
                         </div>
                         <div className="flex items-center gap-1 text-accent-amber">
                           {Array.from({ length: rev.rating }).map((_, i) => (
@@ -887,7 +899,7 @@ export default function CarDetails() {
                     <p className="text-[10px] text-ink-secondary">{BABY_SEAT_FEE_PER_DAY} {t("madPerDay")}</p>
                   </div>
                 </div>
-                <span className="text-xs font-black text-accent-clay">{babySeatPrice > 0 ? `${formatPriceAmount(babySeatPrice)} MAD` : ""}</span>
+                <span className="text-xs font-black text-accent-clay">{babySeatPrice > 0 ? `${formatPriceAmount(babySeatPrice, language)} MAD` : ""}</span>
               </button>
               <p className="text-[10px] text-ink-secondary text-center pt-1 border-t border-border-subtle">
                 {copy.addOnsNote}

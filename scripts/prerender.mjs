@@ -18,8 +18,21 @@
  * still passes. Only head metadata tags are swapped.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { transformSync } from "esbuild";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
+// The route copy and its renderer, loaded straight from the shared TypeScript
+// module the client and the runtime prerenderer use. Node strips the types, so
+// there is no second copy of this text and no build step in between. The module
+// imports nothing itself, which is what makes this work.
+import {
+  ROUTE_LOCALES,
+  ROUTE_PAGES,
+  renderRouteBody,
+  routeAlternates,
+  routeCopyFor,
+  routePathFor,
+} from "../shared/routes/routePages.ts";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const PUBLIC_DIR = resolve(ROOT, "dist", "public");
@@ -67,6 +80,82 @@ function escapeHtml(value) {
  * crawler path, and a change to one of the two proves nothing about the other.
  */
 const CITY_COPY = JSON.parse(readFileSync(resolve(ROOT, "client", "src", "data", "cityPageCopy.json"), "utf8"));
+// The blog copy lives in a TypeScript module so the server bundle never has to
+// resolve a JSON import. This script cannot import TypeScript, so it strips the
+// types with esbuild (already a build dependency) and imports the result. Same
+// file, same words, one source.
+const TRANSLATIONS_TS_SOURCE = readFileSync(resolve(ROOT, "shared", "translations.ts"), "utf8");
+const TRANSLATIONS_JS = transformSync(TRANSLATIONS_TS_SOURCE, { loader: "ts", format: "esm" }).code;
+const { getTranslation } = await import(
+  `data:text/javascript;base64,${Buffer.from(TRANSLATIONS_JS, "utf8").toString("base64")}`
+);
+
+const LEGAL_PENDING_JS = transformSync(
+  readFileSync(resolve(ROOT, "shared", "legalPending.ts"), "utf8"),
+  { loader: "ts", format: "esm" },
+).code;
+const { LEGAL_PENDING_TOKEN, LEGAL_STRAY_TOKEN, legalPendingNotice } = await import(
+  `data:text/javascript;base64,${Buffer.from(LEGAL_PENDING_JS, "utf8").toString("base64")}`
+);
+
+// The partner pages' copy, from the two modules the pages themselves import.
+const PARTNER_MODULES = await Promise.all(
+  ["client/src/lib/partnerWithUsCopy.ts", "client/src/lib/partnerApplyCopy.ts"].map(async (relative) => {
+    const code = transformSync(readFileSync(resolve(ROOT, relative), "utf8"), { loader: "ts", format: "esm" }).code;
+    return import(`data:text/javascript;base64,${Buffer.from(code, "utf8").toString("base64")}`);
+  }),
+);
+const { partnerWithUsCopy } = PARTNER_MODULES[0];
+const { partnerApplyCopy } = PARTNER_MODULES[1];
+
+/** The partner pages, rendered from those modules. */
+function renderPartnerWithUsBody() {
+  const copy = partnerWithUsCopy("ar");
+  const list = (items) => `<ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`;
+  const paths = copy.paths
+    .map(
+      (path) =>
+        `<h2>${escapeHtml(path.title)}</h2><p>${escapeHtml(path.subtitle)}</p>${list(path.points)}<p><a href="/become-partner">${escapeHtml(path.cta)}</a></p>`,
+    )
+    .join("");
+  return [
+    `<article><h1>${escapeHtml(copy.h1Line1)} ${escapeHtml(copy.h1Line2)}</h1><p>${escapeHtml(copy.intro)}</p>`,
+    list(copy.chips),
+    `<h2>${escapeHtml(copy.beforeAfterTitle)}</h2>`,
+    `<h3>${escapeHtml(copy.beforeTitle)}</h3>${list(copy.before)}`,
+    `<h3>${escapeHtml(copy.afterTitle)}</h3>${list(copy.after)}`,
+    `<p>${escapeHtml(copy.feeLine)}</p>`,
+    paths,
+    `<p>${escapeHtml(copy.existingAgency)} <a href="/partner/login">${escapeHtml(copy.existingAgencyCta)}</a></p>`,
+    `</article>`,
+  ].join("");
+}
+
+function renderPartnerApplyBody(kind) {
+  const copy = partnerApplyCopy("ar");
+  const title = kind === "car" ? copy.seoTitleCar : copy.seoTitleProperty;
+  return [
+    `<article><h1>${escapeHtml(title)}</h1>`,
+    `<h2>${escapeHtml(copy.introTitle)}</h2><p>${escapeHtml(copy.introBody)}</p>`,
+    `<h2>${escapeHtml(copy.agencySection)}</h2><p>${escapeHtml(copy.requiredHint)}</p>`,
+    `<h2>${escapeHtml(copy.fleetSection)}</h2><p>${escapeHtml(copy.fleetHint)}</p>`,
+    `</article>`,
+  ].join("");
+}
+
+const CITY_SLUGS_JS = transformSync(readFileSync(resolve(ROOT, "shared", "citySlugs.ts"), "utf8"), {
+  loader: "ts",
+  format: "esm",
+}).code;
+const { cityCopySlugFor } = await import(
+  `data:text/javascript;base64,${Buffer.from(CITY_SLUGS_JS, "utf8").toString("base64")}`
+);
+
+const BLOG_TS_SOURCE = readFileSync(resolve(ROOT, "shared", "blogCopy.ts"), "utf8");
+const BLOG_TS_JS = transformSync(BLOG_TS_SOURCE, { loader: "ts", format: "esm" }).code;
+const BLOG = await import(
+  `data:text/javascript;base64,${Buffer.from(BLOG_TS_JS, "utf8").toString("base64")}`
+);
 
 /** The prerendered city marketing pages, Arabic-default copy. */
 const CITIES = [
@@ -75,7 +164,7 @@ const CITIES = [
   { slug: "agadir", ar: "أغادير" },
   { slug: "rabat", ar: "الرباط" },
   // The copy file spells this one `tanger`, the site spells the page `tangier`.
-  { slug: "tangier", ar: "طنجة", copySlug: "tanger" },
+  { slug: "tangier", ar: "طنجة" },
   { slug: "fes", ar: "فاس" },
   // Batch 1 wrote copy for these three and no shell was ever written for them,
   // so they served the generic SPA shell with the site-wide title.
@@ -174,7 +263,16 @@ export function renderCityBody(block) {
 
 /** One route's finished shell: head tags plus, when it has copy, the body. */
 export function buildRouteShell(template, route) {
-  const withHead = template.replace("</head>", `${renderHead(route)}</head>`);
+  // The file is what a browser receives before React runs, so it has to declare
+  // the language of the URL it is served at: a French shell that says lang="ar"
+  // is a French page announced as Arabic until hydration.
+  const localized = route.lang
+    ? template.replace(
+        /<html[^>]*>/i,
+        `<html lang="${escapeHtml(route.lang)}" dir="${escapeHtml(route.dir ?? "ltr")}">`,
+      )
+    : template;
+  const withHead = localized.replace("</head>", `${renderHead(route)}</head>`);
   if (!route.bodyHtml) return withHead;
   return withHead.replace(/<div id="root"><\/div>/, `<div id="root">${route.bodyHtml}</div>`);
 }
@@ -288,6 +386,7 @@ const STATIC_ROUTES = [
     file: "index.html",
     title: "كراء السيارات والعقارات في المغرب | ALTUSplace",
     description: "احجز سيارات وعقارات للكراء في المغرب بضمان المنصة ودفع آمن: أسعار واضحة ووكالات محلية موثوقة.",
+    bodyHtml: renderHomeBody(),
     jsonLd: websiteJsonLd(),
   },
   {
@@ -315,25 +414,50 @@ const STATIC_ROUTES = [
     file: "conditions-utilisation/index.html",
     title: "شروط الاستخدام | ALTUSplace",
     description: "شروط وقواعد استخدام منصة ALTUSplace لكراء السيارات والعقارات في المغرب: الحجز، الدفع، الإلغاء، الضمان المالي والتعويضات.",
+    bodyHtml: renderLegalBody(legalDocSource("/conditions-utilisation")),
   },
   {
     path: "/politique-confidentialite",
     file: "politique-confidentialite/index.html",
     title: "سياسة الخصوصية | ALTUSplace",
     description: "كيفية جمع ومعالجة بياناتك الشخصية في ALTUSplace وحماية معلوماتك عند كراء السيارات والعقارات بالمغرب، وفق القانون رقم 09-08.",
+    bodyHtml: renderLegalBody(legalDocSource("/politique-confidentialite")),
   },
   {
     path: "/mentions-legales",
     file: "mentions-legales/index.html",
     title: "الإعلان القانوني | ALTUSplace",
     description: "المعلومات القانونية لمنصة ALTUSplace: الناشر، النشاط، الاستضافة، الملكية الفكرية والقانون المغربي المطبق.",
+    bodyHtml: renderLegalBody(legalDocSource("/mentions-legales")),
   },
   {
     path: "/faq",
     file: "faq/index.html",
     title: "الأسئلة الشائعة | ALTUSplace",
     description: "أجوبة عن شروط الكراء، تأكيد الحجز، الوكالات الشريكة والتواصل مع الدعم فـ ALTUSplace.",
+    bodyHtml: renderLegalBody(legalDocSource("/faq")),
     jsonLd: faqJsonLd(),
+  },
+  {
+    path: "/become-partner",
+    file: "become-partner/index.html",
+    title: withBrand(partnerWithUsCopy("ar").seoTitle),
+    description: partnerWithUsCopy("ar").seoDescription,
+    bodyHtml: renderPartnerWithUsBody(),
+  },
+  {
+    path: "/become-partner/car-rental",
+    file: "become-partner/car-rental/index.html",
+    title: withBrand(partnerApplyCopy("ar").seoTitleCar),
+    description: partnerApplyCopy("ar").seoDescription,
+    bodyHtml: renderPartnerApplyBody("car"),
+  },
+  {
+    path: "/become-partner/real-estate",
+    file: "become-partner/real-estate/index.html",
+    title: withBrand(partnerApplyCopy("ar").seoTitleProperty),
+    description: partnerApplyCopy("ar").seoDescription,
+    bodyHtml: renderPartnerApplyBody("property"),
   },
   {
     path: "/contact",
@@ -350,32 +474,43 @@ const STATIC_ROUTES = [
   {
     path: "/blog",
     file: "blog/index.html",
-    title: "مدونة ALTUSplace | دليل كراء السيارات والاستثمار العقاري في المغرب",
-    description: "أدلة وافية حول كراء السيارات في الدار البيضاء ومراكش وأكادير، نصائح القيادة الآمنة، وفرص الاستثمار العقاري في طنجة.",
+    title: withBrand(BLOG.blogIndexCopyFor("ar").title),
+    description: BLOG.blogIndexCopyFor("ar").description,
+    bodyHtml: renderBlogIndexBody(BLOG.blogIndexCopyFor("ar")),
   },
   {
     path: "/blog/conditions-location-voiture-maroc",
     file: "blog/conditions-location-voiture-maroc/index.html",
-    title: "شروط كراء السيارة فالمغرب: شنو تقرا قبل ما تحجز | ALTUSplace",
-    description:
-      "الضمان، الفرانشيز، الكيلومترات، الوقود، السن وسياسة الإلغاء: شرح بسيط لكل بند فشروط كراء السيارة بالمغرب، وكيفاش تقراه فكل عرض فـ ALTUSplace قبل ما تحجز.",
+    title: withBrand(BLOG.blogPostCopyFor("conditions-location-voiture-maroc", "ar").title),
+    description: BLOG.blogPostCopyFor("conditions-location-voiture-maroc", "ar").description,
+    bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("conditions-location-voiture-maroc", "ar")),
     jsonLd: articleJsonLd(),
   },
   {
     path: "/blog/reserver-voiture-en-ligne-maroc",
     file: "blog/reserver-voiture-en-ligne-maroc/index.html",
-    title: "كيفاش تحجز سيارة أونلاين فالمغرب: الخطوات | ALTUSplace",
-    description:
-      "دليل عملي لخطوات الحجز فـ ALTUSplace: اختيار السيارة والتواريخ، قراية الشروط، رفع الوثائق، التأكيد الفوري ولا طلب الحجز، والضمان اللي كيتخلص عند الوكالة.",
+    title: withBrand(BLOG.blogPostCopyFor("reserver-voiture-en-ligne-maroc", "ar").title),
+    description: BLOG.blogPostCopyFor("reserver-voiture-en-ligne-maroc", "ar").description,
+    bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("reserver-voiture-en-ligne-maroc", "ar")),
     jsonLd: bookingStepsJsonLd(),
   },
   {
     path: "/blog/preparer-agence-location-altusplace",
     file: "blog/preparer-agence-location-altusplace/index.html",
-    title: "شنو خاصك تحضر قبل ما تسجل وكالتك | ALTUSplace",
-    description:
-      "لائحة عملية للوكالة: المعلومات ديال الوكالة، وشنو خاصك لكل سيارة (الثمن، الضمان، الكيلومترات، الوقود، السن، الإلغاء)، وشنو كتلقى فلوحة الوكالة.",
+    title: withBrand(BLOG.blogPostCopyFor("preparer-agence-location-altusplace", "ar").title),
+    description: BLOG.blogPostCopyFor("preparer-agence-location-altusplace", "ar").description,
+    bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("preparer-agence-location-altusplace", "ar")),
     jsonLd: agencyPrepJsonLd(),
+  },
+  {
+    // A browser used to get the homepage title on /about because no shell
+    // existed for it; the crawler path already served this page's own title and
+    // description, and they are copied from there character for character.
+    path: "/about",
+    file: "about/index.html",
+    title: "عن ALTUSplace: منصة كراء السيارات والعقارات في المغرب",
+    description:
+      "ALTUSplace كتجمع وكالات كراء السيارات والعقارات في المغرب في مكان واحد: أسعار واضحة، وكالات محلية، وتواصل مباشر بلا عمولة.",
   },
 ];
 
@@ -390,9 +525,10 @@ const BESPOKE_CITY_ROUTES = [
   {
     path: "/city/marrakech-car-rental",
     file: "city/marrakech-car-rental/index.html",
-    title: "كراء السيارات في مراكش: أسعار واضحة وحجز آمن | ALTUSplace",
-    description:
-      "اكتشف سيارات موثوقة للكراء في مراكش، قرب المدينة القديمة، كليز والمطار، مع وكالات محلية وأسعار واضحة عبر ALTUSplace.",
+    // The copy file writes this page. A title written here as well is how the
+    // static file and the runtime response ended up disagreeing about it.
+    title: CITY_COPY["marrakech-car-rental"].ar.title,
+    description: CITY_COPY["marrakech-car-rental"].ar.description ?? CITY_COPY["marrakech-car-rental"].ar.intro,
     bodyHtml: renderCityBody(CITY_COPY["marrakech-car-rental"].ar),
     jsonLd: cityJsonLd({
       slug: "marrakech-car-rental",
@@ -403,9 +539,8 @@ const BESPOKE_CITY_ROUTES = [
   {
     path: "/city/mohammed-v-airport-car-rental",
     file: "city/mohammed-v-airport-car-rental/index.html",
-    title: "كراء السيارات في مطار محمد الخامس: استلام سهل | ALTUSplace",
-    description:
-      "احجز سيارة عند الوصول إلى مطار محمد الخامس واستلمها بسهولة من شركاء ALTUSplace، مع أسعار واضحة وحجز آمن.",
+    title: CITY_COPY["mohammed-v-airport-car-rental"].ar.title,
+    description: CITY_COPY["mohammed-v-airport-car-rental"].ar.description ?? CITY_COPY["mohammed-v-airport-car-rental"].ar.intro,
     bodyHtml: renderCityBody(CITY_COPY["mohammed-v-airport-car-rental"].ar),
     jsonLd: cityJsonLd({
       slug: "mohammed-v-airport-car-rental",
@@ -416,11 +551,44 @@ const BESPOKE_CITY_ROUTES = [
   },
 ];
 
+/**
+ * The fifteen route landing pages, one file per language.
+ *
+ * `/route/*` had no shell, so a browser got the generic SPA shell until
+ * hydration and a crawler got the head the edge renderer wrote and an empty
+ * #root. The copy and the body come from the shared module, the same strings
+ * the client page renders and the same renderer the edge path uses.
+ */
+const ROUTE_PAGE_ROUTES = ROUTE_PAGES.flatMap((page) =>
+  ROUTE_LOCALES.map((locale) => {
+    const copy = routeCopyFor(page, locale);
+    // A language with no copy has no page: no shell, no sitemap entry, no
+    // hreflang. The runtime renderer answers it as a 404.
+    if (!copy) return null;
+    const path = routePathFor(page.slug, locale);
+    const alternates = routeAlternates(page.slug);
+    return {
+      path,
+      file: `${path.slice(1)}/index.html`,
+      title: copy.title,
+      description: copy.description,
+      lang: locale,
+      dir: locale === "ar" ? "rtl" : "ltr",
+      alternates,
+      // x-default points at the Arabic page: a visitor with no matching
+      // language lands on the site default, not on whichever URL this is.
+      xDefault: alternates.find((alternate) => alternate.hreflang === "x-default")?.path,
+      bodyHtml: renderRouteBody(page, locale),
+    };
+  }),
+).filter(Boolean);
+
 const ROUTES = [
   ...STATIC_ROUTES,
   ...BESPOKE_CITY_ROUTES,
+  ...ROUTE_PAGE_ROUTES,
   ...CITIES.map((city) => {
-    const copy = CITY_COPY[city.copySlug ?? city.slug]?.ar;
+    const copy = CITY_COPY[cityCopySlugFor(city.slug) ?? city.slug]?.ar;
     return {
     path: `/city/${city.slug}`,
     file: `city/${city.slug}/index.html`,
@@ -433,6 +601,142 @@ const ROUTES = [
     };
   }),
 ];
+
+/** Open Graph locale for a page's language; the site is Moroccan in all three. */
+const OG_LOCALE = { ar: "ar_MA", fr: "fr_MA", en: "en_MA" };
+
+
+/**
+ * The blog, written the same way the runtime renderer writes it.
+ *
+ * Both read `client/src/data/blogCopy.json`, which is the file the pages read,
+ * so a crawler, a browser and the static file show one text.
+ */
+function withBrand(title) {
+  const base = String(title ?? "").trim();
+  const stripped = base.replace(/(?:\s*\|\s*ALTUSplace)+\s*$/, "").trim();
+  return stripped ? `${stripped} | ALTUSplace` : base;
+}
+
+function renderBlogBody(copy) {
+  const blocks = (copy.sections ?? copy.steps ?? copy.blocks ?? [])
+    .map((block) => {
+      const heading = block.heading ?? block.title ?? "";
+      const items = block.items?.length
+        ? `<ul>${block.items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+        : "";
+      const ask = block.ask ? `<p>${escapeHtml(copy.askLabel ?? "")} ${escapeHtml(block.ask)}</p>` : "";
+      return `<h2>${escapeHtml(heading)}</h2><p>${escapeHtml(block.body)}</p>${items}${ask}`;
+    })
+    .join("");
+  const list = (title, items) =>
+    items?.length
+      ? `<h2>${escapeHtml(title ?? "")}</h2><ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+      : "";
+  return [
+    `<article><h1>${escapeHtml(copy.heading)}</h1><p>${escapeHtml(copy.intro)}</p>`,
+    blocks,
+    list(copy.checklistTitle, copy.checklist),
+    list(copy.notesTitle, copy.notes),
+    `<h2>${escapeHtml(copy.ctaTitle)}</h2><p>${escapeHtml(copy.ctaBody)}</p></article>`,
+  ].join("");
+}
+
+/**
+ * The home page, written from the same dictionary the client renders from.
+ *
+ * It served a crawler an empty `#root` until 2026-12-19. Nothing here is new
+ * copy: the headline, the description, the three ways in, the three trust
+ * points and the city names are the page's own strings.
+ */
+/** The markdown legal documents, read from `legal/*.md` directly. */
+function legalDocSource(path) {
+  // Kept inside the function: `STATIC_ROUTES` is evaluated at module load, and a
+  // `const` map declared after it would be in its temporal dead zone.
+  const LEGAL_DOC_FILES = {
+    "/faq": "legal/faq.md",
+    "/conditions-utilisation": "legal/conditions-utilisation.md",
+    "/politique-confidentialite": "legal/politique-confidentialite.md",
+    "/mentions-legales": "legal/mentions-legales.md",
+  };
+  const source = readFileSync(resolve(ROOT, LEGAL_DOC_FILES[path]), "utf8");
+  const parts = source.split(/<!--\s*lang:([a-z]{2})\s*-->/);
+  for (let i = 1; i < parts.length; i += 2) {
+    if (parts[i] === "ar") return parts[i + 1].trim();
+  }
+  throw new Error(`${path}: no Arabic section in ${LEGAL_DOC_FILES[path]}`);
+}
+
+/** The same markdown-to-HTML rule the runtime renderer applies. */
+function renderLegalBody(source) {
+  const inline = (text) =>
+    escapeHtml(text).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  const parts = [];
+  let paragraph = [];
+  const flush = () => {
+    if (paragraph.length) {
+      parts.push(`<p>${inline(paragraph.join(" "))}</p>`);
+      paragraph = [];
+    }
+  };
+  const visible = source.replace(/<!--[\s\S]*?-->/g, "");
+  for (const raw of visible.split(/\r?\n/)) {
+    const trimmed = raw.trim();
+    if (trimmed === LEGAL_PENDING_TOKEN) {
+      flush();
+      parts.push(`<p>${inline(legalPendingNotice("ar"))}</p>`);
+      continue;
+    }
+    const line = trimmed.replace(LEGAL_STRAY_TOKEN, "").trim();
+    if (!line) {
+      flush();
+      continue;
+    }
+    const heading = line.match(/^(#{1,3})\s+(.*)$/);
+    if (heading) {
+      flush();
+      parts.push(`<h${heading[1].length}>${inline(heading[2])}</h${heading[1].length}>`);
+      continue;
+    }
+    paragraph.push(line);
+  }
+  flush();
+  return `<article>${parts.join("")}</article>`;
+}
+
+function renderHomeBody() {
+  const t = (key) => getTranslation("ar", key);
+  const ways = [
+    { heading: "heroCatLuxuryCars", body: "browseCarsAvailable", href: "/search?type=car" },
+    { heading: "heroCatFurnishedApts", body: "browsePropertiesAvailable", href: "/search?type=property" },
+    { heading: "heroCatFamilyVillas", body: "browsePropertiesAvailable", href: "/search?type=property" },
+  ]
+    .map(
+      (way) =>
+        `<h2>${escapeHtml(t(way.heading))}</h2><p><a href="${way.href}">${escapeHtml(t(way.body))}</a></p>`,
+    )
+    .join("");
+  const trust = ["trustTitle1", "trustTitle2", "trustTitle3"]
+    .map((key) => `<h2>${escapeHtml(t(key))}</h2>`)
+    .join("");
+  const cities = CITIES.map(
+    (city) => `<li><a href="/city/${city.slug}">${escapeHtml(city.ar)}</a></li>`,
+  ).join("");
+  return [
+    `<article><h1>${escapeHtml(t("heroHeadline"))}</h1><p>${escapeHtml(t("heroDescription"))}</p>`,
+    ways,
+    trust,
+    `<ul>${cities}</ul>`,
+    `<p><a href="/search">${escapeHtml(t("heroSearchCta"))}</a></p></article>`,
+  ].join("");
+}
+
+function renderBlogIndexBody(copy) {
+  const cards = copy.cards
+    .map((card) => `<h2>${escapeHtml(card.title)}</h2><p>${escapeHtml(card.body)}</p>`)
+    .join("");
+  return `<article><h1>${escapeHtml(copy.h1)}</h1><p>${escapeHtml(copy.intro)}</p>${cards}<p>${escapeHtml(copy.note)}</p></article>`;
+}
 
 function link(rel, href, hreflang) {
   return `<link rel="${rel}"${hreflang ? ` hreflang="${hreflang}"` : ""} href="${escapeHtml(href)}">`;
@@ -475,7 +779,7 @@ export function renderHead(route) {
     og("og:image:height", "630"),
     og("og:image:alt", `ALTUSplace — ${route.title}`),
     og("og:url", canonical),
-    og("og:locale", "ar_MA"),
+    og("og:locale", OG_LOCALE[route.lang] ?? OG_LOCALE.ar),
     `<meta name="twitter:card" content="summary_large_image">`,
     `<meta name="twitter:title" content="${escapeHtml(route.title)}">`,
     `<meta name="twitter:description" content="${escapeHtml(route.description)}">`,
@@ -488,7 +792,7 @@ export function renderHead(route) {
 }
 
 /** Removes every per-route head tag; everything else (fonts, theme script) survives. */
-function stripRouteHeadTemplate(template) {
+export function stripRouteHeadTemplate(template) {
   return template
     .replace(/<title[^>]*>[\s\S]*?<\/title>/gi, "")
     .replace(/<meta\s+name="description"[^>]*>/gi, "")

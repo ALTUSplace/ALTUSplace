@@ -21,8 +21,11 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import NotFound from "@/pages/NotFound";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { trpc } from "@/lib/trpc";
+import { StoredValue } from "@/components/StoredValue";
+import { formatAmount, formatDate, formatIsoDate } from "@/lib/format";
 import { calculateRentalDays, calculateRentalSubtotal, formatPriceAmount, hasValidPrice, PRICE_UNIT_LABEL_KEY, resolvePriceUnit } from "@/lib/pricing";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { listingStatusLabel, officeTypeLabel, propertyTypeLabel, rentalPeriodLabel } from "@/lib/listingLabels";
@@ -333,14 +336,10 @@ export default function PropertyDetailWithVideo() {
     );
   }
 
+  // A property that does not exist is a 404, not a loading failure: the query
+  // above already renders the retry state for a genuine error.
   if (!listing) {
-    return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 px-4 text-center" dir={direction}>
-        <h1 className="text-2xl font-bold text-ink-primary">{t("listingsLoadError")}</h1>
-        <p className="text-ink-secondary">الإعلان المطلوب غير متاح حالياً أو تم إزالته.</p>
-        <Button onClick={() => setLocation("/search")}>{t("back")}</Button>
-      </div>
-    );
+    return <NotFound />;
   }
 
   const schemaType = RESIDENTIAL_SCHEMA_TYPE[String(listing.propertyType ?? "").toLowerCase()] ?? "RealEstateListing";
@@ -548,6 +547,15 @@ export default function PropertyDetailWithVideo() {
             onChange={(e) => setStartDate(e.target.value)}
             className="w-full rounded-xl border border-border-default bg-bg-muted px-3 py-2 text-sm text-ink-primary focus:border-accent-clay focus:outline-none"
           />
+          {/* Deliberate limitation, recorded: a native date input renders its
+              value in the BROWSER's UI locale, not the page's - an en-US browser
+              shows 12/20/2026 on an Arabic or French page, and no formatter can
+              change that. Replacing the control with a hand-written text field
+              would trade a cosmetic order difference for date parsing and
+              validation written by hand, which breaks bookings in one browser at
+              a time. So the control keeps its native rendering and the page says
+              the date itself, in its own language, underneath. */}
+          <p className="text-[11px] font-semibold text-ink-tertiary">{formatIsoDate(startDate, language)}</p>
         </div>
         <div className="space-y-1">
           <label htmlFor="booking-end" className="text-xs font-semibold text-ink-secondary">
@@ -560,13 +568,14 @@ export default function PropertyDetailWithVideo() {
             onChange={(e) => setEndDate(e.target.value)}
             className="w-full rounded-xl border border-border-default bg-bg-muted px-3 py-2 text-sm text-ink-primary focus:border-accent-clay focus:outline-none"
           />
+          <p className="text-[11px] font-semibold text-ink-tertiary">{formatIsoDate(endDate, language)}</p>
         </div>
       </div>
       <div className="flex items-center justify-between text-sm">
         <span className="text-ink-secondary">
           {daysCount} {language === "fr" ? "jours" : language === "en" ? "days" : "أيام"}
         </span>
-        <span className="font-bold text-accent-clay">{totalPrice.toLocaleString("fr-MA")} {language === "fr" ? "MAD" : language === "en" ? "MAD" : "درهم"}</span>
+        <span className="font-bold text-accent-clay">{formatAmount(totalPrice, language)} {language === "fr" ? "MAD" : language === "en" ? "MAD" : "درهم"}</span>
       </div>
       {!rangeBlocked && startDate && endDate && (
         <p className="rounded-xl bg-bg-muted p-3 text-xs font-semibold text-ink-primary">
@@ -611,19 +620,19 @@ export default function PropertyDetailWithVideo() {
         <div className="rounded-2xl bg-bg-muted p-3 text-sm">
           <div className="flex items-center justify-between gap-3">
             <span className="text-ink-secondary">{t("madPerMonth")}</span>
-            <span className="shrink-0 font-semibold text-ink-primary">{formatPriceAmount(monthlyPrice)} {language === "fr" ? "MAD" : language === "en" ? "MAD" : "درهم"}</span>
+            <span className="shrink-0 font-semibold text-ink-primary">{formatPriceAmount(monthlyPrice, language)} {language === "fr" ? "MAD" : language === "en" ? "MAD" : "درهم"}</span>
           </div>
           <div className="mt-1 flex items-center justify-between gap-3">
             <span className="text-ink-secondary">× {months} {language === "fr" ? "mois" : language === "en" ? (months === 1 ? "month" : "months") : months === 1 ? "شهر" : "شهور"}</span>
-            <span className="shrink-0 font-bold text-accent-clay">{formatPriceAmount(monthlyTotal)} {language === "fr" ? "MAD" : language === "en" ? "MAD" : "درهم"}</span>
+            <span className="shrink-0 font-bold text-accent-clay">{formatPriceAmount(monthlyTotal, language)} {language === "fr" ? "MAD" : language === "en" ? "MAD" : "درهم"}</span>
           </div>
         </div>
         <p className="text-center text-xs text-ink-secondary">
           {language === "fr"
-            ? `≈ ${formatPriceAmount(monthlyTotal)} MAD pour ${months} mois — ${t("estimatedTotal").toLowerCase()}`
+            ? `≈ ${formatPriceAmount(monthlyTotal, language)} MAD pour ${months} mois — ${t("estimatedTotal").toLowerCase()}`
             : language === "en"
-              ? `≈ ${formatPriceAmount(monthlyTotal)} MAD for ${months} ${months === 1 ? "month" : "months"} — ${t("estimatedTotal")}`
-              : `≈ ${formatPriceAmount(monthlyTotal)} درهم لـ ${months} شهر — ${t("estimatedTotal")}`}
+              ? `≈ ${formatPriceAmount(monthlyTotal, language)} MAD for ${months} ${months === 1 ? "month" : "months"} — ${t("estimatedTotal")}`
+              : `≈ ${formatPriceAmount(monthlyTotal, language)} درهم لـ ${months} شهر — ${t("estimatedTotal")}`}
         </p>
       </div>
       )}
@@ -729,7 +738,7 @@ export default function PropertyDetailWithVideo() {
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h1 className="text-3xl font-bold text-ink-primary sm:text-4xl lg:text-5xl">{title}</h1>
+            <h1 className="text-3xl font-bold text-ink-primary sm:text-4xl lg:text-5xl"><StoredValue value={title} language={language} /></h1>
             {listing?.providerVerified === true && <PartnerVerifiedBadge />}
             {listing?.isDemo === true && <DemoListingBadge />}
           </div>
@@ -897,7 +906,7 @@ export default function PropertyDetailWithVideo() {
                               )}
                             </span>
                             <span className="shrink-0 text-xs text-ink-secondary">
-                              {new Date(rev.createdAt).toLocaleDateString(language === "fr" ? "fr-MA" : language === "en" ? "en-GB" : "ar-MA")}
+                              {formatDate(rev.createdAt, language)}
                             </span>
                           </div>
                           <div className="flex items-center gap-1 text-accent-amber">
@@ -923,7 +932,7 @@ export default function PropertyDetailWithVideo() {
             <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border-subtle bg-bg-surface px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
               <div className="flex items-baseline gap-1.5">
                 <span className="price-figure text-lg text-ink-primary">
-                  {hasValidPrice(safePrice) ? formatPriceAmount(safePrice) : t("priceOnRequest")}
+                  {hasValidPrice(safePrice) ? formatPriceAmount(safePrice, language) : t("priceOnRequest")}
                 </span>
                 {hasValidPrice(safePrice) && (
                   <span className="text-xs font-medium text-ink-secondary">{unitLabel}</span>
@@ -931,7 +940,7 @@ export default function PropertyDetailWithVideo() {
               </div>
               {supportsMonthly && (
                 <p className="mt-0.5 text-[11px] font-bold text-accent-clay">
-                  {formatPriceAmount(monthlyPrice)} {t("madPerMonth")}
+                  {formatPriceAmount(monthlyPrice, language)} {t("madPerMonth")}
                 </p>
               )}
               {rangeBlocked && (
@@ -988,14 +997,14 @@ export default function PropertyDetailWithVideo() {
             <div className="space-y-4 lg:sticky lg:top-28">
               <div className="rounded-3xl border border-border-subtle bg-bg-surface p-6 shadow-card">
                 <p className="text-2xl font-bold text-ink-primary">
-                  {hasValidPrice(safePrice) ? formatPriceAmount(safePrice) : t("priceOnRequest")}{" "}
+                  {hasValidPrice(safePrice) ? formatPriceAmount(safePrice, language) : t("priceOnRequest")}{" "}
                   {hasValidPrice(safePrice) && (
                     <span className="text-sm font-normal text-ink-secondary">{unitLabel}</span>
                   )}
                 </p>
                 {supportsMonthly && (
                   <p className="mt-1 text-sm font-bold text-accent-clay">
-                    {language === "fr" ? "ou" : language === "en" ? "or" : "أو"} {formatPriceAmount(monthlyPrice)} {t("madPerMonth")}
+                    {language === "fr" ? "ou" : language === "en" ? "or" : "أو"} {formatPriceAmount(monthlyPrice, language)} {t("madPerMonth")}
                   </p>
                 )}
               </div>

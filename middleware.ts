@@ -20,7 +20,14 @@ const BOT_USER_AGENT =
 export const config = {
   // `storage` is excluded too: `/storage/(.*)` rewrites to `/api/index` and
   // extensionless storage keys must never be classified as unknown SPA paths.
-  matcher: "/((?!api|storage|assets|_next/static|_next/image|favicon.ico|.*\\..*).*)",
+  //
+  // The matcher used to skip every path containing a dot (`.*\..*`), which sent
+  // unknown addresses like `/indexnow.txt` and `/.well-known/indexnow` to
+  // vercel.json's `"/(.*)"` rewrite and answered them with the app shell and a
+  // 200. Google reads that as a soft 404 on every typo. Only real files are
+  // skipped now, by extension plus the four root files the site publishes.
+  matcher:
+    "/((?!api|storage|assets|_next/static|_next/image|favicon.ico|robots.txt|manifest.json|google[0-9a-f]+\\.html|[a-f0-9]{32}\\.txt|.*\\.(?:js|mjs|css|map|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|eot|xml|webmanifest|pdf)$).*)",
 };
 
 // Bare, dependency-free 404 document. No inline styles/scripts: the edge
@@ -98,7 +105,20 @@ export default async function middleware(request: Request): Promise<Response | u
   // 4xx (including 404 for missing listings/undeclared paths) must be
   // forwarded so crawlers see the real status. Only degrade to the SPA shell
   // when the prerenderer itself is failing (5xx).
-  if (response.status >= 500) return undefined;
+  //
+  // The degrade is logged, and that log line is the whole point. On 18-19 Dec
+  // the prerenderer answered 502 for every path because its template fetch hit a
+  // rewrite loop, and this branch turned that into a normal-looking shell with no
+  // signal anywhere - a whole day of body patches looked like they had not
+  // shipped. A failing prerenderer must be loud even when the visitor still gets
+  // a page.
+  if (response.status >= 500) {
+    console.error(
+      `[prerender] ${response.status} for ${url.pathname} - serving the SPA shell instead. ` +
+        `The prerenderer is failing; crawlers get no body until it is fixed.`,
+    );
+    return undefined;
+  }
 
   // The prerenderer answers under /api/*, and `vercel.json` marks /api/* noindex.
   // Forwarding that header here made every page on the site noindex to a crawler
@@ -112,7 +132,7 @@ export default async function middleware(request: Request): Promise<Response | u
     status: response.status,
     headers: {
       "content-type": "text/html; charset=utf-8",
-      "cache-control": response.headers.get("cache-control") || "public, max-age=300, s-maxage=3600",
+      "cache-control": response.headers.get("cache-control") || "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
       "x-prerender": "1",
       ...(robots ? { "x-robots-tag": robots } : {}),
     },

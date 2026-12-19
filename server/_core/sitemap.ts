@@ -15,7 +15,17 @@ import { listingOwnerFlags } from "../listingOwnerFlags";
 import { SEO_LISTING_STATUSES } from "../constants/listingStatuses";
 import { isCarCategory } from "../../client/src/lib/categories";
 import { logger } from "./logger";
-import { buildUrlset, normalizeSiteUrl } from "../../shared/sitemap";
+import {
+  buildCitiesSitemap,
+  buildSitemapIndexFromChildren,
+  buildStaticSitemap,
+  buildUrlset,
+  normalizeSiteUrl,
+  CITY_SITEMAP_SLUGS,
+  LISTINGS_SITEMAP_PATH,
+  COMPANIES_SITEMAP_PATH,
+  type SitemapChildCount,
+} from "../../shared/sitemap";
 
 /** Raised when a sitemap could not be built, as opposed to built and empty. */
 export class SitemapBuildError extends Error {}
@@ -23,6 +33,9 @@ export class SitemapBuildError extends Error {}
 export const SEO_SITE_URL = normalizeSiteUrl(process.env.VITE_SITE_URL || "https://altusplace.vercel.app");
 
 const MAX_LISTING_URLS = 5000;
+
+/** A partner agency that owns at least one publicly visible listing. */
+export type SitemapAgencyRow = { id: number; openId?: string | null };
 
 export type SitemapListingRow = {
   id: number;
@@ -85,8 +98,22 @@ export async function buildListingsSitemap(fetcher?: () => Promise<SitemapListin
     throw new SitemapBuildError("listings sitemap query failed");
   }
 
+  const listed = rows.filter((row) => !isDemoSitemapRow(row));
+
+  // An empty sitemap is a normal state for a site with no real inventory yet —
+  // but it should never be a silent one. When the catalogue has public rows and
+  // every one of them is demo, that is a policy outcome worth seeing in the log,
+  // not a query that quietly returned nothing. (A 503 would be worse than an
+  // empty map: Google records errors against the property.)
+  if (rows.length > 0 && listed.length === 0) {
+    logger.warn(
+      "[sitemap] every public listing is demo inventory; the listings sitemap is empty by policy",
+      { publicRows: rows.length },
+    );
+  }
+
   return buildUrlset(
-    rows.filter((row) => !isDemoSitemapRow(row)).map((row) => ({
+    listed.map((row) => ({
       loc: `${SEO_SITE_URL}${isCarCategory(row.category ?? "") ? "/car/" : "/property/"}${row.id}`,
       lastmod: lastmodOf(row.createdAt),
       changefreq: "weekly",
@@ -95,9 +122,88 @@ export async function buildListingsSitemap(fetcher?: () => Promise<SitemapListin
   );
 }
 
-/** Public agency profile pages ship in Phase 2 — keep the sub-sitemap valid. */
-export function buildCompaniesSitemap(): string {
-  return buildUrlset([]);
+/**
+ * The companies sub-sitemap: one URL per agency that has a public page worth
+ * crawling.
+ *
+ * The public page is `/agency/<users.id>` (AgencyProfile), and it is worth
+ * listing only when the agency actually has something on it: at least one
+ * listing in a public status, and not demo inventory, for the same reason the
+ * listings sub-sitemap drops demo rows.
+ *
+ * This shipped as `buildUrlset([])` — a valid, permanently empty document. The
+ * index skips a child with no URLs, so nothing looked broken, while the live
+ * `/api/sitemap-companies.xml` answered empty with three agencies published.
+ * Same class as the rest of this file: one value computed in two places with
+ * nothing making them agree.
+ */
+export async function buildCompaniesSitemap(fetcher?: () => Promise<SitemapAgencyRow[]>): Promise<string> {
+  let rows: SitemapAgencyRow[] = [];
+  try {
+    if (fetcher) {
+      rows = await fetcher();
+    } else {
+      const db = await getDb();
+      if (db) {
+        rows = await db
+          .selectDistinct({ id: users.id, openId: users.openId })
+          .from(users)
+          .innerJoin(listings, eq(listings.ownerId, users.id))
+          .where(inArray(listings.status, SEO_LISTING_STATUSES))
+          .limit(MAX_LISTING_URLS);
+      }
+    }
+  } catch (error) {
+    logger.error("[sitemap] companies query failed", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    throw new SitemapBuildError("companies sitemap query failed");
+  }
+
+  const listed = rows.filter((row) => !listingOwnerFlags({ openId: row.openId ?? null }).isDemo);
+
+  return buildUrlset(
+    listed.map((row) => ({
+      loc: `${SEO_SITE_URL}/agency/${row.id}`,
+      changefreq: "weekly",
+      priority: "0.5",
+    })),
+  );
+}
+
+/** How many URLs a sitemap document carries. */
+export function countSitemapUrls(xml: string): number {
+  return (xml.match(/<loc>/g) ?? []).length;
+}
+
+/**
+ * The children and how many URLs each carries right now.
+ *
+ * This is the one decision the index and the children share: a child is listed
+ * when it answers with at least one `<loc>`. The index used to be written at
+ * build time and always named all four children, so it advertised two empty maps
+ * until the next build - and the first real listing would not have appeared in it
+ * without one.
+ */
+export async function sitemapChildCounts(
+  fetcher?: () => Promise<SitemapListingRow[]>,
+): Promise<SitemapChildCount[]> {
+  return [
+    { path: "/sitemap-static.xml", urlCount: countSitemapUrls(buildStaticSitemap(SEO_SITE_URL)) },
+    {
+      path: "/sitemap-cities.xml",
+      urlCount: countSitemapUrls(buildCitiesSitemap(SEO_SITE_URL, CITY_SITEMAP_SLUGS)),
+    },
+    { path: LISTINGS_SITEMAP_PATH, urlCount: countSitemapUrls(await buildListingsSitemap(fetcher)) },
+    { path: COMPANIES_SITEMAP_PATH, urlCount: countSitemapUrls(await buildCompaniesSitemap()) },
+  ];
+}
+
+/** `/sitemap.xml`, built from the children that actually have entries. */
+export async function buildRuntimeSitemapIndex(
+  fetcher?: () => Promise<SitemapListingRow[]>,
+): Promise<string> {
+  return buildSitemapIndexFromChildren(SEO_SITE_URL, await sitemapChildCounts(fetcher));
 }
 
 function sendXml(res: Response, body: string): void {
@@ -107,11 +213,29 @@ function sendXml(res: Response, body: string): void {
   // kept being advertised for up to 24 hours — and every one of those URLs
   // answers "listing unavailable". One hour bounds that window to the same
   // freshness as the browser cache.
-  res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=3600");
+  // The sitemap is generated from the database on every request, so an hour of
+  // edge cache meant a deleted listing stayed advertised long after the row was
+  // gone (measured: HIT, age 2190s). A minute keeps the crawler close to the
+  // truth without turning the sitemap into a per-view query.
+  res.setHeader("Cache-Control", "public, max-age=60, s-maxage=60, stale-while-revalidate=300");
   res.status(200).send(body);
 }
 
 export function registerSitemapRoutes(app: Express): void {
+  // The index is a route now, not a build artifact: it asks the same question the
+  // children answer, so it cannot advertise a map that answers empty and cannot
+  // miss one that has URLs.
+  app.get("/sitemap.xml", async (_req, res) => {
+    try {
+      sendXml(res, await buildRuntimeSitemapIndex());
+    } catch (error) {
+      logger.error("[sitemap] index route failed", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      res.status(503).type("text/plain").send("sitemap temporarily unavailable");
+    }
+  });
+
   app.get("/api/sitemap-listings.xml", async (_req, res) => {
     try {
       sendXml(res, await buildListingsSitemap());
@@ -124,7 +248,14 @@ export function registerSitemapRoutes(app: Express): void {
       res.status(503).type("text/plain").send("sitemap temporarily unavailable");
     }
   });
-  app.get("/api/sitemap-companies.xml", (_req, res) => {
-    sendXml(res, buildCompaniesSitemap());
+  app.get("/api/sitemap-companies.xml", async (_req, res) => {
+    try {
+      sendXml(res, await buildCompaniesSitemap());
+    } catch (error) {
+      logger.error("[sitemap] companies route failed", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      res.status(503).type("text/plain").send("sitemap temporarily unavailable");
+    }
   });
 }

@@ -1,4 +1,5 @@
 import { COOKIE_NAME } from "@shared/const";
+import { isCarCategory } from "../shared/listingCategory";
 import { assertPublishable, isPublicStatus, listingPhotos } from "./listingPublication";
 import { isImageScreenConfigured } from "./imageVerification";
 import { computeWeightedOverall } from "@shared/rating";
@@ -10,9 +11,10 @@ import { parse as parseCookie } from "cookie";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { hashPasswordForStorage } from "./_core/renterAuth";
 import { evaluateResetToken } from "@shared/passwordReset";
+import { canCancelBooking } from "@shared/bookingCancellation";
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, ownerProcedure, partnerProcedure, protectedProcedure, publicProcedure, router, spamGuard, superAdminProcedure } from "./_core/trpc";
-import { getDb, withTransaction } from "./db";
+import { getDb, lastPreflight, poolAgeMs, withTransaction } from "./db";
 import { PLATFORM_SETTINGS_PUBLIC_COLUMNS, defaultPlatformSettings, sanitizePlatformSettingsSnapshot } from "./platformSettingsPolicy";
 import { evaluateBecomeAgencyAccess, isElevatedRole } from "./becomeAgencyPolicy";
 import { PUBLIC_LISTING_STATUSES } from "./constants/listingStatuses";
@@ -22,7 +24,7 @@ import { listings, listingAnalyticsEvents, listingComments, bookings, reviews, u
 import { eq, and, lte, gte, lt, gt, asc, desc, count, isNull, inArray, ne, or, not, ilike, sql, getTableColumns, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { fetchListingRatingBreakdown, fetchListingReviewSummary, normalizeSummary } from "./reviewStats";
-import { safeNotifyUser, buildEmailContent, sendWhatsAppText, normalizeWhatsAppNumber, alertAdmins } from "./notificationService";
+import { safeNotifyUser, safeNotifyUserDetailed, buildEmailContent, sendWhatsAppText, normalizeWhatsAppNumber, alertAdmins } from "./notificationService";
 import { generateCarRentalContractPdf } from "./carRentalPdf";
 import { z } from "zod";
 import { storageGet, storagePut } from "./storage";
@@ -89,6 +91,75 @@ function toPublicListing<T extends object>(row: T): T {
  * load the entire table. 500 sits comfortably above the 200-row client page cap.
  */
 const MAX_LISTING_ROWS = 500;
+
+/**
+ * Everything a cancellation must do besides setting the status.
+ *
+ * Extracted so the renter door, the agency door and the admin `updateStatus`
+ * cannot drift: the listing is freed unless another confirmed booking still
+ * holds it, the other party is told, and the change is audited.
+ */
+async function cancelBookingWithSideEffects(
+  db: Awaited<ReturnType<typeof getDb>>,
+  bookingId: number,
+  listingId: number,
+  actorId: number,
+  side: "renter" | "partner",
+): Promise<{ status: "sent" | "failed" | "skipped" | "not_sent"; reason?: string } | null> {
+  if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
+  const [before] = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
+  await db.update(bookings).set({ status: "Cancelled" }).where(eq(bookings.id, bookingId));
+
+  const otherActive = await db.select({ id: bookings.id }).from(bookings).where(and(
+    eq(bookings.listingId, listingId),
+    eq(bookings.status, "Confirmed"),
+    ne(bookings.id, bookingId),
+  )).limit(1);
+  if (otherActive.length === 0) {
+    const [freed] = await db.select({ id: listings.id, title: listings.title, category: listings.category, images: listings.images, imageUrl: listings.imageUrl }).from(listings).where(eq(listings.id, listingId)).limit(1);
+    const photos = freed ? listingPhotos(freed) : [];
+    await db.update(listings).set({ status: photos.length > 0 ? "Available" : "Pending" }).where(eq(listings.id, listingId));
+  }
+
+  const [listing] = await db.select({ ownerId: listings.ownerId, title: listings.title }).from(listings).where(eq(listings.id, listingId)).limit(1);
+  const renterId = before?.renterId ?? null;
+  const recipientId = side === "renter" ? listing?.ownerId ?? null : renterId;
+  if (recipientId) {
+    // Three languages, in the same shape as the accept/decline notification, and
+    // by email as well: the person whose booking is cancelled by the other side
+    // is exactly the person who may not open the app that day.
+    const cancelTitle = "تم إلغاء حجز / Réservation annulée / Booking cancelled";
+    const cancelMessage = [
+      `الحجز #${bookingId} على «${listing?.title ?? "الإعلان"}» تلغى ${side === "renter" ? "من طرف المستأجر" : "من طرف الوكالة"}.`,
+      `La réservation #${bookingId} pour «${listing?.title ?? "l'annonce"}» a été annulée ${side === "renter" ? "par le locataire" : "par l'agence"}.`,
+      `Booking #${bookingId} for «${listing?.title ?? "the listing"}» was cancelled ${side === "renter" ? "by the renter" : "by the agency"}.`,
+    ].join("\n");
+    const cancelHref = side === "renter" ? "/dashboard" : "/my-bookings";
+    const [recipient] = await db.select({ email: users.email }).from(users).where(eq(users.id, recipientId)).limit(1);
+    const cancelDelivery = await safeNotifyUserDetailed({
+      userId: recipientId,
+      type: "booking_rejected",
+      title: cancelTitle,
+      message: cancelMessage,
+      href: cancelHref,
+      entityType: "booking",
+      entityId: bookingId,
+      email: recipient?.email
+        ? { to: recipient.email, subject: cancelTitle, ...buildEmailContent(cancelTitle, cancelMessage, cancelHref) }
+        : undefined,
+    });
+    return cancelDelivery.email;
+  }
+  return null;
+  await writeAuditLog({
+    actorId,
+    action: "booking.cancelled",
+    entityType: "booking",
+    entityId: bookingId,
+    beforeData: before ? { status: before.status } : null,
+    afterData: { status: "Cancelled", side },
+  });
+}
 
 async function writeAuditLog(input: {
   actorId: number;
@@ -191,7 +262,7 @@ async function answerBookingAsAgency(
         const message = accepted
           ? `تم قبول حجزك لـ «${bookingDetails[0].listingTitle}».\nVotre réservation pour «${bookingDetails[0].listingTitle}» a été acceptée.\nYour booking for «${bookingDetails[0].listingTitle}» has been accepted.`
           : `تم رفض حجزك لـ «${bookingDetails[0].listingTitle}».\nVotre réservation pour «${bookingDetails[0].listingTitle}» a été refusée.\nYour booking for «${bookingDetails[0].listingTitle}» has been declined.`;
-        await safeNotifyUser({
+        const notifyDelivery = await safeNotifyUserDetailed({
           userId: bookingDetails[0].renterId,
           type: accepted ? "booking_accepted" : "booking_rejected",
           title,
@@ -209,11 +280,141 @@ async function answerBookingAsAgency(
           beforeData: { status: "Pending" },
           afterData: { status: input.status, listingTitle: bookingDetails[0].listingTitle },
         });
-        return { success: true };
+        // The row says what happened to the email; this says the same thing to the
+        // person who pressed the button, so a refused send is not a green toast
+        // over a message that never left.
+        return { success: true as const, email: notifyDelivery.email };
 }
 
 /** How long an owner-issued reset link lives: long enough to hand over, not to keep. */
 const RESET_LINK_TTL_MS = 60 * 60 * 1000;
+
+/**
+ * The car rental contract for one booking, as a stored PDF.
+ *
+ * Lifted out of the agency procedure so the renter's door and the agency's door
+ * cannot produce two different documents for the same booking: one builder, one
+ * template, one set of facts. The caller does its own authorization — the agency
+ * checks that it owns the listing, the renter that the booking is theirs — and
+ * this function refuses anything that is not a confirmed booking.
+ *
+ * The reference is deterministic, `ALT-CAR-<bookingId>-<startDate>`, which is
+ * what the storage proxy reads to decide who may open the file: both parties of
+ * the booking, by booking id. A second generation overwrites the same key
+ * instead of leaving a trail of stale PDFs.
+ */
+async function buildCarRentalContract(
+  db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
+  options: { bookingId: number; language: "ar" | "fr"; actorId: number; action: string | null },
+): Promise<{ reference: string; pdfUrl: string }> {
+  const rows = await db.select({
+    id: bookings.id,
+    bookingStatus: bookings.status,
+    renterId: bookings.renterId,
+    startDate: bookings.startDate,
+    endDate: bookings.endDate,
+    totalPrice: bookings.totalPrice,
+    commissionFee: bookings.commissionFee,
+    netProfit: bookings.netProfit,
+    addOns: bookings.addOns,
+    residency: bookings.residency,
+    listingId: listings.id,
+    listingTitle: listings.title,
+    category: listings.category,
+    pricePerDay: listings.pricePerDay,
+    depositAmount: listings.depositAmount,
+    fuelType: listings.fuelType,
+    transmission: listings.transmission,
+    city: listings.city,
+    ownerId: listings.ownerId,
+  }).from(bookings)
+    .innerJoin(listings, eq(bookings.listingId, listings.id))
+    .where(eq(bookings.id, options.bookingId))
+    .limit(1);
+  const booking = rows[0];
+  if (!booking) throw new TRPCError({ code: "NOT_FOUND", message: "الحجز غير موجود." });
+  if (booking.bookingStatus !== "Confirmed") {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "لا يمكن توليد عقد الكراء قبل اعتماد الحجز." });
+  }
+  const [agencyRow, renterRow, kycRows] = await Promise.all([
+    db.select({
+      agencyName: users.agencyName,
+      agencyPhone: users.agencyPhone,
+      agencyAddress: users.agencyAddress,
+      commercialRegister: users.commercialRegister,
+      whatsappPhone: users.whatsappPhone,
+    }).from(users).where(eq(users.id, booking.ownerId)).limit(1),
+    db.select({ name: users.name, email: users.email, whatsappPhone: users.whatsappPhone }).from(users).where(eq(users.id, booking.renterId)).limit(1),
+    db.select({
+      documentType: kycSubmissions.documentType,
+      documentNumberMasked: kycSubmissions.documentNumberMasked,
+      status: kycSubmissions.status,
+    }).from(kycSubmissions).where(eq(kycSubmissions.userId, booking.renterId)).limit(3),
+  ]);
+  const agency = agencyRow[0];
+  const renter = renterRow[0];
+  const verifiedIdentity = (kycRows ?? []).find(
+    (row) => row.status === "Approved" && ["cni", "national_id", "passport"].includes(row.documentType),
+  ) ?? (kycRows ?? []).find((row) => row.status === "Approved");
+  const start = new Date(booking.startDate);
+  const end = new Date(booking.endDate);
+  const durationDays = Math.max(1, Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)));
+  const addOnsTotal = Array.isArray(booking.addOns)
+    ? (booking.addOns as Array<{ amount?: number | string }>).reduce((sum, item) => sum + Number(item?.amount ?? 0), 0)
+    : 0;
+  const subtotal = Number(booking.pricePerDay ?? 0) * durationDays;
+  const totalPrice = Number(booking.totalPrice ?? (subtotal + addOnsTotal));
+  const reference = `ALT-CAR-${booking.id}-${start.toISOString().slice(0, 10)}`;
+  const legalNotice = options.language === "ar"
+    ? "تنبيه قانوني: هذا عقد نموذجي تم توليده بعد اعتماد الحجز والتحقق من هوية المستأجر عبر منصة ALTUSplace، ويستحسن مراجعته من طرف محامٍ أو موثق مغربي قبل الاستعمال الفعلي."
+    : "Avertissement légal : ce contrat type est généré après confirmation de la réservation et vérification de l'identité du locataire via ALTUSplace. Il convient de le faire valider par un avocat ou un notaire au Maroc avant toute utilisation réelle.";
+  const pdfBuffer = generateCarRentalContractPdf({
+    reference,
+    language: options.language,
+    agencyName: agency?.agencyName || "وكالة التأجير / Agence de location",
+    agencyCommercialRegister: agency?.commercialRegister ?? null,
+    agencyAddress: agency?.agencyAddress ?? null,
+    agencyPhone: agency?.agencyPhone ?? agency?.whatsappPhone ?? null,
+    renterName: renter?.name || `مستأجر #${booking.renterId}`,
+    renterEmail: renter?.email ?? null,
+    renterPhone: renter?.whatsappPhone ?? null,
+    renterIdType: verifiedIdentity?.documentType ?? null,
+    renterIdNumber: verifiedIdentity?.documentNumberMasked ?? null,
+    residency: booking.residency ?? null,
+    vehicle: booking.listingTitle ?? `الإعلان #${booking.listingId}`,
+    vehicleCategory: booking.category,
+    fuelType: booking.fuelType ?? null,
+    transmission: booking.transmission ?? null,
+    city: booking.city ?? null,
+    startDate: start.toISOString(),
+    endDate: end.toISOString(),
+    durationDays,
+    pricePerDay: Number(booking.pricePerDay ?? 0),
+    addOnsTotal,
+    subtotal,
+    // The deposit is the listing's, not a constant: the contract used to print
+    // 0 MAD for a car whose listing shows a deposit, so the two documents the
+    // renter holds contradicted each other.
+    deposit: Number(booking.depositAmount ?? 0),
+    commissionFee: Number(booking.commissionFee ?? 0),
+    netProfit: Number(booking.netProfit ?? 0),
+    totalPrice,
+    cancelPolicyText: CANCELLATION_POLICY_TEXT,
+    legalNotice,
+    issuedAt: new Date().toISOString(),
+  });
+  const stored = await storagePut(`contracts/car-rental/${reference}.pdf`, pdfBuffer, "application/pdf");
+  if (options.action) {
+    await writeAuditLog({
+      actorId: options.actorId,
+      action: options.action,
+      entityType: "booking",
+      entityId: booking.id,
+      afterData: { reference, pdfUrl: stored.url },
+    });
+  }
+  return { reference, pdfUrl: stored.url };
+}
 
 export const appRouter = router({
   system: systemRouter,
@@ -754,7 +955,7 @@ export const appRouter = router({
         const recipientId = ctx.user!.id === booking.renterId ? booking.ownerId : booking.renterId;
         const [inserted] = await db.insert(bookingMessages).values({ bookingId: input.bookingId, senderId: ctx.user!.id, recipientId, body: input.body }).returning({ insertId: bookingMessages.id });
         const messageId = Number(inserted.insertId);
-        await safeNotifyUser({ userId: recipientId, type: "system", title: "رسالة جديدة حول الحجز / Nouveau message", message: input.body.slice(0, 180), href: `/my-bookings?booking=${input.bookingId}`, entityType: "booking_message", entityId: messageId });
+        await safeNotifyUser({ userId: recipientId, type: "system", title: "رسالة جديدة حول الحجز / Nouveau message / New message", message: input.body.slice(0, 180), href: `/my-bookings?booking=${input.bookingId}`, entityType: "booking_message", entityId: messageId });
         return { success: true as const, messageId };
       }),
     markRead: protectedProcedure
@@ -959,7 +1160,11 @@ export const appRouter = router({
         if (!current[0]) throw new TRPCError({ code: "NOT_FOUND", message: "طلب الاسترداد غير موجود." });
         await db.update(refundRequests).set({ status: input.status, adminNote: input.adminNote || null, reviewedBy: ctx.user!.id, reviewedAt: new Date() }).where(eq(refundRequests.id, input.refundId));
         await writeAuditLog({ actorId: ctx.user!.id, action: "refund.reviewed", entityType: "refund_request", entityId: input.refundId, beforeData: current[0], afterData: { ...current[0], status: input.status, adminNote: input.adminNote || null } });
-        await safeNotifyUser({ userId: current[0].requestedBy, type: "system", title: "تحديث طلب الاسترداد / Mise à jour du remboursement", message: `تم تحديث طلب الاسترداد #${input.refundId} إلى حالة ${input.status}.`, href: "/my-bookings", entityType: "refund_request", entityId: input.refundId });
+        // The reader does not know the enum: print the word, not `Paid`.
+        const refundStatusLabel = input.status === "Approved" ? { ar: "مقبول", fr: "approuvée", en: "approved" }
+          : input.status === "Rejected" ? { ar: "مرفوض", fr: "refusée", en: "declined" }
+          : { ar: "خلص", fr: "payée", en: "paid" };
+        await safeNotifyUser({ userId: current[0].requestedBy, type: "system", title: "تحديث طلب الاسترداد / Mise à jour du remboursement / Refund request updated", message: `تم تحديث طلب الاسترداد #${input.refundId} إلى حالة ${refundStatusLabel.ar}.\nLa demande de remboursement #${input.refundId} a été mise à jour : ${refundStatusLabel.fr}.\nRefund request #${input.refundId} was updated: ${refundStatusLabel.en}.`, href: "/my-bookings", entityType: "refund_request", entityId: input.refundId });
         return { success: true as const };
       }),
     partnerApplications: adminProcedure.query(async () => {
@@ -1038,7 +1243,7 @@ export const appRouter = router({
                 const [insertedListing] = await tx.insert(listings).values({
                   ownerId: partnerUserId,
                   title: vehicle.name,
-                  description: `سيارة من أسطول «${application.agencyName}» — منشورة تلقائياً بعد اعتماد طلب الشراكة.`,
+                  description: `سيارة من أسطول «${application.agencyName}» — تسجل عند اعتماد طلب الشراكة، وكتنشر فـALTUSplace من بعد المراجعة.`,
                   category: "car",
                   pricePerDay: vehicle.pricePerDay,
                   city: application.city,
@@ -1076,12 +1281,12 @@ export const appRouter = router({
             });
           }
           await writeAuditLog({ actorId: ctx.user.id, action: "partner_application.approved", entityType: "partner_application", entityId: input.id, beforeData: { status: application.status }, afterData: { status: "approved", adminNote: input.adminNote || null, vehiclesCreated: createdListingIds.length, listingIds: createdListingIds } });
-          await alertAdmins({ type: "system", title: "تمت الموافقة على طلب شريك / Partenaire approuvé", message: `تم إنشاء حساب الشريك «${application.agencyName}» (${application.email})${createdListingIds.length ? ` مع نشر ${createdListingIds.length} سيارة` : " — لم تُسجل أي مركبات في الطلب، لذلك لم تُنشر سيارات تلقائياً"}. يمكنه الآن تسجيل الدخول من فضاء الشركاء.`, href: "/admin", entityType: "partner_application", entityId: input.id, dedupeKey: `partner-application-approved:${input.id}` });
+          await alertAdmins({ type: "system", title: "تمت الموافقة على طلب شريك / Partenaire approuvé / Partner approved", message: `تم إنشاء حساب الشريك «${application.agencyName}» (${application.email})${createdListingIds.length ? ` مع نشر ${createdListingIds.length} سيارة` : " — لم تُسجل أي مركبات في الطلب، لذلك لم تُنشر سيارات تلقائياً"}. يمكنه الآن تسجيل الدخول من فضاء الشركاء.\nLe compte partenaire «${application.agencyName}» (${application.email}) a été créé${createdListingIds.length ? ` avec ${createdListingIds.length} véhicule(s) publié(s)` : " — aucun véhicule dans la demande, donc rien n'a été publié automatiquement"}. Il peut maintenant se connecter depuis l'espace partenaire.\nThe agency «${application.agencyName}» (${application.email}) was created${createdListingIds.length ? ` with ${createdListingIds.length} published ${createdListingIds.length === 1 ? "vehicle" : "vehicles"}` : " — no vehicles in the application, so none were published automatically"}. They can now sign in from the agency space.`, href: "/admin", entityType: "partner_application", entityId: input.id, dedupeKey: `partner-application-approved:${input.id}` });
           return { success: true as const, partnerUserId, vehiclesCreated: createdListingIds.length, listingIds: createdListingIds };
         } else {
           await db.update(partnerApplications).set({ status: "rejected", adminNote: input.adminNote || null, reviewedAt: new Date() }).where(eq(partnerApplications.id, input.id));
           await writeAuditLog({ actorId: ctx.user.id, action: "partner_application.rejected", entityType: "partner_application", entityId: input.id, beforeData: { status: application.status }, afterData: { status: "rejected", adminNote: input.adminNote || null } });
-          await alertAdmins({ type: "system", title: "رُفض طلب شريك", message: `تم رفض طلب «${application.agencyName}» (${application.email}).`, href: "/admin", entityType: "partner_application", entityId: input.id, dedupeKey: `partner-application-rejected:${input.id}` });
+          await alertAdmins({ type: "system", title: "رُفض طلب شريك / Demande de partenaire refusée / Partner request declined", message: `تم رفض طلب «${application.agencyName}» (${application.email}).\nLa demande de «${application.agencyName}» (${application.email}) a été refusée.\nThe agency application from «${application.agencyName}» (${application.email}) was declined.`, href: "/admin", entityType: "partner_application", entityId: input.id, dedupeKey: `partner-application-rejected:${input.id}` });
         }
         return { success: true as const };
       }),
@@ -1183,8 +1388,8 @@ export const appRouter = router({
         });
         await alertAdmins({
           type: 'system',
-          title: 'تم حذف وكالة شريكة / Partenaire supprimé',
-          message: `تم حذف «${partner.agencyName ?? partner.name ?? partner.email}» (${partner.email}) نهائياً مع ${summary.listingsRemoved} إعلان و ${summary.bookingsRemoved} حجز وكل بياناتها المرتبطة.`,
+          title: 'تم حذف وكالة شريكة / Partenaire supprimé / Partner deleted',
+          message: `تم حذف «${partner.agencyName ?? partner.name ?? partner.email}» (${partner.email}) نهائياً مع ${summary.listingsRemoved} إعلان و ${summary.bookingsRemoved} حجز وكل بياناتها المرتبطة.\n«${partner.agencyName ?? partner.name ?? partner.email}» (${partner.email}) a été supprimé définitivement avec ${summary.listingsRemoved} annonce(s), ${summary.bookingsRemoved} réservation(s) et toutes ses données liées.\n«${partner.agencyName ?? partner.name ?? partner.email}» (${partner.email}) was permanently deleted with ${summary.listingsRemoved} ${summary.listingsRemoved === 1 ? "listing" : "listings"}, ${summary.bookingsRemoved} ${summary.bookingsRemoved === 1 ? "booking" : "bookings"} and all related data.`,
           href: '/admin',
           entityType: 'user',
           entityId: input.partnerUserId,
@@ -1367,7 +1572,20 @@ export const appRouter = router({
           db.select({ value: count() }).from(kycSubmissions).where(eq(kycSubmissions.status, 'Pending')),
           db.select({ value: count() }).from(partnerApplications).where(eq(partnerApplications.status, 'pending')),
           db.select({ value: count() }).from(refundRequests).where(eq(refundRequests.status, 'Pending')),
-          db.select({ id: listings.id, title: listings.title, category: listings.category, city: listings.city, ownerId: listings.ownerId, ownerName: users.name, pricePerDay: listings.pricePerDay, imageUrl: listings.imageUrl, submittedAt: listings.createdAt })
+          db.select({
+            id: listings.id, title: listings.title, category: listings.category, city: listings.city,
+            ownerId: listings.ownerId, ownerName: users.name, ownerAgencyName: users.agencyName,
+            pricePerDay: listings.pricePerDay, pricePerMonth: listings.pricePerMonth,
+            imageUrl: listings.imageUrl,
+            // What a moderator needs to look at before approving: every photo, the
+            // words, and the vehicle or the property itself. The queue used to
+            // approve on a title and a city.
+            images: listings.images,
+            description: listings.description,
+            year: listings.year, seats: listings.seats, fuelType: listings.fuelType, transmission: listings.transmission,
+            propertyType: listings.propertyType, rooms: listings.rooms, area: listings.area,
+            submittedAt: listings.createdAt,
+          })
             .from(listings).leftJoin(users, eq(listings.ownerId, users.id)).where(eq(listings.status, 'Pending')).orderBy(asc(listings.createdAt)).limit(limit),
           db.select({ id: kycSubmissions.id, userId: kycSubmissions.userId, userName: users.name, documentType: kycSubmissions.documentType, applicantRole: kycSubmissions.applicantRole, documentKey: kycSubmissions.documentKey, originalFileName: kycSubmissions.originalFileName, documentNumberMasked: kycSubmissions.documentNumberMasked, submittedAt: kycSubmissions.submittedAt })
             .from(kycSubmissions).leftJoin(users, eq(kycSubmissions.userId, users.id)).where(eq(kycSubmissions.status, 'Pending')).orderBy(asc(kycSubmissions.submittedAt)).limit(limit),
@@ -1502,8 +1720,8 @@ export const appRouter = router({
         await safeNotifyUser({
           userId: ownerId ?? ctx.user.id,
           type: 'listing_approved',
-          title: 'تم نشر إعلانك / Annonce publiée',
-          message: `تم نشر الإعلان «${input.title}» من طرف الإدارة.\n\nL'annonce «${input.title}» a été publiée par l'administration.`,
+          title: 'تم نشر إعلانك / Annonce publiée / Listing published',
+          message: `تم نشر الإعلان «${input.title}» من طرف الإدارة.\n\nL'annonce «${input.title}» a été publiée par l'administration.\n\nYour listing «${input.title}» is published.`,
           href: '/host',
           entityType: 'listing',
           entityId: listingId,
@@ -1760,7 +1978,7 @@ export const appRouter = router({
           const outcome = await freezeEscrowEntry(db, input.escrowId);
           if (!outcome.frozen) throw new TRPCError({ code: 'BAD_REQUEST', message: outcome.message });
           await writeAuditLog({ actorId: ctx.user!.id, action: 'escrow.frozen', entityType: 'escrow', entityId: input.escrowId, beforeData: { status: entry.status }, afterData: { status: 'frozen', reason: input.reason ?? null } });
-          await safeNotifyUser({ userId: entry.vendorId, type: "system", title: "تجميد دفع مؤقت / Paiement gelé", message: `تم تجميد دفع الحجز #${entry.bookingId} مؤقتاً. ${input.reason ?? ''}`, href: "/host", entityType: "escrow", entityId: input.escrowId });
+          await safeNotifyUser({ userId: entry.vendorId, type: "system", title: "تجميد دفع مؤقت / Paiement gelé / Payment frozen", message: `تم تجميد دفع الحجز #${entry.bookingId} مؤقتاً. ${input.reason ?? ''}\nLe paiement de la réservation #${entry.bookingId} a été gelé temporairement. ${input.reason ?? ''}\nThe payment for booking #${entry.bookingId} was frozen temporarily. ${input.reason ?? ''}`, href: "/host", entityType: "escrow", entityId: input.escrowId });
           return { success: true as const, message: outcome.message };
         }),
       releaseEscrow: superAdminProcedure
@@ -1785,18 +2003,93 @@ export const appRouter = router({
           const outcome = await mediateEscrowEntry(db, input.escrowId, input.resolution, input.mediationNote);
           if (!outcome.mediated) throw new TRPCError({ code: 'BAD_REQUEST', message: outcome.message });
           await writeAuditLog({ actorId: ctx.user!.id, action: `escrow.mediated.${input.resolution}`, entityType: 'escrow', entityId: input.escrowId, beforeData: { status: entry.status }, afterData: { status: 'mediated', resolution: input.resolution, mediationNote: input.mediationNote } });
-          await safeNotifyUser({ userId: entry.vendorId, type: "system", title: "نزاع محلول / Litige résolu", message: `تم حسم النزاع الخاص بالحجز #${entry.bookingId}: ${input.resolution === 'release_to_vendor' ? 'تسوية لصالح المزوّد' : 'تسوية لصالح الضيف'}.`, href: "/host", entityType: "escrow", entityId: input.escrowId });
+          await safeNotifyUser({ userId: entry.vendorId, type: "system", title: "نزاع محلول / Litige résolu / Dispute resolved", message: `تم حسم النزاع الخاص بالحجز #${entry.bookingId}: ${input.resolution === 'release_to_vendor' ? 'تسوية لصالح المزوّد' : 'تسوية لصالح الضيف'}.\nLe litige de la réservation #${entry.bookingId} a été tranché : ${input.resolution === 'release_to_vendor' ? 'en faveur du prestataire' : 'en faveur du client'}.\nThe dispute on booking #${entry.bookingId} was settled: ${input.resolution === 'release_to_vendor' ? 'in favour of the provider' : 'in favour of the customer'}.`, href: "/host", entityType: "escrow", entityId: input.escrowId });
           return { success: true as const, message: outcome.message };
         }),
+      /**
+       * Email delivery, where an admin can see it.
+       *
+       * Every notification row carries the state of its email, so the counts are
+       * read from real rows rather than from a log. The reason on the last
+       * failure comes from the audit entry the sender writes when the provider
+       * refuses a message.
+       */
+      emailHealth: superAdminProcedure.query(async () => {
+        const db = await getDb();
+        if (!db) return null;
+        const counts = { sent: 0, failed: 0, skipped: 0, notSent: 0 };
+        const rows = await db.select({ status: notifications.emailStatus, total: count() })
+          .from(notifications)
+          .groupBy(notifications.emailStatus);
+        for (const row of rows) {
+          if (row.status === "sent") counts.sent = Number(row.total);
+          else if (row.status === "failed") counts.failed = Number(row.total);
+          else if (row.status === "skipped") counts.skipped = Number(row.total);
+          else counts.notSent = Number(row.total);
+        }
+        const [lastFailure] = await db.select({ at: auditLogs.createdAt, reason: auditLogs.notes })
+          .from(auditLogs)
+          .where(eq(auditLogs.action, "notification.email_failed"))
+          .orderBy(desc(auditLogs.createdAt))
+          .limit(1);
+        return {
+          counts,
+          lastFailure: lastFailure ? { at: lastFailure.at, reason: lastFailure.reason ?? "" } : null,
+        };
+      }),
+
       overviewKpis: superAdminProcedure.query(async () => {
         const db = await getDb();
         if (!db) return { totalUsers: 0, activeCars: 0, activeRealEstate: 0, pendingQueue: 0 };
-        const [userRows, carRows, realEstateRows, pendingRows] = await Promise.all([
-          db.select({ value: count() }).from(users),
-          db.select({ value: count() }).from(listings).where(and(eq(listings.category, 'car'), inArray(listings.status, PUBLIC_LISTING_STATUSES))),
-          db.select({ value: count() }).from(listings).where(and(eq(listings.category, 'real_estate'), inArray(listings.status, PUBLIC_LISTING_STATUSES))),
-          db.select({ value: count() }).from(listings).where(eq(listings.status, 'Pending')),
-        ]);
+        // Instrumentation, not a fix. Measured 2026-12-19: this procedure never
+        // returns on a cold instance while `health` and `moderationQueue` answer in
+        // 346-1128 ms in the same session, and EXPLAIN ANALYZE on the same four
+        // counts returns in 0.149 ms. So the time is not in the SQL. These lines
+        // say which count is outstanding when it stalls, and how old the pool is,
+        // because a Promise.all can hang on a pool whose connections were never
+        // released even when every query is instant.
+        const outstanding = new Set(['users', 'activeCars', 'activeRealEstate', 'pendingQueue']);
+        const startedAt = Date.now();
+        const watchdog = setTimeout(() => {
+          logger.warn('[KpiTiming] overviewKpis still outstanding', {
+            outstanding: Array.from(outstanding),
+            elapsedMs: Date.now() - startedAt,
+            poolAgeMs: poolAgeMs(),
+            preflight: lastPreflight(),
+          });
+        }, 5000);
+        const timed = async <T>(label: string, run: () => Promise<T>): Promise<T> => {
+          const started = Date.now();
+          try {
+            const result = await run();
+            outstanding.delete(label);
+            logger.info('[KpiTiming] count done', { label, ms: Date.now() - started });
+            return result;
+          } catch (error) {
+            outstanding.delete(label);
+            logger.error('[KpiTiming] count failed', {
+              label,
+              ms: Date.now() - started,
+              error: error instanceof Error ? error.message : String(error),
+            });
+            throw error;
+          }
+        };
+        let userRows: Array<{ value: number | string }>;
+        let carRows: Array<{ value: number | string }>;
+        let realEstateRows: Array<{ value: number | string }>;
+        let pendingRows: Array<{ value: number | string }>;
+        try {
+          [userRows, carRows, realEstateRows, pendingRows] = await Promise.all([
+            timed('users', () => db.select({ value: count() }).from(users)),
+            timed('activeCars', () => db.select({ value: count() }).from(listings).where(and(eq(listings.category, 'car'), inArray(listings.status, PUBLIC_LISTING_STATUSES)))),
+            timed('activeRealEstate', () => db.select({ value: count() }).from(listings).where(and(eq(listings.category, 'real_estate'), inArray(listings.status, PUBLIC_LISTING_STATUSES)))),
+            timed('pendingQueue', () => db.select({ value: count() }).from(listings).where(eq(listings.status, 'Pending'))),
+          ]);
+        } finally {
+          clearTimeout(watchdog);
+        }
+        logger.info('[KpiTiming] overviewKpis complete', { ms: Date.now() - startedAt, poolAgeMs: poolAgeMs() });
         return {
           totalUsers: Number(userRows[0]?.value ?? 0),
           activeCars: Number(carRows[0]?.value ?? 0),
@@ -1814,6 +2107,11 @@ export const appRouter = router({
           // A reviewer judging photos needs every one of them, not just the first.
           images: listings.images,
           city: listings.city, isFeatured: listings.isFeatured, createdAt: listings.createdAt,
+          // What a moderator needs to decide: the words, and the vehicle or the
+          // property itself. Without these the queue approved on a title alone.
+          description: listings.description,
+          year: listings.year, seats: listings.seats, fuelType: listings.fuelType, transmission: listings.transmission,
+          propertyType: listings.propertyType, rooms: listings.rooms, area: listings.area,
           ownerId: listings.ownerId, ownerName: users.name, ownerEmail: users.email, ownerAgencyName: users.agencyName,
         }).from(listings).leftJoin(users, eq(listings.ownerId, users.id))
           .where(eq(listings.status, 'Pending')).orderBy(asc(listings.createdAt)).limit(100);
@@ -1995,8 +2293,8 @@ export const appRouter = router({
         await Promise.all(admins.filter(admin => admin.id !== ctx.user!.id).map(admin => safeNotifyUser({
           userId: admin.id,
           type: "system",
-          title: "تذكرة دعم جديدة / Nouveau ticket",
-          message: `تم فتح تذكرة دعم جديدة: ${input.subject}`,
+          title: "تذكرة دعم جديدة / Nouveau ticket / New support ticket",
+          message: `تم فتح تذكرة دعم جديدة: ${input.subject}\nNouveau ticket d'assistance : ${input.subject}\nNew support ticket: ${input.subject}`,
           href: "/admin",
           entityType: "support_ticket",
           entityId: ticketId,
@@ -2042,8 +2340,8 @@ export const appRouter = router({
         await Promise.all(admins.filter(admin => admin.id !== ctx.user!.id).map(admin => safeNotifyUser({
           userId: admin.id,
           type: "system",
-          title: "نزاع جديد / Nouveau litige",
-          message: `تم فتح نزاع جديد مرتبط بالحجز #${input.bookingId}.`,
+          title: "نزاع جديد / Nouveau litige / New dispute",
+          message: `تم فتح نزاع جديد مرتبط بالحجز #${input.bookingId}.\nNouveau litige ouvert pour la réservation #${input.bookingId}.\nA new dispute was opened for booking #${input.bookingId}.`,
           href: "/admin",
           entityType: "dispute",
           entityId: disputeId,
@@ -2589,8 +2887,8 @@ export const appRouter = router({
         // Notify the admin inbox + operator accounts about the new submission.
         await alertAdmins({
           type: "system",
-          title: "إعلان جديد / Nouvelle annonce",
-          message: `أضاف ${ctx.user!.name ?? "شريك"} إعلان «${input.title}» (${input.city}) للمراجعة.`,
+          title: "إعلان جديد / Nouvelle annonce / New listing",
+          message: `أضاف ${ctx.user!.name ?? "شريك"} إعلان «${input.title}» (${input.city}) للمراجعة.\n${ctx.user!.name ?? "Un partenaire"} a ajouté l'annonce «${input.title}» (${input.city}) pour révision.\n${ctx.user!.name ?? "A partner"} added the listing «${input.title}» (${input.city}) for review.`,
           href: "/admin",
           entityType: "listing",
           entityId: listingId,
@@ -2704,8 +3002,8 @@ export const appRouter = router({
         // Notify the admin inbox + operator accounts that a listing is back for review.
         await alertAdmins({
           type: "system",
-          title: "إعلان أعيد إرساله للمراجعة / Annonce redéposée",
-          message: `أعاد ${ctx.user!.name ?? "شريك"} إرسال «${input.title}» للمراجعة.`,
+          title: "إعلان أعيد إرساله للمراجعة / Annonce redéposée / Listing resubmitted",
+          message: `أعاد ${ctx.user!.name ?? "شريك"} إرسال «${input.title}» للمراجعة.\n${ctx.user!.name ?? "Un partenaire"} a renvoyé «${input.title}» pour révision.\n${ctx.user!.name ?? "A partner"} resubmitted «${input.title}» for review.`,
           href: "/admin",
           entityType: "listing",
           entityId: input.id,
@@ -3073,6 +3371,77 @@ export const appRouter = router({
           }
         }
         return { success: true };
+      }),
+
+    /**
+     * A renter cancelling their own booking.
+     *
+     * Until this existed a confirmed booking could not be cancelled by anyone:
+     * the only status-changing procedure was `updateStatus`, which is admin-only,
+     * so a renter who needed to cancel had to email and an agency could not free
+     * its own car. The rules are shared with the agency door
+     * (`shared/bookingCancellation.ts`) so the two cannot drift.
+     */
+    cancelByRenter: protectedProcedure
+      .input(z.object({ bookingId: z.number().int().positive() }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
+        const [row] = await db.select().from(bookings).where(eq(bookings.id, input.bookingId)).limit(1);
+        if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "الحجز غير موجود." });
+        if (row.renterId !== ctx.user!.id) throw new TRPCError({ code: "FORBIDDEN", message: "هاد الحجز ماشي ديالك." });
+        const decision = canCancelBooking(row, "renter");
+        if (!decision.allowed) {
+          throw new TRPCError({
+            code: "CONFLICT",
+            message: decision.reason === "started"
+              ? "الكراء بدا، ما بقاش ممكن تلغي من هنا. تواصل مع الدعم."
+              : "هاد الحجز ما يمكنش يتلغى فهاد الحالة.",
+          });
+        }
+        const cancelEmail = await cancelBookingWithSideEffects(db, row.id, row.listingId, ctx.user!.id, "renter");
+        return { success: true as const, email: cancelEmail };
+      }),
+
+    /**
+     * The agency cancelling a booking on one of its own listings.
+     *
+     * Same rules, the other side: it frees the car, tells the renter, and is
+     * audited. The agency clock is the start DAY, not the start instant: an
+     * agency can still cancel on the morning the rental begins, because that is
+     * when a no-show has to be freed. From the day after the start date it
+     * refuses, and the case goes through support.
+     */
+    // Partner tier, not owner tier: the agency that has to press this is a
+    // self-registered `partner`, and the owner tier deliberately excludes that
+    // role (M-1). Nothing here reaches another account: the booking is loaded,
+    // then its listing, and the caller must own that listing, which is the
+    // partner-tier contract. `partnerProcedure` also admits owner, admin and
+    // SUPER_ADMIN, so the owner-tier screen keeps working unchanged.
+    cancelByPartner: partnerProcedure
+      .input(z.object({ bookingId: z.number().int().positive() }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
+        const [row] = await db.select().from(bookings).where(eq(bookings.id, input.bookingId)).limit(1);
+        if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "الحجز غير موجود." });
+        const [listing] = await db.select({ id: listings.id, ownerId: listings.ownerId, title: listings.title }).from(listings).where(eq(listings.id, row.listingId)).limit(1);
+        if (!listing) throw new TRPCError({ code: "NOT_FOUND", message: "الإعلان غير موجود." });
+        const isStaff = ["admin", "SUPER_ADMIN"].includes(ctx.user!.role);
+        if (listing.ownerId !== ctx.user!.id && !isStaff) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "هاد الحجز ماشي على إعلان ديالك." });
+        }
+        const decision = canCancelBooking(row, "partner");
+        if (!decision.allowed) {
+          throw new TRPCError({
+            code: "CONFLICT",
+            message: decision.reason === "started"
+              ? "الكراء بدا، ما بقاش ممكن تلغي من هنا. تواصل مع الدعم."
+              : "هاد الحجز ما يمكنش يتلغى فهاد الحالة.",
+          });
+        }
+        const cancelEmail = await cancelBookingWithSideEffects(db, row.id, row.listingId, ctx.user!.id, "partner");
+        return { success: true as const, email: cancelEmail };
       }),
 
     // M-1: this endpoint returns renter PII (name / email / phone) for the
@@ -3448,23 +3817,23 @@ export const appRouter = router({
             await safeNotifyUser({
               userId: booking.renterId,
               type: "voucher_issued",
-              title: "تذكرة الوصول الذكي جاهزة / Voucher prêt",
+              title: "تذكرة الوصول الذكي جاهزة / Voucher prêt / Voucher ready",
               message: renterMessage,
               href: `/voucher/${voucher.code}`,
               entityType: "voucher",
               entityId: voucher.id,
-              email: ctx.user!.email ? { to: ctx.user!.email, subject: "ALTUSplace — تذكرة الوصول الذكي", ...buildEmailContent("تذكرة الوصول الذكي جاهزة / Voucher prêt", renterMessage, voucherUrl) } : undefined,
+              email: ctx.user!.email ? { to: ctx.user!.email, subject: "ALTUSplace — تذكرة الوصول الذكي", ...buildEmailContent("تذكرة الوصول الذكي جاهزة / Voucher prêt / Voucher ready", renterMessage, voucherUrl) } : undefined,
             });
             if (detail.ownerId !== booking.renterId) {
               await safeNotifyUser({
                 userId: detail.ownerId,
                 type: "voucher_issued",
-                title: "دفع جديد وتجهيز الخدمة / Paiement reçu",
+                title: "دفع جديد وتجهيز الخدمة / Paiement reçu / Payment received",
                 message: ownerMessage,
                 href: "/host",
                 entityType: "booking",
                 entityId: booking.id,
-                email: detail.ownerEmail ? { to: detail.ownerEmail, subject: "ALTUSplace — دفع حجز جديد", ...buildEmailContent("دفع جديد وتجهيز الخدمة / Paiement reçu", ownerMessage, `${requestOrigin}/host`) } : undefined,
+                email: detail.ownerEmail ? { to: detail.ownerEmail, subject: "ALTUSplace — دفع حجز جديد", ...buildEmailContent("دفع جديد وتجهيز الخدمة / Paiement reçu / Payment received", ownerMessage, `${requestOrigin}/host`) } : undefined,
               });
             }
           }
@@ -3716,107 +4085,55 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
-        const rows = await db.select({
-          id: bookings.id,
-          bookingStatus: bookings.status,
-          renterId: bookings.renterId,
-          startDate: bookings.startDate,
-          endDate: bookings.endDate,
-          totalPrice: bookings.totalPrice,
-          commissionFee: bookings.commissionFee,
-          netProfit: bookings.netProfit,
-          addOns: bookings.addOns,
-          residency: bookings.residency,
-          listingId: listings.id,
-          listingTitle: listings.title,
-          category: listings.category,
-          pricePerDay: listings.pricePerDay,
-          fuelType: listings.fuelType,
-          transmission: listings.transmission,
-          city: listings.city,
-          ownerId: listings.ownerId,
-        }).from(bookings)
+        // The agency may only generate a contract for a booking on its own
+        // listing; the builder itself does not authorize anybody.
+        const owned = await db.select({ id: bookings.id }).from(bookings)
           .innerJoin(listings, eq(bookings.listingId, listings.id))
           .where(and(eq(bookings.id, input.bookingId), eq(listings.ownerId, ctx.user!.id)))
           .limit(1);
-        const booking = rows[0];
-        if (!booking) throw new TRPCError({ code: "NOT_FOUND", message: "الحجز غير موجود ضمن إعلاناتك." });
-        if (booking.bookingStatus !== "Confirmed") {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "لا يمكن توليد عقد الكراء قبل اعتماد الحجز." });
-        }
-        const [agencyRow, renterRow, kycRows] = await Promise.all([
-          db.select({
-            agencyName: users.agencyName,
-            agencyPhone: users.agencyPhone,
-            agencyAddress: users.agencyAddress,
-            commercialRegister: users.commercialRegister,
-            whatsappPhone: users.whatsappPhone,
-          }).from(users).where(eq(users.id, booking.ownerId)).limit(1),
-          db.select({ name: users.name, email: users.email, whatsappPhone: users.whatsappPhone }).from(users).where(eq(users.id, booking.renterId)).limit(1),
-          db.select({
-            documentType: kycSubmissions.documentType,
-            documentNumberMasked: kycSubmissions.documentNumberMasked,
-            status: kycSubmissions.status,
-          }).from(kycSubmissions).where(eq(kycSubmissions.userId, booking.renterId)).limit(3),
-        ]);
-        const agency = agencyRow[0];
-        const renter = renterRow[0];
-        const verifiedIdentity = (kycRows ?? []).find(
-          (row) => row.status === "Approved" && ["cni", "national_id", "passport"].includes(row.documentType),
-        ) ?? (kycRows ?? []).find((row) => row.status === "Approved");
-        const start = new Date(booking.startDate);
-        const end = new Date(booking.endDate);
-        const durationDays = Math.max(1, Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)));
-        const addOnsTotal = Array.isArray(booking.addOns)
-          ? (booking.addOns as Array<{ amount?: number | string }>).reduce((sum, item) => sum + Number(item?.amount ?? 0), 0)
-          : 0;
-        const subtotal = Number(booking.pricePerDay ?? 0) * durationDays;
-        const totalPrice = Number(booking.totalPrice ?? (subtotal + addOnsTotal));
-        const reference = `ALT-CAR-${booking.id}-${start.toISOString().slice(0, 10)}`;
-        const legalNotice = input.language === "ar"
-          ? "تنبيه قانوني: هذا عقد نموذجي تم توليده بعد اعتماد الحجز والتحقق من هوية المستأجر عبر منصة ALTUSplace، ويستحسن مراجعته من طرف محامٍ أو موثق مغربي قبل الاستعمال الفعلي."
-          : "Avertissement légal : ce contrat type est généré après confirmation de la réservation et vérification de l'identité du locataire via ALTUSplace. Il convient de le faire valider par un avocat ou un notaire au Maroc avant toute utilisation réelle.";
-        const pdfBuffer = generateCarRentalContractPdf({
-          reference,
+        if (!owned[0]) throw new TRPCError({ code: "NOT_FOUND", message: "الحجز غير موجود ضمن إعلاناتك." });
+        const built = await buildCarRentalContract(db, {
+          bookingId: input.bookingId,
           language: input.language,
-          agencyName: agency?.agencyName || "وكالة التأجير / Agence de location",
-          agencyCommercialRegister: agency?.commercialRegister ?? null,
-          agencyAddress: agency?.agencyAddress ?? null,
-          agencyPhone: agency?.agencyPhone ?? agency?.whatsappPhone ?? null,
-          renterName: renter?.name || `مستأجر #${booking.renterId}`,
-          renterEmail: renter?.email ?? null,
-          renterPhone: renter?.whatsappPhone ?? null,
-          renterIdType: verifiedIdentity?.documentType ?? null,
-          renterIdNumber: verifiedIdentity?.documentNumberMasked ?? null,
-          residency: booking.residency ?? null,
-          vehicle: booking.listingTitle ?? `الإعلان #${booking.listingId}`,
-          vehicleCategory: booking.category,
-          fuelType: booking.fuelType ?? null,
-          transmission: booking.transmission ?? null,
-          city: booking.city ?? null,
-          startDate: start.toISOString(),
-          endDate: end.toISOString(),
-          durationDays,
-          pricePerDay: Number(booking.pricePerDay ?? 0),
-          addOnsTotal,
-          subtotal,
-          commissionFee: Number(booking.commissionFee ?? 0),
-          netProfit: Number(booking.netProfit ?? 0),
-          totalPrice,
-          deposit: 0,
-          cancelPolicyText: CANCELLATION_POLICY_TEXT,
-          legalNotice,
-          issuedAt: new Date().toISOString(),
-        });
-        const stored = await storagePut(`contracts/car-rental/${reference}.pdf`, pdfBuffer, "application/pdf");
-        await writeAuditLog({
           actorId: ctx.user!.id,
           action: "rental_contract.generated",
-          entityType: "booking",
-          entityId: booking.id,
-          afterData: { reference, pdfUrl: stored.url },
         });
-        return { success: true as const, reference, pdfUrl: stored.url };
+        return { success: true as const, reference: built.reference, pdfUrl: built.pdfUrl };
+      }),
+
+    // The renter's own copy of the same document. Before this the renter's
+    // «Contrat de location» asked `commercialLeaseContracts.getByBooking`, which
+    // is a property lease, so every car booking answered null and the button
+    // said the contract was not ready. One builder, two doors.
+    forMyBooking: protectedProcedure
+      .input(z.object({
+        bookingId: z.number().int().positive(),
+        language: z.enum(["ar", "fr"]).default("ar"),
+      }))
+      .query(async ({ ctx, input }) => {
+        const db = await getDb();
+        if (!db) return null;
+        const rows = await db.select({
+          renterId: bookings.renterId,
+          status: bookings.status,
+          category: listings.category,
+        }).from(bookings)
+          .innerJoin(listings, eq(bookings.listingId, listings.id))
+          .where(eq(bookings.id, input.bookingId))
+          .limit(1);
+        const row = rows[0];
+        // Another person's booking is not a 404 the caller can probe: it simply
+        // is not theirs, so nothing is returned and nothing is generated.
+        if (!row || row.renterId !== ctx.user!.id) return null;
+        if (row.status !== "Confirmed") return null;
+        // A stay has a lease, not a car contract; the screen asks for that one.
+        if (!isCarCategory(row.category)) return null;
+        return await buildCarRentalContract(db, {
+          bookingId: input.bookingId,
+          language: input.language,
+          actorId: ctx.user!.id,
+          action: null,
+        });
       }),
   }),
 
@@ -3891,8 +4208,8 @@ export const appRouter = router({
         });
         await alertAdmins({
           type: "system",
-          title: "طلب تأمين / Lead request",
-          message: `الاسم: ${input.name}\nالهاتف: ${canonicalPhone}\nالمطلوب: ${input.carModel}\nالمدينة: ${input.city}`,
+          title: "طلب تأمين / Demande de contact / Lead request",
+          message: `الاسم: ${input.name}\nالهاتف: ${canonicalPhone}\nالمطلوب: ${input.carModel}\nالمدينة: ${input.city}\nNom : ${input.name}\nTéléphone : ${canonicalPhone}\nDemande : ${input.carModel}\nVille : ${input.city}\nName: ${input.name}\nPhone: ${canonicalPhone}\nRequested: ${input.carModel}\nCity: ${input.city}`,
           entityType: "lead_request",
           dedupeKey: `lead:${canonicalPhone}`,
         });

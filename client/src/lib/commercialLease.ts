@@ -15,6 +15,22 @@ export type CommercialLeaseInput = {
 
 const money = (value: number) => `${new Intl.NumberFormat("fr-MA").format(value)} MAD`;
 
+/**
+ * A date a person reads, not an ISO timestamp. The lease printed
+ * `2027-03-10T00:00:00.000Z` in the middle of an Arabic sentence, which through
+ * the bidi layout reads as debris; the car contract already formats its dates
+ * this way.
+ */
+const dateLabel = (iso: string, language: "ar" | "fr" | undefined) => {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleDateString(language === "ar" ? "ar-MA" : "fr-MA", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+};
+
 export function buildCommercialLeaseText(input: CommercialLeaseInput): string[] {
   const isArabic = input.language === "ar";
   const purpose = input.purpose === "commercial" ? (isArabic ? "تجاري" : "commercial") : (isArabic ? "مهني" : "professionnel");
@@ -33,7 +49,7 @@ export function buildCommercialLeaseText(input: CommercialLeaseInput): string[] 
     "2. تعيين المحل والغرض من الكراء",
     `المحل موضوع العقد: ${input.premises || "يستكمل"}، ${input.city || "المغرب"}. ويخصص للاستعمال ${purpose} دون أي نشاط غير مرخص أو مخالف للقوانين الجاري بها العمل.`,
     "3. المدة",
-    `يسري العقد من ${input.startDate} إلى ${input.endDate}، مع مراعاة المقتضيات القانونية وشروط التجديد المتفق عليها كتابةً.`,
+    `يسري العقد من ${dateLabel(input.startDate, "ar")} إلى ${dateLabel(input.endDate, "ar")}، مع مراعاة المقتضيات القانونية وشروط التجديد المتفق عليها كتابةً.`,
     "4. الوجيبة الكرائية والضمان",
     `حدد مبلغ الكراء الشهري في ${money(input.monthlyRent)}، وحدد الضمان في ${money(input.deposit)}. وتفصل المصاريف والرسوم وشروط المراجعة في الشروط الخاصة الموقعة.`,
     "5. التزامات المكري",
@@ -57,7 +73,7 @@ export function buildCommercialLeaseText(input: CommercialLeaseInput): string[] 
     "2. DÉSIGNATION ET DESTINATION DES LOCAUX",
     `Les locaux sont situés à ${input.premises || "À compléter"}, ${input.city || "Maroc"}. Ils sont destinés à un usage ${purpose}, à l'exclusion de toute activité non autorisée ou contraire à la réglementation applicable.`,
     "3. DURÉE",
-    `Le bail prend effet le ${input.startDate} et arrive à échéance le ${input.endDate}, sous réserve des règles légales et des conditions de reconduction convenues par écrit.`,
+    `Le bail prend effet le ${dateLabel(input.startDate, "fr")} et arrive à échéance le ${dateLabel(input.endDate, "fr")}, sous réserve des règles légales et des conditions de reconduction convenues par écrit.`,
     "4. LOYER, CHARGES ET GARANTIE",
     `Le loyer est fixé à ${money(input.monthlyRent)} par mois et le dépôt de garantie à ${money(input.deposit)}. Les charges, taxes et modalités de révision sont précisées dans les conditions particulières signées.`,
     "5. OBLIGATIONS DU BAILLEUR",

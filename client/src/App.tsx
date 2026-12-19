@@ -19,7 +19,6 @@ import { PageTransition } from "./components/PageTransition";
 import { lazy, Suspense, useState } from "react";
 import { useAuth } from "./_core/hooks/useAuth";
 import { DEFAULT_TITLE, useDocumentTitle, useNoIndex } from "@/lib/seo";
-import { hasAuthIntent } from "@/lib/legalDisclosure";
 import { startLogin } from "./const";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
@@ -141,44 +140,6 @@ function BottomNavGate() {
   return <BottomNavigationBar />;
 }
 
-/**
- * Strict auth-only route isolation for /owner-login only. Anonymous visitors
- * (no session AND no active owner-login intent cookie) are redirected to the
- * public homepage "/" instead of seeing the owner login UI — the SPA-side
- * counterpart of the server middleware in server/_core/routeGuard.ts (which
- * matters on Vercel static hosting, where page requests never hit Express).
- * The short-lived b2_auth_intent marker set by startOwnerLogin() lets the
- * ACTIVE owner-login flow pass through before a session exists.
- *
- * /register, /terms and /login are PUBLIC routes (native renter signup, legal
- * content and native renter login respectively) and are NOT wrapped here.
- */
-function AuthOnlyRoute({ children }: { children: React.ReactNode }) {
-  const { t } = useLanguage();
-  const [hasIntent] = useState(() => hasAuthIntent());
-  const { isAuthenticated, user, loading } = useAuth({
-    redirectOnUnauthenticated: !hasIntent,
-    redirectPath: "/",
-  });
-  useNoIndex();
-  if (loading) return <div className="min-h-[50vh] flex items-center justify-center">{t("accessChecking")}</div>;
-  // The owner asked for this page to be his alone, and a signed-in renter is a
-  // customer. Being authenticated was enough to render the form before, so a
-  // logged-in customer could open the owner login screen by URL; now only staff
-  // roles reach it, and everyone else is bounced to the home page the same way
-  // an anonymous visitor is.
-  const staffRole = user?.role === "owner" || user?.role === "admin" || user?.role === "SUPER_ADMIN";
-  if (hasIntent || (isAuthenticated && staffRole)) return <>{children}</>;
-  if (isAuthenticated) return <Redirect to="/" replace />;
-  return null; // useAuth's effect is navigating the anonymous visitor to "/"
-}
-
-/** /route/:slug in the visitor's language; the prefixed routes stay fixed. */
-function RouteLandingAutoLocale({ slug }: { slug: string }) {
-  const { language } = useLanguage();
-  return <RouteLandingPage slug={slug} locale={language} />;
-}
-
 function Router({ location }: { location: string }) {
   return (
     <>
@@ -205,11 +166,14 @@ function Router({ location }: { location: string }) {
       <Route path="/locations">{() => <Suspense fallback={<PageLoader />}><LocationLandingPage /></Suspense>}</Route>
       <Route path="/locations/:slug">{({ slug }) => <Redirect to={`/city/${slug}`} replace />}</Route>
       <Route path="/city/:slug">{({ slug }) => <Suspense fallback={<PageLoader />}><LocationLandingPage slug={slug} canonicalPath={`/city/${slug}`} /></Suspense>}</Route>
-      {/* The bare /route/:slug page used to render Arabic whatever the UI language
-          was, because the locale prop defaults to "ar" and this route passed none.
-          It now follows the language the visitor actually selected; the /fr and
-          /en prefixed routes stay pinned to their own locale. */}
-      <Route path="/route/:slug">{({ slug }) => <Suspense fallback={<PageLoader />}><RouteLandingAutoLocale slug={slug} /></Suspense>}</Route>
+      {/* The URL is the language. /route/:slug is the Arabic page, and a visitor
+          whose browser is set to French or English gets a link to the sibling URL
+          from the page itself (see `routeAffordance` in RouteLanding.tsx).
+          This route briefly took its locale from the UI language instead, which
+          made one URL declare two languages and broke hreflang; it is back to
+          the address deciding, with the affordance answering the reason it was
+          changed in the first place. */}
+      <Route path="/route/:slug">{({ slug }) => <Suspense fallback={<PageLoader />}><RouteLandingPage slug={slug} locale="ar" /></Suspense>}</Route>
       <Route path="/fr/route/:slug">{({ slug }) => <Suspense fallback={<PageLoader />}><RouteLandingPage slug={slug} locale="fr" /></Suspense>}</Route>
       <Route path="/en/route/:slug">{({ slug }) => <Suspense fallback={<PageLoader />}><RouteLandingPage slug={slug} locale="en" /></Suspense>}</Route>
       <Route path="/car/:id">
@@ -254,7 +218,13 @@ function Router({ location }: { location: string }) {
           transaction-mode pooler once a request carries 3+ procedures. */}
       <Route path="/admin/moderation">{() => <AccessGuard area="admin"><Suspense fallback={<PageLoader />}><TrpcUnbatchedProvider><AdminModerationPage /></TrpcUnbatchedProvider></Suspense></AccessGuard>}</Route>
       <Route path="/admin/super">{() => <AccessGuard area="superadmin"><Suspense fallback={<PageLoader />}><SuperDashboardPage /></Suspense></AccessGuard>}</Route>
-      <Route path="/admin/super/dashboard">{() => <AccessGuard area="superadmin"><Suspense fallback={<PageLoader />}><SuperAdminDashboardPage /></Suspense></AccessGuard>}</Route>
+      {/* Unbatched for the same reason /admin and /admin/moderation are: one
+          procedure that hangs must not take the others down with it. On this page
+          `admin.super.overviewKpis` can stall for minutes; batched, that single
+          stall left every section — the review queue and the health card included
+          — with no data and no visible request. Unbatched, each section answers
+          or fails on its own. */}
+      <Route path="/admin/super/dashboard">{() => <AccessGuard area="superadmin"><Suspense fallback={<PageLoader />}><TrpcUnbatchedProvider><SuperAdminDashboardPage /></TrpcUnbatchedProvider></Suspense></AccessGuard>}</Route>
       <Route path="/dispute-resolution" component={DisputeResolutionPage} />
       {/* One legal page since 2026-12-15: /terms and /refunds-cancellations carried
           rules that contradicted it, so both now land on the single text. */}
@@ -278,7 +248,7 @@ function Router({ location }: { location: string }) {
           says the link is not valid instead of the host answering 404. */}
       <Route path="/reset-password">{() => <Suspense fallback={<PageLoader />}><ResetPasswordPage token="" /></Suspense>}</Route>
       <Route path="/partner-login">{() => <Suspense fallback={<PageLoader />}><PartnerLoginPage /></Suspense>}</Route>
-      <Route path="/owner-login">{() => <Suspense fallback={<PageLoader />}><AuthOnlyRoute><DirectLoginPage /></AuthOnlyRoute></Suspense>}</Route>
+      <Route path="/owner-login">{() => <Suspense fallback={<PageLoader />}><DirectLoginPage /></Suspense>}</Route>
       <Route path="/become-partner">{() => <Suspense fallback={<PageLoader />}><PartnerWithUsPage /></Suspense>}</Route>
       <Route path="/become-partner/car-rental">{() => <Suspense fallback={<PageLoader />}><PartnerApplyPage /></Suspense>}</Route>
       <Route path="/become-partner/real-estate">{() => <Suspense fallback={<PageLoader />}><PartnerApplyPage /></Suspense>}</Route>

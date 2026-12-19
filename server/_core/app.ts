@@ -236,8 +236,18 @@ export function createApp() {
     const requested = typeof req.query.path === "string" ? req.query.path : "/";
     const targetPath = requested.startsWith("/") ? requested : `/${requested}`;
     try {
-      const indexResponse = await fetch(`${prerenderFetchOrigin(req)}/index.html`);
-      if (!indexResponse.ok) throw new Error(`index responded ${indexResponse.status}`);
+      // Fetch the site root, not `/index.html`.
+      //
+      // `vercel.json`'s catch-all rewrites `/(.*)` to `/index.html`, so a request
+      // for `/index.html` matched that rule and rewrote to itself, and Vercel
+      // refused the loop with a 404. That made this fetch throw on every request
+      // and the endpoint answer 502 for every path - the runtime prerender was
+      // dead in production from the moment that rewrite shipped, and every page
+      // that looked right was the build-time static shell. `/` resolves to the
+      // same document through the same rewrite, without the loop.
+      const shellUrl = `${prerenderFetchOrigin(req)}/`;
+      const indexResponse = await fetch(shellUrl);
+      if (!indexResponse.ok) throw new Error(`shell ${shellUrl} responded ${indexResponse.status}`);
       const template = await indexResponse.text();
       const rendered = await renderSpaDocument(template, targetPath, SEO_SITE_URL);
       res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -247,7 +257,20 @@ export function createApp() {
         res.setHeader("X-Robots-Tag", "noindex");
         res.setHeader("Cache-Control", "public, max-age=60, s-maxage=300");
       } else {
-        res.setHeader("Cache-Control", "public, max-age=300, s-maxage=3600");
+        // A prerendered page can change without a deploy: a listing is deleted,
+        // unpublished, repriced or retitled. The origin was right immediately and
+        // the edge kept the old copy for an hour, which is how /car/30 served a
+        // deleted listing while the function returned 404 for it. One minute is
+        // the whole point of this header; the stale-while-revalidate window lets
+        // a crawler take the old copy once while the fresh one is built.
+        //
+        // The lesson, in one line: the origin being right is not the same claim as
+        // the crawler seeing the right thing, and an hour is long enough that
+        // nobody notices which one they measured.
+        res.setHeader(
+          "Cache-Control",
+          "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
+        );
       }
       res.status(rendered.status).send(rendered.html);
     } catch (error) {

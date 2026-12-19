@@ -17,7 +17,22 @@ import { logger } from "./logger";
  * /register, /terms and /login are PUBLIC: /register is the native renter
  * signup page, /terms is legal content, and /login is the native renter login.
  */
-export const AUTH_ONLY_PATHS = ["/owner-login"] as const;
+/**
+ * There are no auth-only pages.
+ *
+ * `/owner-login` was the one entry in this list, and that was the defect: the
+ * page whose whole job is to let someone in was the one page an anonymous
+ * visitor was turned away from. Measured logged out, `/owner-login`,
+ * `/owner-login/` and `/owner-login?next=/admin` all landed on `/` before the
+ * lazy `DirectLogin` chunk was even requested, so nobody without an existing
+ * session - including the owner on a fresh browser - could reach the form.
+ *
+ * The protection belongs behind the door, not on it: `/admin`,
+ * `/admin/super/dashboard` and the dashboards already require a staff session
+ * and redirect to `/login` without one. The login page is public, noindexed,
+ * and rate-limited on the server.
+ */
+export const AUTH_ONLY_PATHS = [] as const;
 
 /** Cookie set by startLogin() right before navigating into the auth flow. */
 export const AUTH_INTENT_COOKIE = "b2_auth_intent";

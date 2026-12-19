@@ -524,16 +524,34 @@ describe("admin.moderationQueue does not leak columns it does not render", () =>
     expect(partner).not.toHaveProperty("adminNote");
   });
 
-  it("omits listing copy the queue does not render", async () => {
+  it("carries what the moderator has to look at before approving", async () => {
+    // This assertion used to be the opposite: the queue omitted the description
+    // because nothing rendered it. The queue now opens a preview of the listing -
+    // every photo, the words, the vehicle fields - so those columns are the
+    // point, not a leak. The fields that must stay out are asserted above
+    // (passwordHash, passwordSalt, adminNote) and below (providerSessionId).
     const { result } = await run({
       seed: seedRows({
-        listing: [{ id: 1, title: "سيارة", submittedAt: at("2026-01-01"), description: "تفاصيل كاملة" }],
+        listing: [
+          {
+            id: 1,
+            title: "سيارة",
+            submittedAt: at("2026-01-01"),
+            description: "تفاصيل كاملة",
+            images: ["https://cdn.example/1.jpg", "https://cdn.example/2.jpg"],
+            fuelType: "بنزين",
+            seats: 4,
+          },
+        ],
       }),
       counts: { listing: 1 },
     });
 
-    expect(result.items[0]).not.toHaveProperty("description");
-    expect(result.items[0]).toHaveProperty("title");
+    const listing = result.items[0];
+    expect(listing).toHaveProperty("description", "تفاصيل كاملة");
+    expect(listing).toHaveProperty("images");
+    expect(listing).toHaveProperty("fuelType", "بنزين");
+    expect(listing).toHaveProperty("title", "سيارة");
   });
 
   it("omits the KYC provider session id while keeping the masked document number", async () => {

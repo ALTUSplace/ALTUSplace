@@ -20,11 +20,12 @@ import {
   routeCopyFor,
   routePageFromSlug,
   routePathFor,
+  renderRouteBody,
   type RoutePage,
 } from "../shared/routes/routePages";
 import { classifySpaPath } from "../shared/routes/spaPaths";
 import { buildStaticSitemap, STATIC_PAGES } from "../shared/sitemap";
-import { resolveRouteMetadata } from "./_core/prerender";
+import { escapeHtml, renderSpaDocument, resolveRouteMetadata } from "./_core/prerender";
 
 const SITE = "https://altusplace.vercel.app";
 const root = resolve(import.meta.dirname, "..");
@@ -264,5 +265,131 @@ describe("the crawler and the page agree on noindex", () => {
     expect(source).toContain("matchListingCity");
     expect(source).toContain("countVisibleCarsInCity");
     expect(source).toContain("visibleCars === null || visibleCars > 0");
+  });
+});
+
+describe("the prerendered body carries the page's own words", () => {
+  // The route branch used to serve a correct head and an empty #root: the copy
+  // lived only in the page component, so a crawler had a title and no page.
+  // These tests hold the body that closes that gap.
+
+  it("gives every one of the fifteen URLs its h1, every section and every FAQ entry", async () => {
+    for (const page of ROUTE_PAGES) {
+      for (const locale of ROUTE_LOCALES) {
+        const copy = routeCopyFor(page, locale);
+        if (!copy) continue;
+        const path = routePathFor(page.slug, locale);
+        const meta = await resolveRouteMetadata(path, SITE);
+        const body = meta.bodyHtml ?? "";
+        expect(body, `${path} is served with no body`).not.toBe("");
+        const mustAppear = [
+          copy.h1,
+          copy.intro,
+          copy.availableHeading,
+          copy.availableBody,
+          copy.returnHeading,
+          copy.returnBody,
+          copy.roadHeading,
+          copy.roadBody,
+          copy.howHeading,
+          copy.faqHeading,
+          ...copy.howSteps,
+          ...copy.faq.map((entry) => entry.q),
+          ...copy.faq.map((entry) => entry.a),
+        ];
+        for (const text of mustAppear) {
+          expect(body, `${path} is missing its own text: ${text}`).toContain(escapeHtml(text));
+        }
+      }
+    }
+  });
+
+  it("is the shared renderer's output, not a second copy of the text", async () => {
+    // Body parity by construction: if someone forks the copy into the
+    // prerenderer, this fails on the first word that differs.
+    for (const page of ROUTE_PAGES) {
+      for (const locale of ROUTE_LOCALES) {
+        if (!routeCopyFor(page, locale)) continue;
+        const path = routePathFor(page.slug, locale);
+        const meta = await resolveRouteMetadata(path, SITE);
+        expect(meta.bodyHtml, `${path} does not use renderRouteBody`).toBe(
+          renderRouteBody(page, locale),
+        );
+      }
+    }
+  });
+
+  it("marks the sections up as sections, not one flattened paragraph", () => {
+    for (const page of ROUTE_PAGES) {
+      const copy = routeCopyFor(page, "ar");
+      if (!copy) continue;
+      const body = renderRouteBody(page, "ar");
+      expect(body.startsWith("<article>")).toBe(true);
+      expect(body).toContain(`<h1>${escapeHtml(copy.h1)}</h1>`);
+      for (const heading of [
+        copy.availableHeading,
+        copy.returnHeading,
+        copy.roadHeading,
+        copy.howHeading,
+        copy.faqHeading,
+      ]) {
+        expect(body).toContain(`<h2>${escapeHtml(heading)}</h2>`);
+      }
+      for (const entry of copy.faq) {
+        expect(body).toContain(`<h3>${escapeHtml(entry.q)}</h3>`);
+        expect(body).toContain(`<p>${escapeHtml(entry.a)}</p>`);
+      }
+      expect(body).toContain("<ol>");
+      for (const step of copy.howSteps) {
+        expect(body).toContain(`<li>${escapeHtml(step)}</li>`);
+      }
+    }
+  });
+
+  it("links the conditions sentence to the path it names", () => {
+    for (const page of ROUTE_PAGES) {
+      for (const locale of ROUTE_LOCALES) {
+        const copy = routeCopyFor(page, locale);
+        if (!copy) continue;
+        const body = renderRouteBody(page, locale);
+        expect(body, `${page.slug}/${locale} lost the terms link`).toContain(
+          `<a href="${copy.conditionsPath}">${copy.conditionsPath}</a>`,
+        );
+      }
+    }
+  });
+
+  it("escapes the copy instead of trusting it", () => {
+    const base = ROUTE_PAGES[0];
+    const copy = routeCopyFor(base, "ar");
+    if (!copy) throw new Error("the first route has no Arabic copy");
+    const hostile = {
+      ...base,
+      copy: { ar: { ...copy, h1: "<script>alert(1)</script>", intro: "a & b" } },
+    } as unknown as RoutePage;
+    const body = renderRouteBody(hostile, "ar");
+    expect(body).not.toContain("<script>");
+    expect(body).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(body).toContain("a &amp; b");
+  });
+
+  it("lands inside #root of the served document, not beside it", async () => {
+    const template =
+      '<!doctype html><html lang="ar" dir="rtl"><head><title>ALTUSplace</title></head><body><div id="root"></div></body></html>';
+    const doc = await renderSpaDocument(template, "/fr/route/casablanca-marrakech", SITE);
+    expect(doc.status).toBe(200);
+    expect(doc.html).toContain(
+      '<div id="root"><article><h1>Location de voiture de Casablanca à Marrakech</h1>',
+    );
+    expect(doc.html).toContain('<html lang="fr" dir="ltr">');
+  });
+
+  it("renders nothing for a language the page has no copy in", () => {
+    const base = ROUTE_PAGES[0];
+    // One language only, which is the shape the page type allows for a route
+    // that has not been translated yet.
+    const arabicOnly = { ...base, copy: { ar: base.copy.ar } } as unknown as RoutePage;
+    expect(renderRouteBody(arabicOnly, "fr")).toBe("");
+    expect(renderRouteBody(arabicOnly, "en")).toBe("");
   });
 });

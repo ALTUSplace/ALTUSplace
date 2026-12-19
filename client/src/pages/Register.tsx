@@ -23,7 +23,6 @@ async function readJson(response: Response): Promise<RegisterPayload | null> {
 }
 
 export default function Register() {
-  useSEO({ title: "إنشاء حساب | ALTUSplace", description: "أنشئ حسابك على ALTUSplace لكراء السيارات والعقارات في المغرب.", path: "/register", robots: "noindex, follow" });
   const { language, direction, t } = useLanguage();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -45,6 +44,7 @@ export default function Register() {
         signingUp: "جارٍ إنشاء الحساب…",
         submit: "إنشاء الحساب",
         emailTaken: "هذا البريد الإلكتروني مسجل بالفعل. سجّل الدخول أو استخدم بريداً آخر.",
+        emailPlaceholder: "أدخل بريدك الإلكتروني",
         unreachable: "تعذّر الاتصال بالخادم. يرجى تحديث الصفحة وإعادة المحاولة.",
         genericError: "حدث خطأ ما. حاول مرة أخرى.",
         networkError: "خطأ في الشبكة. حاول مرة أخرى.",
@@ -62,6 +62,7 @@ export default function Register() {
         signingUp: "Création du compte…",
         submit: "Créer le compte",
         emailTaken: "Cet e-mail est déjà utilisé. Connectez-vous ou utilisez une autre adresse.",
+        emailPlaceholder: "Saisissez votre e-mail",
         unreachable: "Impossible de joindre le serveur. Actualisez la page.",
         genericError: "Une erreur est survenue. Réessayez.",
         networkError: "Erreur réseau. Réessayez.",
@@ -79,6 +80,7 @@ export default function Register() {
         signingUp: "Creating account…",
         submit: "Create account",
         emailTaken: "This email is already registered. Sign in or use another address.",
+        emailPlaceholder: "Enter your email",
         unreachable: "Could not reach the server. Please refresh the page and try again.",
         genericError: "Something went wrong. Please try again.",
         networkError: "Network error. Please try again.",
@@ -90,6 +92,17 @@ export default function Register() {
     const lang = (["ar", "fr", "en"] as const).includes(language as "ar" | "fr" | "en") ? (language as "ar" | "fr" | "en") : "ar";
     return tMap[lang][key] ?? tMap.ar[key] ?? key;
   };
+
+  // The title and description follow the page's language. They used to be two
+  // hardcoded Arabic strings, so the document title stayed Arabic on the French
+  // and English site while the page itself was translated - the only page where
+  // the tab disagreed with the screen.
+  useSEO({
+    title: `${str("title")} | ALTUSplace`,
+    description: str("desc"),
+    path: "/register",
+    robots: "noindex, follow",
+  });
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -179,7 +192,7 @@ export default function Register() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
-              placeholder="أدخل بريدك الإلكتروني"
+              placeholder={str("emailPlaceholder")}
             />
 
             <label htmlFor="register-password" className="mt-4 block text-sm font-semibold text-slate-800">

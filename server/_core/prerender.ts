@@ -17,12 +17,30 @@ import { listings, reviews, users } from "../../drizzle/schema";
 import { isCarCategory } from "../../client/src/lib/categories";
 import { filterMarketplaceListings } from "../../client/src/lib/listingFilters";
 import { listingOwnerFlags } from "../listingOwnerFlags";
-import { cityFromSlug, cityLabelFr, matchListingCity } from "../../client/src/data/moroccoCities";
+import { MOROCCO_REGIONS, POPULAR_MOROCCO_CITIES, cityFromSlug, cityLabelFr, matchListingCity, slugForCity } from "../../client/src/data/moroccoCities";
 import { cityPageCopyFor } from "../../client/src/data/cityPageCopy";
+import { cityCopySlugFor } from "../../shared/citySlugs";
+import { aboutCopy } from "../../shared/aboutCopy";
+import { blogIndexCopyFor, blogPostCopyFor, blogBlocks, type BlogPostCopy, type BlogIndexCopy } from "../../shared/blogCopy";
+import { getTranslation } from "../../shared/translations";
+import { legalDocFor } from "../../shared/legalDocs";
+import { LEGAL_PENDING_TOKEN, LEGAL_STRAY_TOKEN, legalPendingNotice } from "../../shared/legalPending";
+import { partnerWithUsCopy } from "../../client/src/lib/partnerWithUsCopy";
+import { partnerApplyCopy } from "../../client/src/lib/partnerApplyCopy";
+import { cancellationRefundPolicy } from "../../client/src/lib/legalDisclosure";
+import { agencyOnboardingCopy } from "../../client/src/lib/agencyOnboarding/copy";
+import { contactCopy } from "../../client/src/lib/contactCopy";
+import { propertiesForRentCopy } from "../../client/src/lib/propertiesForRentCopy";
+import { disputeCopy } from "../../client/src/lib/disputeCopy";
+import { searchCopy } from "../../client/src/lib/searchCopy";
+import { SUPPORT_EMAIL } from "../../client/src/config/brand";
+import { locationsHubCopy } from "../../client/src/lib/locationsHubCopy";
+import { formatTitle } from "../../shared/pageTitle";
 import type { PageCopyBlock } from "../../client/src/data/cityPageCopy";
 import { classifySpaPath } from "../../shared/routes/spaPaths";
 import {
   parseRoutePath,
+  renderRouteBody,
   routeAlternates,
   routeCopyFor,
   routePageFromSlug,
@@ -71,6 +89,211 @@ function renderCopyBody(block: PageCopyBlock): string {
   return `<article><h1>${esc(block.title)}</h1><p>${esc(block.intro)}</p>${sections}<section><h2>FAQ</h2>${faq}</section></article>`;
 }
 
+/**
+ * The blog, rendered for a crawler.
+ *
+ * Measured 2026-12-19 with a Googlebot user agent: /blog and every article
+ * returned zero visible characters while the rendered article was 2,951
+ * characters with ten h2 blocks, and all three posts were already listed in
+ * sitemap-static.xml. The text lives in `shared/blogCopy.ts`, the
+ * same file the pages read, so this cannot drift from what a browser shows.
+ */
+function renderBlogBody(copy: BlogPostCopy): string {
+  const esc = escapeHtml;
+  const blocks = blogBlocks(copy)
+    .map((block) => {
+      const heading = block.heading ?? block.title ?? "";
+      const items = block.items?.length
+        ? `<ul>${block.items.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`
+        : "";
+      const ask = block.ask ? `<p>${esc(copy.askLabel ?? "")} ${esc(block.ask)}</p>` : "";
+      return `<h2>${esc(heading)}</h2><p>${esc(block.body)}</p>${items}${ask}`;
+    })
+    .join("");
+  const list = (title: string | undefined, items: readonly string[] | undefined) =>
+    items?.length
+      ? `<h2>${esc(title ?? "")}</h2><ul>${items.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`
+      : "";
+  return [
+    `<article><h1>${esc(copy.heading)}</h1><p>${esc(copy.intro)}</p>`,
+    blocks,
+    list(copy.checklistTitle, copy.checklist),
+    list(copy.notesTitle, copy.notes),
+    `<h2>${esc(copy.ctaTitle)}</h2><p>${esc(copy.ctaBody)}</p></article>`,
+  ].join("");
+}
+
+function renderBlogIndexBody(copy: BlogIndexCopy): string {
+  const esc = escapeHtml;
+  const cards = copy.cards
+    .map((card) => `<h2>${esc(card.title)}</h2><p>${esc(card.body)}</p>`)
+    .join("");
+  return `<article><h1>${esc(copy.h1)}</h1><p>${esc(copy.intro)}</p>${cards}<p>${esc(copy.note)}</p></article>`;
+}
+
+/** The nine cities the site publishes, in the order the home page lists them. */
+const HOME_CITY_SLUGS = [
+  "casablanca",
+  "marrakech",
+  "agadir",
+  "rabat",
+  "tangier",
+  "fes",
+  "deroua",
+  "nouaceur",
+  "berrechid",
+] as const;
+
+/**
+ * The home page, rendered for a crawler.
+ *
+ * Measured 2026-12-19 with a Googlebot user agent: `/` returned 0 visible
+ * characters inside `#root` while a browser rendered the whole front page. The
+ * words already existed — in the client's three-language dictionary — but that
+ * dictionary lived inside a React context module the server cannot import.
+ *
+ * Nothing here is new copy: the headline, the description, the three ways in,
+ * the three trust points and the city names are the same strings the page
+ * renders, read from `shared/translations.ts`.
+ */
+function renderHomeBody(): string {
+  const t = (key: string) => getTranslation("ar", key);
+  const esc = escapeHtml;
+  const ways = [
+    { heading: "heroCatLuxuryCars", body: "browseCarsAvailable", href: "/search?type=car" },
+    { heading: "heroCatFurnishedApts", body: "browsePropertiesAvailable", href: "/search?type=property" },
+    { heading: "heroCatFamilyVillas", body: "browsePropertiesAvailable", href: "/search?type=property" },
+  ]
+    .map(
+      (way) =>
+        `<h2>${esc(t(way.heading))}</h2><p><a href="${way.href}">${esc(t(way.body))}</a></p>`,
+    )
+    .join("");
+  const trust = ["trustTitle1", "trustTitle2", "trustTitle3"]
+    .map((key) => `<h2>${esc(t(key))}</h2>`)
+    .join("");
+  const cities = HOME_CITY_SLUGS.map((slug) => {
+    const label = cityFromSlug(slug) ?? slug;
+    return `<li><a href="/city/${slug}">${esc(label)}</a></li>`;
+  }).join("");
+  return [
+    `<article><h1>${esc(t("heroHeadline"))}</h1><p>${esc(t("heroDescription"))}</p>`,
+    ways,
+    trust,
+    `<ul>${cities}</ul>`,
+    `<p><a href="/search">${esc(t("heroSearchCta"))}</a></p></article>`,
+  ].join("");
+}
+
+/** The URL segments whose body is a markdown legal document. */
+const LEGAL_DOC_SLUGS: Record<string, string> = {
+  "/faq": "faq",
+  "/conditions-utilisation": "conditions-utilisation",
+  "/politique-confidentialite": "politique-confidentialite",
+  "/mentions-legales": "mentions-legales",
+};
+
+/**
+ * Markdown to the small amount of HTML these documents use: headings and
+ * paragraphs, with `**bold**` inside a paragraph.
+ *
+ * The pages themselves render the same markdown through `LegalDocPage`; this is
+ * the server's half of that, so a crawler reads the document instead of an empty
+ * root. Nothing is reformatted, and no sentence is added.
+ */
+export function renderLegalBody(source: string): string {
+  const esc = escapeHtml;
+  const inline = (text: string) =>
+    esc(text).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  const parts: string[] = [];
+  let paragraph: string[] = [];
+  const flush = () => {
+    if (paragraph.length) {
+      parts.push(`<p>${inline(paragraph.join(" "))}</p>`);
+      paragraph = [];
+    }
+  };
+  // Maintainer notes are HTML comments in the markdown and the pending line is a
+  // token. The browser page strips both; without this the crawler read the note
+  // and the raw token instead of the sentence.
+  const visible = source.replace(/<!--[\s\S]*?-->/g, "");
+  for (const raw of visible.split(/\r?\n/)) {
+    const trimmed = raw.trim();
+    if (trimmed === LEGAL_PENDING_TOKEN) {
+      flush();
+      parts.push(`<p>${inline(legalPendingNotice("ar"))}</p>`);
+      continue;
+    }
+    const line = trimmed.replace(LEGAL_STRAY_TOKEN, "").trim();
+    if (!line) {
+      flush();
+      continue;
+    }
+    const heading = line.match(/^(#{1,3})\s+(.*)$/);
+    if (heading) {
+      flush();
+      const level = heading[1].length;
+      parts.push(`<h${level}>${inline(heading[2])}</h${level}>`);
+      continue;
+    }
+    paragraph.push(line);
+  }
+  flush();
+  return `<article>${parts.join("")}</article>`;
+}
+
+/**
+ * The partner pages, rendered for a crawler.
+ *
+ * Measured 2026-12-19: `/become-partner`, `/become-partner/car-rental` and
+ * `/become-partner/real-estate` returned zero visible characters inside `#root`
+ * while a browser rendered the whole page. Their copy already lived in two
+ * import-free modules — `partnerWithUsCopy` and `partnerApplyCopy` — so the
+ * server can read exactly what the page reads; nothing here is new text.
+ */
+const PARTNER_PAGE_BODIES: Record<string, () => string> = {
+  "/become-partner": () => renderPartnerWithUsBody(),
+  "/become-partner/car-rental": () => renderPartnerApplyBody("car"),
+  "/become-partner/real-estate": () => renderPartnerApplyBody("property"),
+};
+
+function renderPartnerWithUsBody(): string {
+  const esc = escapeHtml;
+  const copy = partnerWithUsCopy("ar");
+  const list = (items: readonly string[]) =>
+    `<ul>${items.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`;
+  const paths = copy.paths
+    .map(
+      (path) =>
+        `<h2>${esc(path.title)}</h2><p>${esc(path.subtitle)}</p>${list(path.points)}<p><a href="/become-partner">${esc(path.cta)}</a></p>`,
+    )
+    .join("");
+  return [
+    `<article><h1>${esc(copy.h1Line1)} ${esc(copy.h1Line2)}</h1><p>${esc(copy.intro)}</p>`,
+    list(copy.chips),
+    `<h2>${esc(copy.beforeAfterTitle)}</h2>`,
+    `<h3>${esc(copy.beforeTitle)}</h3>${list(copy.before)}`,
+    `<h3>${esc(copy.afterTitle)}</h3>${list(copy.after)}`,
+    `<p>${esc(copy.feeLine)}</p>`,
+    paths,
+    `<p>${esc(copy.existingAgency)} <a href="/partner/login">${esc(copy.existingAgencyCta)}</a></p>`,
+    `</article>`,
+  ].join("");
+}
+
+function renderPartnerApplyBody(kind: "car" | "property"): string {
+  const esc = escapeHtml;
+  const copy = partnerApplyCopy("ar");
+  const title = kind === "car" ? copy.seoTitleCar : copy.seoTitleProperty;
+  return [
+    `<article><h1>${esc(title)}</h1>`,
+    `<h2>${esc(copy.introTitle)}</h2><p>${esc(copy.introBody)}</p>`,
+    `<h2>${esc(copy.agencySection)}</h2><p>${esc(copy.requiredHint)}</p>`,
+    `<h2>${esc(copy.fleetSection)}</h2><p>${esc(copy.fleetHint)}</p>`,
+    `</article>`,
+  ].join("");
+}
+
 export type RouteMetadata = {
   title: string;
   description: string;
@@ -95,21 +318,29 @@ export type RouteMetadata = {
   notFound?: boolean;
 };
 
+/**
+ * What a declared page carries when no branch below describes it.
+ *
+ * Deliberately just the brand: it is true of every page, it claims nothing
+ * about content, and it cannot collide with the home page's title.
+ */
+const BRAND_ONLY_TITLE = "ALTUSplace";
+
 const DEFAULT_TITLE = "كراء السيارات والعقارات في المغرب | ALTUSplace";
 const DEFAULT_DESCRIPTION =
   "احجز سيارات وعقارات للكراء في المغرب بضمان المنصة ودفع آمن: أسعار واضحة ووكالات محلية موثوقة.";
 
-const BESPOKE_LOCATIONS: Record<string, { title: string; description: string }> = {
-  "marrakech-car-rental": {
-    title: "كراء السيارات في مراكش | ALTUSplace",
-    description: "اكتشف سيارات موثوقة للكراء في مراكش، قرب المدينة القديمة، كليز والمطار.",
-  },
-  "mohammed-v-airport-car-rental": {
-    title: "كراء السيارات في مطار محمد الخامس | ALTUSplace",
-    description: "احجز سيارة عند الوصول إلى مطار محمد الخامس واستلمها بسهولة من شركاء ALTUSplace.",
-  },
-};
-
+/**
+ * Two hand-written city pages that are not cities: `/city/marrakech-car-rental`
+ * and `/city/mohammed-v-airport-car-rental`.
+ *
+ * They carry their own copy blocks in `client/src/data/cityPageCopy.json`, the
+ * same ones the client page and the build-time renderer read, so the URL
+ * segment is all this list needs to hold. It used to hold a second title and a
+ * second description written by hand here, which is how the crawler ended up
+ * with a different title from the browser for the same page.
+ */
+const BESPOKE_CITY_SLUGS = new Set(["marrakech-car-rental", "mohammed-v-airport-car-rental"]);
 /** Public legal pages (French slugs, Arabic content) — crawlers get real metadata. */
 const LEGAL_PAGES: Record<string, { title: string; description: string }> = {
   "/conditions-utilisation": {
@@ -215,7 +446,53 @@ async function countVisibleCarsInCity(city: string): Promise<number | null> {
   }
 }
 
-async function listingMetadata(id: number, origin: string): Promise<RouteMetadata | null> {
+/**
+ * The listing page, rendered for a crawler.
+ *
+ * Measured 2026-12-19: `/car/30` returned a complete listing head — its own
+ * title, description, canonical, og:image and Vehicle JSON-LD with the 250 MAD
+ * offer — and `<div id="root"></div>` as the body. Every listing an agency
+ * publishes was invisible to search for the same reason.
+ *
+ * Everything here comes from the row the head already read; the labels are the
+ * site's own dictionary keys.
+ */
+export function renderListingBody(facts: {
+  id: number;
+  title: string;
+  description: string;
+  city: string;
+  cityFr: string | null;
+  priceLabel: string;
+  isCar: boolean;
+  seats: number | null;
+  rooms: number | null;
+  area: number | null;
+  year: number | null;
+  fuelType: string | null;
+  transmission: string | null;
+  agency: string | null;
+  url: string;
+}): string {
+  const esc = escapeHtml;
+  const t = (key: string) => getTranslation("ar", key);
+  const rows = [
+    `<li>${esc(t("price"))}: ${esc(facts.priceLabel)}</li>`,
+    `<li>${esc(facts.cityFr ? `${facts.city} (${facts.cityFr})` : facts.city)}</li>`,
+    facts.seats ? `<li>${facts.seats} ${esc(t("seatsShort"))}</li>` : "",
+    facts.rooms ? `<li>${facts.rooms} ${esc(t("roomsShort"))}</li>` : "",
+    facts.area ? `<li>${esc(String(facts.area))}</li>` : "",
+    facts.year ? `<li>${esc(String(facts.year))}</li>` : "",
+    facts.fuelType ? `<li>${esc(facts.fuelType)}</li>` : "",
+    facts.transmission ? `<li>${esc(facts.transmission)}</li>` : "",
+    facts.agency ? `<li>${esc(facts.agency)}</li>` : "",
+  ]
+    .filter(Boolean)
+    .join("");
+  return `<article><h1>${esc(facts.title)}</h1><p>${esc(facts.description)}</p><ul>${rows}</ul><p><a href="${esc(facts.url)}">${esc(facts.title)}</a></p></article>`;
+}
+
+export async function listingMetadata(id: number, origin: string): Promise<RouteMetadata | null> {
   try {
     const db = await getDb();
     if (!db) return null;
@@ -241,6 +518,8 @@ async function listingMetadata(id: number, origin: string): Promise<RouteMetadat
         // The owner's openId is how the demo flag is derived everywhere else
         // (server/listingOwnerFlags.ts); the sitemap and the page must agree.
         ownerOpenId: users.openId,
+        // The agency's own name, for the body a crawler reads.
+        ownerName: users.name,
       })
       .from(listings)
       .leftJoin(users, eq(listings.ownerId, users.id))
@@ -336,6 +615,23 @@ async function listingMetadata(id: number, origin: string): Promise<RouteMetadat
       description,
       image,
       type: isCar ? "product" : "place",
+      bodyHtml: renderListingBody({
+        id,
+        title: listing.title,
+        description,
+        city: listing.city,
+        cityFr,
+        priceLabel,
+        isCar,
+        seats: listing.seats,
+        rooms: listing.rooms,
+        area: listing.area,
+        year: listing.year,
+        fuelType: listing.fuelType,
+        transmission: listing.transmission,
+        agency: listing.ownerName ?? null,
+        url,
+      }),
       // Demo inventory is seeded so the marketplace is not empty: it is not a
       // real offer and must not be indexed. Same flag the demo chip uses.
       robots: listingOwnerFlags({ openId: listing.ownerOpenId }).isDemo
@@ -384,10 +680,6 @@ async function listingMetadata(id: number, origin: string): Promise<RouteMetadat
  * server/sitemap.audit.test.ts).
  */
 const STATIC_PAGE_METADATA: Record<string, { title: string; description: string }> = {
-  "/blog": { title: "مدونة ALTUSplace: أدلة كراء السيارات والعقارات في المغرب", description: "أدلة ونصائح حول كراء السيارات والعقارات في المغرب: الشروط، الوثائق، الضمانة، الأسعار، وأفضل المدن." },
-  "/blog/conditions-location-voiture-maroc": { title: "شروط كراء سيارة في المغرب: الوثائق والضمانة والتأمين | ALTUSplace", description: "كل شروط كراء سيارة في المغرب: الوثائق المطلوبة، سن السائق، الضمانة، التأمين، الكيلومتراج، الوقود، وسياسة الإلغاء." },
-  "/blog/reserver-voiture-en-ligne-maroc": { title: "كيفاش تحجز سيارة أونلاين في المغرب | ALTUSplace", description: "خطوة بخطوة: كيفاش تختار السيارة، تصيفط طلب الحجز بالتواريخ، وتتواصل مع الوكالة مباشرة بعد القبول." },
-  "/blog/preparer-agence-location-altusplace": { title: "شنو خاصك تحضر قبل ما تسجل وكالتك فـ ALTUSplace | ALTUSplace", description: "لائحة عملية للوكالة: المعلومات ديال الوكالة، وشنو خاصك لكل سيارة (الموديل، الثمن، الضمان، الكيلومترات، الوقود، السن، الإلغاء)، وشنو كتلقى فلوحة الوكالة من بعد التسجيل." },
   "/become-partner": { title: "شركاء ALTUSplace: انشر سياراتك وعقاراتك مجانا", description: "وكالات كراء السيارات والعقارات: سجّل مجانا، انشر عروضك وأثمنتك، وتوصل بطلبات الحجز في لوحة التحكم. بلا اشتراك وبلا عمولة." },
   "/become-partner/car-rental": { title: "تسجيل وكالة كراء سيارات مجانا | ALTUSplace", description: "وكالة كراء سيارات؟ سجّل مجانا وانشر سياراتك وأثمنتك. طلبات الحجز كتوصلك في لوحة التحكم، والزبون كيتواصل معاك مباشرة بعد القبول." },
   "/become-partner/real-estate": { title: "تسجيل وكالة عقارية مجانا | ALTUSplace", description: "وكالة عقارية؟ انشر الشقق والفيلات والمكاتب للكراء مجانا، وتوصل بطلبات الحجز مع اسم وإيميل الزبون." },
@@ -395,7 +687,43 @@ const STATIC_PAGE_METADATA: Record<string, { title: string; description: string 
   "/dispute-resolution": { title: "حل الخلافات | ALTUSplace", description: "كيفاش كتتعامل ALTUSplace مع خلاف بين الزبون والوكالة: الخطوات، المدة، والوثائق المطلوبة." },
 };
 
-export async function resolveRouteMetadata(pathname: string, origin: string = SEO_SITE_URL): Promise<RouteMetadata> {
+/**
+ * The metadata a crawler gets for a path.
+ *
+ * Every branch below starts from `base`, which carries the home page's title,
+ * description and OG image, and most branches override only some of them. So a
+ * declared page could wear the home identity in one field while showing its own
+ * title in another - `/locations` and `/dispute-resolution` did exactly that,
+ * and `/become-agency` and `/search` wore all of it.
+ *
+ * The rule this enforces: only "/" may describe itself as the home page. Any
+ * other path that would inherit a home field gets the brand alone instead. It
+ * claims nothing about the page's content, so it cannot be wrong, and it cannot
+ * collide with another page.
+ *
+ * This is the identity half. A path with no body renderer still has an empty
+ * root - the missing-copy half - which `server/prerender-identity.audit.test.ts`
+ * tracks page by page.
+ */
+export async function resolveRouteMetadata(
+  pathname: string,
+  origin: string = SEO_SITE_URL,
+): Promise<RouteMetadata> {
+  const metadata = await resolveRouteMetadataForPath(pathname, origin);
+  // Strip a trailing slash before matching: `/owner-login/` is the same page as
+  // `/owner-login`, and matching it as an unknown-but-known SPA path served the
+  // shell with no robots directive at all - an indexable copy of a login page.
+  const path = (pathname || "/").split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+  if (path === "/") return metadata;
+  if (metadata.title !== DEFAULT_TITLE && metadata.description !== DEFAULT_DESCRIPTION) return metadata;
+  return {
+    ...metadata,
+    ...(metadata.title === DEFAULT_TITLE ? { title: BRAND_ONLY_TITLE } : {}),
+    ...(metadata.description === DEFAULT_DESCRIPTION ? { description: "" } : {}),
+  };
+}
+
+async function resolveRouteMetadataForPath(pathname: string, origin: string = SEO_SITE_URL): Promise<RouteMetadata> {
   const base: RouteMetadata = {
     title: DEFAULT_TITLE,
     description: DEFAULT_DESCRIPTION,
@@ -405,7 +733,10 @@ export async function resolveRouteMetadata(pathname: string, origin: string = SE
     canonical: canonicalFor(pathname, origin),
   };
 
-  const path = (pathname || "/").split(/[?#]/)[0] || "/";
+  // Strip a trailing slash before matching: `/owner-login/` is the same page as
+  // `/owner-login`, and matching it as an unknown-but-known SPA path served the
+  // shell with no robots directive at all - an indexable copy of a login page.
+  const path = (pathname || "/").split(/[?#]/)[0].replace(/\/+$/, "") || "/";
   const listingMatch = path.match(/^\/(car|property)\/(\d+)/);
   if (listingMatch) {
     const metadata = await listingMetadata(Number(listingMatch[2]), origin);
@@ -452,6 +783,10 @@ export async function resolveRouteMetadata(pathname: string, origin: string = SE
             : "noindex, follow",
         lang: routePath.locale,
         dir: routePath.locale === "ar" ? "rtl" : "ltr",
+        // The page's own words, inside #root. Without this the route branch
+        // served a correct head and an empty document: the copy existed only in
+        // the page component, so a crawler got a title and nothing to index.
+        bodyHtml: renderRouteBody(routePage, routePath.locale),
         alternates: routeAlternates(routePage.slug).map((alternate) => ({
           hreflang: alternate.hreflang,
           href: `${origin}${alternate.path}`,
@@ -480,12 +815,32 @@ export async function resolveRouteMetadata(pathname: string, origin: string = SE
 
   const cityMatch = path.match(/^\/(?:city|locations)\/([^/]+)$/);
   if (cityMatch) {
-    const bespoke = BESPOKE_LOCATIONS[cityMatch[1]];
-    if (bespoke) return { ...base, ...bespoke };
+    if (BESPOKE_CITY_SLUGS.has(cityMatch[1])) {
+      // The copy block writes this page: the same title, description and body
+      // the client page and the build-time renderer use, so a browser and a
+      // crawler cannot disagree about it.
+      const bespokeBlock = cityPageCopyFor(cityMatch[1])?.ar;
+      return {
+        ...base,
+        ...(bespokeBlock
+          ? {
+              // The title already carries the brand, and `metaDescription` is
+              // the authored description; the intro opens the body instead.
+              title: bespokeBlock.title,
+              description: bespokeBlock.description ?? bespokeBlock.intro,
+              bodyHtml: renderCopyBody(bespokeBlock),
+            }
+          : {}),
+      };
+    }
     const city = cityFromSlug(cityMatch[1]);
     if (city) {
       const cityFr = cityLabelFr(city);
-      const copy = cityPageCopyFor(cityMatch[1]);
+      // The URL segment is not the copy key: /city/tangier is stored as
+      // `tanger`. Resolving it here is what made the crawler view of Tangier the
+      // fallback title with no body while the browser got the real page.
+      const copySlug = cityCopySlugFor(cityMatch[1]);
+      const copy = copySlug ? cityPageCopyFor(copySlug) : undefined;
       const block = copy?.ar;
       return {
         ...base,
@@ -513,9 +868,9 @@ export async function resolveRouteMetadata(pathname: string, origin: string = SE
     // description to Googlebot for this URL.
     return {
       ...base,
-      title: "شقق للكراء في المغرب: أسعار واضحة وحجز آمن | ALTUSplace",
-      description:
-        "اكتشف شقق للكراء في المغرب: شقق مؤثثة وفلل ومكاتب للكراء الشهري في الدار البيضاء ومراكش وأغادير، مع وكالات محلية ودفع آمن عبر ALTUSplace.",
+      title: propertiesForRentCopy("ar").title,
+      description: propertiesForRentCopy("ar").description,
+      bodyHtml: renderPropertiesForRentBody(),
       image: `${origin}/images/og-default.png`,
       jsonLd: {
         "@context": "https://schema.org",
@@ -537,29 +892,117 @@ export async function resolveRouteMetadata(pathname: string, origin: string = SE
   }
 
   if (path === "/search") {
+    const copy = searchCopy("ar");
     return {
       ...base,
-      title: "كراء السيارات والعقارات في المغرب | ALTUSplace",
-      description: "قارن عروض كراء السيارات والعقارات في جميع مدن المغرب بأسعار واضحة وحجز آمن عبر الإنترنت.",
+      title: formatTitle(copy.title),
+      description: copy.description,
+      bodyHtml: renderSearchBody(),
     };
   }
 
   if (path === "/locations") {
+    const hub = locationsHubCopy("ar");
     return {
       ...base,
-      title: "مدن المغرب: سيارات وعقارات للكراء | ALTUSplace",
-      description: "تصفح العروض حسب المدينة في جميع أنحاء المغرب: من الدار البيضاء والرباط إلى أغادير والداخلة.",
+      title: formatTitle(hub.seoTitle),
+      description: hub.seoDescription,
+      bodyHtml: renderLocationsBody(),
+    };
+  }
+
+  // /refunds-cancellations: legal's own strings, from the module the page reads.
+  // Must come before LEGAL_PAGES, which carries a title-only entry for this path.
+  if (path === "/refunds-cancellations") {
+    const policy = cancellationRefundPolicy.ar;
+    return {
+      ...base,
+      title: formatTitle(policy.title),
+      description: policy.summary,
+      bodyHtml: renderRefundsBody(),
+    };
+  }
+
+  // /contact: the two channels the page offers, in the page's own words.
+  // Before LEGAL_PAGES: that map carries a /contact entry, so the generic legal
+  // branch would answer first and the page kept an empty root.
+  if (path === "/contact") {
+    const copy = contactCopy("ar");
+    return {
+      ...base,
+      title: formatTitle(copy.title),
+      description: copy.description,
+      bodyHtml: renderContactBody(),
     };
   }
 
   const legalPage = LEGAL_PAGES[path];
   if (legalPage) {
-    return { ...base, ...legalPage };
+    const slug = LEGAL_DOC_SLUGS[path];
+    const document = slug ? legalDocFor(slug, "ar") : undefined;
+    return { ...base, ...legalPage, ...(document ? { bodyHtml: renderLegalBody(document) } : {}) };
+  }
+
+  // /become-agency: the page an agency lands on from the nav.
+  if (path === "/become-agency") {
+    return {
+      ...base,
+      title: formatTitle(getTranslation("ar", "partnerSeoTitle")),
+      description: getTranslation("ar", "partnerSeoDescription"),
+      bodyHtml: renderAgencyBody(),
+    };
+  }
+
+  // The partner pages keep the titles and descriptions they already had in
+  // STATIC_PAGE_METADATA; only the body is new.
+  const partnerPage = PARTNER_PAGE_BODIES[path];
+  if (partnerPage) {
+    return { ...base, ...(STATIC_PAGE_METADATA[path] ?? {}), bodyHtml: partnerPage() };
+  }
+
+  if (path === "/" || path === "") {
+    return { ...base, bodyHtml: renderHomeBody() };
+  }
+
+  if (path === "/blog") {
+    const index = blogIndexCopyFor("ar");
+    return {
+      ...base,
+      title: formatTitle(index.title),
+      description: index.description,
+      bodyHtml: renderBlogIndexBody(index),
+    };
+  }
+
+  const blogPostMatch = path.match(/^\/blog\/([^/]+)$/);
+  if (blogPostMatch) {
+    const copy = blogPostCopyFor(blogPostMatch[1], "ar");
+    if (!copy) {
+      return { ...base, canonical: `${origin}/`, robots: "noindex, follow", notFound: true };
+    }
+    return {
+      ...base,
+      title: formatTitle(copy.title),
+      description: copy.description,
+      bodyHtml: renderBlogBody(copy),
+    };
+  }
+
+  // /dispute-resolution: the page's own words.
+  if (path === "/dispute-resolution") {
+    const copy = disputeCopy("ar");
+    return {
+      ...base,
+      title: formatTitle(copy.seoTitle),
+      description: copy.seoDescription,
+      bodyHtml: renderDisputeBody(),
+    };
   }
 
   const staticPage = STATIC_PAGE_METADATA[path];
   if (staticPage) {
-    return { ...base, ...staticPage };
+    // /about has its own copy module; the rest of these are head-only.
+    return { ...base, ...staticPage, ...(path === "/about" ? { bodyHtml: renderAboutBody() } : {}) };
   }
 
   // The owner/admin login is auth-flow-only: noindex it in the prerendered
@@ -602,6 +1045,145 @@ export type RenderedSpaDocument = {
 };
 
 /** Build the document head from resolved metadata (pure string transform). */
+/**
+ * The About page, written from the same copy the page renders.
+ *
+ * It answered a crawler with a title and an empty root - the last page of that
+ * kind. Nothing here is new copy: the heading, the intro and the three cards are
+ * the page's own strings.
+ */
+export function renderAboutBody(): string {
+  const copy = aboutCopy("ar");
+  const cards = copy.cards
+    .map((card) => `<h2>${escapeHtml(card.title)}</h2><p>${escapeHtml(card.body)}</p>`)
+    .join("");
+  return `<article><p>${escapeHtml(copy.kicker)}</p><h1>${escapeHtml(copy.heading)}</h1><p>${escapeHtml(copy.intro)}</p>${cards}</article>`;
+}
+
+/**
+ * /locations, from the copy the hub renders plus the region list it shows.
+ *
+ * The region names and city names come from `MOROCCO_REGIONS`, the same data
+ * the page maps over, and each city links to its own page - which is also how a
+ * crawler finds them from here rather than only from the sitemap.
+ */
+export function renderLocationsBody(): string {
+  const esc = escapeHtml;
+  const hub = locationsHubCopy("ar");
+  const regions = MOROCCO_REGIONS.map((region) => {
+    const cities = region.cities
+      .map((city) => `<li><a href="/city/${esc(slugForCity(city))}">${esc(city)}</a></li>`)
+      .join("");
+    return `<h2>${esc(region.name)}</h2><ul>${cities}</ul>`;
+  }).join("");
+  return `<article><h1>${esc(hub.heading)}</h1><p>${esc(hub.intro)}</p>${regions}</article>`;
+}
+
+/**
+ * /refunds-cancellations, from the policy the page renders.
+ *
+ * The page reads `cancellationRefundPolicy` - the same legal strings the
+ * platform-protection terms reference - so this writes legal's words, not mine.
+ */
+export function renderRefundsBody(): string {
+  const esc = escapeHtml;
+  const policy = cancellationRefundPolicy.ar;
+  const points = policy.points.map((point) => `<li>${esc(point)}</li>`).join("");
+  return `<article><h1>${esc(policy.title)}</h1><p>${esc(policy.summary)}</p><ul>${points}</ul></article>`;
+}
+
+/**
+ * /become-agency, from the copy the page itself renders.
+ */
+export function renderAgencyBody(): string {
+  const esc = escapeHtml;
+  const copy = agencyOnboardingCopy("ar");
+  const bullets = `<ul>${copy.heroBullets.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`;
+  const benefits = copy.benefits
+    .map(
+      (benefit) =>
+        `<h2>${esc(benefit.title)}</h2><p>${esc(benefit.description)}</p>` +
+        `<ul>${benefit.points.map((point) => `<li>${esc(point)}</li>`).join("")}</ul>`,
+    )
+    .join("");
+  return [
+    `<article><p>${esc(copy.badge)}</p>`,
+    `<h1>${esc(copy.heroTitleRegister)}</h1>`,
+    `<p>${esc(copy.heroSubRegister)}</p>`,
+    bullets,
+    `<h2>${esc(copy.whyTitle)}</h2><p>${esc(copy.whySub)}</p>`,
+    benefits,
+    `</article>`,
+  ].join("");
+}
+
+/**
+ * /contact, from the copy the page renders. Two channels, the same two the page
+ * offers; no phone number is published here or anywhere else on the site.
+ */
+export function renderContactBody(): string {
+  const esc = escapeHtml;
+  const copy = contactCopy("ar");
+  return [
+    `<article><h1>${esc(copy.heading)}</h1><p>${esc(copy.intro)}</p>`,
+    `<h2>${esc(copy.emailLabel)}</h2>`,
+    `<p><a href="mailto:${esc(SUPPORT_EMAIL)}">${esc(SUPPORT_EMAIL)}</a></p>`,
+    `<h2>${esc(copy.formCta)}</h2>`,
+    `<p>${esc(copy.formLead)}</p>`,
+    `<p><a href="/support-tickets">${esc(copy.formCta)}</a></p>`,
+    `</article>`,
+  ].join("");
+}
+
+/** /properties/for-rent, from the copy the page renders. */
+export function renderPropertiesForRentBody(): string {
+  const esc = escapeHtml;
+  const copy = propertiesForRentCopy("ar");
+  const types = `<ul>${copy.propertyTypes.map((type) => `<li>${esc(type)}</li>`).join("")}</ul>`;
+  const cities = `<ul>${POPULAR_MOROCCO_CITIES.map(
+    (city) => `<li><a href="/city/${esc(slugForCity(city))}">${esc(city)}</a></li>`,
+  ).join("")}</ul>`;
+  return [
+    `<article><h1>${esc(copy.h1)}</h1><p>${esc(copy.intro)}</p>`,
+    `<h2>${esc(copy.typesTitle)}</h2>${types}`,
+    `<h2>${esc(copy.citiesTitle)}</h2>${cities}`,
+    `<p><a href="/search">${esc(copy.browseAll)}</a></p>`,
+    `</article>`,
+  ].join("");
+}
+
+/**
+ * /dispute-resolution, from the copy the page renders. Short on purpose: the
+ * page is a stub in the browser too.
+ */
+export function renderDisputeBody(): string {
+  const esc = escapeHtml;
+  const copy = disputeCopy("ar");
+  const stages = copy.stages
+    .map((stage) => `<li><strong>${esc(stage.label)}</strong> — ${esc(stage.desc)}</li>`)
+    .join("");
+  return [
+    `<article><p>${esc(copy.kicker)}</p>`,
+    `<h1>${esc(copy.title)}</h1>`,
+    `<p>${esc(copy.lead)}</p>`,
+    `<h2>${esc(copy.stagesTitle)}</h2><ol>${stages}</ol>`,
+    `</article>`,
+  ].join("");
+}
+
+/** /search, from the copy the page sets. */
+export function renderSearchBody(): string {
+  const esc = escapeHtml;
+  const copy = searchCopy("ar");
+  const heading = getTranslation("ar", "searchHubTitle");
+  return [
+    `<article><h1>${esc(heading)}</h1><p>${esc(copy.description)}</p>`,
+    `<ul><li><a href="/search?type=car">${esc(getTranslation("ar", "searchHubTitleCars"))}</a></li>`,
+    `<li><a href="/properties/for-rent">${esc(getTranslation("ar", "searchHubTitleProperties"))}</a></li></ul>`,
+    `</article>`,
+  ].join("");
+}
+
 export function applyPrerenderMetadata(template: string, metadata: RouteMetadata): string {
   const tags = [
     `<title>${escapeHtml(metadata.title)}</title>`,
@@ -647,13 +1229,28 @@ export function applyPrerenderMetadata(template: string, metadata: RouteMetadata
       : stripped;
 
   const withHead = withLang.replace("</head>", `${tags}</head>`);
-  if (!metadata.bodyHtml) return withHead;
-  // Inside #root: React replaces it on hydration, and a crawler that does not
-  // run scripts still reads this page's own words.
-  return withHead.replace(
-    /<div id="root"><\/div>/,
-    `<div id="root">${metadata.bodyHtml}</div>`,
-  );
+  return setRootContent(withHead, metadata.bodyHtml ?? "");
+}
+
+/**
+ * Puts a page's own body inside `#root`, and empties the root when it has none.
+ *
+ * The template is `dist/public/index.html`, and since the home page got a body
+ * that file carries it inside `#root`. Matching an *empty* `<div id="root"></div>`
+ * therefore stopped working the moment the home body shipped, and every page
+ * without a body of its own served the home page's words to a crawler — measured
+ * on 2026-12-19: `/about` returned the home page's 450 characters. The root is
+ * now replaced by position, not by emptiness, and an empty `bodyHtml` clears it.
+ */
+const ROOT_CONTENT = /<div id="root">[\s\S]*<\/div>(\s*<script)/;
+
+function setRootContent(html: string, content: string): string {
+  if (ROOT_CONTENT.test(html)) {
+    return html.replace(ROOT_CONTENT, (_match, tail: string) => `<div id="root">${content}</div>${tail}`);
+  }
+  // A template with no script tag after the root: fall back to the first
+  // closing div, which is the root's own.
+  return html.replace(/<div id="root">[\s\S]*?<\/div>/, `<div id="root">${content}</div>`);
 }
 
 /**

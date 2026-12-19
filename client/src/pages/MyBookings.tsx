@@ -3,7 +3,7 @@ import { Link, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { trpc } from '@/lib/trpc';
 import { toast } from 'sonner';
-import { BookmarkCheck, Calendar, CheckCircle, Clock, Phone, Download, Receipt, MessageCircle, Loader2, AlertTriangle, Star } from 'lucide-react';
+import { BookmarkCheck, Calendar, CheckCircle, Clock, Phone, Download, Receipt, MessageCircle, Loader2, AlertTriangle, Star, X } from 'lucide-react';
 import type { InvoicePdfInput } from '@/lib/invoicePdf';
 import { OptimizedImage } from '@/components/OptimizedImage';
 import { useLanguage, getLocaleForLanguage } from "@/contexts/LanguageContext";
@@ -15,6 +15,7 @@ import { myBookingsCopy } from '@/lib/myBookingsCopy';
 
 import { useDocumentTitle, useNoIndex } from "@/lib/seo";
 import { cityLabel } from "@/data/moroccoCities";
+import { isCarCategory } from "@shared/listingCategory";
 
 export default function MyBookings() {
   const { language, direction, t } = useLanguage();
@@ -39,16 +40,36 @@ export default function MyBookings() {
     refetchOnWindowFocus: false,
   });
   const [contractBookingId, setContractBookingId] = useState<number | null>(null);
+  // Which document this booking needs. A car has a rental contract, a stay has
+  // a lease, and the screen used to ask for the lease for every booking — so a
+  // car booking answered null and the renter was told the contract was not
+  // ready when it had simply never been asked for.
+  const [contractIsCarRental, setContractIsCarRental] = useState(false);
+  // A confirmed booking had no way out for the renter: every action here was
+  // read-only or a message. The server refuses once the rental has started, so
+  // the button is only a shortcut to the same rule.
+  const cancelBooking = trpc.bookings.cancelByRenter.useMutation({
+    onSuccess: () => {
+      toast.success(copy.cancelDone);
+      void refetchBookings();
+    },
+    onError: (error) => toast.error(error.message || copy.cancelRefused),
+  });
   const [contractWithoutDocument, setContractWithoutDocument] = useState<Set<number>>(() => new Set());
   // A booking with no generated contract yet. The button used to stay on screen
   // and do nothing at all: the query answered 200 with `null`, so the renter
   // clicked, nothing opened, and nothing said why. A promise we cannot keep is
   // worse than a plain line.
   const [reviewTarget, setReviewTarget] = useState<{ bookingId: number; listingId: number } | null>(null);
-  const contractQuery = trpc.commercialLeaseContracts.getByBooking.useQuery(
+  const leaseQuery = trpc.commercialLeaseContracts.getByBooking.useQuery(
     { bookingId: contractBookingId ?? 0 },
-    { enabled: contractBookingId !== null },
+    { enabled: contractBookingId !== null && !contractIsCarRental },
   );
+  const carContractQuery = trpc.rentalContracts.forMyBooking.useQuery(
+    { bookingId: contractBookingId ?? 0 },
+    { enabled: contractBookingId !== null && contractIsCarRental },
+  );
+  const contractQuery = contractIsCarRental ? carContractQuery : leaseQuery;
   const listingById = useMemo(() => new Map(listings.map((listing) => [listing.id, listing])), [listings]);
   const invoiceByBooking = useMemo(() => new Map(invoices.map((invoice) => [invoice.bookingId, invoice])), [invoices]);
 
@@ -167,7 +188,10 @@ export default function MyBookings() {
                     {isConfirmed && !contractWithoutDocument.has(booking.id) && (
                       <Button
                         disabled={isContractLoading}
-                        onClick={() => setContractBookingId(booking.id)}
+                        onClick={() => {
+                          setContractIsCarRental(isCarCategory(listing?.category));
+                          setContractBookingId(booking.id);
+                        }}
                         className="flex-1 md:flex-none flex items-center justify-center gap-2 on-dark-primary px-4 py-2.5 rounded-xl text-xs font-bold"
                       >
                         {isContractLoading ? <span>{copy.preparing}</span> : <><Download className="w-4 h-4" /> {copy.contract}</>}
@@ -195,6 +219,19 @@ export default function MyBookings() {
                       <div className="flex-1 md:flex-none">
                         <WhatsAppContactButton number={booking.agencyWhatsApp} message={waMessage} className="px-4 py-2.5 rounded-xl" />
                       </div>
+                    )}
+                    {(booking.status === "Pending" || booking.status === "Confirmed") && new Date(booking.startDate).getTime() > Date.now() && (
+                      <Button
+                        type="button"
+                        disabled={cancelBooking.isPending}
+                        onClick={() => {
+                          if (!window.confirm(copy.cancelConfirm)) return;
+                          cancelBooking.mutate({ bookingId: booking.id });
+                        }}
+                        className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 px-4 py-2.5 rounded-xl text-xs font-semibold"
+                      >
+                        <X className="w-4 h-4" /> {copy.cancelBooking}
+                      </Button>
                     )}
                     <Link href={`/messages/${booking.id}`} className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-[#1C1C1E] hover:bg-[#1C1C1E]/90 text-white px-4 py-2.5 rounded-xl text-xs font-semibold">
                       <MessageCircle className="w-4 h-4" /> {copy.messageOther}

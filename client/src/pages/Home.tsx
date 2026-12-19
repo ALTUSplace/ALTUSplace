@@ -89,17 +89,17 @@ function isoDaysFromNow(days: number): string {
 const HOME_SEO: Record<'ar' | 'fr' | 'en', { title: string; description: string }> = {
   ar: {
     title: 'كراء السيارات والعقارات في المغرب',
-    description: 'احجز سيارات وعقارات للكراء في المغرب بضمان المنصة ودفع آمن: أسعار واضحة ووكالات محلية موثوقة.',
+    description: 'قارن عروض كراء السيارات والعقارات في المغرب. ALTUSplace وسيط، والدفع مباشرة للوكالة.',
   },
   fr: {
     title: 'Location de voitures et de biens au Maroc',
     description:
-      'Réservez voitures et logements au Maroc avec la garantie de la plateforme et un paiement sécurisé : prix clairs et agences locales de confiance.',
+      'ALTUSplace vous met en relation avec des agences de location au Maroc. Comparez les offres et payez directement auprès de l’agence.',
   },
   en: {
     title: 'Car and property rental in Morocco',
     description:
-      'Book cars and holiday homes in Morocco with platform protection and secure payment: clear prices and trusted local agencies.',
+      'Compare car and property rentals in Morocco. ALTUSplace connects you with agencies; you pay the agency directly.',
   },
 };
 

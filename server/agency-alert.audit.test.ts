@@ -6,7 +6,11 @@ const routerSource = readFileSync(new URL("./routers.ts", import.meta.url), "utf
 
 describe("agency contract + WhatsApp alert audit contracts", () => {
   it("only lets an agency generate the car rental PDF for its own confirmed bookings", () => {
-    expect(routerSource).toMatch(/rentalContracts:\s*router\(\{[\s\S]*?bookingStatus !== "Confirmed"/);
+    // The confirmed-booking rule moved into the shared builder when the renter's
+    // door was added, so it is checked there; the agency door keeps the ownership
+    // check. Same two facts, one builder instead of two copies.
+    expect(routerSource).toMatch(/async function buildCarRentalContract\([\s\S]*?bookingStatus !== "Confirmed"/);
+    expect(routerSource).toMatch(/createForBooking: ownerProcedure[\s\S]*?eq\(listings\.ownerId, ctx\.user!\.id\)/);
     expect(routerSource).toMatch(/generateCarRentalContractPdf\(/);
     expect(routerSource).toMatch(/contracts\/car-rental\//);
     expect(routerSource).toMatch(/rental_contract\.generated/);

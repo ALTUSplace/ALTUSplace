@@ -19,6 +19,7 @@ import {
   matchListingCity,
 } from "@/data/moroccoCities";
 import RouteLinks from "@/components/RouteLinks";
+import { locationsHubCopy } from "@/lib/locationsHubCopy";
 
 const locations = {
   marrakech: {
@@ -139,7 +140,7 @@ function CityLocationPage({ city, canonicalPath: canonicalPathProp }: { city: st
   const isEmptyCity = !isLoading && !isError && cityListings.length === 0;
 
   const seoTitle = copyBlock?.title ?? title;
-  const seoDescription = copyBlock?.intro ?? description;
+  const seoDescription = copyBlock?.description ?? copyBlock?.intro ?? description;
 
   useSEO({
     title: seoTitle,
@@ -288,13 +289,11 @@ function LocationsHub({ knownSlugSeen }: { knownSlugSeen?: boolean }) {
   const { language } = useLanguage();
   const isArabic = language === "ar";
 
+  const hub = locationsHubCopy(language);
+
   useSEO({
-    title: isArabic ? "مدن المغرب" : language === "fr" ? "Villes du Maroc" : "Cities in Morocco",
-    description: isArabic
-      ? "تصفح العروض حسب المدينة في جميع أنحاء المغرب: من الدار البيضاء والرباط إلى أغادير والداخلة."
-      : language === "fr"
-        ? "Parcourez les offres par ville dans tout le Maroc : de Casablanca et Rabat à Agadir et Dakhla."
-        : "Browse listings by city across Morocco: from Casablanca and Rabat to Agadir and Dakhla.",
+    title: hub.seoTitle,
+    description: hub.seoDescription,
     path: "/locations",
     language,
   });
@@ -319,9 +318,9 @@ function LocationsHub({ knownSlugSeen }: { knownSlugSeen?: boolean }) {
             className="max-w-3xl text-3xl font-black leading-tight md:text-5xl"
             style={{ color: "var(--brand-panel-ink)" }}
           >
-            {isArabic ? "مدن المغرب: سيارات وعقارات للكراء" : language === "fr" ? "Villes du Maroc : voitures et immobilier à louer" : "Moroccan cities: cars and properties for rent"}
+            {hub.heading}
           </h1>
-          <p className="mt-5 max-w-2xl text-base leading-8 text-slate-200">{isArabic ? "اختر مدينة لعرض الإعلانات النشطة على ALTUSplace. تغطي المنصة جميع جهات المغرب الاثنتي عشرة." : language === "fr" ? "Choisissez une ville pour voir les annonces actives sur ALTUSplace. La plateforme couvre les douze régions du Maroc." : "Choose a city to view active listings on ALTUSplace. The platform covers all twelve regions of Morocco."}</p>
+          <p className="mt-5 max-w-2xl text-base leading-8 text-slate-200">{hub.intro}</p>
           {knownSlugSeen && <p className="mt-4 text-sm text-ink-secondary">{isArabic ? "لم نتعرف على هذه المدينة — إليك قائمة كاملة بالوجهات." : language === "fr" ? "Cette ville n'est pas reconnue — voici la liste complète des destinations." : "We could not identify this city — here is the full list of destinations."}</p>}
         </section>
 
@@ -332,7 +331,10 @@ function LocationsHub({ knownSlugSeen }: { knownSlugSeen?: boolean }) {
               <ul className="mt-4 space-y-2">
                 {region.cities.map((city) => (
                   <li key={city}>
-                    <Link href={`/locations/${slugForCity(city)}`} className="flex items-center gap-2 text-sm font-medium text-[#1C1C1E] hover:text-amber-600">
+                    {/* Straight to the canonical URL: /locations/<city> 308s to /city/<city>, so
+                every one of these links cost a redirect for nothing. The redirect
+                stays for old links and search results. */}
+                  <Link href={`/city/${slugForCity(city)}`} className="flex items-center gap-2 text-sm font-medium text-[#1C1C1E] hover:text-amber-600">
                       <MapPin className="h-3.5 w-3.5 text-slate-300" />{isArabic ? city : cityLabelFr(city)}
                     </Link>
                   </li>

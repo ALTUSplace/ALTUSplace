@@ -135,15 +135,22 @@ export function generateCarRentalContractPdf(input: CarRentalContractInput): Buf
   doc.text(isArabic ? shapeArabic("CONTRAT DE LOCATION DE VÉHICULE — عقد كراء سيارة") : "CONTRAT DE LOCATION DE VÉHICULE", margin, 21);
   doc.setTextColor(0, 0, 0);
 
-  if (isArabic && "setR2L" in doc && typeof (doc as any).setR2L === "function") (doc as any).setR2L(true);
-
   doc.setFont(hasUnicodeFont ? "DejaVuSans" : "helvetica", "bold");
   doc.setFontSize(14);
   doc.setFillColor(229, 124, 35);
   doc.roundedRect(margin, 34, 28, 28, 3, 3, "F");
   doc.setTextColor(255, 255, 255);
-  doc.setFontSize(7);
-  doc.text(isArabic ? shapeArabic(input.reference) : input.reference, margin, 50, { align: "left", maxWidth: 24 });
+  // The reference is how a contract is identified, so it must not be cut. It is
+  // 21 characters in a 24 mm box: shrink the type until it fits rather than let
+  // the box clip it, and keep a floor so it stays legible on paper.
+  const referenceText = isArabic ? shapeArabic(input.reference) : input.reference;
+  let referenceSize = 7;
+  doc.setFontSize(referenceSize);
+  while (referenceSize > 4.5 && doc.getTextWidth(referenceText) > 23) {
+    referenceSize -= 0.25;
+    doc.setFontSize(referenceSize);
+  }
+  doc.text(referenceText, margin + 2, 50, { maxWidth: 24 });
 
   doc.setTextColor(0, 0, 0);
   let y = 70;
@@ -167,7 +174,6 @@ export function generateCarRentalContractPdf(input: CarRentalContractInput): Buf
     if (y > 268) {
       doc.addPage();
       y = 24;
-      if (isArabic && "setR2L" in doc && typeof (doc as any).setR2L === "function") (doc as any).setR2L(true);
     }
     renderLine(line);
   }

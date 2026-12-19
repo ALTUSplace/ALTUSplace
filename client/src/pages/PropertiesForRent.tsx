@@ -19,6 +19,7 @@ import { ListingCard } from "@/components/ui/ListingCard";
 import { renderJsonLd, useSEO, BASE_URL } from "@/lib/seo";
 import { isPropertyCategory } from "@/lib/categories";
 import { POPULAR_MOROCCO_CITIES, cityLabelFr, slugForCity } from "@/data/moroccoCities";
+import { propertiesForRentCopy } from "@/lib/propertiesForRentCopy";
 
 const PATH = "/properties/for-rent";
 
@@ -41,58 +42,11 @@ type Copy = {
  * (villas, offices) without diluting the head term, so the supporting copy
  * stays in the body and the <h1> keeps the apartment query intact.
  */
-const COPY: Record<string, Copy> = {
-  ar: {
-    title: "شقق للكراء في المغرب: أسعار واضحة وحجز آمن | ALTUSplace",
-    description:
-      "اكتشف شقق للكراء في المغرب: شقق مؤثثة وفلل ومكاتب للكراء الشهري في الدار البيضاء ومراكش وأغادير، مع وكالات محلية ودفع آمن عبر ALTUSplace.",
-    intro:
-      "قارن شقق للكراء في جميع مدن المغرب من منصة واحدة. كل إعلان يعرض السعر الشهري والمساحة وعدد الغرف والصور، والحجز يتم عبر دفع آمن بضمان المنصة.",
-    citiesTitle: "شقق للكراء حسب المدينة",
-    listingsTitle: "أحدث الشقق للعقد",
-    typesTitle: "أنواع العقارات المتوفرة للكراء",
-    emptyTitle: "لا توجد شقق متاحة حالياً",
-    emptyBody: "لا يوجد أي عقار منشور في هذه الفئة حالياً. تصفح المدن أو تواصل معنا وسنعلمك فور توفر العرض.",
-    browseAll: "تصفح كل العروض",
-    cta: "شاهد كل العقارات",
-    propertyTypes: ["شقق للكراء", "شقق مؤثثة", "فلل للكراء", "مكاتب للكراء", "استوديوهات للكراء"],
-  },
-  fr: {
-    title: "Appartements à louer au Maroc : prix clairs et réservation sûre | ALTUSplace",
-    description:
-      "Trouvez des appartements à louer au Maroc : appartements meublés, villas et bureaux à louer au Casablanca, Marrakech et Agadir, avec réservation sécurisée via ALTUSplace.",
-    intro:
-      "Comparez les appartements à louer dans toutes les villes du Maroc depuis une seule plateforme. Chaque annonce affiche le prix mensuel, la surface et le nombre de chambres.",
-    citiesTitle: "Appartements à louer par ville",
-    listingsTitle: "Derniers appartements disponibles",
-    typesTitle: "Types de biens disponibles à la location",
-    emptyTitle: "Aucun appartement disponible",
-    emptyBody: "Aucun bien publié dans cette catégorie pour le moment. Parcourez les villes ou contactez-nous.",
-    browseAll: "Voir toutes les offres",
-    cta: "Voir tous les biens",
-    propertyTypes: ["Appartements à louer", "Appartements meublés", "Villas à louer", "Bureaux à louer", "Studios"],
-  },
-  en: {
-    title: "Apartments for rent in Morocco: clear pricing and safe booking | ALTUSplace",
-    description:
-      "Find apartments for rent in Morocco: furnished apartments, villas and offices for rent in Casablanca, Marrakech and Agadir, with safe booking through ALTUSplace.",
-    intro:
-      "Compare apartments for rent across every Moroccan city on one platform. Each listing shows the monthly price, floor area and room count, and booking runs through safe platform-guarded payment.",
-    citiesTitle: "Apartments for rent by city",
-    listingsTitle: "Latest apartments available",
-    typesTitle: "Property types available to rent",
-    emptyTitle: "No apartments available yet",
-    emptyBody: "No published properties in this category right now. Browse the cities or get in touch.",
-    browseAll: "Browse all listings",
-    cta: "View all properties",
-    propertyTypes: ["Apartments for rent", "Furnished apartments", "Villas for rent", "Offices for rent", "Studios"],
-  },
-};
 
 export default function PropertiesForRent() {
   const { language } = useLanguage();
   const favorites = useFavorites();
-  const copy = COPY[language] ?? COPY.ar;
+  const copy = propertiesForRentCopy(language);
   const isArabic = language === "ar";
 
   const { data: allListings = [], isLoading, isError } = trpc.listings.list.useQuery();
@@ -161,7 +115,7 @@ export default function PropertiesForRent() {
             <span>ALTUSplace Morocco</span>
           </div>
           <h1 className="max-w-3xl text-3xl font-black leading-tight md:text-5xl">
-            {isArabic ? "شقق للكراء في المغرب" : language === "fr" ? "Appartements à louer au Maroc" : "Apartments for rent in Morocco"}
+            {copy.h1}
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-8 text-slate-200">{copy.intro}</p>
           <div className="mt-7 flex flex-wrap items-center gap-3">

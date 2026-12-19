@@ -63,17 +63,21 @@ describe("GET / public routing boundary", () => {
     expect(html).not.toContain('name="robots" content="noindex');
   });
 
-  it.each(["/owner-login"])(
-    'anonymous GET "%s" is redirected to the public homepage "/" (no auth UI)',
+  it.each(["/owner-login", "/owner-login/", "/owner-login?next=/admin"])(
+    'anonymous GET "%s" is served the SPA so the owner can sign in',
     async (path) => {
+      // This is the door. It used to answer 302 to "/" for anyone without a
+      // session or an intent cookie, so a fresh browser could not reach the form
+      // at all - measured on the live build, the DirectLogin chunk was never
+      // even requested. The page is still noindexed, and the form itself lives in
+      // a lazy chunk rather than the shell.
       const response = await fetch(`${baseUrl}${path}`, { redirect: "manual" });
-      expect(response.status).toBe(302);
-      expect(response.headers.get("location")).toBe("/");
-      expect(response.headers.get("cache-control")).toBe("no-store");
-      // The owner-login form must never reach an anonymous visitor.
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
       const body = await response.text();
+      expect(body).toContain('id="root"');
+      expect(body).toContain('name="robots" content="noindex');
       expect(body).not.toContain("direct-password");
-      expect(body).not.toContain('id="root"');
     },
   );
 
@@ -119,13 +123,17 @@ describe("GET / public routing boundary", () => {
     }
   });
 
-  it('rejects an INVALID session token on auth-only pages (fails closed)', async () => {
+  it('an INVALID session token still gets the login page, and never a session', async () => {
+    // With no auth-only paths left there is nothing for a bad token to be
+    // rejected from at the door; what must hold is that a bad token does not
+    // become access. The login page answers normally and the pages behind it are
+    // still gated (see the /admin redirect assertions).
     const response = await fetch(`${baseUrl}/owner-login`, {
       redirect: "manual",
       headers: { Cookie: `${COOKIE_NAME}=not-a-valid-token` },
     });
-    expect(response.status).toBe(302);
-    expect(response.headers.get("location")).toBe("/");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
   });
 
   it('resolves noindex crawler metadata for /owner-login, /login, /register and /terms', async () => {
@@ -156,26 +164,19 @@ describe("public/private route isolation audit", () => {
     expect(homeRoute).not.toContain("startLogin");
   });
 
-  it("wraps /owner-login in the AuthOnlyRoute guard (register/terms/login are public)", () => {
+  it("does NOT wrap /owner-login in a guard, and no AuthOnlyRoute remains", () => {
     const app = read("client/src/App.tsx");
-    // Scope each assertion to its own <Route>/</Route> element: /login sits
-    // directly above /owner-login, so a fixed-width window would bleed into
-    // the neighbouring (guarded) block.
     const element = (path: string) => {
       const start = app.indexOf(`path="${path}"`);
       expect(start).toBeGreaterThan(-1);
       return app.slice(start, app.indexOf("</Route>", start) + 8);
     };
-    expect(element("/owner-login")).toContain("AuthOnlyRoute");
-    for (const path of ["/register", "/terms", "/login"]) {
-      expect(element(path)).not.toContain("AuthOnlyRoute");
+    // Every page that opens a door has to be openable. /owner-login is the only
+    // way into the admin without an existing session.
+    for (const path of ["/owner-login", "/register", "/terms", "/login"]) {
+      expect(element(path), `${path} is still behind a guard`).not.toContain("AuthOnlyRoute");
     }
-    // The guard itself redirects anonymous visitors to the public homepage.
-    const guard = app.slice(app.indexOf("function AuthOnlyRoute"), app.indexOf("function AuthOnlyRoute") + 1200);
-    expect(guard).toContain('redirectPath: "/"');
-    expect(guard).toContain("redirectOnUnauthenticated");
-    expect(guard).toContain("useNoIndex");
-    expect(guard).toContain("hasAuthIntent");
+    expect(app, "the AuthOnlyRoute guard still exists in App.tsx").not.toContain("function AuthOnlyRoute");
   });
 
   it("exposes the owner login ONLY at /owner-login (no /direct-login route)", () => {
@@ -254,9 +255,14 @@ describe("public/private route isolation audit", () => {
     expect(shouldRedirectAuthOnlyPage({ pathname: "/register/", sessionToken: null, hasAuthIntent: false })).toBe(false);
     expect(shouldRedirectAuthOnlyPage({ pathname: "/terms", sessionToken: null, hasAuthIntent: false })).toBe(false);
     expect(shouldRedirectAuthOnlyPage({ pathname: "/login", sessionToken: null, hasAuthIntent: false })).toBe(false);
-    // Only /owner-login is auth-only: anonymous + no intent -> redirect.
-    expect(shouldRedirectAuthOnlyPage({ pathname: "/owner-login", sessionToken: null, hasAuthIntent: false })).toBe(true);
-    expect(shouldRedirectAuthOnlyPage({ pathname: "/owner-login/", sessionToken: null, hasAuthIntent: false })).toBe(true);
+    // /owner-login is PUBLIC. It used to be the one auth-only path, and that is
+    // exactly why the owner could not sign in on a fresh browser: the guard sent
+    // the visitor to "/" before the login chunk loaded. A login page that
+    // anonymous visitors cannot open is not a guard, it is a locked door with the
+    // key inside. The pages behind it (/admin, /admin/super/dashboard, the
+    // dashboards) still require a staff session and still redirect.
+    expect(shouldRedirectAuthOnlyPage({ pathname: "/owner-login", sessionToken: null, hasAuthIntent: false })).toBe(false);
+    expect(shouldRedirectAuthOnlyPage({ pathname: "/owner-login/", sessionToken: null, hasAuthIntent: false })).toBe(false);
     expect(shouldRedirectAuthOnlyPage({ pathname: "/owner-login", sessionToken: "tok", hasAuthIntent: false })).toBe(false);
     expect(shouldRedirectAuthOnlyPage({ pathname: "/owner-login", sessionToken: null, hasAuthIntent: true })).toBe(false);
     // ...and public paths stay untouched whatever the session/intent state.

@@ -1,41 +1,46 @@
-// Covers the guard rules of the deploy-time migration step (#10). The step
-// itself shells out to migrate.mjs, which needs a real database, so what is
-// tested here is the decision about WHEN it may run -- the part that, if wrong,
-// applies an unmerged branch's migrations to production or silently never
-// migrates at all.
 import { describe, expect, it } from "vitest";
 import { migrationStepDecision } from "./deploy-migrate.mjs";
 
+/**
+ * The build cannot migrate.
+ *
+ * Until 2026-12-19 `vercel.json` ran this script inside `buildCommand`. With
+ * previews disabled there is no non-production build path, so every build was a
+ * production build and a staged deployment could write the production schema
+ * before anyone promoted it. These tests hold the door shut: only an explicit
+ * `--deploy` run, which only `pnpm db:migrate:deploy` passes, may migrate.
+ */
 describe("deploy migration step guards", () => {
-  it("does nothing outside a Vercel build", () => {
-    const decision = migrationStepDecision({ MIGRATION_DATABASE_URL: "postgres://u:p@h:5432/db" });
+  it("never migrates as a side effect of a build", () => {
+    const decision = migrationStepDecision({
+      VERCEL_ENV: "production",
+      MIGRATION_DATABASE_URL: "postgres://u:p@h:5432/db",
+    });
     expect(decision.run).toBe(false);
-    expect(decision.reason).toContain("not a Vercel build");
+    expect(decision.reason).toContain("not a deliberate run");
+    expect(decision.reason).toContain("pnpm db:migrate:deploy");
   });
 
-  it("refuses to migrate from a preview deployment, which shares the production database", () => {
+  it("never migrates on a preview build either", () => {
     const decision = migrationStepDecision({
       VERCEL_ENV: "preview",
       MIGRATION_DATABASE_URL: "postgres://u:p@h:5432/db",
     });
     expect(decision.run).toBe(false);
-    expect(decision.reason).toContain("only production builds may migrate");
   });
 
-  it("skips a production build when no migration URL is provisioned, and says so", () => {
-    // Skipping rather than failing is deliberate: failing here would take the
-    // site down for a configuration that does not exist yet.
-    const decision = migrationStepDecision({ VERCEL_ENV: "production" });
+  it("refuses a deliberate run without a migration URL", () => {
+    const decision = migrationStepDecision({ VERCEL_ENV: "production" }, { deliberate: true });
     expect(decision.run).toBe(false);
     expect(decision.reason).toContain("MIGRATION_DATABASE_URL is not set");
     expect(decision.reason).toContain("session-pooler");
   });
 
-  it("runs on a production build with a migration URL", () => {
-    const decision = migrationStepDecision({
-      VERCEL_ENV: "production",
-      MIGRATION_DATABASE_URL: "postgres://u:p@h:5432/db",
-    });
-    expect(decision).toEqual({ run: true, reason: "production build with MIGRATION_DATABASE_URL set" });
+  it("runs when it is asked for by name with a migration URL", () => {
+    const decision = migrationStepDecision(
+      { VERCEL_ENV: "production", MIGRATION_DATABASE_URL: "postgres://u:p@h:5432/db" },
+      { deliberate: true },
+    );
+    expect(decision).toEqual({ run: true, reason: "deliberate run with MIGRATION_DATABASE_URL set" });
   });
 });

@@ -163,12 +163,26 @@ describe("page chrome speaks the visitor's language", () => {
 
   it.each([
     ["client/src/pages/Home.tsx", "HOME_SEO[language]"],
-    ["client/src/pages/Search.tsx", "SEARCH_SEO[language]"],
     ["client/src/pages/Login.tsx", 't("loginSeoTitle")'],
     ["client/src/pages/About.tsx", "copy.seoTitle"],
     ["client/src/pages/AgencyOnboarding.tsx", 't("partnerSeoTitle")'],
   ])("%s picks its title from the language", (file, marker) => {
     expect(read(file)).toContain(marker);
+  });
+
+  it("the search page picks its title from the language, and not from a block of its own", () => {
+    // This row used to assert `SEARCH_SEO[language]` inside Search.tsx. The
+    // metadata moved to `client/src/lib/searchCopy.ts` so the prerenderer reads
+    // the same strings; what this guard exists for is that the page still takes
+    // its title per language and does not grow a second, hardcoded SEO block
+    // beside the shared one.
+    const page = read("client/src/pages/Search.tsx");
+    const copy = read("client/src/lib/searchCopy.ts");
+    expect(page, "Search.tsx no longer reads the copy module").toContain("searchCopy(language)");
+    expect(page, "Search.tsx grew a hardcoded SEO block again").not.toContain("SEARCH_SEO");
+    for (const lang of ["ar", "fr", "en"]) {
+      expect(copy, `searchCopy.ts is missing ${lang}`).toContain(`${lang}: {`);
+    }
   });
 
   it("keeps the privacy and legal-notice headings translated", () => {
@@ -178,7 +192,9 @@ describe("page chrome speaks the visitor's language", () => {
 });
 
 describe("the copy tells one story", () => {
-  const i18n = read("client/src/contexts/LanguageContext.tsx");
+  // The dictionary moved to `shared/translations.ts` so the prerenderers can
+  // read it; the assertion is about the words, not about which file holds them.
+  const i18n = read("shared/translations.ts");
 
   it("states the 48-hour cancellation window in all three languages", () => {
     expect(i18n).toMatch(/faqAnswer4: "[^"]*48/);
@@ -214,9 +230,39 @@ describe("the copy tells one story", () => {
 });
 
 describe("the sitemap only advertises fresh pages", () => {
-  it("caches the listings sub-sitemap for an hour, not a day", () => {
+  /**
+   * The window is deliberately short. A listing deleted at 09:00 was still
+   * being served for up to an hour, because the listings sub-sitemap, the
+   * prerendered pages and the platform header rule each carried a one-hour
+   * window. Do not restore the hour: it is not a cache budget, it is how long
+   * a deleted listing keeps answering 200 with its own title and JSON-LD.
+   *
+   * The function header and the vercel.json rule have to agree. When they
+   * disagree the platform rule wins on the wire and the function's header is
+   * never seen, which is what made the first attempt at this fix do nothing.
+   */
+  const WINDOW = "public, max-age=60, s-maxage=60, stale-while-revalidate=300";
+
+  it("sets an explicit short window on the listings sub-sitemap", () => {
     const sitemap = read("server/_core/sitemap.ts");
-    expect(sitemap).toContain("s-maxage=3600");
+    expect(sitemap).toContain(WINDOW);
+    expect(sitemap).not.toContain("s-maxage=3600");
     expect(sitemap).not.toContain("s-maxage=86400");
+  });
+
+  it("keeps the vercel.json sitemap rule and the function header on the same window", () => {
+    const config = JSON.parse(read("vercel.json")) as {
+      headers?: { source: string; headers: { key: string; value: string }[] }[];
+    };
+    const rule = (config.headers ?? []).find((entry) => entry.source.startsWith("/api/(sitemap"));
+    expect(rule).toBeDefined();
+    const cacheControl = rule?.headers.find((header) => header.key.toLowerCase() === "cache-control");
+    expect(cacheControl?.value).toBe(WINDOW);
+  });
+
+  it("does not restore the one-hour window on prerendered pages", () => {
+    const middleware = read("middleware.ts");
+    expect(middleware).toContain("max-age=60");
+    expect(middleware).not.toContain("s-maxage=3600");
   });
 });
