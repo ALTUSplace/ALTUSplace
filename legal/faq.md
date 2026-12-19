@@ -9,9 +9,25 @@
 
 الحجز كيبدا كطلب: كتختار الخدمة والتواريخ، وكتصيفط الطلب للوكالة. الوكالة كتراجع الطلب وكتأكدو ولا كتقترح تعديل. من بعد التأكيد كتلقى تفاصيل الاستلام فـ حسابك، وكتواصل مباشرة مع الوكالة.
 
+## شحال الضمان ووقتاش كيرجع؟
+
+الضمان كيبان بالدرهم فصفحة كل إعلان قبل ما تحجز، وكيتخلص عند الوكالة ماشي فالمنصة. كيرجع ليك من بعد ما ترجع السيارة بلا ضرر، والمدة كتحددها الوكالة.
+
+## واش خاصني نصيفط وثائق فالحجز؟
+
+لا. ما كتصيفطش وثائق فالحجز، لا للسيارة ولا للعقار. الوكالة كتشوف رخصة السياقة وبطاقة التعريف الوطنية فحين الاستلام ديال السيارة، وللعقار كتشوف بطاقة التعريف. المنصة ما كتجمعش الوثائق وما كتخزنهاش.
+
+## واش خاصني حساب باش نحجز؟
+
+إلا درت حساب، خاصو يكون متحقق منو قبل ما تحل مسار الحجز. وإلا ما بغيتيش تسجل، تقدر تصيفط طلب معلومات للوكالة بلا وثائق وبلا تسجيل حجز.
+
+## واش نقدر نلغي الحجز؟
+
+سياسة الإلغاء كتبان فصفحة كل إعلان: مرنة (مجانا حتى 48 ساعة قبل الاستلام)، معتدلة (حتى 7 أيام)، ولا صارمة (ماكاينش إلغاء من بعد التأكيد).
+
 ## واش الوكالات اللي فـ المنصة موثوقة؟
 
-الإعلانات اللي كتبان فـ الموقع كتتراجع من طرف الفريق قبل النشر، والإعلان اللي ما فيهش تصاور ما كيبانش. المنصة مجانية للوكالات، ما كتاخدش عمولة، وما كتحملش فلوس الحجز: المبلغ وشروط الأداء كيتفق عليهم الزبون مع الوكالة مباشرة.
+الإعلانات اللي كتبان فـ الموقع كتتراجع من طرف الفريق قبل النشر،  المنصة مجانية للوكالات وكتاخد 0٪ عمولة، وما كتحملش فلوس الحجز: المبلغ وشروط الأداء كيتفق عليهم الزبون مع الوكالة مباشرة.
 
 ## كيفاش نتواصل مع الدعم؟
 
@@ -28,9 +44,25 @@ Il faut un permis de conduire ou une carte d'identité en cours de validité, et
 
 La réservation commence par une demande : vous choisissez le service et les dates, puis la demande part à l'agence. L'agence l'examine et la confirme, ou propose un ajustement. Une fois confirmée, les détails de remise se trouvent dans votre compte et vous échangez directement avec l'agence.
 
+## Quel est le montant de la caution, et quand revient-elle ?
+
+La caution est affichée en dirhams sur la page de chaque annonce avant la réservation, et se règle à l'agence, pas sur la plateforme. Elle est restituée après le retour du véhicule sans dommage ; le délai est celui de l'agence.
+
+## Faut-il envoyer des documents à la réservation ?
+
+Non. Aucun document n'est envoyé à la réservation, ni pour une voiture ni pour un bien. L'agence vérifie le permis de conduire et la carte d'identité en personne, au moment de la remise du véhicule ; pour un bien, elle vérifie la carte d'identité. La plateforme ne collecte ni ne conserve ces documents.
+
+## Faut-il un compte pour réserver ?
+
+Si vous avez un compte, il doit être vérifié avant d'ouvrir le parcours de réservation. Sans compte, vous pouvez envoyer une demande d'information à l'agence, sans documents et sans créer de réservation.
+
+## Puis-je annuler une réservation ?
+
+La politique d'annulation figure sur la page de chaque annonce : souple (gratuite jusqu'à 48 heures avant la prise en charge), modérée (jusqu'à 7 jours) ou stricte (aucune annulation après confirmation).
+
 ## Les agences de la plateforme sont-elles fiables ?
 
-Les annonces visibles sur le site sont examinées par l'équipe avant publication, et une annonce sans photo n'est pas publiée. La plateforme est gratuite pour les agences, ne prend aucune commission et ne détient pas l'argent de la réservation : le montant et les conditions de paiement se règlent directement entre le client et l'agence.
+Les annonces visibles sur le site sont examinées par l'équipe avant publication. La plateforme est gratuite pour les agences, prend 0 % de commission et ne détient pas l'argent de la réservation : le montant et les conditions de paiement se règlent directement entre le client et l'agence.
 
 ## Comment contacter le support ?
 
@@ -47,9 +79,25 @@ You need a valid driving licence or national identity card, and you must be at l
 
 A booking starts as a request: you choose the service and the dates, and the request goes to the agency. The agency reviews it and confirms it, or suggests an adjustment. Once it is confirmed you find the handover details in your account and deal with the agency directly.
 
+## How much is the deposit, and when does it come back?
+
+The deposit is shown in dirhams on each listing page before you book, and it is paid at the agency, not on the platform. It is returned after the car comes back with no damage; the timing is the agency's.
+
+## Do I need to send documents when booking?
+
+No. No documents are sent when you book, for a car or for a property. The agency checks the driving licence and the identity card in person when you collect the car, and the identity card for a property. The platform neither collects nor stores them.
+
+## Do I need an account to book?
+
+If you have an account, it has to be verified before the booking flow opens. Without an account you can send a lightweight inquiry to the agency, with no documents and no booking record.
+
+## Can I cancel a booking?
+
+The cancellation policy is on each listing page: flexible (free up to 48 hours before pickup), moderate (up to 7 days) or strict (no cancellation once confirmed).
+
 ## Are the agencies on the platform reliable?
 
-Listings that appear on the site are reviewed by the team before they are published, and a listing without a photo is not published. The platform is free for agencies, takes no commission and does not hold the booking money: the amount and the payment terms are agreed directly between the customer and the agency.
+Listings that appear on the site are reviewed by the team before they are published. The platform is free for agencies, takes 0% commission and does not hold the booking money: the amount and the payment terms are agreed directly between the customer and the agency.
 
 ## How do I contact support?
 
