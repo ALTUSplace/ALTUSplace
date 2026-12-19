@@ -15,6 +15,7 @@ import { myBookingsCopy } from '@/lib/myBookingsCopy';
 
 import { useDocumentTitle, useNoIndex } from "@/lib/seo";
 import { cityLabel } from "@/data/moroccoCities";
+import { isCarCategory } from "@shared/listingCategory";
 
 export default function MyBookings() {
   const { language, direction, t } = useLanguage();
@@ -39,6 +40,11 @@ export default function MyBookings() {
     refetchOnWindowFocus: false,
   });
   const [contractBookingId, setContractBookingId] = useState<number | null>(null);
+  // Which document this booking needs. A car has a rental contract, a stay has
+  // a lease, and the screen used to ask for the lease for every booking — so a
+  // car booking answered null and the renter was told the contract was not
+  // ready when it had simply never been asked for.
+  const [contractIsCarRental, setContractIsCarRental] = useState(false);
   // A confirmed booking had no way out for the renter: every action here was
   // read-only or a message. The server refuses once the rental has started, so
   // the button is only a shortcut to the same rule.
@@ -55,10 +61,15 @@ export default function MyBookings() {
   // clicked, nothing opened, and nothing said why. A promise we cannot keep is
   // worse than a plain line.
   const [reviewTarget, setReviewTarget] = useState<{ bookingId: number; listingId: number } | null>(null);
-  const contractQuery = trpc.commercialLeaseContracts.getByBooking.useQuery(
+  const leaseQuery = trpc.commercialLeaseContracts.getByBooking.useQuery(
     { bookingId: contractBookingId ?? 0 },
-    { enabled: contractBookingId !== null },
+    { enabled: contractBookingId !== null && !contractIsCarRental },
   );
+  const carContractQuery = trpc.rentalContracts.forMyBooking.useQuery(
+    { bookingId: contractBookingId ?? 0 },
+    { enabled: contractBookingId !== null && contractIsCarRental },
+  );
+  const contractQuery = contractIsCarRental ? carContractQuery : leaseQuery;
   const listingById = useMemo(() => new Map(listings.map((listing) => [listing.id, listing])), [listings]);
   const invoiceByBooking = useMemo(() => new Map(invoices.map((invoice) => [invoice.bookingId, invoice])), [invoices]);
 
@@ -177,7 +188,10 @@ export default function MyBookings() {
                     {isConfirmed && !contractWithoutDocument.has(booking.id) && (
                       <Button
                         disabled={isContractLoading}
-                        onClick={() => setContractBookingId(booking.id)}
+                        onClick={() => {
+                          setContractIsCarRental(isCarCategory(listing?.category));
+                          setContractBookingId(booking.id);
+                        }}
                         className="flex-1 md:flex-none flex items-center justify-center gap-2 on-dark-primary px-4 py-2.5 rounded-xl text-xs font-bold"
                       >
                         {isContractLoading ? <span>{copy.preparing}</span> : <><Download className="w-4 h-4" /> {copy.contract}</>}

@@ -1,4 +1,5 @@
 import { COOKIE_NAME } from "@shared/const";
+import { isCarCategory } from "../shared/listingCategory";
 import { assertPublishable, isPublicStatus, listingPhotos } from "./listingPublication";
 import { isImageScreenConfigured } from "./imageVerification";
 import { computeWeightedOverall } from "@shared/rating";
@@ -274,6 +275,133 @@ async function answerBookingAsAgency(
 
 /** How long an owner-issued reset link lives: long enough to hand over, not to keep. */
 const RESET_LINK_TTL_MS = 60 * 60 * 1000;
+
+/**
+ * The car rental contract for one booking, as a stored PDF.
+ *
+ * Lifted out of the agency procedure so the renter's door and the agency's door
+ * cannot produce two different documents for the same booking: one builder, one
+ * template, one set of facts. The caller does its own authorization — the agency
+ * checks that it owns the listing, the renter that the booking is theirs — and
+ * this function refuses anything that is not a confirmed booking.
+ *
+ * The reference is deterministic, `ALT-CAR-<bookingId>-<startDate>`, which is
+ * what the storage proxy reads to decide who may open the file: both parties of
+ * the booking, by booking id. A second generation overwrites the same key
+ * instead of leaving a trail of stale PDFs.
+ */
+async function buildCarRentalContract(
+  db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
+  options: { bookingId: number; language: "ar" | "fr"; actorId: number; action: string | null },
+): Promise<{ reference: string; pdfUrl: string }> {
+  const rows = await db.select({
+    id: bookings.id,
+    bookingStatus: bookings.status,
+    renterId: bookings.renterId,
+    startDate: bookings.startDate,
+    endDate: bookings.endDate,
+    totalPrice: bookings.totalPrice,
+    commissionFee: bookings.commissionFee,
+    netProfit: bookings.netProfit,
+    addOns: bookings.addOns,
+    residency: bookings.residency,
+    listingId: listings.id,
+    listingTitle: listings.title,
+    category: listings.category,
+    pricePerDay: listings.pricePerDay,
+    depositAmount: listings.depositAmount,
+    fuelType: listings.fuelType,
+    transmission: listings.transmission,
+    city: listings.city,
+    ownerId: listings.ownerId,
+  }).from(bookings)
+    .innerJoin(listings, eq(bookings.listingId, listings.id))
+    .where(eq(bookings.id, options.bookingId))
+    .limit(1);
+  const booking = rows[0];
+  if (!booking) throw new TRPCError({ code: "NOT_FOUND", message: "الحجز غير موجود." });
+  if (booking.bookingStatus !== "Confirmed") {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "لا يمكن توليد عقد الكراء قبل اعتماد الحجز." });
+  }
+  const [agencyRow, renterRow, kycRows] = await Promise.all([
+    db.select({
+      agencyName: users.agencyName,
+      agencyPhone: users.agencyPhone,
+      agencyAddress: users.agencyAddress,
+      commercialRegister: users.commercialRegister,
+      whatsappPhone: users.whatsappPhone,
+    }).from(users).where(eq(users.id, booking.ownerId)).limit(1),
+    db.select({ name: users.name, email: users.email, whatsappPhone: users.whatsappPhone }).from(users).where(eq(users.id, booking.renterId)).limit(1),
+    db.select({
+      documentType: kycSubmissions.documentType,
+      documentNumberMasked: kycSubmissions.documentNumberMasked,
+      status: kycSubmissions.status,
+    }).from(kycSubmissions).where(eq(kycSubmissions.userId, booking.renterId)).limit(3),
+  ]);
+  const agency = agencyRow[0];
+  const renter = renterRow[0];
+  const verifiedIdentity = (kycRows ?? []).find(
+    (row) => row.status === "Approved" && ["cni", "national_id", "passport"].includes(row.documentType),
+  ) ?? (kycRows ?? []).find((row) => row.status === "Approved");
+  const start = new Date(booking.startDate);
+  const end = new Date(booking.endDate);
+  const durationDays = Math.max(1, Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)));
+  const addOnsTotal = Array.isArray(booking.addOns)
+    ? (booking.addOns as Array<{ amount?: number | string }>).reduce((sum, item) => sum + Number(item?.amount ?? 0), 0)
+    : 0;
+  const subtotal = Number(booking.pricePerDay ?? 0) * durationDays;
+  const totalPrice = Number(booking.totalPrice ?? (subtotal + addOnsTotal));
+  const reference = `ALT-CAR-${booking.id}-${start.toISOString().slice(0, 10)}`;
+  const legalNotice = options.language === "ar"
+    ? "تنبيه قانوني: هذا عقد نموذجي تم توليده بعد اعتماد الحجز والتحقق من هوية المستأجر عبر منصة ALTUSplace، ويستحسن مراجعته من طرف محامٍ أو موثق مغربي قبل الاستعمال الفعلي."
+    : "Avertissement légal : ce contrat type est généré après confirmation de la réservation et vérification de l'identité du locataire via ALTUSplace. Il convient de le faire valider par un avocat ou un notaire au Maroc avant toute utilisation réelle.";
+  const pdfBuffer = generateCarRentalContractPdf({
+    reference,
+    language: options.language,
+    agencyName: agency?.agencyName || "وكالة التأجير / Agence de location",
+    agencyCommercialRegister: agency?.commercialRegister ?? null,
+    agencyAddress: agency?.agencyAddress ?? null,
+    agencyPhone: agency?.agencyPhone ?? agency?.whatsappPhone ?? null,
+    renterName: renter?.name || `مستأجر #${booking.renterId}`,
+    renterEmail: renter?.email ?? null,
+    renterPhone: renter?.whatsappPhone ?? null,
+    renterIdType: verifiedIdentity?.documentType ?? null,
+    renterIdNumber: verifiedIdentity?.documentNumberMasked ?? null,
+    residency: booking.residency ?? null,
+    vehicle: booking.listingTitle ?? `الإعلان #${booking.listingId}`,
+    vehicleCategory: booking.category,
+    fuelType: booking.fuelType ?? null,
+    transmission: booking.transmission ?? null,
+    city: booking.city ?? null,
+    startDate: start.toISOString(),
+    endDate: end.toISOString(),
+    durationDays,
+    pricePerDay: Number(booking.pricePerDay ?? 0),
+    addOnsTotal,
+    subtotal,
+    // The deposit is the listing's, not a constant: the contract used to print
+    // 0 MAD for a car whose listing shows a deposit, so the two documents the
+    // renter holds contradicted each other.
+    deposit: Number(booking.depositAmount ?? 0),
+    commissionFee: Number(booking.commissionFee ?? 0),
+    netProfit: Number(booking.netProfit ?? 0),
+    totalPrice,
+    cancelPolicyText: CANCELLATION_POLICY_TEXT,
+    legalNotice,
+    issuedAt: new Date().toISOString(),
+  });
+  const stored = await storagePut(`contracts/car-rental/${reference}.pdf`, pdfBuffer, "application/pdf");
+  if (options.action) {
+    await writeAuditLog({
+      actorId: options.actorId,
+      action: options.action,
+      entityType: "booking",
+      entityId: booking.id,
+      afterData: { reference, pdfUrl: stored.url },
+    });
+  }
+  return { reference, pdfUrl: stored.url };
+}
 
 export const appRouter = router({
   system: systemRouter,
@@ -3890,107 +4018,55 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
-        const rows = await db.select({
-          id: bookings.id,
-          bookingStatus: bookings.status,
-          renterId: bookings.renterId,
-          startDate: bookings.startDate,
-          endDate: bookings.endDate,
-          totalPrice: bookings.totalPrice,
-          commissionFee: bookings.commissionFee,
-          netProfit: bookings.netProfit,
-          addOns: bookings.addOns,
-          residency: bookings.residency,
-          listingId: listings.id,
-          listingTitle: listings.title,
-          category: listings.category,
-          pricePerDay: listings.pricePerDay,
-          fuelType: listings.fuelType,
-          transmission: listings.transmission,
-          city: listings.city,
-          ownerId: listings.ownerId,
-        }).from(bookings)
+        // The agency may only generate a contract for a booking on its own
+        // listing; the builder itself does not authorize anybody.
+        const owned = await db.select({ id: bookings.id }).from(bookings)
           .innerJoin(listings, eq(bookings.listingId, listings.id))
           .where(and(eq(bookings.id, input.bookingId), eq(listings.ownerId, ctx.user!.id)))
           .limit(1);
-        const booking = rows[0];
-        if (!booking) throw new TRPCError({ code: "NOT_FOUND", message: "الحجز غير موجود ضمن إعلاناتك." });
-        if (booking.bookingStatus !== "Confirmed") {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "لا يمكن توليد عقد الكراء قبل اعتماد الحجز." });
-        }
-        const [agencyRow, renterRow, kycRows] = await Promise.all([
-          db.select({
-            agencyName: users.agencyName,
-            agencyPhone: users.agencyPhone,
-            agencyAddress: users.agencyAddress,
-            commercialRegister: users.commercialRegister,
-            whatsappPhone: users.whatsappPhone,
-          }).from(users).where(eq(users.id, booking.ownerId)).limit(1),
-          db.select({ name: users.name, email: users.email, whatsappPhone: users.whatsappPhone }).from(users).where(eq(users.id, booking.renterId)).limit(1),
-          db.select({
-            documentType: kycSubmissions.documentType,
-            documentNumberMasked: kycSubmissions.documentNumberMasked,
-            status: kycSubmissions.status,
-          }).from(kycSubmissions).where(eq(kycSubmissions.userId, booking.renterId)).limit(3),
-        ]);
-        const agency = agencyRow[0];
-        const renter = renterRow[0];
-        const verifiedIdentity = (kycRows ?? []).find(
-          (row) => row.status === "Approved" && ["cni", "national_id", "passport"].includes(row.documentType),
-        ) ?? (kycRows ?? []).find((row) => row.status === "Approved");
-        const start = new Date(booking.startDate);
-        const end = new Date(booking.endDate);
-        const durationDays = Math.max(1, Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)));
-        const addOnsTotal = Array.isArray(booking.addOns)
-          ? (booking.addOns as Array<{ amount?: number | string }>).reduce((sum, item) => sum + Number(item?.amount ?? 0), 0)
-          : 0;
-        const subtotal = Number(booking.pricePerDay ?? 0) * durationDays;
-        const totalPrice = Number(booking.totalPrice ?? (subtotal + addOnsTotal));
-        const reference = `ALT-CAR-${booking.id}-${start.toISOString().slice(0, 10)}`;
-        const legalNotice = input.language === "ar"
-          ? "تنبيه قانوني: هذا عقد نموذجي تم توليده بعد اعتماد الحجز والتحقق من هوية المستأجر عبر منصة ALTUSplace، ويستحسن مراجعته من طرف محامٍ أو موثق مغربي قبل الاستعمال الفعلي."
-          : "Avertissement légal : ce contrat type est généré après confirmation de la réservation et vérification de l'identité du locataire via ALTUSplace. Il convient de le faire valider par un avocat ou un notaire au Maroc avant toute utilisation réelle.";
-        const pdfBuffer = generateCarRentalContractPdf({
-          reference,
+        if (!owned[0]) throw new TRPCError({ code: "NOT_FOUND", message: "الحجز غير موجود ضمن إعلاناتك." });
+        const built = await buildCarRentalContract(db, {
+          bookingId: input.bookingId,
           language: input.language,
-          agencyName: agency?.agencyName || "وكالة التأجير / Agence de location",
-          agencyCommercialRegister: agency?.commercialRegister ?? null,
-          agencyAddress: agency?.agencyAddress ?? null,
-          agencyPhone: agency?.agencyPhone ?? agency?.whatsappPhone ?? null,
-          renterName: renter?.name || `مستأجر #${booking.renterId}`,
-          renterEmail: renter?.email ?? null,
-          renterPhone: renter?.whatsappPhone ?? null,
-          renterIdType: verifiedIdentity?.documentType ?? null,
-          renterIdNumber: verifiedIdentity?.documentNumberMasked ?? null,
-          residency: booking.residency ?? null,
-          vehicle: booking.listingTitle ?? `الإعلان #${booking.listingId}`,
-          vehicleCategory: booking.category,
-          fuelType: booking.fuelType ?? null,
-          transmission: booking.transmission ?? null,
-          city: booking.city ?? null,
-          startDate: start.toISOString(),
-          endDate: end.toISOString(),
-          durationDays,
-          pricePerDay: Number(booking.pricePerDay ?? 0),
-          addOnsTotal,
-          subtotal,
-          commissionFee: Number(booking.commissionFee ?? 0),
-          netProfit: Number(booking.netProfit ?? 0),
-          totalPrice,
-          deposit: 0,
-          cancelPolicyText: CANCELLATION_POLICY_TEXT,
-          legalNotice,
-          issuedAt: new Date().toISOString(),
-        });
-        const stored = await storagePut(`contracts/car-rental/${reference}.pdf`, pdfBuffer, "application/pdf");
-        await writeAuditLog({
           actorId: ctx.user!.id,
           action: "rental_contract.generated",
-          entityType: "booking",
-          entityId: booking.id,
-          afterData: { reference, pdfUrl: stored.url },
         });
-        return { success: true as const, reference, pdfUrl: stored.url };
+        return { success: true as const, reference: built.reference, pdfUrl: built.pdfUrl };
+      }),
+
+    // The renter's own copy of the same document. Before this the renter's
+    // «Contrat de location» asked `commercialLeaseContracts.getByBooking`, which
+    // is a property lease, so every car booking answered null and the button
+    // said the contract was not ready. One builder, two doors.
+    forMyBooking: protectedProcedure
+      .input(z.object({
+        bookingId: z.number().int().positive(),
+        language: z.enum(["ar", "fr"]).default("ar"),
+      }))
+      .query(async ({ ctx, input }) => {
+        const db = await getDb();
+        if (!db) return null;
+        const rows = await db.select({
+          renterId: bookings.renterId,
+          status: bookings.status,
+          category: listings.category,
+        }).from(bookings)
+          .innerJoin(listings, eq(bookings.listingId, listings.id))
+          .where(eq(bookings.id, input.bookingId))
+          .limit(1);
+        const row = rows[0];
+        // Another person's booking is not a 404 the caller can probe: it simply
+        // is not theirs, so nothing is returned and nothing is generated.
+        if (!row || row.renterId !== ctx.user!.id) return null;
+        if (row.status !== "Confirmed") return null;
+        // A stay has a lease, not a car contract; the screen asks for that one.
+        if (!isCarCategory(row.category)) return null;
+        return await buildCarRentalContract(db, {
+          bookingId: input.bookingId,
+          language: input.language,
+          actorId: ctx.user!.id,
+          action: null,
+        });
       }),
   }),
 
