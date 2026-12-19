@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { CheckCircle2, ArrowRight, Car } from 'lucide-react';
 import { toast } from 'sonner';
 import { AdvancedMediaUpload } from '@/components/AdvancedMediaUpload';
+import { listingPhotoPayload } from '@/lib/listingPhotoPayload';
 import { trpc } from '@/lib/trpc';
 import { Checkbox } from '@/components/ui/checkbox';
 import { persistLegalConsent } from '@/lib/legalDisclosure';
@@ -19,6 +20,10 @@ export default function AddCar() {
   const [submitted, setSubmitted] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
   const [imageVerificationProof, setImageVerificationProof] = useState('');
+  // Every photo the uploader stored, not only the cover: a listing needs three
+  // to publish, so dropping the rest here is what made a three-photo selection
+  // arrive as one.
+  const [photos, setPhotos] = useState<{ url: string; verificationProof: string }[]>([]);
 
   const createListing = trpc.listings.create.useMutation({
     onSuccess: () => {
@@ -80,6 +85,7 @@ export default function AddCar() {
       description: `الفئة: ${category} — ناقل الحركة: ${transmission} — ${seats}.`,
       imageUrl,
       imageVerificationProof,
+      ...(photos.length > 0 ? { images: photos } : {}),
       depositAmount: Number(deposit) >= 0 && Number.isFinite(Number(deposit)) ? Number(deposit) : undefined,
       franchiseAmount: Number(franchise) >= 0 && Number.isFinite(Number(franchise)) ? Number(franchise) : undefined,
       mileagePolicy,
@@ -323,7 +329,7 @@ export default function AddCar() {
 
               <div className="space-y-2 text-end">
                 <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">صورة السيارة الرئيسية</label>
-                <AdvancedMediaUpload onImagesUploaded={(images) => { const first = images[0]; setImageUrl(first?.url ?? ''); setImageVerificationProof(first?.verificationProof ?? ''); }} />
+                <AdvancedMediaUpload onImagesUploaded={(images) => { const payload = listingPhotoPayload(images); setPhotos(images); setImageUrl(payload?.imageUrl ?? ''); setImageVerificationProof(payload?.imageVerificationProof ?? ''); }} />
               </div>
 
               <div className="flex items-start gap-3 rounded-xl border border-slate-700 dark:border-[#48484D] bg-slate-950/70 dark:bg-[#111113]/70 p-4 text-end">
