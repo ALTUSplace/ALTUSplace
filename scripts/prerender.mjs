@@ -348,8 +348,8 @@ const BESPOKE_CITY_ROUTES = [
     file: "city/marrakech-car-rental/index.html",
     // The copy file writes this page. A title written here as well is how the
     // static file and the runtime response ended up disagreeing about it.
-    title: `${CITY_COPY["marrakech-car-rental"].ar.title} | ALTUSplace`,
-    description: CITY_COPY["marrakech-car-rental"].ar.intro,
+    title: CITY_COPY["marrakech-car-rental"].ar.title,
+    description: CITY_COPY["marrakech-car-rental"].ar.description ?? CITY_COPY["marrakech-car-rental"].ar.intro,
     bodyHtml: renderCityBody(CITY_COPY["marrakech-car-rental"].ar),
     jsonLd: cityJsonLd({
       slug: "marrakech-car-rental",
@@ -360,8 +360,8 @@ const BESPOKE_CITY_ROUTES = [
   {
     path: "/city/mohammed-v-airport-car-rental",
     file: "city/mohammed-v-airport-car-rental/index.html",
-    title: `${CITY_COPY["mohammed-v-airport-car-rental"].ar.title} | ALTUSplace`,
-    description: CITY_COPY["mohammed-v-airport-car-rental"].ar.intro,
+    title: CITY_COPY["mohammed-v-airport-car-rental"].ar.title,
+    description: CITY_COPY["mohammed-v-airport-car-rental"].ar.description ?? CITY_COPY["mohammed-v-airport-car-rental"].ar.intro,
     bodyHtml: renderCityBody(CITY_COPY["mohammed-v-airport-car-rental"].ar),
     jsonLd: cityJsonLd({
       slug: "mohammed-v-airport-car-rental",

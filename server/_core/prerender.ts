@@ -494,8 +494,10 @@ export async function resolveRouteMetadata(pathname: string, origin: string = SE
         ...base,
         ...(bespokeBlock
           ? {
-              title: `${bespokeBlock.title} | ALTUSplace`,
-              description: bespokeBlock.intro,
+              // The title already carries the brand, and `metaDescription` is
+              // the authored description; the intro opens the body instead.
+              title: bespokeBlock.title,
+              description: bespokeBlock.description ?? bespokeBlock.intro,
               bodyHtml: renderCopyBody(bespokeBlock),
             }
           : {}),

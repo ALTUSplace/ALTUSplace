@@ -6,7 +6,13 @@ import CITY_PAGE_COPY_JSON from "./cityPageCopy.json";
 export type PageLanguage = "ar" | "fr" | "en";
 
 export type PageCopyBlock = {
+  /** The H1 and the tab title: the copywriter's file has one `title` field. */
   title: string;
+  /**
+   * The meta description, as the copy file writes it. Without it the intro is
+   * used, which is what these pages did before the field existed.
+   */
+  description?: string;
   intro: string;
   sections: readonly { h: string; p: string }[];
   faq: readonly { q: string; a: string }[];
