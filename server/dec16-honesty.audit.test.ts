@@ -216,9 +216,39 @@ describe("the copy tells one story", () => {
 });
 
 describe("the sitemap only advertises fresh pages", () => {
-  it("caches the listings sub-sitemap for an hour, not a day", () => {
+  /**
+   * The window is deliberately short. A listing deleted at 09:00 was still
+   * being served for up to an hour, because the listings sub-sitemap, the
+   * prerendered pages and the platform header rule each carried a one-hour
+   * window. Do not restore the hour: it is not a cache budget, it is how long
+   * a deleted listing keeps answering 200 with its own title and JSON-LD.
+   *
+   * The function header and the vercel.json rule have to agree. When they
+   * disagree the platform rule wins on the wire and the function's header is
+   * never seen, which is what made the first attempt at this fix do nothing.
+   */
+  const WINDOW = "public, max-age=60, s-maxage=60, stale-while-revalidate=300";
+
+  it("sets an explicit short window on the listings sub-sitemap", () => {
     const sitemap = read("server/_core/sitemap.ts");
-    expect(sitemap).toContain("s-maxage=3600");
+    expect(sitemap).toContain(WINDOW);
+    expect(sitemap).not.toContain("s-maxage=3600");
     expect(sitemap).not.toContain("s-maxage=86400");
+  });
+
+  it("keeps the vercel.json sitemap rule and the function header on the same window", () => {
+    const config = JSON.parse(read("vercel.json")) as {
+      headers?: { source: string; headers: { key: string; value: string }[] }[];
+    };
+    const rule = (config.headers ?? []).find((entry) => entry.source.startsWith("/api/(sitemap"));
+    expect(rule).toBeDefined();
+    const cacheControl = rule?.headers.find((header) => header.key.toLowerCase() === "cache-control");
+    expect(cacheControl?.value).toBe(WINDOW);
+  });
+
+  it("does not restore the one-hour window on prerendered pages", () => {
+    const middleware = read("middleware.ts");
+    expect(middleware).toContain("max-age=60");
+    expect(middleware).not.toContain("s-maxage=3600");
   });
 });

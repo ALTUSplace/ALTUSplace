@@ -112,7 +112,7 @@ export default async function middleware(request: Request): Promise<Response | u
     status: response.status,
     headers: {
       "content-type": "text/html; charset=utf-8",
-      "cache-control": response.headers.get("cache-control") || "public, max-age=300, s-maxage=3600",
+      "cache-control": response.headers.get("cache-control") || "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
       "x-prerender": "1",
       ...(robots ? { "x-robots-tag": robots } : {}),
     },

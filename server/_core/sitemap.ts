@@ -85,8 +85,22 @@ export async function buildListingsSitemap(fetcher?: () => Promise<SitemapListin
     throw new SitemapBuildError("listings sitemap query failed");
   }
 
+  const listed = rows.filter((row) => !isDemoSitemapRow(row));
+
+  // An empty sitemap is a normal state for a site with no real inventory yet —
+  // but it should never be a silent one. When the catalogue has public rows and
+  // every one of them is demo, that is a policy outcome worth seeing in the log,
+  // not a query that quietly returned nothing. (A 503 would be worse than an
+  // empty map: Google records errors against the property.)
+  if (rows.length > 0 && listed.length === 0) {
+    logger.warn(
+      "[sitemap] every public listing is demo inventory; the listings sitemap is empty by policy",
+      { publicRows: rows.length },
+    );
+  }
+
   return buildUrlset(
-    rows.filter((row) => !isDemoSitemapRow(row)).map((row) => ({
+    listed.map((row) => ({
       loc: `${SEO_SITE_URL}${isCarCategory(row.category ?? "") ? "/car/" : "/property/"}${row.id}`,
       lastmod: lastmodOf(row.createdAt),
       changefreq: "weekly",
@@ -107,7 +121,11 @@ function sendXml(res: Response, body: string): void {
   // kept being advertised for up to 24 hours — and every one of those URLs
   // answers "listing unavailable". One hour bounds that window to the same
   // freshness as the browser cache.
-  res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=3600");
+  // The sitemap is generated from the database on every request, so an hour of
+  // edge cache meant a deleted listing stayed advertised long after the row was
+  // gone (measured: HIT, age 2190s). A minute keeps the crawler close to the
+  // truth without turning the sitemap into a per-view query.
+  res.setHeader("Cache-Control", "public, max-age=60, s-maxage=60, stale-while-revalidate=300");
   res.status(200).send(body);
 }
 

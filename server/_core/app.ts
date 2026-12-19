@@ -247,7 +247,20 @@ export function createApp() {
         res.setHeader("X-Robots-Tag", "noindex");
         res.setHeader("Cache-Control", "public, max-age=60, s-maxage=300");
       } else {
-        res.setHeader("Cache-Control", "public, max-age=300, s-maxage=3600");
+        // A prerendered page can change without a deploy: a listing is deleted,
+        // unpublished, repriced or retitled. The origin was right immediately and
+        // the edge kept the old copy for an hour, which is how /car/30 served a
+        // deleted listing while the function returned 404 for it. One minute is
+        // the whole point of this header; the stale-while-revalidate window lets
+        // a crawler take the old copy once while the fresh one is built.
+        //
+        // The lesson, in one line: the origin being right is not the same claim as
+        // the crawler seeing the right thing, and an hour is long enough that
+        // nobody notices which one they measured.
+        res.setHeader(
+          "Cache-Control",
+          "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
+        );
       }
       res.status(rendered.status).send(rendered.html);
     } catch (error) {
