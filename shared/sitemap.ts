@@ -197,7 +197,7 @@ export const CITY_SITEMAP_SLUGS: readonly string[] = [
   "tangier",
 ];
 
-export function buildCitiesSitemap(siteUrl: string, citySlugs: string[], lastmod?: string): string {
+export function buildCitiesSitemap(siteUrl: string, citySlugs: readonly string[], lastmod?: string): string {
   const base = normalizeSiteUrl(siteUrl);
   const paths = [...BESPOKE_LOCATION_PAGES, ...citySlugs.map((slug) => `/city/${slug}`)];
   return buildUrlset(
@@ -261,21 +261,32 @@ export function buildRobotsTxt(siteUrl: string): string {
   ].join("\n");
 }
 
+/** One child sitemap and how many URLs it carries right now. */
+export type SitemapChildCount = { path: string; urlCount: number };
+
 /**
  * The index advertises only the sitemaps that can carry URLs today.
  *
- * The listing and company sitemaps are deliberately NOT advertised: demo
- * inventory is kept out of search (see listingFilters.ts), so both answer an
- * empty urlset while the catalogue is demo-only, and advertising an empty
- * sitemap to Google is a small lie that costs crawl budget. The endpoints still
- * exist; put the two entries back the day a real agency publishes.
+ * The listing and company sitemaps are built from the database, so whether they
+ * have anything in them is a fact about the inventory, not about the build. The
+ * index used to be written at build time and always named all four children,
+ * which advertised two empty maps - and a build-time index cannot know that the
+ * first real listing will make one of them non-empty. The decision therefore
+ * lives here, takes the counts as input, and is used by the runtime index and by
+ * the guard that compares the index with what the children actually answer.
  */
-export function buildSitemapIndexXml(siteUrl: string): string {
+export function sitemapChildrenWithEntries(
+  children: readonly SitemapChildCount[],
+): string[] {
+  return children.filter((child) => child.urlCount > 0).map((child) => child.path);
+}
+
+export function buildSitemapIndexFromChildren(
+  siteUrl: string,
+  children: readonly SitemapChildCount[],
+): string {
   const base = normalizeSiteUrl(siteUrl);
-  return buildSitemapIndex([
-    `${base}${STATIC_SITEMAP_PATH}`,
-    `${base}${CITIES_SITEMAP_PATH}`,
-    `${base}${LISTINGS_SITEMAP_PATH}`,
-    `${base}${COMPANIES_SITEMAP_PATH}`,
-  ]);
+  return buildSitemapIndex(
+    sitemapChildrenWithEntries(children).map((path) => `${base}${path}`),
+  );
 }

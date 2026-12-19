@@ -18,7 +18,7 @@
  */
 import {
   buildCitiesSitemap,
-  buildSitemapIndexXml,
+  buildSitemapIndexFromChildren,
   buildStaticSitemap,
 } from "../shared/sitemap.ts";
 
@@ -28,9 +28,20 @@ export const TEST_SITE_URL = "https://altusplace.vercel.app";
 /** Mirrors the fixed city list in scripts/sitemap.mjs. */
 export const TEST_CITY_SLUGS = ["casablanca", "marrakech", "agadir", "rabat", "tangier", "fes"];
 
-/** The sitemap index (`/sitemap.xml`). */
+/**
+ * The sitemap index (`/sitemap.xml`).
+ *
+ * The index now lists only children that carry URLs, so the fixture supplies the
+ * counts: every child non-empty, which is the shape a crawler sees once the
+ * catalogue has real inventory.
+ */
 export function buildTestSitemapIndex() {
-  return buildSitemapIndexXml(TEST_SITE_URL);
+  return buildSitemapIndexFromChildren(TEST_SITE_URL, [
+    { path: "/sitemap-static.xml", urlCount: 40 },
+    { path: "/sitemap-cities.xml", urlCount: 18 },
+    { path: "/api/sitemap-listings.xml", urlCount: 1 },
+    { path: "/api/sitemap-companies.xml", urlCount: 1 },
+  ]);
 }
 
 /** The marketing/static sub-sitemap (`/sitemap-static.xml`). */
