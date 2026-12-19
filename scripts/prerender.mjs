@@ -84,6 +84,49 @@ const CITIES = [
   { slug: "berrechid", ar: "برشيد" },
 ];
 
+/**
+ * FAQPage structured data for `/faq`, derived from `legal/faq.md` — the same
+ * file the page renders — so the crawler-visible questions cannot drift from
+ * the visible ones. Arabic is the default locale of the static shell.
+ */
+function faqJsonLd() {
+  let markdown = "";
+  try {
+    markdown = readFileSync(resolve(ROOT, "legal", "faq.md"), "utf8");
+  } catch {
+    return null;
+  }
+  const blocks = markdown.split(/<!--\s*lang:(\w+)\s*-->/);
+  let body = "";
+  for (let i = 1; i < blocks.length; i += 2) {
+    if (blocks[i] === "ar") body = blocks[i + 1] ?? "";
+  }
+  if (!body) return null;
+  const mainEntity = body
+    .split(/^##\s+/m)
+    .slice(1)
+    .map((section) => {
+      const [heading, ...rest] = section.split("\n");
+      return {
+        "@type": "Question",
+        name: heading.trim(),
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: rest.join(" ").replace(/\s+/g, " ").trim(),
+        },
+      };
+    })
+    .filter((entry) => entry.name && entry.acceptedAnswer.text);
+  if (mainEntity.length === 0) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    inLanguage: "ar-MA",
+    url: `${SITE_URL}/faq`,
+    mainEntity,
+  };
+}
+
 function websiteJsonLd() {
   return {
     "@context": "https://schema.org",
@@ -290,6 +333,7 @@ const STATIC_ROUTES = [
     file: "faq/index.html",
     title: "الأسئلة الشائعة | ALTUSplace",
     description: "أجوبة عن شروط الكراء، تأكيد الحجز، الوكالات الشريكة والتواصل مع الدعم فـ ALTUSplace.",
+    jsonLd: faqJsonLd(),
   },
   {
     path: "/contact",
