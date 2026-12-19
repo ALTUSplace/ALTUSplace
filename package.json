@@ -10,6 +10,7 @@
     "check": "tsc --noEmit",
     "format": "prettier --write .",
     "test": "vitest run",
+    "test:visual": "playwright test",
     "serve:dist": "node scripts/serve-dist.mjs",
     "verify:hero": "node scripts/verify-hero-layout.mjs",
     "verify:og": "node scripts/verify-og-assets.mjs",

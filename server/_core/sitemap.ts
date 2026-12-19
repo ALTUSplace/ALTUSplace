@@ -34,6 +34,9 @@ export const SEO_SITE_URL = normalizeSiteUrl(process.env.VITE_SITE_URL || "https
 
 const MAX_LISTING_URLS = 5000;
 
+/** A partner agency that owns at least one publicly visible listing. */
+export type SitemapAgencyRow = { id: number; openId?: string | null };
+
 export type SitemapListingRow = {
   id: number;
   category: string | null;
@@ -119,9 +122,53 @@ export async function buildListingsSitemap(fetcher?: () => Promise<SitemapListin
   );
 }
 
-/** Public agency profile pages ship in Phase 2 — keep the sub-sitemap valid. */
-export function buildCompaniesSitemap(): string {
-  return buildUrlset([]);
+/**
+ * The companies sub-sitemap: one URL per agency that has a public page worth
+ * crawling.
+ *
+ * The public page is `/agency/<users.id>` (AgencyProfile), and it is worth
+ * listing only when the agency actually has something on it: at least one
+ * listing in a public status, and not demo inventory, for the same reason the
+ * listings sub-sitemap drops demo rows.
+ *
+ * This shipped as `buildUrlset([])` — a valid, permanently empty document. The
+ * index skips a child with no URLs, so nothing looked broken, while the live
+ * `/api/sitemap-companies.xml` answered empty with three agencies published.
+ * Same class as the rest of this file: one value computed in two places with
+ * nothing making them agree.
+ */
+export async function buildCompaniesSitemap(fetcher?: () => Promise<SitemapAgencyRow[]>): Promise<string> {
+  let rows: SitemapAgencyRow[] = [];
+  try {
+    if (fetcher) {
+      rows = await fetcher();
+    } else {
+      const db = await getDb();
+      if (db) {
+        rows = await db
+          .selectDistinct({ id: users.id, openId: users.openId })
+          .from(users)
+          .innerJoin(listings, eq(listings.ownerId, users.id))
+          .where(inArray(listings.status, SEO_LISTING_STATUSES))
+          .limit(MAX_LISTING_URLS);
+      }
+    }
+  } catch (error) {
+    logger.error("[sitemap] companies query failed", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    throw new SitemapBuildError("companies sitemap query failed");
+  }
+
+  const listed = rows.filter((row) => !listingOwnerFlags({ openId: row.openId ?? null }).isDemo);
+
+  return buildUrlset(
+    listed.map((row) => ({
+      loc: `${SEO_SITE_URL}/agency/${row.id}`,
+      changefreq: "weekly",
+      priority: "0.5",
+    })),
+  );
 }
 
 /** How many URLs a sitemap document carries. */
@@ -148,7 +195,7 @@ export async function sitemapChildCounts(
       urlCount: countSitemapUrls(buildCitiesSitemap(SEO_SITE_URL, CITY_SITEMAP_SLUGS)),
     },
     { path: LISTINGS_SITEMAP_PATH, urlCount: countSitemapUrls(await buildListingsSitemap(fetcher)) },
-    { path: COMPANIES_SITEMAP_PATH, urlCount: countSitemapUrls(buildCompaniesSitemap()) },
+    { path: COMPANIES_SITEMAP_PATH, urlCount: countSitemapUrls(await buildCompaniesSitemap()) },
   ];
 }
 
@@ -201,7 +248,14 @@ export function registerSitemapRoutes(app: Express): void {
       res.status(503).type("text/plain").send("sitemap temporarily unavailable");
     }
   });
-  app.get("/api/sitemap-companies.xml", (_req, res) => {
-    sendXml(res, buildCompaniesSitemap());
+  app.get("/api/sitemap-companies.xml", async (_req, res) => {
+    try {
+      sendXml(res, await buildCompaniesSitemap());
+    } catch (error) {
+      logger.error("[sitemap] companies route failed", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      res.status(503).type("text/plain").send("sitemap temporarily unavailable");
+    }
   });
 }

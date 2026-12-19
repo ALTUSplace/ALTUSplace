@@ -138,3 +138,7 @@ server/scripts/seed-*.ts
 # `.husky/_/` is the generated per-clone shim that `core.hooksPath` points at,
 # so it must never be committed.
 .husky/_/
+
+# Playwright geometry specs (pnpm test:visual)
+test-results/
+playwright-report/
