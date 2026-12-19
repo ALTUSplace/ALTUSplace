@@ -14,7 +14,11 @@ import { listings, users } from "../../drizzle/schema";
 import { listingOwnerFlags } from "../listingOwnerFlags";
 import { SEO_LISTING_STATUSES } from "../constants/listingStatuses";
 import { isCarCategory } from "../../client/src/lib/categories";
+import { logger } from "./logger";
 import { buildUrlset, normalizeSiteUrl } from "../../shared/sitemap";
+
+/** Raised when a sitemap could not be built, as opposed to built and empty. */
+export class SitemapBuildError extends Error {}
 
 export const SEO_SITE_URL = normalizeSiteUrl(process.env.VITE_SITE_URL || "https://altusplace.vercel.app");
 
@@ -71,8 +75,14 @@ export async function buildListingsSitemap(fetcher?: () => Promise<SitemapListin
           .limit(MAX_LISTING_URLS);
       }
     }
-  } catch {
-    rows = [];
+  } catch (error) {
+    // A broken query and a policy that filtered everything both used to produce
+    // an empty sitemap with nothing said about which. That is the same silence
+    // that hid the rate limiter: the caller cannot tell "no pages" from "I broke".
+    logger.error("[sitemap] listings query failed", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    throw new SitemapBuildError("listings sitemap query failed");
   }
 
   return buildUrlset(
@@ -105,8 +115,13 @@ export function registerSitemapRoutes(app: Express): void {
   app.get("/api/sitemap-listings.xml", async (_req, res) => {
     try {
       sendXml(res, await buildListingsSitemap());
-    } catch {
-      sendXml(res, buildUrlset([]));
+    } catch (error) {
+      // An empty urlset with a 200 tells a crawler "this site has no pages".
+      // A 503 tells it to come back. The distinction is the whole point.
+      logger.error("[sitemap] listings route failed", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      res.status(503).type("text/plain").send("sitemap temporarily unavailable");
     }
   });
   app.get("/api/sitemap-companies.xml", (_req, res) => {
