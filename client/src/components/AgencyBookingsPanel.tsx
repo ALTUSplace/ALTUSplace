@@ -29,6 +29,18 @@ export default function AgencyBookingsPanel() {
       toast.error(error.message);
     },
   });
+  // The same endpoint and the same rule the owner-tier table uses
+  // (`shared/bookingCancellation.ts`); only the screen is different, because a
+  // self-registered agency never sees that table.
+  const cancel = trpc.bookings.cancelByPartner.useMutation({
+    onSuccess: () => {
+      toast.success(copy.cancelDone);
+      void list.refetch();
+    },
+    onError: (error) => {
+      toast.error(error.message || copy.cancelRefused);
+    },
+  });
 
   const rows = list.data ?? [];
   const pending = rows.filter((row) => row.status === "Pending");
@@ -119,6 +131,23 @@ export default function AgencyBookingsPanel() {
                   <dd className="text-sm font-semibold">#{row.listingId}</dd>
                 </div>
               </dl>
+
+              {row.status === "Confirmed" && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-[44px] font-bold"
+                    disabled={cancel.isPending}
+                    onClick={() => {
+                      if (!window.confirm(copy.cancelConfirm)) return;
+                      cancel.mutate({ bookingId: row.id });
+                    }}
+                  >
+                    {cancel.isPending ? copy.cancelling : copy.cancelBooking}
+                  </Button>
+                </div>
+              )}
 
               {row.status === "Pending" && (
                 <div className="mt-4 flex flex-wrap gap-2">

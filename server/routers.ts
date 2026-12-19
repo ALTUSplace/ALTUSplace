@@ -3209,7 +3209,13 @@ export const appRouter = router({
      * audited. An agency cannot cancel a rental that has already begun — that is
      * a refund decision and goes through support.
      */
-    cancelByPartner: ownerProcedure
+    // Partner tier, not owner tier: the agency that has to press this is a
+    // self-registered `partner`, and the owner tier deliberately excludes that
+    // role (M-1). Nothing here reaches another account: the booking is loaded,
+    // then its listing, and the caller must own that listing, which is the
+    // partner-tier contract. `partnerProcedure` also admits owner, admin and
+    // SUPER_ADMIN, so the owner-tier screen keeps working unchanged.
+    cancelByPartner: partnerProcedure
       .input(z.object({ bookingId: z.number().int().positive() }))
       .mutation(async ({ ctx, input }) => {
         const db = await getDb();

@@ -30,6 +30,11 @@ type Copy = {
   errorAccept: string;
   errorDecline: string;
   noRenter: string;
+  cancelBooking: string;
+  cancelConfirm: string;
+  cancelling: string;
+  cancelDone: string;
+  cancelRefused: string;
 };
 
 export const AGENCY_BOOKINGS_COPY: Record<AgencyBookingsLanguage, Copy> = {
@@ -54,6 +59,11 @@ export const AGENCY_BOOKINGS_COPY: Record<AgencyBookingsLanguage, Copy> = {
     errorAccept: "تعذر قبول الطلب. عاود المحاولة.",
     errorDecline: "تعذر رفض الطلب. عاود المحاولة.",
     noRenter: "مستأجر ALTUSplace",
+    cancelBooking: "إلغاء الحجز",
+    cancelConfirm: "واش بصح بغيت تلغي هاد الحجز؟ المستأجر غادي يتعلم، وما يمكنش ترجع فيه من هنا.",
+    cancelling: "جاري الإلغاء...",
+    cancelDone: "تلغى الحجز، والمستأجر تعلم، والتواريخ رجعو متاحين.",
+    cancelRefused: "ما قدرناش نلغيو الحجز. عاود المحاولة ولا تواصل مع الدعم.",
   },
   fr: {
     heading: "Demandes de réservation",
@@ -76,6 +86,11 @@ export const AGENCY_BOOKINGS_COPY: Record<AgencyBookingsLanguage, Copy> = {
     errorAccept: "Impossible d'accepter cette demande. Réessayez.",
     errorDecline: "Impossible de refuser cette demande. Réessayez.",
     noRenter: "Locataire ALTUSplace",
+    cancelBooking: "Annuler la réservation",
+    cancelConfirm: "Voulez-vous vraiment annuler cette réservation ? Le locataire est prévenu et l'action ne peut pas être défaite ici.",
+    cancelling: "Annulation...",
+    cancelDone: "Réservation annulée, le locataire a été prévenu et les dates sont libérées.",
+    cancelRefused: "L'annulation n'a pas abouti. Réessayez ou contactez l'assistance.",
   },
   en: {
     heading: "Booking requests",
@@ -98,5 +113,10 @@ export const AGENCY_BOOKINGS_COPY: Record<AgencyBookingsLanguage, Copy> = {
     errorAccept: "Could not accept this request. Try again.",
     errorDecline: "Could not decline this request. Try again.",
     noRenter: "ALTUSplace renter",
+    cancelBooking: "Cancel booking",
+    cancelConfirm: "Cancel this booking? The renter is told and this cannot be undone here.",
+    cancelling: "Cancelling...",
+    cancelDone: "Booking cancelled, the renter was told and the dates are free again.",
+    cancelRefused: "The cancellation did not go through. Try again or contact support.",
   },
 };
