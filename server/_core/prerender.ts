@@ -19,6 +19,8 @@ import { filterMarketplaceListings } from "../../client/src/lib/listingFilters";
 import { listingOwnerFlags } from "../listingOwnerFlags";
 import { cityFromSlug, cityLabelFr, matchListingCity } from "../../client/src/data/moroccoCities";
 import { cityPageCopyFor } from "../../client/src/data/cityPageCopy";
+import { blogIndexCopyFor, blogPostCopyFor, blogBlocks, type BlogPostCopy, type BlogIndexCopy } from "../../shared/blogCopy";
+import { formatTitle } from "../../shared/pageTitle";
 import type { PageCopyBlock } from "../../client/src/data/cityPageCopy";
 import { classifySpaPath } from "../../shared/routes/spaPaths";
 import {
@@ -70,6 +72,48 @@ function renderCopyBody(block: PageCopyBlock): string {
     .map((entry) => `<h3>${esc(entry.q)}</h3><p>${esc(entry.a)}</p>`)
     .join("");
   return `<article><h1>${esc(block.title)}</h1><p>${esc(block.intro)}</p>${sections}<section><h2>FAQ</h2>${faq}</section></article>`;
+}
+
+/**
+ * The blog, rendered for a crawler.
+ *
+ * Measured 2026-12-19 with a Googlebot user agent: /blog and every article
+ * returned zero visible characters while the rendered article was 2,951
+ * characters with ten h2 blocks, and all three posts were already listed in
+ * sitemap-static.xml. The text lives in `shared/blogCopy.ts`, the
+ * same file the pages read, so this cannot drift from what a browser shows.
+ */
+function renderBlogBody(copy: BlogPostCopy): string {
+  const esc = escapeHtml;
+  const blocks = blogBlocks(copy)
+    .map((block) => {
+      const heading = block.heading ?? block.title ?? "";
+      const items = block.items?.length
+        ? `<ul>${block.items.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`
+        : "";
+      const ask = block.ask ? `<p>${esc(copy.askLabel ?? "")} ${esc(block.ask)}</p>` : "";
+      return `<h2>${esc(heading)}</h2><p>${esc(block.body)}</p>${items}${ask}`;
+    })
+    .join("");
+  const list = (title: string | undefined, items: readonly string[] | undefined) =>
+    items?.length
+      ? `<h2>${esc(title ?? "")}</h2><ul>${items.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`
+      : "";
+  return [
+    `<article><h1>${esc(copy.heading)}</h1><p>${esc(copy.intro)}</p>`,
+    blocks,
+    list(copy.checklistTitle, copy.checklist),
+    list(copy.notesTitle, copy.notes),
+    `<h2>${esc(copy.ctaTitle)}</h2><p>${esc(copy.ctaBody)}</p></article>`,
+  ].join("");
+}
+
+function renderBlogIndexBody(copy: BlogIndexCopy): string {
+  const esc = escapeHtml;
+  const cards = copy.cards
+    .map((card) => `<h2>${esc(card.title)}</h2><p>${esc(card.body)}</p>`)
+    .join("");
+  return `<article><h1>${esc(copy.h1)}</h1><p>${esc(copy.intro)}</p>${cards}<p>${esc(copy.note)}</p></article>`;
 }
 
 export type RouteMetadata = {
@@ -385,10 +429,6 @@ async function listingMetadata(id: number, origin: string): Promise<RouteMetadat
  * server/sitemap.audit.test.ts).
  */
 const STATIC_PAGE_METADATA: Record<string, { title: string; description: string }> = {
-  "/blog": { title: "مدونة ALTUSplace: أدلة كراء السيارات والعقارات في المغرب", description: "أدلة ونصائح حول كراء السيارات والعقارات في المغرب: الشروط، الوثائق، الضمانة، الأسعار، وأفضل المدن." },
-  "/blog/conditions-location-voiture-maroc": { title: "شروط كراء سيارة في المغرب: الوثائق والضمانة والتأمين | ALTUSplace", description: "كل شروط كراء سيارة في المغرب: الوثائق المطلوبة، سن السائق، الضمانة، التأمين، الكيلومتراج، الوقود، وسياسة الإلغاء." },
-  "/blog/reserver-voiture-en-ligne-maroc": { title: "كيفاش تحجز سيارة أونلاين في المغرب | ALTUSplace", description: "خطوة بخطوة: كيفاش تختار السيارة، تصيفط طلب الحجز بالتواريخ، وتتواصل مع الوكالة مباشرة بعد القبول." },
-  "/blog/preparer-agence-location-altusplace": { title: "شنو خاصك تحضر قبل ما تسجل وكالتك فـ ALTUSplace | ALTUSplace", description: "لائحة عملية للوكالة: المعلومات ديال الوكالة، وشنو خاصك لكل سيارة (الموديل، الثمن، الضمان، الكيلومترات، الوقود، السن، الإلغاء)، وشنو كتلقى فلوحة الوكالة من بعد التسجيل." },
   "/become-partner": { title: "شركاء ALTUSplace: انشر سياراتك وعقاراتك مجانا", description: "وكالات كراء السيارات والعقارات: سجّل مجانا، انشر عروضك وأثمنتك، وتوصل بطلبات الحجز في لوحة التحكم. بلا اشتراك وبلا عمولة." },
   "/become-partner/car-rental": { title: "تسجيل وكالة كراء سيارات مجانا | ALTUSplace", description: "وكالة كراء سيارات؟ سجّل مجانا وانشر سياراتك وأثمنتك. طلبات الحجز كتوصلك في لوحة التحكم، والزبون كيتواصل معاك مباشرة بعد القبول." },
   "/become-partner/real-estate": { title: "تسجيل وكالة عقارية مجانا | ALTUSplace", description: "وكالة عقارية؟ انشر الشقق والفيلات والمكاتب للكراء مجانا، وتوصل بطلبات الحجز مع اسم وإيميل الزبون." },
@@ -576,6 +616,30 @@ export async function resolveRouteMetadata(pathname: string, origin: string = SE
   const legalPage = LEGAL_PAGES[path];
   if (legalPage) {
     return { ...base, ...legalPage };
+  }
+
+  if (path === "/blog") {
+    const index = blogIndexCopyFor("ar");
+    return {
+      ...base,
+      title: formatTitle(index.title),
+      description: index.description,
+      bodyHtml: renderBlogIndexBody(index),
+    };
+  }
+
+  const blogPostMatch = path.match(/^\/blog\/([^/]+)$/);
+  if (blogPostMatch) {
+    const copy = blogPostCopyFor(blogPostMatch[1], "ar");
+    if (!copy) {
+      return { ...base, canonical: `${origin}/`, robots: "noindex, follow", notFound: true };
+    }
+    return {
+      ...base,
+      title: formatTitle(copy.title),
+      description: copy.description,
+      bodyHtml: renderBlogBody(copy),
+    };
   }
 
   const staticPage = STATIC_PAGE_METADATA[path];
