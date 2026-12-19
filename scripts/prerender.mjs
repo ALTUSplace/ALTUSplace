@@ -67,6 +67,7 @@ function escapeHtml(value) {
  * crawler path, and a change to one of the two proves nothing about the other.
  */
 const CITY_COPY = JSON.parse(readFileSync(resolve(ROOT, "client", "src", "data", "cityPageCopy.json"), "utf8"));
+const BLOG_COPY = JSON.parse(readFileSync(resolve(ROOT, "client", "src", "data", "blogCopy.json"), "utf8"));
 
 /** The prerendered city marketing pages, Arabic-default copy. */
 const CITIES = [
@@ -306,31 +307,32 @@ const STATIC_ROUTES = [
   {
     path: "/blog",
     file: "blog/index.html",
-    title: "مدونة ALTUSplace | دليل كراء السيارات والاستثمار العقاري في المغرب",
-    description: "أدلة وافية حول كراء السيارات في الدار البيضاء ومراكش وأكادير، نصائح القيادة الآمنة، وفرص الاستثمار العقاري في طنجة.",
+    title: withBrand(BLOG_COPY.index.ar.title),
+    description: BLOG_COPY.index.ar.description,
+    bodyHtml: renderBlogIndexBody(BLOG_COPY.index.ar),
   },
   {
     path: "/blog/conditions-location-voiture-maroc",
     file: "blog/conditions-location-voiture-maroc/index.html",
-    title: "شروط كراء السيارة فالمغرب: شنو تقرا قبل ما تحجز | ALTUSplace",
-    description:
-      "الضمان، الفرانشيز، الكيلومترات، الوقود، السن وسياسة الإلغاء: شرح بسيط لكل بند فشروط كراء السيارة بالمغرب، وكيفاش تقراه فكل عرض فـ ALTUSplace قبل ما تحجز.",
+    title: withBrand(BLOG_COPY["conditions-location-voiture-maroc"].ar.title),
+    description: BLOG_COPY["conditions-location-voiture-maroc"].ar.description,
+    bodyHtml: renderBlogBody(BLOG_COPY["conditions-location-voiture-maroc"].ar),
     jsonLd: articleJsonLd(),
   },
   {
     path: "/blog/reserver-voiture-en-ligne-maroc",
     file: "blog/reserver-voiture-en-ligne-maroc/index.html",
-    title: "كيفاش تحجز سيارة أونلاين فالمغرب: الخطوات | ALTUSplace",
-    description:
-      "دليل عملي لخطوات الحجز فـ ALTUSplace: اختيار السيارة والتواريخ، قراية الشروط، رفع الوثائق، التأكيد الفوري ولا طلب الحجز، والضمان اللي كيتخلص عند الوكالة.",
+    title: withBrand(BLOG_COPY["reserver-voiture-en-ligne-maroc"].ar.title),
+    description: BLOG_COPY["reserver-voiture-en-ligne-maroc"].ar.description,
+    bodyHtml: renderBlogBody(BLOG_COPY["reserver-voiture-en-ligne-maroc"].ar),
     jsonLd: bookingStepsJsonLd(),
   },
   {
     path: "/blog/preparer-agence-location-altusplace",
     file: "blog/preparer-agence-location-altusplace/index.html",
-    title: "شنو خاصك تحضر قبل ما تسجل وكالتك | ALTUSplace",
-    description:
-      "لائحة عملية للوكالة: المعلومات ديال الوكالة، وشنو خاصك لكل سيارة (الثمن، الضمان، الكيلومترات، الوقود، السن، الإلغاء)، وشنو كتلقى فلوحة الوكالة.",
+    title: withBrand(BLOG_COPY["preparer-agence-location-altusplace"].ar.title),
+    description: BLOG_COPY["preparer-agence-location-altusplace"].ar.description,
+    bodyHtml: renderBlogBody(BLOG_COPY["preparer-agence-location-altusplace"].ar),
     jsonLd: agencyPrepJsonLd(),
   },
 ];
@@ -389,6 +391,50 @@ const ROUTES = [
     };
   }),
 ];
+
+
+/**
+ * The blog, written the same way the runtime renderer writes it.
+ *
+ * Both read `client/src/data/blogCopy.json`, which is the file the pages read,
+ * so a crawler, a browser and the static file show one text.
+ */
+function withBrand(title) {
+  const base = String(title ?? "").trim();
+  const stripped = base.replace(/(?:\s*\|\s*ALTUSplace)+\s*$/, "").trim();
+  return stripped ? `${stripped} | ALTUSplace` : base;
+}
+
+function renderBlogBody(copy) {
+  const blocks = (copy.sections ?? copy.steps ?? copy.blocks ?? [])
+    .map((block) => {
+      const heading = block.heading ?? block.title ?? "";
+      const items = block.items?.length
+        ? `<ul>${block.items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+        : "";
+      const ask = block.ask ? `<p>${escapeHtml(copy.askLabel ?? "")} ${escapeHtml(block.ask)}</p>` : "";
+      return `<h2>${escapeHtml(heading)}</h2><p>${escapeHtml(block.body)}</p>${items}${ask}`;
+    })
+    .join("");
+  const list = (title, items) =>
+    items?.length
+      ? `<h2>${escapeHtml(title ?? "")}</h2><ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+      : "";
+  return [
+    `<article><h1>${escapeHtml(copy.heading)}</h1><p>${escapeHtml(copy.intro)}</p>`,
+    blocks,
+    list(copy.checklistTitle, copy.checklist),
+    list(copy.notesTitle, copy.notes),
+    `<h2>${escapeHtml(copy.ctaTitle)}</h2><p>${escapeHtml(copy.ctaBody)}</p></article>`,
+  ].join("");
+}
+
+function renderBlogIndexBody(copy) {
+  const cards = copy.cards
+    .map((card) => `<h2>${escapeHtml(card.title)}</h2><p>${escapeHtml(card.body)}</p>`)
+    .join("");
+  return `<article><h1>${escapeHtml(copy.h1)}</h1><p>${escapeHtml(copy.intro)}</p>${cards}<p>${escapeHtml(copy.note)}</p></article>`;
+}
 
 function link(rel, href, hreflang) {
   return `<link rel="${rel}"${hreflang ? ` hreflang="${hreflang}"` : ""} href="${escapeHtml(href)}">`;
