@@ -1,4 +1,5 @@
 import { useLanguage, type Language } from "@/contexts/LanguageContext";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { useSEO } from "@/lib/seo";
 import { SUPPORT_EMAIL } from "@/config/brand";
 import { Mail, LifeBuoy } from "lucide-react";
@@ -8,7 +9,7 @@ type LocalizedText = Record<Language, string>;
 
 const COPY: Record<
   Language,
-  { title: string; description: string; heading: string; intro: string; emailLabel: string; formLead: string; formCta: string }
+  { title: string; description: string; heading: string; intro: string; emailLabel: string; formLead: string; formCta: string; signInCta: string }
 > = {
   ar: {
     title: "اتصل بنا",
@@ -19,6 +20,7 @@ const COPY: Record<
     emailLabel: "البريد الإلكتروني للدعم",
     formLead: "وإذا كان عندك حساب، تقدر تصيفط طلب الدعم من داخل الموقع باش تتبعو برقم المتابعة.",
     formCta: "فتح نموذج الدعم",
+    signInCta: "دخل لحسابك باش تصيفط طلب دعم",
   },
   fr: {
     title: "Contact",
@@ -29,6 +31,7 @@ const COPY: Record<
     emailLabel: "Adresse e-mail du support",
     formLead: "Si vous avez un compte, vous pouvez aussi envoyer une demande de support depuis le site et la suivre avec son numéro de référence.",
     formCta: "Ouvrir le formulaire de support",
+    signInCta: "Connectez-vous pour envoyer une demande",
   },
   en: {
     title: "Contact",
@@ -39,12 +42,14 @@ const COPY: Record<
     emailLabel: "Support email",
     formLead: "If you have an account you can also send a support request from the site and follow it with its reference number.",
     formCta: "Open the support form",
+    signInCta: "Sign in to send a request",
   },
 };
 
 export default function Contact() {
   const { language, direction } = useLanguage();
   const copy = COPY[language];
+  const { user } = useAuth();
 
   useSEO({
     title: copy.title,
@@ -76,13 +81,27 @@ export default function Contact() {
 
       <div className="mt-6 rounded-lg border border-border-subtle bg-bg-surface p-5 md:p-6">
         <p className="text-sm leading-relaxed text-ink-secondary">{copy.formLead}</p>
-        <Link
-          href="/support-tickets"
-          className="mt-4 inline-flex items-center gap-2 corner-cut-sm bg-accent-clay px-4 py-2 text-sm font-bold text-white hover:bg-accent-clay-hover"
-        >
-          <LifeBuoy className="w-4 h-4" />
-          {copy.formCta}
-        </Link>
+        {/* /support-tickets sits behind the login guard, so sending a logged-out
+            visitor there was a dead end for the one thing this page is for. The
+            button appears only when it will work; otherwise the page offers the
+            sign-in it actually needs. */}
+        {user ? (
+          <Link
+            href="/support-tickets"
+            className="mt-4 inline-flex items-center gap-2 corner-cut-sm bg-accent-clay px-4 py-2 text-sm font-bold text-white hover:bg-accent-clay-hover"
+          >
+            <LifeBuoy className="w-4 h-4" />
+            {copy.formCta}
+          </Link>
+        ) : (
+          <Link
+            href="/login"
+            className="mt-4 inline-flex items-center gap-2 corner-cut-sm bg-accent-clay px-4 py-2 text-sm font-bold text-white hover:bg-accent-clay-hover"
+          >
+            <LifeBuoy className="w-4 h-4" />
+            {copy.signInCta}
+          </Link>
+        )}
       </div>
     </div>
   );
