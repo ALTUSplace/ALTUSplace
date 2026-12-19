@@ -59,3 +59,58 @@ describe("agency bookings view", () => {
     }
   });
 });
+
+/**
+ * The agency's side of cancelling a confirmed booking.
+ *
+ * The first attempt at this put the button in the owner-tier table, which a
+ * self-registered agency never renders — and even there it would have been
+ * refused, because `cancelByPartner` sat behind the owner tier and a `partner`
+ * is deliberately excluded from it. So there are two things to hold: the button
+ * lives on the screen the agency actually sees, and the procedure it calls is
+ * reachable by that agency without widening the owner tier.
+ */
+describe("agency cancellation of a confirmed booking", () => {
+  const routers = read("server/routers.ts");
+  const panel = read("client/src/components/AgencyBookingsPanel.tsx");
+
+  it("puts the cancel on the partner tier so a self-registered agency can reach it", () => {
+    expect(routers).toMatch(/cancelByPartner: partnerProcedure/);
+    // Widening the owner tier instead would hand renter PII to any partner.
+    expect(routers).not.toMatch(/cancelByPartner: ownerProcedure/);
+  });
+
+  it("keeps the procedure scoped to the caller's own listing", () => {
+    const start = routers.indexOf("cancelByPartner: partnerProcedure");
+    const block = routers.slice(start, start + 2200);
+    expect(block).toContain("listing.ownerId !== ctx.user!.id");
+    expect(block).toContain('canCancelBooking(row, "partner")');
+    expect(block).toContain("cancelBookingWithSideEffects(");
+  });
+
+  it("renders the control in the agency's own panel, wired to that endpoint", () => {
+    expect(panel).toContain("trpc.bookings.cancelByPartner.useMutation");
+    // Only a confirmed booking can be cancelled, and the button is inside the
+    // agency list the partner actually sees.
+    const confirmed = panel.slice(panel.indexOf('row.status === "Confirmed"'));
+    expect(confirmed).toContain("cancel.mutate({ bookingId: row.id })");
+    expect(confirmed).toContain("copy.cancelBooking");
+  });
+
+  it("asks before cancelling and says what happened afterwards", () => {
+    expect(panel).toContain("window.confirm(copy.cancelConfirm)");
+    expect(panel).toContain("toast.success(copy.cancelDone)");
+    expect(panel).toContain("toast.error(error.message || copy.cancelRefused)");
+  });
+
+  it("says in all three languages that the renter is told", () => {
+    for (const language of ["ar", "fr", "en"] as const) {
+      const copy = AGENCY_BOOKINGS_COPY[language];
+      expect(copy.cancelBooking.trim().length, language).toBeGreaterThan(0);
+      expect(copy.cancelConfirm.trim().length, language).toBeGreaterThan(0);
+      expect(copy.cancelDone.trim().length, language).toBeGreaterThan(0);
+      expect(copy.cancelRefused.trim().length, language).toBeGreaterThan(0);
+      expect(copy.cancelling.trim().length, language).toBeGreaterThan(0);
+    }
+  });
+});
