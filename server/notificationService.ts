@@ -94,11 +94,26 @@ export async function sendTransactionalEmail(input: EmailInput): Promise<EmailDe
   }
 }
 
-export async function notifyUser(input: NotificationInput): Promise<number | null> {
+export type NotificationDelivery = {
+  notificationId: number | null;
+  /** What happened to the email, so the caller can tell the person who sent it. */
+  email: { status: "sent" | "failed" | "skipped" | "not_sent"; reason?: string };
+};
+
+/**
+ * Create the notification, send its email, and report what happened to both.
+ *
+ * `notifyUser` returns only the id because most callers only need the in-app
+ * row. The booking lifecycle needs more than that: when the provider refuses an
+ * email, the row says `failed` and the screen said "sent", which is a lie the
+ * person who pressed the button could not see. This is the same work with the
+ * delivery outcome handed back.
+ */
+export async function notifyUserDetailed(input: NotificationInput): Promise<NotificationDelivery> {
   const db = await getDb();
   if (!db) {
     console.warn("[Notification] Database unavailable; notification was not persisted");
-    return null;
+    return { notificationId: null, email: { status: "skipped", reason: "database_unavailable" } };
   }
 
   if (input.dedupeKey) {
@@ -107,7 +122,7 @@ export async function notifyUser(input: NotificationInput): Promise<number | nul
       .from(notifications)
       .where(and(eq(notifications.userId, input.userId), eq(notifications.dedupeKey, input.dedupeKey)))
       .limit(1);
-    if (existing) return existing.id;
+    if (existing) return { notificationId: existing.id, email: { status: "skipped", reason: "duplicate" } };
   }
 
   const [inserted] = await db.insert(notifications).values({
@@ -123,7 +138,7 @@ export async function notifyUser(input: NotificationInput): Promise<number | nul
   }).returning({ insertId: notifications.id });
 
   const notificationId = Number(inserted.insertId);
-  if (!input.email) return notificationId;
+  if (!input.email) return { notificationId, email: { status: "skipped" } };
 
   const delivery = await sendTransactionalEmail(input.email);
   if (delivery.status === "sent") {
@@ -149,7 +164,24 @@ export async function notifyUser(input: NotificationInput): Promise<number | nul
     });
   }
 
-  return notificationId;
+  return {
+    notificationId,
+    email: { status: delivery.status, ...(delivery.status === "failed" ? { reason: delivery.reason } : {}) },
+  };
+}
+
+/** The id-only form, for callers that do not show the delivery to anyone. */
+export async function notifyUser(input: NotificationInput): Promise<number | null> {
+  return (await notifyUserDetailed(input)).notificationId;
+}
+
+export async function safeNotifyUserDetailed(input: NotificationInput): Promise<NotificationDelivery> {
+  try {
+    return await notifyUserDetailed(input);
+  } catch (error) {
+    console.error("[Notification] Failed to create notification:", error);
+    return { notificationId: null, email: { status: "failed", reason: "notification_failed" } };
+  }
 }
 
 export async function safeNotifyUser(input: NotificationInput): Promise<number | null> {

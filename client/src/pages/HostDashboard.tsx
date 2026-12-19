@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { AdvancedMediaUpload } from "@/components/AdvancedMediaUpload";
 import { listingPhotoPayload } from "@/lib/listingPhotoPayload";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { CitySelect } from "@/components/CitySelect";
@@ -26,6 +27,7 @@ export default function HostDashboard() {
   const { user, loading, refresh } = useAuth();
   // Renter bookings and money are owner-tier surfaces (M-1): a self-registered
   // `partner` must not fire queries the server now rejects (403).
+  const { t } = useLanguage();
   const isOwnerTier = !!user && (user.role === "owner" || user.role === "admin" || user.role === "SUPER_ADMIN");
   // Recharts writes stroke to an SVG attribute, which cannot evaluate var().
   const viewsInk = useToken("--ink-primary");
@@ -37,7 +39,7 @@ export default function HostDashboard() {
   const analyticsCsv = trpc.agency.exportAnalyticsCsv.useQuery(undefined, { enabled: false });
   const bookings = trpc.bookings.ownerList.useQuery(undefined, { enabled: isOwnerTier });
   const createListing = trpc.listings.create.useMutation({ onSuccess: async () => { await Promise.all([listings.refetch(), overview.refetch()]); toast.success("تم نشر العرض مباشرة بعد اجتياز الفحص."); setShowForm(false); } });
-  const updateStatus = trpc.bookings.ownerUpdateStatus.useMutation({ onSuccess: () => { bookings.refetch(); toast.success("تم تحديث حالة الحجز"); } });
+  const updateStatus = trpc.bookings.ownerUpdateStatus.useMutation({ onSuccess: (data) => { bookings.refetch(); if (data?.email && data.email.status === "failed") toast.warning(t("emailNotDelivered")); else toast.success("تم تحديث حالة الحجز"); } });
   const removeListing = trpc.listings.remove.useMutation({ onSuccess: async () => { await Promise.all([listings.refetch(), overview.refetch()]); toast.success("تم حذف الإعلان"); } });
   const updateListing = trpc.listings.update.useMutation({ onSuccess: async () => { await Promise.all([listings.refetch(), statusSummary.refetch(), overview.refetch()]); setEditingId(null); toast.success("تم تحديث العرض ونشر التعديلات."); } });
   const resubmitRejected = trpc.listings.resubmitRejected.useMutation({ onSuccess: async () => { await Promise.all([listings.refetch(), statusSummary.refetch(), overview.refetch()]); setEditingId(null); setResubmissionId(null); setShowForm(false); toast.success("تمت إعادة إرسال الإعلان للمراجعة."); } });

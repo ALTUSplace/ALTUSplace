@@ -736,7 +736,7 @@ const PARTNER_TAB_LABELS = {
 } as const;
 
 export default function AgencyDashboard() {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const tabLabels = PARTNER_TAB_LABELS[language];
   useDocumentTitle("لوحة الوكالة | ALTUSplace");
   const { user } = useAuth();
@@ -748,18 +748,22 @@ export default function AgencyDashboard() {
   const fleet = trpc.listings.mine.useQuery(undefined, { enabled: !!user });
   const activity = trpc.agency.recentActivity.useQuery(undefined, { enabled: !!user });
   const updateStatus = trpc.bookings.ownerUpdateStatus.useMutation({
-    onSuccess: () => {
+    onSuccess: (data) => {
       bookings.refetch();
-      toast.success("تم تحديث حالة الحجز.");
+      // The server tells us what happened to the email. A refused send used to
+      // look identical to a delivered one on this screen.
+      if (data?.email && data.email.status === "failed") toast.warning(t("emailNotDelivered"));
+      else toast.success("تم تحديث حالة الحجز.");
     },
   });
   // A confirmed booking could not be cancelled by the agency at all:
   // `ownerUpdateStatus` refuses anything that is no longer Pending. This is the
   // other door, with the same rule the renter side uses.
   const cancelPartnerBooking = trpc.bookings.cancelByPartner.useMutation({
-    onSuccess: () => {
+    onSuccess: (data) => {
       bookings.refetch();
-      toast.success("تلغى الحجز، وتم إخبار المستأجر.");
+      if (data?.email && data.email.status === "failed") toast.warning(t("emailNotDelivered"));
+      else toast.success("تلغى الحجز، وتم إخبار المستأجر.");
     },
     onError: (error) => toast.error(operationError(error)),
   });

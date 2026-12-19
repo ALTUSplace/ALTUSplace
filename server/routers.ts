@@ -24,7 +24,7 @@ import { listings, listingAnalyticsEvents, listingComments, bookings, reviews, u
 import { eq, and, lte, gte, lt, gt, asc, desc, count, isNull, inArray, ne, or, not, ilike, sql, getTableColumns, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { fetchListingRatingBreakdown, fetchListingReviewSummary, normalizeSummary } from "./reviewStats";
-import { safeNotifyUser, buildEmailContent, sendWhatsAppText, normalizeWhatsAppNumber, alertAdmins } from "./notificationService";
+import { safeNotifyUser, safeNotifyUserDetailed, buildEmailContent, sendWhatsAppText, normalizeWhatsAppNumber, alertAdmins } from "./notificationService";
 import { generateCarRentalContractPdf } from "./carRentalPdf";
 import { z } from "zod";
 import { storageGet, storagePut } from "./storage";
@@ -105,7 +105,7 @@ async function cancelBookingWithSideEffects(
   listingId: number,
   actorId: number,
   side: "renter" | "partner",
-): Promise<void> {
+): Promise<{ status: "sent" | "failed" | "skipped" | "not_sent"; reason?: string } | null> {
   if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
   const [before] = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
   await db.update(bookings).set({ status: "Cancelled" }).where(eq(bookings.id, bookingId));
@@ -136,7 +136,7 @@ async function cancelBookingWithSideEffects(
     ].join("\n");
     const cancelHref = side === "renter" ? "/dashboard" : "/my-bookings";
     const [recipient] = await db.select({ email: users.email }).from(users).where(eq(users.id, recipientId)).limit(1);
-    await safeNotifyUser({
+    const cancelDelivery = await safeNotifyUserDetailed({
       userId: recipientId,
       type: "booking_rejected",
       title: cancelTitle,
@@ -148,7 +148,9 @@ async function cancelBookingWithSideEffects(
         ? { to: recipient.email, subject: cancelTitle, ...buildEmailContent(cancelTitle, cancelMessage, cancelHref) }
         : undefined,
     });
+    return cancelDelivery.email;
   }
+  return null;
   await writeAuditLog({
     actorId,
     action: "booking.cancelled",
@@ -260,7 +262,7 @@ async function answerBookingAsAgency(
         const message = accepted
           ? `تم قبول حجزك لـ «${bookingDetails[0].listingTitle}».\nVotre réservation pour «${bookingDetails[0].listingTitle}» a été acceptée.\nYour booking for «${bookingDetails[0].listingTitle}» has been accepted.`
           : `تم رفض حجزك لـ «${bookingDetails[0].listingTitle}».\nVotre réservation pour «${bookingDetails[0].listingTitle}» a été refusée.\nYour booking for «${bookingDetails[0].listingTitle}» has been declined.`;
-        await safeNotifyUser({
+        const notifyDelivery = await safeNotifyUserDetailed({
           userId: bookingDetails[0].renterId,
           type: accepted ? "booking_accepted" : "booking_rejected",
           title,
@@ -278,7 +280,10 @@ async function answerBookingAsAgency(
           beforeData: { status: "Pending" },
           afterData: { status: input.status, listingTitle: bookingDetails[0].listingTitle },
         });
-        return { success: true };
+        // The row says what happened to the email; this says the same thing to the
+        // person who pressed the button, so a refused send is not a green toast
+        // over a message that never left.
+        return { success: true as const, email: notifyDelivery.email };
 }
 
 /** How long an owner-issued reset link lives: long enough to hand over, not to keep. */
@@ -3394,8 +3399,8 @@ export const appRouter = router({
               : "هاد الحجز ما يمكنش يتلغى فهاد الحالة.",
           });
         }
-        await cancelBookingWithSideEffects(db, row.id, row.listingId, ctx.user!.id, "renter");
-        return { success: true as const };
+        const cancelEmail = await cancelBookingWithSideEffects(db, row.id, row.listingId, ctx.user!.id, "renter");
+        return { success: true as const, email: cancelEmail };
       }),
 
     /**
@@ -3435,8 +3440,8 @@ export const appRouter = router({
               : "هاد الحجز ما يمكنش يتلغى فهاد الحالة.",
           });
         }
-        await cancelBookingWithSideEffects(db, row.id, row.listingId, ctx.user!.id, "partner");
-        return { success: true as const };
+        const cancelEmail = await cancelBookingWithSideEffects(db, row.id, row.listingId, ctx.user!.id, "partner");
+        return { success: true as const, email: cancelEmail };
       }),
 
     // M-1: this endpoint returns renter PII (name / email / phone) for the
