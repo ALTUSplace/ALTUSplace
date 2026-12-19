@@ -1,5 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { notifications, users } from "../drizzle/schema";
+import { auditLogs, notifications, users } from "../drizzle/schema";
 import { getDb } from "./db";
 import { normalizeWhatsAppNumber } from "./whatsappNumber";
 
@@ -81,7 +81,10 @@ export async function sendTransactionalEmail(input: EmailInput): Promise<EmailDe
     if (!response.ok) {
       const detail = await response.text().catch(() => "");
       console.warn(`[Email] Provider rejected message (${response.status})${detail ? `: ${detail.slice(0, 300)}` : ""}`);
-      return { status: "failed", reason: `provider_${response.status}` };
+      // The provider's own sentence is the only thing that says why (a
+      // unverified domain, a bad sender, a rate limit). Keep it.
+      const reason = `provider_${response.status}${detail ? `: ${detail.slice(0, 240)}` : ""}`;
+      return { status: "failed", reason };
     }
 
     return { status: "sent" };
@@ -131,6 +134,19 @@ export async function notifyUser(input: NotificationInput): Promise<number | nul
     await db.update(notifications)
       .set({ emailStatus: delivery.status })
       .where(and(eq(notifications.id, notificationId), eq(notifications.userId, input.userId)));
+    // A failed send used to leave nothing behind but a console warning: the row
+    // said `failed` and nobody looked. The reason goes where an admin reads
+    // things, so the next outage is visible the same day.
+    // actorId 0 is the system: no person performed this action.
+    await db.insert(auditLogs).values({
+      actorId: 0,
+      action: "notification.email_failed",
+      entityType: "notification",
+      entityId: notificationId,
+      notes: delivery.reason,
+    }).catch((error: unknown) => {
+      console.warn("[Notification] Could not record the email failure:", error instanceof Error ? error.message : String(error));
+    });
   }
 
   return notificationId;
