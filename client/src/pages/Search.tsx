@@ -103,7 +103,7 @@ export default function Search() {
   // Localized amount + unit, or "price on request" when the price is not
   // publishable. Consumers render this instead of mixing priceUnit/unitLabel.
   const priceText = (item: MappedListingItem) =>
-    item.priceOnRequest ? t('priceOnRequest') : `${formatPriceAmount(item.pricePerUnit)} ${t(PRICE_UNIT_LABEL_KEY[item.priceUnit])}`;
+    item.priceOnRequest ? t('priceOnRequest') : `${formatPriceAmount(item.pricePerUnit, language)} ${t(PRICE_UNIT_LABEL_KEY[item.priceUnit])}`;
 
   // ميزة العرض السريع (Quick View Modal)
   const [quickViewItem, setQuickViewItem] = useState<MappedListingItem | null>(null);

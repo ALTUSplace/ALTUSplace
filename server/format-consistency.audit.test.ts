@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readFileSync, readdirSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { formatAmount, formatDate, formatIsoDate, formatMoney } from "../client/src/lib/format";
 import { formatPriceAmount } from "../client/src/lib/pricing";
 
@@ -89,5 +89,38 @@ describe("money and dates are formatted per language", () => {
     const source = read("client/src/pages/PropertyDetailWithVideo.tsx");
     expect(source).toContain("formatIsoDate(startDate, language)");
     expect(source).toContain("formatIsoDate(endDate, language)");
+  });
+  it("passes the page language to every price formatter in client code", () => {
+    // The check above only caught a page calling `toLocaleString("en-US")`
+    // itself. Once `formatPriceAmount` took a language and defaulted it to
+    // Arabic, the same defect came back silently: a call site with no second
+    // argument formats every language the Arabic way. That is how /car/22 showed
+    // "5.000 MAD" for the deposit beside "1,250 MAD" for the total - the deposit
+    // went through a bare call, the total through a language-aware one.
+    const offenders: string[] = [];
+    const walk = (dir: string): string[] => {
+      const out: string[] = [];
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) out.push(...walk(full));
+        else if (/\.(ts|tsx)$/.test(entry.name) && !/\.test\./.test(entry.name)) out.push(full);
+      }
+      return out;
+    };
+    for (const file of walk("client/src")) {
+      const source = read(file);
+      for (const match of source.matchAll(/formatPriceAmount\(((?:[^()]|\([^()]*\))*)\)/g)) {
+        const inner = match[1];
+        let depth = 0;
+        let hasSecondArgument = false;
+        for (const character of inner) {
+          if (character === "(") depth += 1;
+          else if (character === ")") depth -= 1;
+          else if (character === "," && depth === 0) hasSecondArgument = true;
+        }
+        if (!hasSecondArgument) offenders.push(`${file}: formatPriceAmount(${inner})`);
+      }
+    }
+    expect(offenders, offenders.join("\n")).toEqual([]);
   });
 });

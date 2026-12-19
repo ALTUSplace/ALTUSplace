@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
 import { readBrandPreference, writeBrandPreference } from "@/config/brand";
 import { formatPriceAmount } from "@/lib/pricing";
+import { useOptionalLanguage } from "@/contexts/LanguageContext";
 
 export type Currency = "MAD" | "EUR" | "USD";
 
@@ -158,6 +159,9 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
     try { window.localStorage.setItem("altus.currency.showtotal.v1", value ? "on" : "off"); } catch {}
   }, []);
 
+  // Optional: this context only formats values, so it degrades to the site
+  // default language instead of throwing when it is rendered without one.
+  const { language } = useOptionalLanguage();
   const currentRates = useMemo<Rates>(
     () => ({
       MAD: 1,
@@ -176,9 +180,15 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
     (amountInMAD: number) => {
       const converted = convertPrice(amountInMAD);
       const sym = SYMBOLS[currency];
-      return currency === "MAD" ? `${formatPriceAmount(converted)} ${sym}` : `${sym}${formatPriceAmount(converted)}`;
+      // The page's language decides the grouping, not the browser: an English
+      // page must read 1,200 where a French or Arabic one reads 1.200. Leaving
+      // the default here made every converted price Arabic-grouped on an
+      // English page while the rest of the page used commas.
+      return currency === "MAD"
+        ? `${formatPriceAmount(converted, language)} ${sym}`
+        : `${sym}${formatPriceAmount(converted, language)}`;
     },
-    [convertPrice, currency],
+    [convertPrice, currency, language],
   );
 
   const formatTotalPrice = useCallback(
@@ -192,9 +202,9 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   const formatAmount = useCallback(
     (amountInMAD: number, options?: { total?: boolean }) => {
       const base = options?.total ? Math.round(amountInMAD * (1 + FEES_RATIO)) : amountInMAD;
-      return formatPriceAmount(convertPrice(base));
+      return formatPriceAmount(convertPrice(base), language);
     },
-    [convertPrice],
+    [convertPrice, language],
   );
 
   const value: CurrencyContextType = {

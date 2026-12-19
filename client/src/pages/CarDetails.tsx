@@ -338,7 +338,7 @@ export default function CarDetails() {
     : `ALTUSplace | ${copy.seoDefaultTitle}`;
   const seoDescription = car
     ? hasValidPrice(car.pricePerDay)
-      ? copy.seoDescriptionWithPrice(car.name, car.cityName, formatPriceAmount(Number(car.pricePerDay)), t("madPerDay"))
+      ? copy.seoDescriptionWithPrice(car.name, car.cityName, formatPriceAmount(Number(car.pricePerDay), language), t("madPerDay"))
       : copy.seoDescription(car.name, car.cityName)
     : copy.seoDefaultDescription;
   useSEO({
@@ -526,7 +526,7 @@ export default function CarDetails() {
     "image": galleryImages,
     "description": car.features
       ? car.features.join(', ')
-      : copy.carSchemaDescription(car.name, car.cityName, hasValidPrice(car.pricePerDay) ? formatPriceAmount(Number(car.pricePerDay)) : undefined, t("madPerDay")),
+      : copy.carSchemaDescription(car.name, car.cityName, hasValidPrice(car.pricePerDay) ? formatPriceAmount(Number(car.pricePerDay), language) : undefined, t("madPerDay")),
     "brand": {
       "@type": "Brand",
       "name": car.brand
@@ -683,12 +683,12 @@ export default function CarDetails() {
                   <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="bg-bg-muted border border-border-subtle px-4 py-3 rounded-2xl">
                       <dt className="text-[10px] text-ink-tertiary">{copy.termsDeposit}</dt>
-                      <dd className="text-xs font-bold text-ink-primary">{formatPriceAmount(terms.deposit)} MAD</dd>
+                      <dd className="text-xs font-bold text-ink-primary">{formatPriceAmount(terms.deposit, language)} MAD</dd>
                       <dd className="mt-0.5 text-[10px] leading-relaxed text-ink-secondary">{copy.termsDepositNote}</dd>
                     </div>
                     <div className="bg-bg-muted border border-border-subtle px-4 py-3 rounded-2xl">
                       <dt className="text-[10px] text-ink-tertiary">{copy.termsFranchise}</dt>
-                      <dd className="text-xs font-bold text-ink-primary">{formatPriceAmount(terms.franchise)} MAD</dd>
+                      <dd className="text-xs font-bold text-ink-primary">{formatPriceAmount(terms.franchise, language)} MAD</dd>
                       <dd className="mt-0.5 text-[10px] leading-relaxed text-ink-secondary">{copy.termsFranchiseNote}</dd>
                     </div>
                     <div className="bg-bg-muted border border-border-subtle px-4 py-3 rounded-2xl">
@@ -899,7 +899,7 @@ export default function CarDetails() {
                     <p className="text-[10px] text-ink-secondary">{BABY_SEAT_FEE_PER_DAY} {t("madPerDay")}</p>
                   </div>
                 </div>
-                <span className="text-xs font-black text-accent-clay">{babySeatPrice > 0 ? `${formatPriceAmount(babySeatPrice)} MAD` : ""}</span>
+                <span className="text-xs font-black text-accent-clay">{babySeatPrice > 0 ? `${formatPriceAmount(babySeatPrice, language)} MAD` : ""}</span>
               </button>
               <p className="text-[10px] text-ink-secondary text-center pt-1 border-t border-border-subtle">
                 {copy.addOnsNote}

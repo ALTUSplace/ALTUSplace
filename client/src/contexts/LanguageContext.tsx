@@ -93,3 +93,28 @@ export function useLanguage() {
   }
   return context;
 }
+
+/**
+ * The provider's value, or the site default when there is none above.
+ *
+ * For a context that only formats values - currency, numbers, dates - a missing
+ * provider is a missing preference, not a reason to take the page down. The app
+ * mounts `CurrencyProvider` inside `LanguageProvider` (App.tsx), so this never
+ * fires in production; it fires in render tests that mount a single component,
+ * and those are legitimate: they are checking that the component speaks the
+ * page's language, not that the provider tree is wired.
+ *
+ * `useLanguage` still throws, deliberately. A component that needs the whole
+ * context (setLanguage, direction) should fail loudly when it is mounted without
+ * one; this exists only for the formatting path.
+ */
+export function useOptionalLanguage(): LanguageContextType {
+  const context = useContext(LanguageContext);
+  if (context) return context;
+  return {
+    language: "ar",
+    direction: "rtl",
+    setLanguage: () => {},
+    t: (key: string) => getTranslation("ar", key),
+  };
+}
