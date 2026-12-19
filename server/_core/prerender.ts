@@ -420,7 +420,7 @@ export function renderListingBody(facts: {
   return `<article><h1>${esc(facts.title)}</h1><p>${esc(facts.description)}</p><ul>${rows}</ul><p><a href="${esc(facts.url)}">${esc(facts.title)}</a></p></article>`;
 }
 
-async function listingMetadata(id: number, origin: string): Promise<RouteMetadata | null> {
+export async function listingMetadata(id: number, origin: string): Promise<RouteMetadata | null> {
   try {
     const db = await getDb();
     if (!db) return null;
