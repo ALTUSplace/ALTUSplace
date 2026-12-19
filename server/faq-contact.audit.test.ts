@@ -50,10 +50,22 @@ describe("public FAQ and contact pages", () => {
   });
 
   it("the contact page has copy in all three languages and the support address", () => {
+    // The copy moved to `client/src/lib/contactCopy.ts` so the runtime
+    // prerenderer can write the same words the page renders. The assertion is
+    // still about the words - three real languages, not one language copied
+    // three times - and about the page actually rendering that copy; only the
+    // file it lives in changed.
+    const copy = read("client/src/lib/contactCopy.ts");
     const page = read("client/src/pages/Contact.tsx");
     for (const lang of LANGS) {
-      expect(page, `Contact.tsx is missing ${lang} copy`).toContain(`${lang}: {`);
+      expect(copy, `contactCopy.ts is missing ${lang} copy`).toContain(`${lang}: {`);
     }
+    // Each language must carry its own heading, not a copy of the Arabic one.
+    const headings = ["اتصل بنا", "Contact"];
+    for (const heading of headings) {
+      expect(copy, `contactCopy.ts lost the heading "${heading}"`).toContain(heading);
+    }
+    expect(page, "Contact.tsx no longer renders the copy module").toContain("contactCopy(language)");
     expect(page).toContain("SUPPORT_EMAIL");
     expect(read("client/src/config/brand.ts")).toContain("contact.altusplace@gmail.com");
   });
