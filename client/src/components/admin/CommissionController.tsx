@@ -83,7 +83,7 @@ export default function CommissionController({
           <button type="button" onClick={saveGlobal} disabled={saving === "global"} className="mt-3 rounded-lg bg-cyan-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-cyan-400 disabled:opacity-50">
             {saving === "global" ? "جارٍ الحفظ..." : "حفظ العمولة العامة"}
           </button>
-          <p className="mt-2 text-[10px] text-slate-500">تُستخدم عندما لا يوجد تجاوز لمستوى المزوّد (Bronze = 10%، Silver = 8%، Gold = 6% افتراضياً).</p>
+          <p className="mt-2 text-[10px] text-slate-500">العمولة 0% فجميع المستويات (Bronze وSilver وGold) حسب قرار 19 دجنبر 2026، وهادشي هو اللي مكتوب فشروط الاستعمال.</p>
         </div>
 
         <div className="rounded-xl border border-slate-800 dark:border-[#2C2C2E] bg-slate-900/50 dark:bg-[#1C1C1E]/50 p-4">
