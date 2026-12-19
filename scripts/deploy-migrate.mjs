@@ -5,35 +5,36 @@
 // production forever -- which is exactly what happened with 0020, and how the
 // reviews columns came to be missing while the application queried them.
 //
-// This script is the deploy hook. It is deliberately conservative, because a
-// deploy hook that fires at the wrong moment is worse than none at all:
+// The deliberate migration step.
 //
-//  1. It only runs for a Vercel *production* build. Preview deployments share
-//     the production database, so a preview build applying an unmerged branch's
-//     migrations would mutate production from a pull request.
-//  2. It only runs when MIGRATION_DATABASE_URL is set. That URL must be a
-//     session-pooler (port 5432) or direct connection: scripts/migrate.mjs
-//     refuses the transaction pooler on 6543, because the advisory lock it
+// It used to be the deploy hook: `vercel.json` ran it inside `buildCommand`, so
+// every build applied pending migrations before the build finished. That is
+// gone, for a reason that was measured on 2026-12-19: previews are disabled on
+// this project (`ignoreCommand` skips every branch but `main`), so there is no
+// non-production build path left, and a staged deployment was a production
+// build writing the production schema. A migration on a build nobody promoted
+// could drop a column the running deployment still needed, and an alias rollback
+// cannot undo DDL.
+//
+// The rules now:
+//
+//  1. The build never migrates. `migrationStepDecision()` returns `run: false`
+//     unless the caller asks for it by name with `--deploy`, which only
+//     `pnpm db:migrate:deploy` does.
+//  2. A deliberate run still requires MIGRATION_DATABASE_URL, and still refuses
+//     the transaction pooler on 6543, because the advisory lock migrate.mjs
 //     relies on does not survive a transaction boundary.
-//  3. Without the URL it skips with a loud warning and exits 0. Failing the
-//     build instead would take the site down for a configuration that has not
-//     been provisioned yet; the warning keeps the gap visible in every deploy
-//     log rather than hiding it.
-//  4. When it does run and fails, the build STILL SUCCEEDS, with a loud banner
-//     saying migrations did not run and must be run by hand. A build that fails
-//     here cannot be seen from outside (Vercel build logs are not readable from
-//     this project), so a migration problem would silently freeze every deploy.
-//     The database is owned by the department that runs migrations
-//     deliberately after any merge that touches drizzle/, so the schema is kept
-//     correct from that side; this step is a convenience, not the guarantee.
+//  3. A deliberate run happens before the release is promoted, with a recovery
+//     point recorded first. That part is a process rule, not something this
+//     script can enforce.
+//  4. Failures still exit 0 with a loud banner: a deliberate migration that
+//     fails must not look like it succeeded, but it also must not be mistaken
+//     for the build failing.
 //
-// Sequencing, stated plainly: migrations run BEFORE the build, so schema changes
-// land before the new code serves traffic. That ordering is only safe while
-// migrations are additive (expand/contract). A destructive migration in the same
-// release as the code that stops using the old shape would break the running
-// deployment for the length of the build. That is a deliberate architectural
-// decision, not something this script can enforce, so it is recorded here and in
-// the issue rather than silently assumed.
+// Sequencing: migrations run BEFORE the code that expects them is promoted, and
+// must stay additive (expand/contract) so a rollback of the alias leaves a
+// working site. `server/migrations-are-additive.audit.test.ts` enforces the
+// additive half of that on the migration files themselves.
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 
@@ -41,17 +42,21 @@ import { resolve } from "node:path";
  * Pure decision function, so the guard rules can be tested without a deploy.
  * `env` is the process environment.
  */
-export function migrationStepDecision(env = {}) {
-  const vercelEnv = env.VERCEL_ENV ?? null;
-
-  // Not a Vercel build at all (local, CI): do nothing. `pnpm db:migrate` is the
-  // explicit entry point for those, and running DDL as a side effect of a build
-  // would be a surprise.
-  if (vercelEnv === null) {
-    return { run: false, reason: "not a Vercel build (VERCEL_ENV unset)" };
-  }
-  if (vercelEnv !== "production") {
-    return { run: false, reason: `VERCEL_ENV=${vercelEnv}, and only production builds may migrate` };
+export function migrationStepDecision(env = {}, options = {}) {
+  // The build cannot migrate. Until 2026-12-19 `vercel.json` ran this script as
+  // part of `buildCommand`, which meant any build that existed could write the
+  // production schema before anyone promoted it — and with previews disabled
+  // every build here IS a production build. A staged deployment was therefore
+  // not isolated at all: a bad migration on a build nobody promoted could drop
+  // a column the running code still needed, and an alias rollback cannot undo
+  // DDL. The only way in now is `pnpm db:migrate:deploy`, by name.
+  if (options.deliberate !== true) {
+    return {
+      run: false,
+      reason:
+        "not a deliberate run: schema changes are applied with `pnpm db:migrate:deploy`, " +
+        "never as a side effect of a build",
+    };
   }
   if (!env.MIGRATION_DATABASE_URL) {
     return {
@@ -62,7 +67,7 @@ export function migrationStepDecision(env = {}) {
         "production environment to activate this step.",
     };
   }
-  return { run: true, reason: "production build with MIGRATION_DATABASE_URL set" };
+  return { run: true, reason: "deliberate run with MIGRATION_DATABASE_URL set" };
 }
 
 /**
@@ -166,7 +171,8 @@ function migrationDidNotRunBanner(detail) {
 }
 
 function main() {
-  const decision = migrationStepDecision(process.env);
+  const deliberate = process.argv.includes("--deploy");
+  const decision = migrationStepDecision(process.env, { deliberate });
   if (!decision.run) {
     console.warn(`[deploy-migrate] skipped: ${decision.reason}`);
     return 0;
