@@ -17,7 +17,7 @@ import { listings, reviews, users } from "../../drizzle/schema";
 import { isCarCategory } from "../../client/src/lib/categories";
 import { filterMarketplaceListings } from "../../client/src/lib/listingFilters";
 import { listingOwnerFlags } from "../listingOwnerFlags";
-import { cityFromSlug, cityLabelFr, matchListingCity } from "../../client/src/data/moroccoCities";
+import { MOROCCO_REGIONS, cityFromSlug, cityLabelFr, matchListingCity, slugForCity } from "../../client/src/data/moroccoCities";
 import { cityPageCopyFor } from "../../client/src/data/cityPageCopy";
 import { aboutCopy } from "../../shared/aboutCopy";
 import { blogIndexCopyFor, blogPostCopyFor, blogBlocks, type BlogPostCopy, type BlogIndexCopy } from "../../shared/blogCopy";
@@ -26,6 +26,7 @@ import { legalDocFor } from "../../shared/legalDocs";
 import { LEGAL_PENDING_TOKEN, LEGAL_STRAY_TOKEN, legalPendingNotice } from "../../shared/legalPending";
 import { partnerWithUsCopy } from "../../client/src/lib/partnerWithUsCopy";
 import { partnerApplyCopy } from "../../client/src/lib/partnerApplyCopy";
+import { locationsHubCopy } from "../../client/src/lib/locationsHubCopy";
 import { formatTitle } from "../../shared/pageTitle";
 import type { PageCopyBlock } from "../../client/src/data/cityPageCopy";
 import { classifySpaPath } from "../../shared/routes/spaPaths";
@@ -881,10 +882,12 @@ async function resolveRouteMetadataForPath(pathname: string, origin: string = SE
   }
 
   if (path === "/locations") {
+    const hub = locationsHubCopy("ar");
     return {
       ...base,
-      title: "مدن المغرب: سيارات وعقارات للكراء | ALTUSplace",
-      description: "تصفح العروض حسب المدينة في جميع أنحاء المغرب: من الدار البيضاء والرباط إلى أغادير والداخلة.",
+      title: formatTitle(hub.seoTitle),
+      description: hub.seoDescription,
+      bodyHtml: renderLocationsBody(),
     };
   }
 
@@ -989,6 +992,25 @@ export function renderAboutBody(): string {
     .map((card) => `<h2>${escapeHtml(card.title)}</h2><p>${escapeHtml(card.body)}</p>`)
     .join("");
   return `<article><p>${escapeHtml(copy.kicker)}</p><h1>${escapeHtml(copy.heading)}</h1><p>${escapeHtml(copy.intro)}</p>${cards}</article>`;
+}
+
+/**
+ * /locations, from the copy the hub renders plus the region list it shows.
+ *
+ * The region names and city names come from `MOROCCO_REGIONS`, the same data
+ * the page maps over, and each city links to its own page - which is also how a
+ * crawler finds them from here rather than only from the sitemap.
+ */
+export function renderLocationsBody(): string {
+  const esc = escapeHtml;
+  const hub = locationsHubCopy("ar");
+  const regions = MOROCCO_REGIONS.map((region) => {
+    const cities = region.cities
+      .map((city) => `<li><a href="/city/${esc(slugForCity(city))}">${esc(city)}</a></li>`)
+      .join("");
+    return `<h2>${esc(region.name)}</h2><ul>${cities}</ul>`;
+  }).join("");
+  return `<article><h1>${esc(hub.heading)}</h1><p>${esc(hub.intro)}</p>${regions}</article>`;
 }
 
 export function applyPrerenderMetadata(template: string, metadata: RouteMetadata): string {
