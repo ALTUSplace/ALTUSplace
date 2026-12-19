@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
+import SearchV2 from '@/pages/SearchV2';
 import { useLocation } from 'wouter';
 import { ListingItem } from '@/data/altusplace';
 import { trpc } from '@/lib/trpc';
@@ -51,6 +52,10 @@ function resultsCountLabel(language: 'ar' | 'fr' | 'en', count: number): { befor
 }
 
 export default function Search() {
+  // Results rebuild lives behind `?results=v2` until it is chosen.
+  if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('results') === 'v2') {
+    return <SearchV2 />;
+  }
   const [, setLocation] = useLocation();
   const { language, t, direction } = useLanguage();
   const favorites = useFavorites();

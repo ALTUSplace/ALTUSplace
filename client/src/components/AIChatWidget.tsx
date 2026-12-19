@@ -156,7 +156,7 @@ export default function AIChatWidget() {
         >
           <Bot className="w-5 h-5 sm:w-6 sm:h-6 text-accent-warm animate-bounce" />
           <span className="hidden group-hover:inline font-bold text-sm tracking-wide">{t('assistantLabel')}</span>
-          <span className="absolute -top-1 -right-1 bg-accent-clay text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full">AI</span>
+          <span className="absolute -top-1 -right-1 bg-accent-clay text-bg-base text-[10px] font-black px-1.5 py-0.5 rounded-full">AI</span>
         </button>
       )}
 

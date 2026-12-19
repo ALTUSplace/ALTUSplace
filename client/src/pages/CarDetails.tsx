@@ -62,6 +62,7 @@ const CAR_DETAILS_COPY = {
     whatsapp: 'واتساب',
     facebook: 'فيسبوك',
     copyLink: 'نسخ الرابط',
+    copyLinkShort: 'نسخ',
     copied: 'تم النسخ',
     imageLabel: 'صورة',
     noPhoto: 'ما كاين حتى صورة لهاد الإعلان',
@@ -135,6 +136,7 @@ const CAR_DETAILS_COPY = {
     whatsapp: 'WhatsApp',
     facebook: 'Facebook',
     copyLink: 'Copier le lien',
+    copyLinkShort: 'Copier',
     copied: 'Copié',
     imageLabel: 'Photo',
     noPhoto: 'Aucune photo pour cette annonce',
@@ -205,6 +207,7 @@ const CAR_DETAILS_COPY = {
     whatsapp: 'WhatsApp',
     facebook: 'Facebook',
     copyLink: 'Copy link',
+    copyLinkShort: 'Copy',
     copied: 'Copied',
     imageLabel: 'Photo',
     noPhoto: 'No photo for this listing yet',
@@ -584,7 +587,6 @@ export default function CarDetails() {
             the car's name as its last crumb. A second trail printed the same three
             crumbs directly underneath the first one. */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-
           {/* Share Buttons — wraps: at 390 the three buttons plus the label are
               wider than the phone, and an unwrapped row pushed the layout
               viewport to 425 (FR) / 405 (EN) instead of 390. */}
@@ -599,9 +601,10 @@ export default function CarDetails() {
             <button onClick={() => handleShare('facebook')} className="bg-accent-clay-soft text-accent-clay dark:text-accent-clay-hover hover:bg-accent-clay hover:text-[var(--primary-ink)] px-3 py-1 rounded-xl text-xs font-bold transition-all border border-accent-clay/30">
               {copy.facebook}
             </button>
-            <button onClick={() => handleShare('copy')} className="bg-bg-muted text-ink-secondary hover:bg-bg-surface px-3 py-1 rounded-xl text-xs font-bold transition-all border border-border-default flex items-center gap-1">
+            <button onClick={() => handleShare('copy')} className="bg-bg-muted text-ink-secondary hover:bg-bg-surface px-3 py-1 rounded-xl text-xs font-bold transition-all border border-border-default flex items-center gap-1 whitespace-nowrap">
               {copiedLink ? <Check className="w-3.5 h-3.5 text-accent-green" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
-              <span>{copiedLink ? copy.copied : copy.copyLink}</span>
+              <span className="hidden sm:inline">{copiedLink ? copy.copied : copy.copyLink}</span>
+              <span className="sm:hidden">{copiedLink ? copy.copied : copy.copyLinkShort}</span>
             </button>
           </div>
         </div>

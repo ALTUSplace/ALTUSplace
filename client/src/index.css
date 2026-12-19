@@ -1248,6 +1248,27 @@
   }
 }
 
+/* ── 9b. Inverse panels ──────────────────────────────────────────────────────
+   A panel painted with `--ink-primary` is dark in light mode and cream in dark
+   mode, so its text must flip with it. Global heading rules (h1-h6 take
+   --ink-primary) otherwise paint cream headings on the cream panel. Use
+   `.on-inverse` on the panel: it sets the ink for every descendant, headings
+   included, and `.on-inverse-muted` for secondary copy inside it. */
+@layer components {
+  .on-inverse {
+    color: var(--bg-base);
+  }
+  .on-inverse :where(h1, h2, h3, h4, h5, h6) {
+    color: var(--bg-base);
+  }
+  .on-inverse .on-inverse-muted {
+    color: color-mix(in srgb, var(--bg-base) 72%, transparent);
+  }
+  .on-inverse .on-inverse-hairline {
+    border-color: color-mix(in srgb, var(--bg-base) 14%, transparent);
+  }
+}
+
 /* ── 10. Mobile Bottom Navigation ────────────────────────────────────────────
    Restores the `.mobile-bottom-nav` block that was dropped during the token
    refactor, mapped onto the current design tokens. Touch targets are ≥52px. */
