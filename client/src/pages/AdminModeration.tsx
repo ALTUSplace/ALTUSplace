@@ -19,6 +19,8 @@ import { trpcUnbatched as trpc } from "@/lib/trpcUnbatched";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { useDocumentTitle } from "@/lib/seo";
 import { RejectReasonDialog } from "@/components/moderation/RejectReasonDialog";
+import { ListingPreviewDialog, type PreviewListing } from "@/components/moderation/ListingPreviewDialog";
+import { photosBelowMinimum } from "@shared/listingPhotoRules";
 import {
   QUEUE_KINDS,
   compareByOldestFirst,
@@ -76,6 +78,8 @@ export default function AdminModeration() {
   const queue = trpc.admin.moderationQueue.useQuery(input, { enabled });
 
   const [decision, setDecision] = useState<PendingDecision | null>(null);
+  // The listing being looked at. Approving blind was the defect; this is the fix.
+  const [preview, setPreview] = useState<QueueItemLike | null>(null);
 
   const notify = (message: string) => ({
     onSuccess: async () => {
@@ -94,6 +98,35 @@ export default function AdminModeration() {
   );
 
   const busy = moderateListing.isPending || reviewKyc.isPending || reviewPartnerApp.isPending;
+
+  /**
+   * Approve, and make the server's refusal visible.
+   *
+   * A 412 from `admin.moderateListing` carries the exact reason in Arabic and
+   * French ("three photos minimum for a vehicle"), and it was reaching nobody:
+   * the mutation's own error callback did not surface it, so four clicks on a
+   * card that could never be approved looked like a dead button. This awaits the
+   * mutation and toasts whatever it says, for every admin action that goes
+   * through here - not only this one.
+   */
+  const approveNow = async (item: QueueItemLike) => {
+    try {
+      if (item.kind === "listing") {
+        await moderateListing.mutateAsync({ listingId: Number(item.id), status: "Published" });
+        toast.success("تم تحديث الإعلان");
+      } else if (item.kind === "kyc") {
+        await reviewKyc.mutateAsync({ id: Number(item.id), status: "Approved" });
+        toast.success("تم تحديث طلب التحقق");
+      } else if (item.kind === "partner") {
+        await reviewPartnerApp.mutateAsync({ id: Number(item.id), decision: "approved" });
+        toast.success("تم تحديث حالة الطلب");
+      }
+      await queue.refetch();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "تعذر تنفيذ العملية.";
+      toast.error(message, { duration: 8000 });
+    }
+  };
   const counts = queue.data?.counts;
   const items = useMemo(
     () => [...(queue.data?.items ?? [])].sort(compareByOldestFirst),
@@ -249,17 +282,29 @@ export default function AdminModeration() {
                   item={item}
                   disabled={busy}
                   onReject={(label) => openReject(item, label)}
-                  onApprove={() => approve(item, {
-                    moderateListing,
-                    reviewKyc,
-                    reviewPartnerApp,
-                  })}
+                  onApprove={() => void approveNow(item)}
+                  onPreview={() => setPreview(item)}
                 />
               ))
             )}
           </CardContent>
         </Card>
       </div>
+
+      <ListingPreviewDialog
+        open={preview !== null}
+        item={(preview ?? null) as PreviewListing | null}
+        busy={busy}
+        onClose={() => setPreview(null)}
+        onApprove={() => {
+          if (preview) void approveNow(preview);
+          setPreview(null);
+        }}
+        onReject={() => {
+          if (preview) openReject(preview, queueItemTitle(preview));
+          setPreview(null);
+        }}
+      />
 
       <RejectReasonDialog
         open={decision !== null}
@@ -292,6 +337,25 @@ function approve(
   else if (item.kind === "partner") mutations.reviewPartnerApp.mutate({ id, decision: "approved" });
 }
 
+/**
+ * The reason a card cannot be approved, where the moderator is looking.
+ *
+ * The server refuses under three photos (four for a property) with a message
+ * nobody was showing; this is the same rule from `shared/listingPhotoRules`, so
+ * the count on the card and the rule on the server cannot disagree.
+ */
+function PhotoShortfall({ item }: { item: QueueItemLike }) {
+  if (item.kind !== "listing") return null;
+  const listing = item as unknown as { category?: string | null; images?: string[] | null; imageUrl?: string | null };
+  const rule = photosBelowMinimum(listing);
+  if (!rule.short) return null;
+  return (
+    <p className="mt-1 inline-flex rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700">
+      {rule.found} من {rule.needed} تصاور — ما يمكنش نقبلو
+    </p>
+  );
+}
+
 const KIND_ICON: Record<string, typeof ListChecks> = {
   listing: ListChecks,
   kyc: FileCheck2,
@@ -304,11 +368,13 @@ function QueueRow({
   disabled,
   onReject,
   onApprove,
+  onPreview,
 }: {
   item: QueueItemLike;
   disabled: boolean;
   onReject: (label: string) => void;
   onApprove: () => void;
+  onPreview: () => void;
 }) {
   const Icon = KIND_ICON[item.kind] ?? Inbox;
   const label = queueItemTitle(item);
@@ -329,12 +395,18 @@ function QueueRow({
           <p className="mt-1 text-[10px] text-ink-secondary">
             مُرسل {formatSubmitted(item.submittedAt)}
           </p>
+          <PhotoShortfall item={item} />
           <KindNote kind={item.kind} />
         </div>
       </div>
 
       {actionable ? (
         <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {item.kind === "listing" ? (
+            <Button size="sm" variant="secondary" onClick={onPreview}>
+              عرض الإعلان
+            </Button>
+          ) : null}
           <Button size="sm" variant="outline" disabled={disabled} onClick={onApprove}>
             <ShieldCheck className="ms-1 h-3.5 w-3.5" />
             قبول
