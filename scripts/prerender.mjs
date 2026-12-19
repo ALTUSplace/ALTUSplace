@@ -21,6 +21,18 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { transformSync } from "esbuild";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
+// The route copy and its renderer, loaded straight from the shared TypeScript
+// module the client and the runtime prerenderer use. Node strips the types, so
+// there is no second copy of this text and no build step in between. The module
+// imports nothing itself, which is what makes this work.
+import {
+  ROUTE_LOCALES,
+  ROUTE_PAGES,
+  renderRouteBody,
+  routeAlternates,
+  routeCopyFor,
+  routePathFor,
+} from "../shared/routes/routePages.ts";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const PUBLIC_DIR = resolve(ROOT, "dist", "public");
@@ -200,7 +212,16 @@ export function renderCityBody(block) {
 
 /** One route's finished shell: head tags plus, when it has copy, the body. */
 export function buildRouteShell(template, route) {
-  const withHead = template.replace("</head>", `${renderHead(route)}</head>`);
+  // The file is what a browser receives before React runs, so it has to declare
+  // the language of the URL it is served at: a French shell that says lang="ar"
+  // is a French page announced as Arabic until hydration.
+  const localized = route.lang
+    ? template.replace(
+        /<html[^>]*>/i,
+        `<html lang="${escapeHtml(route.lang)}" dir="${escapeHtml(route.dir ?? "ltr")}">`,
+      )
+    : template;
+  const withHead = localized.replace("</head>", `${renderHead(route)}</head>`);
   if (!route.bodyHtml) return withHead;
   return withHead.replace(/<div id="root"><\/div>/, `<div id="root">${route.bodyHtml}</div>`);
 }
@@ -429,6 +450,16 @@ const STATIC_ROUTES = [
     bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("preparer-agence-location-altusplace", "ar")),
     jsonLd: agencyPrepJsonLd(),
   },
+  {
+    // A browser used to get the homepage title on /about because no shell
+    // existed for it; the crawler path already served this page's own title and
+    // description, and they are copied from there character for character.
+    path: "/about",
+    file: "about/index.html",
+    title: "عن ALTUSplace: منصة كراء السيارات والعقارات في المغرب",
+    description:
+      "ALTUSplace كتجمع وكالات كراء السيارات والعقارات في المغرب في مكان واحد: أسعار واضحة، وكالات محلية، وتواصل مباشر بلا عمولة.",
+  },
 ];
 
 /**
@@ -468,9 +499,42 @@ const BESPOKE_CITY_ROUTES = [
   },
 ];
 
+/**
+ * The fifteen route landing pages, one file per language.
+ *
+ * `/route/*` had no shell, so a browser got the generic SPA shell until
+ * hydration and a crawler got the head the edge renderer wrote and an empty
+ * #root. The copy and the body come from the shared module, the same strings
+ * the client page renders and the same renderer the edge path uses.
+ */
+const ROUTE_PAGE_ROUTES = ROUTE_PAGES.flatMap((page) =>
+  ROUTE_LOCALES.map((locale) => {
+    const copy = routeCopyFor(page, locale);
+    // A language with no copy has no page: no shell, no sitemap entry, no
+    // hreflang. The runtime renderer answers it as a 404.
+    if (!copy) return null;
+    const path = routePathFor(page.slug, locale);
+    const alternates = routeAlternates(page.slug);
+    return {
+      path,
+      file: `${path.slice(1)}/index.html`,
+      title: copy.title,
+      description: copy.description,
+      lang: locale,
+      dir: locale === "ar" ? "rtl" : "ltr",
+      alternates,
+      // x-default points at the Arabic page: a visitor with no matching
+      // language lands on the site default, not on whichever URL this is.
+      xDefault: alternates.find((alternate) => alternate.hreflang === "x-default")?.path,
+      bodyHtml: renderRouteBody(page, locale),
+    };
+  }),
+).filter(Boolean);
+
 const ROUTES = [
   ...STATIC_ROUTES,
   ...BESPOKE_CITY_ROUTES,
+  ...ROUTE_PAGE_ROUTES,
   ...CITIES.map((city) => {
     const copy = CITY_COPY[city.copySlug ?? city.slug]?.ar;
     return {
@@ -485,6 +549,9 @@ const ROUTES = [
     };
   }),
 ];
+
+/** Open Graph locale for a page's language; the site is Moroccan in all three. */
+const OG_LOCALE = { ar: "ar_MA", fr: "fr_MA", en: "en_MA" };
 
 
 /**
@@ -660,7 +727,7 @@ export function renderHead(route) {
     og("og:image:height", "630"),
     og("og:image:alt", `ALTUSplace — ${route.title}`),
     og("og:url", canonical),
-    og("og:locale", "ar_MA"),
+    og("og:locale", OG_LOCALE[route.lang] ?? OG_LOCALE.ar),
     `<meta name="twitter:card" content="summary_large_image">`,
     `<meta name="twitter:title" content="${escapeHtml(route.title)}">`,
     `<meta name="twitter:description" content="${escapeHtml(route.description)}">`,
@@ -673,7 +740,7 @@ export function renderHead(route) {
 }
 
 /** Removes every per-route head tag; everything else (fonts, theme script) survives. */
-function stripRouteHeadTemplate(template) {
+export function stripRouteHeadTemplate(template) {
   return template
     .replace(/<title[^>]*>[\s\S]*?<\/title>/gi, "")
     .replace(/<meta\s+name="description"[^>]*>/gi, "")
