@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { buildRobotsTxt, buildSitemapIndexXml } from "../shared/sitemap";
+import { buildRobotsTxt, buildSitemapIndexFromChildren } from "../shared/sitemap";
 import { buildStaticSitemap, buildCitiesSitemap } from "../shared/sitemap";
 
 /**
@@ -24,7 +24,12 @@ describe("staff surfaces are not advertised", () => {
     const documents = [
       buildStaticSitemap(SITE),
       buildCitiesSitemap(SITE, ["casablanca", "marrakech"]),
-      buildSitemapIndexXml(SITE),
+      buildSitemapIndexFromChildren(SITE, [
+        { path: "/sitemap-static.xml", urlCount: 40 },
+        { path: "/sitemap-cities.xml", urlCount: 18 },
+        { path: "/api/sitemap-listings.xml", urlCount: 1 },
+        { path: "/api/sitemap-companies.xml", urlCount: 1 },
+      ]),
     ];
     for (const doc of documents) {
       for (const path of STAFF_PATHS) {
