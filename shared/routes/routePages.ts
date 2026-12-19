@@ -676,3 +676,72 @@ export function routeCopyFor(page: RoutePage, locale: RouteLocale): RouteCopy | 
 export function routeAvailableLocales(page: RoutePage): RouteLocale[] {
   return ROUTE_LOCALES.filter((locale) => Boolean(page.copy[locale]));
 }
+
+/**
+ * The page's own words as plain semantic HTML, for the prerendered body.
+ *
+ * The route pages used to answer a crawler with a correct <title> and an empty
+ * `<div id="root">`: the copy lived only in the page component, which needs
+ * JavaScript. This renderer is the second consumer of the copy above, so the
+ * response a crawler reads and the page a person reads cannot say different
+ * things. `server/_core/prerender.ts` uses it at runtime and
+ * `scripts/prerender.mjs` uses it for the static shells.
+ *
+ * It lives here rather than in a module of its own because this file must stay
+ * free of imports (see the header): the build script loads it directly with
+ * Node, which resolves a `.ts` file but not an extensionless import inside one.
+ *
+ * No copy is written here and none is summarised: every string comes from
+ * `RouteCopy`, in the locale the URL names. The markup stays semantic (h1, h2,
+ * h3, p, ol/li, a) because this is what a reader without JavaScript gets, and
+ * the section order follows the page so the two views match.
+ */
+export function renderRouteBody(page: RoutePage, locale: RouteLocale): string {
+  const copy = routeCopyFor(page, locale);
+  // A language with no copy has no page: the caller answers it as a 404, the
+  // same way the client page does, rather than serving an empty article.
+  if (!copy) return "";
+
+  const steps = copy.howSteps.map((step) => `<li>${escapeHtml(step)}</li>`).join("");
+  const faq = copy.faq
+    .map((entry) => `<h3>${escapeHtml(entry.q)}</h3><p>${escapeHtml(entry.a)}</p>`)
+    .join("");
+
+  return [
+    "<article>",
+    `<h1>${escapeHtml(copy.h1)}</h1>`,
+    `<p>${escapeHtml(copy.intro)}</p>`,
+    `<section><h2>${escapeHtml(copy.availableHeading)}</h2><p>${escapeHtml(copy.availableBody)}</p></section>`,
+    `<section><h2>${escapeHtml(copy.returnHeading)}</h2><p>${escapeHtml(copy.returnBody)}</p></section>`,
+    `<section><h2>${escapeHtml(copy.roadHeading)}</h2><p>${escapeHtml(copy.roadBody)}</p></section>`,
+    `<section><h2>${escapeHtml(copy.howHeading)}</h2><ol>${steps}</ol>${conditionsLine(copy)}</section>`,
+    `<section><h2>${escapeHtml(copy.faqHeading)}</h2>${faq}</section>`,
+    "</article>",
+  ].join("");
+}
+
+/**
+ * The same escape `server/_core/prerender.ts` uses, kept local because this
+ * module must not import anything.
+ */
+function escapeHtml(value: unknown): string {
+  return String(value ?? "").replace(
+    /[&<>"']/g,
+    (character) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] as string,
+  );
+}
+
+/**
+ * The conditions sentence with its link on the path it names. The copy stores
+ * the full sentence, so the link is cut out of it rather than composed around
+ * it: a translation that moves the path keeps working.
+ */
+function conditionsLine(copy: RouteCopy): string {
+  const text = copy.conditionsText;
+  const at = text.indexOf(copy.conditionsPath);
+  if (at < 0) return `<p>${escapeHtml(text)}</p>`;
+  const before = escapeHtml(text.slice(0, at));
+  const after = escapeHtml(text.slice(at + copy.conditionsPath.length));
+  return `<p>${before}<a href="${escapeHtml(copy.conditionsPath)}">${escapeHtml(copy.conditionsPath)}</a>${after}</p>`;
+}

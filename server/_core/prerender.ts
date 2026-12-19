@@ -23,6 +23,7 @@ import type { PageCopyBlock } from "../../client/src/data/cityPageCopy";
 import { classifySpaPath } from "../../shared/routes/spaPaths";
 import {
   parseRoutePath,
+  renderRouteBody,
   routeAlternates,
   routeCopyFor,
   routePageFromSlug,
@@ -452,6 +453,10 @@ export async function resolveRouteMetadata(pathname: string, origin: string = SE
             : "noindex, follow",
         lang: routePath.locale,
         dir: routePath.locale === "ar" ? "rtl" : "ltr",
+        // The page's own words, inside #root. Without this the route branch
+        // served a correct head and an empty document: the copy existed only in
+        // the page component, so a crawler got a title and nothing to index.
+        bodyHtml: renderRouteBody(routePage, routePath.locale),
         alternates: routeAlternates(routePage.slug).map((alternate) => ({
           hreflang: alternate.hreflang,
           href: `${origin}${alternate.path}`,
