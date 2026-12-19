@@ -143,6 +143,14 @@ function renderPartnerApplyBody(kind) {
   ].join("");
 }
 
+const CITY_SLUGS_JS = transformSync(readFileSync(resolve(ROOT, "shared", "citySlugs.ts"), "utf8"), {
+  loader: "ts",
+  format: "esm",
+}).code;
+const { cityCopySlugFor } = await import(
+  `data:text/javascript;base64,${Buffer.from(CITY_SLUGS_JS, "utf8").toString("base64")}`
+);
+
 const BLOG_TS_SOURCE = readFileSync(resolve(ROOT, "shared", "blogCopy.ts"), "utf8");
 const BLOG_TS_JS = transformSync(BLOG_TS_SOURCE, { loader: "ts", format: "esm" }).code;
 const BLOG = await import(
@@ -156,7 +164,7 @@ const CITIES = [
   { slug: "agadir", ar: "أغادير" },
   { slug: "rabat", ar: "الرباط" },
   // The copy file spells this one `tanger`, the site spells the page `tangier`.
-  { slug: "tangier", ar: "طنجة", copySlug: "tanger" },
+  { slug: "tangier", ar: "طنجة" },
   { slug: "fes", ar: "فاس" },
   // Batch 1 wrote copy for these three and no shell was ever written for them,
   // so they served the generic SPA shell with the site-wide title.
@@ -536,7 +544,7 @@ const ROUTES = [
   ...BESPOKE_CITY_ROUTES,
   ...ROUTE_PAGE_ROUTES,
   ...CITIES.map((city) => {
-    const copy = CITY_COPY[city.copySlug ?? city.slug]?.ar;
+    const copy = CITY_COPY[cityCopySlugFor(city.slug) ?? city.slug]?.ar;
     return {
     path: `/city/${city.slug}`,
     file: `city/${city.slug}/index.html`,
