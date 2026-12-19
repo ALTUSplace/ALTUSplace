@@ -309,6 +309,14 @@ export type RouteMetadata = {
   notFound?: boolean;
 };
 
+/**
+ * What a declared page carries when no branch below describes it.
+ *
+ * Deliberately just the brand: it is true of every page, it claims nothing
+ * about content, and it cannot collide with the home page's title.
+ */
+const BRAND_ONLY_TITLE = "ALTUSplace";
+
 const DEFAULT_TITLE = "كراء السيارات والعقارات في المغرب | ALTUSplace";
 const DEFAULT_DESCRIPTION =
   "احجز سيارات وعقارات للكراء في المغرب بضمان المنصة ودفع آمن: أسعار واضحة ووكالات محلية موثوقة.";
@@ -670,7 +678,40 @@ const STATIC_PAGE_METADATA: Record<string, { title: string; description: string 
   "/dispute-resolution": { title: "حل الخلافات | ALTUSplace", description: "كيفاش كتتعامل ALTUSplace مع خلاف بين الزبون والوكالة: الخطوات، المدة، والوثائق المطلوبة." },
 };
 
-export async function resolveRouteMetadata(pathname: string, origin: string = SEO_SITE_URL): Promise<RouteMetadata> {
+/**
+ * The metadata a crawler gets for a path.
+ *
+ * Every branch below starts from `base`, which carries the home page's title,
+ * description and OG image, and most branches override only some of them. So a
+ * declared page could wear the home identity in one field while showing its own
+ * title in another - `/locations` and `/dispute-resolution` did exactly that,
+ * and `/become-agency` and `/search` wore all of it.
+ *
+ * The rule this enforces: only "/" may describe itself as the home page. Any
+ * other path that would inherit a home field gets the brand alone instead. It
+ * claims nothing about the page's content, so it cannot be wrong, and it cannot
+ * collide with another page.
+ *
+ * This is the identity half. A path with no body renderer still has an empty
+ * root - the missing-copy half - which `server/prerender-identity.audit.test.ts`
+ * tracks page by page.
+ */
+export async function resolveRouteMetadata(
+  pathname: string,
+  origin: string = SEO_SITE_URL,
+): Promise<RouteMetadata> {
+  const metadata = await resolveRouteMetadataForPath(pathname, origin);
+  const path = (pathname || "/").split(/[?#]/)[0] || "/";
+  if (path === "/") return metadata;
+  if (metadata.title !== DEFAULT_TITLE && metadata.description !== DEFAULT_DESCRIPTION) return metadata;
+  return {
+    ...metadata,
+    ...(metadata.title === DEFAULT_TITLE ? { title: BRAND_ONLY_TITLE } : {}),
+    ...(metadata.description === DEFAULT_DESCRIPTION ? { description: "" } : {}),
+  };
+}
+
+async function resolveRouteMetadataForPath(pathname: string, origin: string = SEO_SITE_URL): Promise<RouteMetadata> {
   const base: RouteMetadata = {
     title: DEFAULT_TITLE,
     description: DEFAULT_DESCRIPTION,
