@@ -8,6 +8,7 @@ import { Car, Building2, Plus, DollarSign, CheckCircle2, XCircle, Clock, Upload,
 import { toast } from 'sonner';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, AreaChart, Area } from 'recharts';
 import { AdvancedMediaUpload } from '@/components/AdvancedMediaUpload';
+import { listingPhotoPayload } from '@/lib/listingPhotoPayload';
 import { OptimizedImage } from '@/components/OptimizedImage';
 import { CitySelect } from '@/components/CitySelect';
 import { useToken } from '@/lib/designTokens';
@@ -41,6 +42,8 @@ export default function PartnerDashboard() {
   const [city, setCity] = useState('الدار البيضاء');
   const [imageUrl, setImageUrl] = useState('');
   const [imageVerificationProof, setImageVerificationProof] = useState('');
+  // The whole selection, not just the cover - see listingPhotoPayload.
+  const [photos, setPhotos] = useState<{ url: string; verificationProof: string }[]>([]);
   const [description, setDescription] = useState('');
 
   // Wallet and Payout state
@@ -80,6 +83,7 @@ export default function PartnerDashboard() {
       city,
       imageUrl,
       imageVerificationProof,
+      ...(photos.length > 0 ? { images: photos } : {}),
       description: description || 'إعلان معتمد من الشريك الموثوق'
     });
   };
@@ -308,7 +312,7 @@ export default function PartnerDashboard() {
                   </div>
                   <div>
                     <label className="block text-sm font-medium mb-2">رفع صور الأسطول (مع معاينة وعلامة مائية تلقائية)</label>
-                    <AdvancedMediaUpload onImagesUploaded={(images) => { const first = images[0]; setImageUrl(first?.url || ''); setImageVerificationProof(first?.verificationProof || ''); }} />
+                    <AdvancedMediaUpload onImagesUploaded={(images) => { const payload = listingPhotoPayload(images); setPhotos(images); setImageUrl(payload?.imageUrl ?? ''); setImageVerificationProof(payload?.imageVerificationProof ?? ''); }} />
                   </div>
                   <div className="flex gap-3 pt-2">
                     <Button type="submit" className="font-bold">حفظ ونشر الإعلان</Button>
