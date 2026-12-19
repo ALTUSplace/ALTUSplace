@@ -97,6 +97,7 @@ export const SPA_DYNAMIC_ROUTE_PATTERNS: readonly RegExp[] = [
   /^\/route\/[^/?#]+$/,
   /^\/(?:fr|en)\/route\/[^/?#]+$/,
   /^\/voucher\/[^/?#]+$/,
+  /^\/reset-password\/[^/?#]+$/,
   /^\/messages\/[^/?#]+$/,
   /^\/agency\/[^/?#]+$/,
 ];

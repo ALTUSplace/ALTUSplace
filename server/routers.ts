@@ -3,11 +3,13 @@ import { assertPublishable, isPublicStatus, listingPhotos } from "./listingPubli
 import { isImageScreenConfigured } from "./imageVerification";
 import { computeWeightedOverall } from "@shared/rating";
 import { normalizeWaNumber, whatsappNumberSchema } from "@shared/whatsapp";
-import { randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import QRCode from "qrcode";
 import { TRPCError } from "@trpc/server";
 import { parse as parseCookie } from "cookie";
 import { getSessionCookieOptions } from "./_core/cookies";
+import { hashPasswordForStorage } from "./_core/renterAuth";
+import { evaluateResetToken } from "@shared/passwordReset";
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, ownerProcedure, partnerProcedure, protectedProcedure, publicProcedure, router, spamGuard, superAdminProcedure } from "./_core/trpc";
 import { getDb, withTransaction } from "./db";
@@ -16,7 +18,7 @@ import { evaluateBecomeAgencyAccess, isElevatedRole } from "./becomeAgencyPolicy
 import { PUBLIC_LISTING_STATUSES } from "./constants/listingStatuses";
 import { logger } from "./_core/logger";
 import { claimOnce } from "./_core/idempotency";
-import { listings, listingAnalyticsEvents, listingComments, bookings, reviews, users, favorites, commercialLeaseContracts, notifications, platformSettings, commissionTiers, escrowEntries, payoutRequests, disputes, disputeAttachments, supportTickets, payments, invoices, kycSubmissions, bookingVouchers, bookingMessages, auditLogs, refundRequests, transactions, partnerApplications, translations } from "../drizzle/schema";
+import { listings, listingAnalyticsEvents, listingComments, bookings, reviews, users, favorites, commercialLeaseContracts, notifications, platformSettings, commissionTiers, escrowEntries, payoutRequests, disputes, disputeAttachments, supportTickets, payments, invoices, kycSubmissions, bookingVouchers, bookingMessages, auditLogs, refundRequests, transactions, partnerApplications, translations , passwordResetTokens} from "../drizzle/schema";
 import { eq, and, lte, gte, lt, gt, asc, desc, count, isNull, inArray, ne, or, not, ilike, sql, getTableColumns, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { fetchListingRatingBreakdown, fetchListingReviewSummary, normalizeSummary } from "./reviewStats";
@@ -209,6 +211,9 @@ async function answerBookingAsAgency(
         });
         return { success: true };
 }
+
+/** How long an owner-issued reset link lives: long enough to hand over, not to keep. */
+const RESET_LINK_TTL_MS = 60 * 60 * 1000;
 
 export const appRouter = router({
   system: systemRouter,
@@ -594,6 +599,86 @@ export const appRouter = router({
     }),
   }),
 
+  passwordReset: router({
+    /**
+     * Owner-issued password reset link.
+     *
+     * The site cannot send email, and agencies are signed up in person, so the
+     * owner generates a single-use link and hands it over. The token is returned
+     * exactly once, here; only its SHA-256 hash is stored, so reading the table
+     * cannot reconstruct a working link.
+     */
+    createPasswordResetLink: adminProcedure
+      .input(z.object({ userId: z.number().int().positive() }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
+        const [target] = await db.select({ id: users.id, role: users.role }).from(users).where(eq(users.id, input.userId)).limit(1);
+        if (!target) throw new TRPCError({ code: "NOT_FOUND", message: "الحساب غير موجود." });
+        // Never mint a reset for a staff account: an owner link that can take over
+        // an admin account is an account-takeover primitive, not a support tool.
+        if (["admin", "SUPER_ADMIN"].includes(target.role)) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "رابط إعادة التعيين مخصص لحسابات الوكالات والمستأجرين." });
+        }
+        const token = randomBytes(32).toString("base64url");
+        const tokenHash = createHash("sha256").update(token).digest("hex");
+        const expiresAt = new Date(Date.now() + RESET_LINK_TTL_MS);
+        await db.insert(passwordResetTokens).values({
+          userId: target.id,
+          tokenHash,
+          expiresAt,
+          createdBy: ctx.user!.id,
+        });
+        await writeAuditLog({
+          actorId: ctx.user!.id,
+          action: "user.password_reset_link_created",
+          entityType: "user",
+          entityId: target.id,
+          afterData: { expiresAt: expiresAt.toISOString() },
+        });
+        return { token, expiresAt: expiresAt.toISOString(), path: `/reset-password/${token}` };
+      }),
+
+    /**
+     * Redeem one. Public on purpose: whoever holds the link is not signed in.
+     * The token names the account, so the request carries no user id and there is
+     * no way to point it at another account.
+     */
+    redeemPasswordReset: publicProcedure
+      .input(z.object({ token: z.string().trim().min(20).max(200), password: z.string().min(8).max(200) }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
+        const tokenHash = createHash("sha256").update(input.token).digest("hex");
+        const [row] = await db.select().from(passwordResetTokens).where(eq(passwordResetTokens.tokenHash, tokenHash)).limit(1);
+        // The dead-link states are returned rather than thrown: the reset page has
+        // to tell the holder plainly which one it is, in their own language.
+        if (!row) return { ok: false as const, reason: "invalid" as const };
+        if (row.usedAt) return { ok: false as const, reason: "used" as const };
+        if (row.expiresAt.getTime() <= Date.now()) return { ok: false as const, reason: "expired" as const };
+        const { passwordHash, passwordSalt } = hashPasswordForStorage(input.password);
+        let claimed = false;
+        await db.transaction(async (tx) => {
+          // Claim first: a second concurrent redeem finds used_at set and gets "used".
+          const marked = await tx.update(passwordResetTokens)
+            .set({ usedAt: new Date() })
+            .where(and(eq(passwordResetTokens.id, row.id), isNull(passwordResetTokens.usedAt)))
+            .returning({ id: passwordResetTokens.id });
+          if (marked.length === 0) return;
+          claimed = true;
+          await tx.update(users).set({ passwordHash, passwordSalt }).where(eq(users.id, row.userId));
+        });
+        if (!claimed) return { ok: false as const, reason: "used" as const };
+        await writeAuditLog({
+          actorId: row.userId,
+          action: "user.password_reset_redeemed",
+          entityType: "user",
+          entityId: row.userId,
+          afterData: { issuedBy: row.createdBy ?? null },
+        });
+        return { ok: true as const };
+      }),
+  }),
   notifications: router({
     list: protectedProcedure
       .input(z.object({ unreadOnly: z.boolean().optional().default(false) }))

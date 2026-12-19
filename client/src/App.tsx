@@ -78,6 +78,7 @@ const AgencyOnboardingPage = lazy(() => import("./pages/AgencyOnboarding"));
 const PartnerWithUsPage = lazy(() => import("./pages/PartnerWithUs"));
 const PartnerApplyPage = lazy(() => import("./pages/PartnerApply"));
 const LocationLandingPage = lazy(() => import("./pages/LocationLanding"));
+const ResetPasswordPage = lazy(() => import("./pages/ResetPassword"));
 const RouteLandingPage = lazy(() => import("./pages/RouteLanding"));
 const PropertiesForRentPage = lazy(() => import("./pages/PropertiesForRent"));
 
@@ -270,6 +271,9 @@ function Router({ location }: { location: string }) {
       <Route path="/refunds-cancellations">{() => <Suspense fallback={<PageLoader />}><RefundsCancellationsPage /></Suspense>}</Route>
       <Route path="/register">{() => <Suspense fallback={<PageLoader />}><RegisterPage /></Suspense>}</Route>
       <Route path="/login">{() => <Suspense fallback={<PageLoader />}><LoginPage /></Suspense>}</Route>
+      {/* Owner-issued, single-use reset link. Reachable only with a token in the
+          URL; the page says plainly when the link is used, expired or unknown. */}
+      <Route path="/reset-password/:token">{({ token }) => <Suspense fallback={<PageLoader />}><ResetPasswordPage token={token} /></Suspense>}</Route>
       <Route path="/partner-login">{() => <Suspense fallback={<PageLoader />}><PartnerLoginPage /></Suspense>}</Route>
       <Route path="/owner-login">{() => <Suspense fallback={<PageLoader />}><AuthOnlyRoute><DirectLoginPage /></AuthOnlyRoute></Suspense>}</Route>
       <Route path="/become-partner">{() => <Suspense fallback={<PageLoader />}><PartnerWithUsPage /></Suspense>}</Route>
