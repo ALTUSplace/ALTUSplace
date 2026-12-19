@@ -20,6 +20,7 @@ import { listingOwnerFlags } from "../listingOwnerFlags";
 import { cityFromSlug, cityLabelFr, matchListingCity } from "../../client/src/data/moroccoCities";
 import { cityPageCopyFor } from "../../client/src/data/cityPageCopy";
 import { blogIndexCopyFor, blogPostCopyFor, blogBlocks, type BlogPostCopy, type BlogIndexCopy } from "../../shared/blogCopy";
+import { getTranslation } from "../../shared/translations";
 import { formatTitle } from "../../shared/pageTitle";
 import type { PageCopyBlock } from "../../client/src/data/cityPageCopy";
 import { classifySpaPath } from "../../shared/routes/spaPaths";
@@ -114,6 +115,60 @@ function renderBlogIndexBody(copy: BlogIndexCopy): string {
     .map((card) => `<h2>${esc(card.title)}</h2><p>${esc(card.body)}</p>`)
     .join("");
   return `<article><h1>${esc(copy.h1)}</h1><p>${esc(copy.intro)}</p>${cards}<p>${esc(copy.note)}</p></article>`;
+}
+
+/** The nine cities the site publishes, in the order the home page lists them. */
+const HOME_CITY_SLUGS = [
+  "casablanca",
+  "marrakech",
+  "agadir",
+  "rabat",
+  "tangier",
+  "fes",
+  "deroua",
+  "nouaceur",
+  "berrechid",
+] as const;
+
+/**
+ * The home page, rendered for a crawler.
+ *
+ * Measured 2026-12-19 with a Googlebot user agent: `/` returned 0 visible
+ * characters inside `#root` while a browser rendered the whole front page. The
+ * words already existed — in the client's three-language dictionary — but that
+ * dictionary lived inside a React context module the server cannot import.
+ *
+ * Nothing here is new copy: the headline, the description, the three ways in,
+ * the three trust points and the city names are the same strings the page
+ * renders, read from `shared/translations.ts`.
+ */
+function renderHomeBody(): string {
+  const t = (key: string) => getTranslation("ar", key);
+  const esc = escapeHtml;
+  const ways = [
+    { heading: "heroCatLuxuryCars", body: "browseCarsAvailable", href: "/search?type=car" },
+    { heading: "heroCatFurnishedApts", body: "browsePropertiesAvailable", href: "/search?type=property" },
+    { heading: "heroCatFamilyVillas", body: "browsePropertiesAvailable", href: "/search?type=property" },
+  ]
+    .map(
+      (way) =>
+        `<h2>${esc(t(way.heading))}</h2><p><a href="${way.href}">${esc(t(way.body))}</a></p>`,
+    )
+    .join("");
+  const trust = ["trustTitle1", "trustTitle2", "trustTitle3"]
+    .map((key) => `<h2>${esc(t(key))}</h2>`)
+    .join("");
+  const cities = HOME_CITY_SLUGS.map((slug) => {
+    const label = cityFromSlug(slug) ?? slug;
+    return `<li><a href="/city/${slug}">${esc(label)}</a></li>`;
+  }).join("");
+  return [
+    `<article><h1>${esc(t("heroHeadline"))}</h1><p>${esc(t("heroDescription"))}</p>`,
+    ways,
+    trust,
+    `<ul>${cities}</ul>`,
+    `<p><a href="/search">${esc(t("heroSearchCta"))}</a></p></article>`,
+  ].join("");
 }
 
 export type RouteMetadata = {
@@ -616,6 +671,10 @@ export async function resolveRouteMetadata(pathname: string, origin: string = SE
   const legalPage = LEGAL_PAGES[path];
   if (legalPage) {
     return { ...base, ...legalPage };
+  }
+
+  if (path === "/" || path === "") {
+    return { ...base, bodyHtml: renderHomeBody() };
   }
 
   if (path === "/blog") {

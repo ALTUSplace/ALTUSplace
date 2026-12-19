@@ -178,7 +178,9 @@ describe("page chrome speaks the visitor's language", () => {
 });
 
 describe("the copy tells one story", () => {
-  const i18n = read("client/src/contexts/LanguageContext.tsx");
+  // The dictionary moved to `shared/translations.ts` so the prerenderers can
+  // read it; the assertion is about the words, not about which file holds them.
+  const i18n = read("shared/translations.ts");
 
   it("states the 48-hour cancellation window in all three languages", () => {
     expect(i18n).toMatch(/faqAnswer4: "[^"]*48/);

@@ -72,6 +72,12 @@ const CITY_COPY = JSON.parse(readFileSync(resolve(ROOT, "client", "src", "data",
 // resolve a JSON import. This script cannot import TypeScript, so it strips the
 // types with esbuild (already a build dependency) and imports the result. Same
 // file, same words, one source.
+const TRANSLATIONS_TS_SOURCE = readFileSync(resolve(ROOT, "shared", "translations.ts"), "utf8");
+const TRANSLATIONS_JS = transformSync(TRANSLATIONS_TS_SOURCE, { loader: "ts", format: "esm" }).code;
+const { getTranslation } = await import(
+  `data:text/javascript;base64,${Buffer.from(TRANSLATIONS_JS, "utf8").toString("base64")}`
+);
+
 const BLOG_TS_SOURCE = readFileSync(resolve(ROOT, "shared", "blogCopy.ts"), "utf8");
 const BLOG_TS_JS = transformSync(BLOG_TS_SOURCE, { loader: "ts", format: "esm" }).code;
 const BLOG = await import(
@@ -255,6 +261,7 @@ const STATIC_ROUTES = [
     file: "index.html",
     title: "كراء السيارات والعقارات في المغرب | ALTUSplace",
     description: "احجز سيارات وعقارات للكراء في المغرب بضمان المنصة ودفع آمن: أسعار واضحة ووكالات محلية موثوقة.",
+    bodyHtml: renderHomeBody(),
     jsonLd: websiteJsonLd(),
   },
   {
@@ -435,6 +442,40 @@ function renderBlogBody(copy) {
     list(copy.checklistTitle, copy.checklist),
     list(copy.notesTitle, copy.notes),
     `<h2>${escapeHtml(copy.ctaTitle)}</h2><p>${escapeHtml(copy.ctaBody)}</p></article>`,
+  ].join("");
+}
+
+/**
+ * The home page, written from the same dictionary the client renders from.
+ *
+ * It served a crawler an empty `#root` until 2026-12-19. Nothing here is new
+ * copy: the headline, the description, the three ways in, the three trust
+ * points and the city names are the page's own strings.
+ */
+function renderHomeBody() {
+  const t = (key) => getTranslation("ar", key);
+  const ways = [
+    { heading: "heroCatLuxuryCars", body: "browseCarsAvailable", href: "/search?type=car" },
+    { heading: "heroCatFurnishedApts", body: "browsePropertiesAvailable", href: "/search?type=property" },
+    { heading: "heroCatFamilyVillas", body: "browsePropertiesAvailable", href: "/search?type=property" },
+  ]
+    .map(
+      (way) =>
+        `<h2>${escapeHtml(t(way.heading))}</h2><p><a href="${way.href}">${escapeHtml(t(way.body))}</a></p>`,
+    )
+    .join("");
+  const trust = ["trustTitle1", "trustTitle2", "trustTitle3"]
+    .map((key) => `<h2>${escapeHtml(t(key))}</h2>`)
+    .join("");
+  const cities = CITIES.map(
+    (city) => `<li><a href="/city/${city.slug}">${escapeHtml(city.ar)}</a></li>`,
+  ).join("");
+  return [
+    `<article><h1>${escapeHtml(t("heroHeadline"))}</h1><p>${escapeHtml(t("heroDescription"))}</p>`,
+    ways,
+    trust,
+    `<ul>${cities}</ul>`,
+    `<p><a href="/search">${escapeHtml(t("heroSearchCta"))}</a></p></article>`,
   ].join("");
 }
 
