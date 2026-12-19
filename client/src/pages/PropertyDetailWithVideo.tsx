@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import NotFound from "@/pages/NotFound";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { trpc } from "@/lib/trpc";
 import { calculateRentalDays, calculateRentalSubtotal, formatPriceAmount, hasValidPrice, PRICE_UNIT_LABEL_KEY, resolvePriceUnit } from "@/lib/pricing";
@@ -333,14 +334,10 @@ export default function PropertyDetailWithVideo() {
     );
   }
 
+  // A property that does not exist is a 404, not a loading failure: the query
+  // above already renders the retry state for a genuine error.
   if (!listing) {
-    return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 px-4 text-center" dir={direction}>
-        <h1 className="text-2xl font-bold text-ink-primary">{t("listingsLoadError")}</h1>
-        <p className="text-ink-secondary">الإعلان المطلوب غير متاح حالياً أو تم إزالته.</p>
-        <Button onClick={() => setLocation("/search")}>{t("back")}</Button>
-      </div>
-    );
+    return <NotFound />;
   }
 
   const schemaType = RESIDENTIAL_SCHEMA_TYPE[String(listing.propertyType ?? "").toLowerCase()] ?? "RealEstateListing";
