@@ -51,7 +51,7 @@ describe("every notification speaks three languages", () => {
 
   it("writes the voucher messages in three languages too", () => {
     const voucher = read("shared/voucher.ts");
-    expect(voucher).toContain("The smart access voucher for booking");
+    expect(voucher).toContain("The access voucher for booking");
     expect(voucher).toContain("Payment for booking");
   });
 

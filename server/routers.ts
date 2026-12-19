@@ -1155,7 +1155,11 @@ export const appRouter = router({
         if (!current[0]) throw new TRPCError({ code: "NOT_FOUND", message: "طلب الاسترداد غير موجود." });
         await db.update(refundRequests).set({ status: input.status, adminNote: input.adminNote || null, reviewedBy: ctx.user!.id, reviewedAt: new Date() }).where(eq(refundRequests.id, input.refundId));
         await writeAuditLog({ actorId: ctx.user!.id, action: "refund.reviewed", entityType: "refund_request", entityId: input.refundId, beforeData: current[0], afterData: { ...current[0], status: input.status, adminNote: input.adminNote || null } });
-        await safeNotifyUser({ userId: current[0].requestedBy, type: "system", title: "تحديث طلب الاسترداد / Mise à jour du remboursement / Refund request updated", message: `تم تحديث طلب الاسترداد #${input.refundId} إلى حالة ${input.status}.\nLa demande de remboursement #${input.refundId} a été mise à jour : ${input.status}.\nRefund request #${input.refundId} was updated to ${input.status}.`, href: "/my-bookings", entityType: "refund_request", entityId: input.refundId });
+        // The reader does not know the enum: print the word, not `Paid`.
+        const refundStatusLabel = input.status === "Approved" ? { ar: "مقبول", fr: "approuvée", en: "approved" }
+          : input.status === "Rejected" ? { ar: "مرفوض", fr: "refusée", en: "declined" }
+          : { ar: "خلص", fr: "payée", en: "paid" };
+        await safeNotifyUser({ userId: current[0].requestedBy, type: "system", title: "تحديث طلب الاسترداد / Mise à jour du remboursement / Refund request updated", message: `تم تحديث طلب الاسترداد #${input.refundId} إلى حالة ${refundStatusLabel.ar}.\nLa demande de remboursement #${input.refundId} a été mise à jour : ${refundStatusLabel.fr}.\nRefund request #${input.refundId} was updated: ${refundStatusLabel.en}.`, href: "/my-bookings", entityType: "refund_request", entityId: input.refundId });
         return { success: true as const };
       }),
     partnerApplications: adminProcedure.query(async () => {
@@ -1272,12 +1276,12 @@ export const appRouter = router({
             });
           }
           await writeAuditLog({ actorId: ctx.user.id, action: "partner_application.approved", entityType: "partner_application", entityId: input.id, beforeData: { status: application.status }, afterData: { status: "approved", adminNote: input.adminNote || null, vehiclesCreated: createdListingIds.length, listingIds: createdListingIds } });
-          await alertAdmins({ type: "system", title: "تمت الموافقة على طلب شريك / Partenaire approuvé / Partner approved", message: `تم إنشاء حساب الشريك «${application.agencyName}» (${application.email})${createdListingIds.length ? ` مع نشر ${createdListingIds.length} سيارة` : " — لم تُسجل أي مركبات في الطلب، لذلك لم تُنشر سيارات تلقائياً"}. يمكنه الآن تسجيل الدخول من فضاء الشركاء.\nLe compte partenaire «${application.agencyName}» (${application.email}) a été créé${createdListingIds.length ? ` avec ${createdListingIds.length} véhicule(s) publié(s)` : " — aucun véhicule dans la demande, donc rien n'a été publié automatiquement"}. Il peut maintenant se connecter depuis l'espace partenaire.\nThe partner account «${application.agencyName}» (${application.email}) was created${createdListingIds.length ? ` with ${createdListingIds.length} published vehicle(s)` : " — no vehicles in the application, so none were published automatically"}. They can now sign in from the partner space.`, href: "/admin", entityType: "partner_application", entityId: input.id, dedupeKey: `partner-application-approved:${input.id}` });
+          await alertAdmins({ type: "system", title: "تمت الموافقة على طلب شريك / Partenaire approuvé / Partner approved", message: `تم إنشاء حساب الشريك «${application.agencyName}» (${application.email})${createdListingIds.length ? ` مع نشر ${createdListingIds.length} سيارة` : " — لم تُسجل أي مركبات في الطلب، لذلك لم تُنشر سيارات تلقائياً"}. يمكنه الآن تسجيل الدخول من فضاء الشركاء.\nLe compte partenaire «${application.agencyName}» (${application.email}) a été créé${createdListingIds.length ? ` avec ${createdListingIds.length} véhicule(s) publié(s)` : " — aucun véhicule dans la demande, donc rien n'a été publié automatiquement"}. Il peut maintenant se connecter depuis l'espace partenaire.\nThe agency «${application.agencyName}» (${application.email}) was created${createdListingIds.length ? ` with ${createdListingIds.length} published ${createdListingIds.length === 1 ? "vehicle" : "vehicles"}` : " — no vehicles in the application, so none were published automatically"}. They can now sign in from the agency space.`, href: "/admin", entityType: "partner_application", entityId: input.id, dedupeKey: `partner-application-approved:${input.id}` });
           return { success: true as const, partnerUserId, vehiclesCreated: createdListingIds.length, listingIds: createdListingIds };
         } else {
           await db.update(partnerApplications).set({ status: "rejected", adminNote: input.adminNote || null, reviewedAt: new Date() }).where(eq(partnerApplications.id, input.id));
           await writeAuditLog({ actorId: ctx.user.id, action: "partner_application.rejected", entityType: "partner_application", entityId: input.id, beforeData: { status: application.status }, afterData: { status: "rejected", adminNote: input.adminNote || null } });
-          await alertAdmins({ type: "system", title: "رُفض طلب شريك / Demande de partenaire refusée / Partner request declined", message: `تم رفض طلب «${application.agencyName}» (${application.email}).\nLa demande de «${application.agencyName}» (${application.email}) a été refusée.\nThe application from «${application.agencyName}» (${application.email}) was declined.`, href: "/admin", entityType: "partner_application", entityId: input.id, dedupeKey: `partner-application-rejected:${input.id}` });
+          await alertAdmins({ type: "system", title: "رُفض طلب شريك / Demande de partenaire refusée / Partner request declined", message: `تم رفض طلب «${application.agencyName}» (${application.email}).\nLa demande de «${application.agencyName}» (${application.email}) a été refusée.\nThe agency application from «${application.agencyName}» (${application.email}) was declined.`, href: "/admin", entityType: "partner_application", entityId: input.id, dedupeKey: `partner-application-rejected:${input.id}` });
         }
         return { success: true as const };
       }),
@@ -1380,7 +1384,7 @@ export const appRouter = router({
         await alertAdmins({
           type: 'system',
           title: 'تم حذف وكالة شريكة / Partenaire supprimé / Partner deleted',
-          message: `تم حذف «${partner.agencyName ?? partner.name ?? partner.email}» (${partner.email}) نهائياً مع ${summary.listingsRemoved} إعلان و ${summary.bookingsRemoved} حجز وكل بياناتها المرتبطة.\n«${partner.agencyName ?? partner.name ?? partner.email}» (${partner.email}) a été supprimé définitivement avec ${summary.listingsRemoved} annonce(s), ${summary.bookingsRemoved} réservation(s) et toutes ses données liées.\n«${partner.agencyName ?? partner.name ?? partner.email}» (${partner.email}) was permanently deleted with ${summary.listingsRemoved} listing(s), ${summary.bookingsRemoved} booking(s) and all related data.`,
+          message: `تم حذف «${partner.agencyName ?? partner.name ?? partner.email}» (${partner.email}) نهائياً مع ${summary.listingsRemoved} إعلان و ${summary.bookingsRemoved} حجز وكل بياناتها المرتبطة.\n«${partner.agencyName ?? partner.name ?? partner.email}» (${partner.email}) a été supprimé définitivement avec ${summary.listingsRemoved} annonce(s), ${summary.bookingsRemoved} réservation(s) et toutes ses données liées.\n«${partner.agencyName ?? partner.name ?? partner.email}» (${partner.email}) was permanently deleted with ${summary.listingsRemoved} ${summary.listingsRemoved === 1 ? "listing" : "listings"}, ${summary.bookingsRemoved} ${summary.bookingsRemoved === 1 ? "booking" : "bookings"} and all related data.`,
           href: '/admin',
           entityType: 'user',
           entityId: input.partnerUserId,
@@ -1699,7 +1703,7 @@ export const appRouter = router({
           userId: ownerId ?? ctx.user.id,
           type: 'listing_approved',
           title: 'تم نشر إعلانك / Annonce publiée / Listing published',
-          message: `تم نشر الإعلان «${input.title}» من طرف الإدارة.\n\nL'annonce «${input.title}» a été publiée par l'administration.\n\nThe listing «${input.title}» was published by the administration.`,
+          message: `تم نشر الإعلان «${input.title}» من طرف الإدارة.\n\nL'annonce «${input.title}» a été publiée par l'administration.\n\nYour listing «${input.title}» is published.`,
           href: '/host',
           entityType: 'listing',
           entityId: listingId,

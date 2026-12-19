@@ -9,7 +9,7 @@ export function createMapsSearchUrl(title: string, city: string) {
 }
 
 export function buildVoucherRenterMessage(bookingId: number, title: string, code: string, url: string) {
-  return `تم إصدار تذكرة الوصول الذكي للحجز #${bookingId} والإعلان «${title}». الكود: ${code}. افتح التذكرة: ${url}\nLa vignette d'accès du contrat #${bookingId} pour «${title}» est prête. Code : ${code}. Ouvrir : ${url}\nThe smart access voucher for booking #${bookingId} and «${title}» is ready. Code: ${code}. Open it: ${url}`;
+  return `تم إصدار تذكرة الوصول الذكي للحجز #${bookingId} والإعلان «${title}». الكود: ${code}. افتح التذكرة: ${url}\nLe bon d'accès à la réservation #${bookingId} pour «${title}» est prêt. Code : ${code}. Ouvrir : ${url}\nThe access voucher for booking #${bookingId} and «${title}» is ready. Code: ${code}. Open it: ${url}`;
 }
 
 export function buildVoucherOwnerMessage(bookingId: number, title: string, startDate: Date, endDate: Date) {
