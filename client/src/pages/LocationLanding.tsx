@@ -18,6 +18,7 @@ import {
   cityLabelFr,
   matchListingCity,
 } from "@/data/moroccoCities";
+import RouteLinks from "@/components/RouteLinks";
 
 const locations = {
   marrakech: {
@@ -81,6 +82,7 @@ function BespokeLocationPage({ location }: { location: LocationKey }) {
         </section>
         <FeatureCards isArabic={isArabic} language={language} />
         <nav className="flex flex-wrap gap-3 text-sm"><Link href="/city/marrakech" className="text-[#1C1C1E] underline">Marrakech</Link><Link href="/city/casablanca" className="text-[#1C1C1E] underline">Casablanca</Link><Link href="/city/rabat" className="text-[#1C1C1E] underline">Rabat</Link><Link href="/search" className="text-[#1C1C1E] underline">{isArabic ? "كل العروض" : language === "fr" ? "Toutes les offres" : "All listings"}</Link></nav>
+        <RouteLinks />
       </div>
     </div>
   );
@@ -276,6 +278,7 @@ function CityLocationPage({ city, canonicalPath: canonicalPathProp }: { city: st
         )}
 
         <nav className="flex flex-wrap gap-3 text-sm"><Link href="/city/marrakech" className="text-[#1C1C1E] underline">Marrakech</Link><Link href="/city/casablanca" className="text-[#1C1C1E] underline">Casablanca</Link><Link href="/city/rabat" className="text-[#1C1C1E] underline">Rabat</Link><Link href="/search" className="text-[#1C1C1E] underline">{isArabic ? "كل العروض" : language === "fr" ? "Toutes les offres" : "All listings"}</Link></nav>
+        <RouteLinks originSlug={slug} />
       </div>
     </div>
   );
@@ -340,6 +343,7 @@ function LocationsHub({ knownSlugSeen }: { knownSlugSeen?: boolean }) {
         </section>
 
         <nav className="flex flex-wrap gap-3 text-sm"><Link href="/city/marrakech" className="text-[#1C1C1E] underline">Marrakech</Link><Link href="/city/casablanca" className="text-[#1C1C1E] underline">Casablanca</Link><Link href="/city/rabat" className="text-[#1C1C1E] underline">Rabat</Link><Link href="/search" className="text-[#1C1C1E] underline">{isArabic ? "كل العروض" : language === "fr" ? "Toutes les offres" : "All listings"}</Link></nav>
+        <RouteLinks />
       </div>
     </div>
   );

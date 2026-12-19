@@ -59,6 +59,7 @@ export default function Footer() {
                 { href: "/search?city=oujda", label: cityLabel("وجدة", language) },
                 { href: "/search?city=kenitra", label: cityLabel("القنيطرة", language) },
                 { href: "/search?city=laayoune", label: cityLabel("العيون", language) },
+                { href: "/locations", label: t("citiesAndRoutes") },
                 { href: "/search", label: t("viewAllListings") },
               ].map((item) => (
                 <li key={item.href + item.label}>
