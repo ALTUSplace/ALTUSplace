@@ -289,24 +289,28 @@ const STATIC_ROUTES = [
     file: "conditions-utilisation/index.html",
     title: "شروط الاستخدام | ALTUSplace",
     description: "شروط وقواعد استخدام منصة ALTUSplace لكراء السيارات والعقارات في المغرب: الحجز، الدفع، الإلغاء، الضمان المالي والتعويضات.",
+    bodyHtml: renderLegalBody(legalDocSource("/conditions-utilisation")),
   },
   {
     path: "/politique-confidentialite",
     file: "politique-confidentialite/index.html",
     title: "سياسة الخصوصية | ALTUSplace",
     description: "كيفية جمع ومعالجة بياناتك الشخصية في ALTUSplace وحماية معلوماتك عند كراء السيارات والعقارات بالمغرب، وفق القانون رقم 09-08.",
+    bodyHtml: renderLegalBody(legalDocSource("/politique-confidentialite")),
   },
   {
     path: "/mentions-legales",
     file: "mentions-legales/index.html",
     title: "الإعلان القانوني | ALTUSplace",
     description: "المعلومات القانونية لمنصة ALTUSplace: الناشر، النشاط، الاستضافة، الملكية الفكرية والقانون المغربي المطبق.",
+    bodyHtml: renderLegalBody(legalDocSource("/mentions-legales")),
   },
   {
     path: "/faq",
     file: "faq/index.html",
     title: "الأسئلة الشائعة | ALTUSplace",
     description: "أجوبة عن شروط الكراء، تأكيد الحجز، الوكالات الشريكة والتواصل مع الدعم فـ ALTUSplace.",
+    bodyHtml: renderLegalBody(legalDocSource("/faq")),
   },
   {
     path: "/contact",
@@ -452,6 +456,54 @@ function renderBlogBody(copy) {
  * copy: the headline, the description, the three ways in, the three trust
  * points and the city names are the page's own strings.
  */
+/** The markdown legal documents, read from `legal/*.md` directly. */
+function legalDocSource(path) {
+  // Kept inside the function: `STATIC_ROUTES` is evaluated at module load, and a
+  // `const` map declared after it would be in its temporal dead zone.
+  const LEGAL_DOC_FILES = {
+    "/faq": "legal/faq.md",
+    "/conditions-utilisation": "legal/conditions-utilisation.md",
+    "/politique-confidentialite": "legal/politique-confidentialite.md",
+    "/mentions-legales": "legal/mentions-legales.md",
+  };
+  const source = readFileSync(resolve(ROOT, LEGAL_DOC_FILES[path]), "utf8");
+  const parts = source.split(/<!--\s*lang:([a-z]{2})\s*-->/);
+  for (let i = 1; i < parts.length; i += 2) {
+    if (parts[i] === "ar") return parts[i + 1].trim();
+  }
+  throw new Error(`${path}: no Arabic section in ${LEGAL_DOC_FILES[path]}`);
+}
+
+/** The same markdown-to-HTML rule the runtime renderer applies. */
+function renderLegalBody(source) {
+  const inline = (text) =>
+    escapeHtml(text).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  const parts = [];
+  let paragraph = [];
+  const flush = () => {
+    if (paragraph.length) {
+      parts.push(`<p>${inline(paragraph.join(" "))}</p>`);
+      paragraph = [];
+    }
+  };
+  for (const raw of source.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) {
+      flush();
+      continue;
+    }
+    const heading = line.match(/^(#{1,3})\s+(.*)$/);
+    if (heading) {
+      flush();
+      parts.push(`<h${heading[1].length}>${inline(heading[2])}</h${heading[1].length}>`);
+      continue;
+    }
+    paragraph.push(line);
+  }
+  flush();
+  return `<article>${parts.join("")}</article>`;
+}
+
 function renderHomeBody() {
   const t = (key) => getTranslation("ar", key);
   const ways = [
