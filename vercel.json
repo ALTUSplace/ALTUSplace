@@ -44,7 +44,7 @@
       ]
     },
     {
-      "source": "/api/((?!sitemap).*)",
+      "source": "/api/((?!sitemap|prerender).*)",
       "headers": [
         {
           "key": "Cache-Control",
