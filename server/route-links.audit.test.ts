@@ -33,6 +33,18 @@ describe("route links", () => {
     expect(routeLinksFor("rabat", "ar")).toEqual([]);
   });
 
+  it("points the arrow the way each language reads", () => {
+    // Arabic runs right to left, so its arrow points left; French and English
+    // pointed left too, which read backwards on the page.
+    for (const link of routeLinksFor(undefined, "ar")) expect(link.label).toContain(" ← ");
+    for (const language of ["fr", "en"] as const) {
+      for (const link of routeLinksFor(undefined, language)) {
+        expect(link.label).toContain(" → ");
+        expect(link.label).not.toContain("←");
+      }
+    }
+  });
+
   it("keeps the visitor in their language", () => {
     const fr = routeLinksFor(undefined, "fr");
     for (const link of fr) expect(link.href).toBe(routePathFor(link.slug, "fr"));

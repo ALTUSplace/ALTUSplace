@@ -32,7 +32,12 @@ export function routeLinksFor(originSlug: string | undefined, language: RouteLoc
     return {
       slug: page.slug,
       href: routePathFor(page.slug, language),
-      label: `${labels.origin} ← ${labels.destination}`,
+      // Arabic reads right to left, so the origin sits on the right and the arrow
+      // points left toward the destination. In French and English the same link
+      // pointed left, which reads backwards.
+      label: language === "ar"
+        ? `${labels.origin} ← ${labels.destination}`
+        : `${labels.origin} → ${labels.destination}`,
     };
   });
 }
