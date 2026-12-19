@@ -1,4 +1,15 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { trpc } from "@/lib/trpc";
 import { getDirectionForLanguage, getLocaleForLanguage, useLanguage } from "@/contexts/LanguageContext";
 import { AGENCY_BOOKINGS_COPY } from "@/lib/agencyBookingsCopy";
@@ -21,6 +32,9 @@ export default function AgencyBookingsPanel() {
   const copy = AGENCY_BOOKINGS_COPY[language];
   const direction = getDirectionForLanguage(language);
   const locale = getLocaleForLanguage(language);
+  // In-app confirmation, not `window.confirm`: a native dialog that the browser
+  // suppresses turns this button into a control that does nothing at all.
+  const [pendingCancelId, setPendingCancelId] = useState<number | null>(null);
   const list = trpc.bookings.agencyList.useQuery(undefined, { refetchInterval: 30_000 });
   const answer = trpc.bookings.agencyAnswer.useMutation({
     onSuccess: () => {
@@ -78,6 +92,27 @@ export default function AgencyBookingsPanel() {
   }
 
   return (
+    <>
+      <AlertDialog open={pendingCancelId !== null} onOpenChange={(open) => { if (!open) setPendingCancelId(null); }}>
+        <AlertDialogContent dir={direction}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{copy.cancelBooking}</AlertDialogTitle>
+            <AlertDialogDescription>{copy.cancelConfirm}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{copy.cancelKeepButton}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                const bookingId = pendingCancelId;
+                setPendingCancelId(null);
+                if (bookingId !== null) cancel.mutate({ bookingId });
+              }}
+            >
+              {copy.cancelConfirmButton}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     <section dir={direction} className="space-y-4">
       <div>
         <h2 className="text-xl font-bold">{copy.heading}</h2>
@@ -142,10 +177,7 @@ export default function AgencyBookingsPanel() {
                     variant="outline"
                     className="min-h-[44px] font-bold"
                     disabled={cancel.isPending}
-                    onClick={() => {
-                      if (!window.confirm(copy.cancelConfirm)) return;
-                      cancel.mutate({ bookingId: row.id });
-                    }}
+                    onClick={() => setPendingCancelId(row.id)}
                   >
                     {cancel.isPending ? copy.cancelling : copy.cancelBooking}
                   </Button>
@@ -182,5 +214,6 @@ export default function AgencyBookingsPanel() {
         <p className="text-xs text-muted-foreground">{copy.emptyHint}</p>
       )}
     </section>
+    </>
   );
 }

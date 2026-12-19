@@ -9,6 +9,16 @@ import { OptimizedImage } from '@/components/OptimizedImage';
 import { useLanguage, getLocaleForLanguage } from "@/contexts/LanguageContext";
 import { useAuth } from "@/_core/hooks/useAuth";
 import ReviewDialog from '@/components/ReviewDialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { WhatsAppContactButton } from "@/components/ui/WhatsAppContactButton";
 import { buildAgencyWhatsAppMessage, buildWaMeUrl } from "@/lib/whatsapp";
 import { myBookingsCopy } from '@/lib/myBookingsCopy';
@@ -56,6 +66,12 @@ export default function MyBookings() {
     onError: (error) => toast.error(error.message || copy.cancelRefused),
   });
   const [contractWithoutDocument, setContractWithoutDocument] = useState<Set<number>>(() => new Set());
+  // A cancel used to open `window.confirm`. A native dialog is dismissed without
+  // a trace in an automated browser, in an embedded webview, and for anyone who
+  // has suppressed dialogs - the click then did nothing at all: no request, no
+  // state change, no reason. The confirmation is in-app now, like the accept and
+  // decline dialogs on the agency side.
+  const [pendingCancelId, setPendingCancelId] = useState<number | null>(null);
   // A booking with no generated contract yet. The button used to stay on screen
   // and do nothing at all: the query answered 200 with `null`, so the renter
   // clicked, nothing opened, and nothing said why. A promise we cannot keep is
@@ -101,6 +117,27 @@ export default function MyBookings() {
   }, [contractQuery.data, contractQuery.isError]);
 
   return (
+    <>
+      <AlertDialog open={pendingCancelId !== null} onOpenChange={(open) => { if (!open) setPendingCancelId(null); }}>
+        <AlertDialogContent dir={direction}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("bookingCancelTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{copy.cancelConfirm}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("bookingActionBack")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                const bookingId = pendingCancelId;
+                setPendingCancelId(null);
+                if (bookingId !== null) cancelBooking.mutate({ bookingId });
+              }}
+            >
+              {t("bookingActionConfirm")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     <div className="min-h-screen bg-[#1C1C1E] text-slate-100 py-12" dir={direction}>
       <div className="container mx-auto px-4 max-w-4xl space-y-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#1C1C1E] border border-slate-800 p-8 rounded-3xl shadow-xl">
@@ -224,10 +261,7 @@ export default function MyBookings() {
                       <Button
                         type="button"
                         disabled={cancelBooking.isPending}
-                        onClick={() => {
-                          if (!window.confirm(copy.cancelConfirm)) return;
-                          cancelBooking.mutate({ bookingId: booking.id });
-                        }}
+                        onClick={() => setPendingCancelId(booking.id)}
                         className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 px-4 py-2.5 rounded-xl text-xs font-semibold"
                       >
                         <X className="w-4 h-4" /> {copy.cancelBooking}
@@ -261,5 +295,6 @@ export default function MyBookings() {
         />
       )}
     </div>
+    </>
   );
 }
