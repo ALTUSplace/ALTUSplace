@@ -40,6 +40,9 @@ const RefundsCancellationsPage = lazy(() => import('./pages/RefundsCancellations
 const PolitiqueConfidentialitePage = lazy(() => import('./pages/PolitiqueConfidentialite'));
 const MentionsLegalesPage = lazy(() => import('./pages/MentionsLegales'));
 const FaqPage = lazy(() => import('./pages/Faq'));
+const BlogArticleForeignLicencePage = lazy(() =>
+  import("./pages/BlogArticleForeignLicence")
+);
 const ContactPage = lazy(() => import('./pages/Contact'));
 const AddCarPage = lazy(() => import("./pages/AddCar"));
 const MyBookingsPage = lazy(() => import("./pages/MyBookings"));
@@ -320,6 +323,9 @@ function Router({ location }: { location: string }) {
       </Route>
       <Route path={"/blog/preparer-agence-location-altusplace"}>
         <BlogArticleAgencyPrepPage />
+      </Route>
+      <Route path={"/blog/permis-etranger-location-voiture-maroc"}>
+        <BlogArticleForeignLicencePage />
       </Route>
       <Route component={NotFound} />
       </Switch>

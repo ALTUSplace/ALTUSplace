@@ -178,6 +178,25 @@ function propertiesHubJsonLd() {
 }
 
 /** Structured data for the agency-prep article (third post). */
+/** Structured data for the foreign-licence article (fourth post). */
+function foreignLicenceJsonLd() {
+  const url = `${SITE_URL}/blog/permis-etranger-location-voiture-maroc`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: "الرخصة الأجنبية وكراء السيارة فالمغرب",
+    description:
+      "المادة 2 من مدونة السير على الطرق (القانون 52.05): الرخصة الأجنبية السارية كتسمح بالسواقة حتى سنة، وشنو كتزيد الوكالة فوق القانون.",
+    inLanguage: "ar-MA",
+    datePublished: "2026-12-17",
+    dateModified: "2026-12-18",
+    author: { "@type": "Organization", name: "ALTUSplace", url: `${SITE_URL}/` },
+    publisher: { "@id": `${SITE_URL}/#organization` },
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
+    url,
+  };
+}
+
 function agencyPrepJsonLd() {
   const url = `${SITE_URL}/blog/preparer-agence-location-altusplace`;
   return {
@@ -324,6 +343,14 @@ const STATIC_ROUTES = [
     description:
       "دليل عملي لخطوات الحجز فـ ALTUSplace: اختيار السيارة والتواريخ، قراية الشروط، رفع الوثائق، التأكيد الفوري ولا طلب الحجز، والضمان اللي كيتخلص عند الوكالة.",
     jsonLd: bookingStepsJsonLd(),
+  },
+  {
+    path: "/blog/permis-etranger-location-voiture-maroc",
+    file: "blog/permis-etranger-location-voiture-maroc/index.html",
+    title: "الرخصة الأجنبية وكراء السيارة فالمغرب | ALTUSplace",
+    description:
+      "المادة 2 من مدونة السير (القانون 52.05): الرخصة الوطنية الأجنبية السارية كتسمح بالسواقة فالمغرب حتى سنة، وشنو كتزيد الوكالة من عندها.",
+    jsonLd: foreignLicenceJsonLd(),
   },
   {
     path: "/blog/preparer-agence-location-altusplace",
