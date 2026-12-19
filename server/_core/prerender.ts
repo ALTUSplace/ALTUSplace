@@ -26,6 +26,7 @@ import { legalDocFor } from "../../shared/legalDocs";
 import { LEGAL_PENDING_TOKEN, LEGAL_STRAY_TOKEN, legalPendingNotice } from "../../shared/legalPending";
 import { partnerWithUsCopy } from "../../client/src/lib/partnerWithUsCopy";
 import { partnerApplyCopy } from "../../client/src/lib/partnerApplyCopy";
+import { cancellationRefundPolicy } from "../../client/src/lib/legalDisclosure";
 import { locationsHubCopy } from "../../client/src/lib/locationsHubCopy";
 import { formatTitle } from "../../shared/pageTitle";
 import type { PageCopyBlock } from "../../client/src/data/cityPageCopy";
@@ -891,6 +892,18 @@ async function resolveRouteMetadataForPath(pathname: string, origin: string = SE
     };
   }
 
+  // /refunds-cancellations: legal's own strings, from the module the page reads.
+  // Must come before LEGAL_PAGES, which carries a title-only entry for this path.
+  if (path === "/refunds-cancellations") {
+    const policy = cancellationRefundPolicy.ar;
+    return {
+      ...base,
+      title: formatTitle(policy.title),
+      description: policy.summary,
+      bodyHtml: renderRefundsBody(),
+    };
+  }
+
   const legalPage = LEGAL_PAGES[path];
   if (legalPage) {
     const slug = LEGAL_DOC_SLUGS[path];
@@ -1011,6 +1024,19 @@ export function renderLocationsBody(): string {
     return `<h2>${esc(region.name)}</h2><ul>${cities}</ul>`;
   }).join("");
   return `<article><h1>${esc(hub.heading)}</h1><p>${esc(hub.intro)}</p>${regions}</article>`;
+}
+
+/**
+ * /refunds-cancellations, from the policy the page renders.
+ *
+ * The page reads `cancellationRefundPolicy` - the same legal strings the
+ * platform-protection terms reference - so this writes legal's words, not mine.
+ */
+export function renderRefundsBody(): string {
+  const esc = escapeHtml;
+  const policy = cancellationRefundPolicy.ar;
+  const points = policy.points.map((point) => `<li>${esc(point)}</li>`).join("");
+  return `<article><h1>${esc(policy.title)}</h1><p>${esc(policy.summary)}</p><ul>${points}</ul></article>`;
 }
 
 export function applyPrerenderMetadata(template: string, metadata: RouteMetadata): string {
