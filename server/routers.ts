@@ -12,7 +12,7 @@ import { hashPasswordForStorage } from "./_core/renterAuth";
 import { evaluateResetToken } from "@shared/passwordReset";
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, ownerProcedure, partnerProcedure, protectedProcedure, publicProcedure, router, spamGuard, superAdminProcedure } from "./_core/trpc";
-import { getDb, withTransaction } from "./db";
+import { getDb, lastPreflight, poolAgeMs, withTransaction } from "./db";
 import { PLATFORM_SETTINGS_PUBLIC_COLUMNS, defaultPlatformSettings, sanitizePlatformSettingsSnapshot } from "./platformSettingsPolicy";
 import { evaluateBecomeAgencyAccess, isElevatedRole } from "./becomeAgencyPolicy";
 import { PUBLIC_LISTING_STATUSES } from "./constants/listingStatuses";
@@ -1791,12 +1791,55 @@ export const appRouter = router({
       overviewKpis: superAdminProcedure.query(async () => {
         const db = await getDb();
         if (!db) return { totalUsers: 0, activeCars: 0, activeRealEstate: 0, pendingQueue: 0 };
-        const [userRows, carRows, realEstateRows, pendingRows] = await Promise.all([
-          db.select({ value: count() }).from(users),
-          db.select({ value: count() }).from(listings).where(and(eq(listings.category, 'car'), inArray(listings.status, PUBLIC_LISTING_STATUSES))),
-          db.select({ value: count() }).from(listings).where(and(eq(listings.category, 'real_estate'), inArray(listings.status, PUBLIC_LISTING_STATUSES))),
-          db.select({ value: count() }).from(listings).where(eq(listings.status, 'Pending')),
-        ]);
+        // Instrumentation, not a fix. Measured 2026-12-19: this procedure never
+        // returns on a cold instance while `health` and `moderationQueue` answer in
+        // 346-1128 ms in the same session, and EXPLAIN ANALYZE on the same four
+        // counts returns in 0.149 ms. So the time is not in the SQL. These lines
+        // say which count is outstanding when it stalls, and how old the pool is,
+        // because a Promise.all can hang on a pool whose connections were never
+        // released even when every query is instant.
+        const outstanding = new Set(['users', 'activeCars', 'activeRealEstate', 'pendingQueue']);
+        const startedAt = Date.now();
+        const watchdog = setTimeout(() => {
+          logger.warn('[KpiTiming] overviewKpis still outstanding', {
+            outstanding: Array.from(outstanding),
+            elapsedMs: Date.now() - startedAt,
+            poolAgeMs: poolAgeMs(),
+            preflight: lastPreflight(),
+          });
+        }, 5000);
+        const timed = async <T>(label: string, run: () => Promise<T>): Promise<T> => {
+          const started = Date.now();
+          try {
+            const result = await run();
+            outstanding.delete(label);
+            logger.info('[KpiTiming] count done', { label, ms: Date.now() - started });
+            return result;
+          } catch (error) {
+            outstanding.delete(label);
+            logger.error('[KpiTiming] count failed', {
+              label,
+              ms: Date.now() - started,
+              error: error instanceof Error ? error.message : String(error),
+            });
+            throw error;
+          }
+        };
+        let userRows: Array<{ value: number | string }>;
+        let carRows: Array<{ value: number | string }>;
+        let realEstateRows: Array<{ value: number | string }>;
+        let pendingRows: Array<{ value: number | string }>;
+        try {
+          [userRows, carRows, realEstateRows, pendingRows] = await Promise.all([
+            timed('users', () => db.select({ value: count() }).from(users)),
+            timed('activeCars', () => db.select({ value: count() }).from(listings).where(and(eq(listings.category, 'car'), inArray(listings.status, PUBLIC_LISTING_STATUSES)))),
+            timed('activeRealEstate', () => db.select({ value: count() }).from(listings).where(and(eq(listings.category, 'real_estate'), inArray(listings.status, PUBLIC_LISTING_STATUSES)))),
+            timed('pendingQueue', () => db.select({ value: count() }).from(listings).where(eq(listings.status, 'Pending'))),
+          ]);
+        } finally {
+          clearTimeout(watchdog);
+        }
+        logger.info('[KpiTiming] overviewKpis complete', { ms: Date.now() - startedAt, poolAgeMs: poolAgeMs() });
         return {
           totalUsers: Number(userRows[0]?.value ?? 0),
           activeCars: Number(carRows[0]?.value ?? 0),
