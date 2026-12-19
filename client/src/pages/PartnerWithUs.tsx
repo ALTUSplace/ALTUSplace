@@ -86,21 +86,25 @@ export default function PartnerWithUs() {
         <h2 className="mt-2 text-center font-serif text-2xl text-ink-primary sm:text-3xl">{c.pathsTitle}</h2>
         <div className="mt-10 grid gap-6 md:grid-cols-2">
           {PATHS.map((path, index) => { const card = c.paths[index]; return (
-            <div key={path.key} className="flex flex-col rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-sm transition-[border-color,box-shadow] duration-300 hover:border-border-default hover:shadow-gold">
-              <div className="flex items-center gap-4">
+            // min-w-0 on the card and on the text column: a grid item defaults to
+            // min-width:auto, so one long unbreakable label in the title widened the
+            // card past its track (417px inside a 358px grid at a 390 viewport) and
+            // pushed the paragraph and the CTA off the right edge in French.
+            <div key={path.key} className="flex min-w-0 flex-col rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-sm transition-[border-color,box-shadow] duration-300 hover:border-border-default hover:shadow-gold">
+              <div className="flex min-w-0 items-center gap-4">
                 <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-brand-panel text-brand-panel-accent">
                   <path.icon className="h-7 w-7" />
                 </span>
-                <div>
-                  <h3 className="text-lg font-black text-ink-primary">{card.title}</h3>
-                  <p className="mt-0.5 text-xs text-ink-tertiary">{card.subtitle}</p>
+                <div className="min-w-0">
+                  <h3 className="break-words text-lg font-black text-ink-primary">{card.title}</h3>
+                  <p className="mt-0.5 break-words text-xs text-ink-tertiary">{card.subtitle}</p>
                 </div>
               </div>
               <ul className="mt-6 space-y-2.5">
                 {card.points.map((point) => (
                   <li key={point} className="flex items-start gap-2 text-sm text-ink-secondary">
                     <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-gold" />
-                    {point}
+                    <span className="min-w-0 break-words">{point}</span>
                   </li>
                 ))}
               </ul>
