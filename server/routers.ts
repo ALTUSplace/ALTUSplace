@@ -1988,6 +1988,38 @@ export const appRouter = router({
           await safeNotifyUser({ userId: entry.vendorId, type: "system", title: "نزاع محلول / Litige résolu / Dispute resolved", message: `تم حسم النزاع الخاص بالحجز #${entry.bookingId}: ${input.resolution === 'release_to_vendor' ? 'تسوية لصالح المزوّد' : 'تسوية لصالح الضيف'}.\nLe litige de la réservation #${entry.bookingId} a été tranché : ${input.resolution === 'release_to_vendor' ? 'en faveur du prestataire' : 'en faveur du client'}.\nThe dispute on booking #${entry.bookingId} was settled: ${input.resolution === 'release_to_vendor' ? 'in favour of the provider' : 'in favour of the customer'}.`, href: "/host", entityType: "escrow", entityId: input.escrowId });
           return { success: true as const, message: outcome.message };
         }),
+      /**
+       * Email delivery, where an admin can see it.
+       *
+       * Every notification row carries the state of its email, so the counts are
+       * read from real rows rather than from a log. The reason on the last
+       * failure comes from the audit entry the sender writes when the provider
+       * refuses a message.
+       */
+      emailHealth: superAdminProcedure.query(async () => {
+        const db = await getDb();
+        if (!db) return null;
+        const counts = { sent: 0, failed: 0, skipped: 0, notSent: 0 };
+        const rows = await db.select({ status: notifications.emailStatus, total: count() })
+          .from(notifications)
+          .groupBy(notifications.emailStatus);
+        for (const row of rows) {
+          if (row.status === "sent") counts.sent = Number(row.total);
+          else if (row.status === "failed") counts.failed = Number(row.total);
+          else if (row.status === "skipped") counts.skipped = Number(row.total);
+          else counts.notSent = Number(row.total);
+        }
+        const [lastFailure] = await db.select({ at: auditLogs.createdAt, reason: auditLogs.notes })
+          .from(auditLogs)
+          .where(eq(auditLogs.action, "notification.email_failed"))
+          .orderBy(desc(auditLogs.createdAt))
+          .limit(1);
+        return {
+          counts,
+          lastFailure: lastFailure ? { at: lastFailure.at, reason: lastFailure.reason ?? "" } : null,
+        };
+      }),
+
       overviewKpis: superAdminProcedure.query(async () => {
         const db = await getDb();
         if (!db) return { totalUsers: 0, activeCars: 0, activeRealEstate: 0, pendingQueue: 0 };

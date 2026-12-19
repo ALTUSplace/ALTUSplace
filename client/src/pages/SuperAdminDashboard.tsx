@@ -4,6 +4,7 @@ import {
   Activity, Ban, Building2, Car, Check, Database, Frown, Gauge, LayoutDashboard, ListChecks,
   RefreshCw, Search, ShieldCheck, Smartphone, Users as UsersIcon, X,
   KeyRound,
+  Mail,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -67,6 +68,14 @@ export default function SuperAdminDashboard() {
   const health = trpc.admin.super.health.useQuery(undefined, {
     enabled: isSuperAdmin,
     refetchInterval: 30_000,
+  });
+
+  // Email delivery, read from the notification rows themselves. A provider that
+  // refuses every message used to look exactly like a quiet week.
+  const emailHealth = trpc.admin.super.emailHealth.useQuery(undefined, {
+    enabled: isSuperAdmin,
+    retry: false,
+    staleTime: 60_000,
   });
 
   const [userQuery, setUserQuery] = useState('');
@@ -303,7 +312,7 @@ export default function SuperAdminDashboard() {
             )}
 
             {section === 'health' && (
-              <HealthSection data={health.data} loading={health.isPending} failed={healthFailed} onRefresh={refresh} />
+              <HealthSection data={health.data} loading={health.isPending} failed={healthFailed} onRefresh={refresh} email={{ data: emailHealth.data, loading: emailHealth.isPending, failed: emailHealth.isError }} />
             )}
           </div>
         </div>
@@ -691,7 +700,7 @@ function UsersSection({ rows, loading, query, onQuery, role, onRole, status, onS
   );
 }
 
-function HealthSection({ data, loading, failed, onRefresh }: {
+function HealthSection({ data, loading, failed, onRefresh, email }: {
   data?: {
     db: { ok: boolean; latencyMs: number | null };
     whatsapp: { status: string; configured: boolean; webhookConfigured: boolean; latencyMs: number; message: string };
@@ -702,6 +711,15 @@ function HealthSection({ data, loading, failed, onRefresh }: {
   /** The read failed or never answered: say that, do not render a false status. */
   failed?: boolean;
   onRefresh: () => void;
+  /** Email delivery, counted from the notification rows and the last failure. */
+  email?: {
+    data?: {
+      counts: { sent: number; failed: number; skipped: number; notSent: number };
+      lastFailure: { at: string | Date; reason: string } | null;
+    } | null;
+    loading: boolean;
+    failed: boolean;
+  };
 }) {
   return (
     <Card className="border-slate-800 dark:border-[#2C2C2E] bg-slate-900/70 dark:bg-[#1C1C1E]/70 shadow-lg shadow-black/20">
@@ -782,6 +800,42 @@ function HealthSection({ data, loading, failed, onRefresh }: {
                 <RefreshCw className="ms-1.5 h-3.5 w-3.5" />
                 إعادة الفحص
               </Button>
+            </div>
+
+            <div className={`rounded-xl border p-4 md:col-span-2 ${email?.data && email.data.counts.failed > 0 ? "border-rose-500/40 bg-rose-500/10" : "border-slate-800 dark:border-[#2C2C2E] bg-slate-950/50 dark:bg-[#111113]/50"}`}>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Mail className="h-4 w-4 text-cyan-400" />
+                  <p className="font-bold text-white">البريد الإلكتروني</p>
+                </div>
+                {email?.data && (
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${email.data.counts.failed > 0 ? "bg-rose-500/20 text-rose-200" : "bg-emerald-500/15 text-emerald-300"}`}>
+                    {email.data.counts.failed > 0 ? `${email.data.counts.failed} فاشل` : "بلا فشل"}
+                  </span>
+                )}
+              </div>
+              {email?.loading ? (
+                <p className="mt-2 text-xs text-ink-secondary dark:text-[#B0B0B8]">جاري القراءة…</p>
+              ) : email?.failed || !email?.data ? (
+                <p className="mt-2 text-xs text-rose-200">تعذر قراءة حالة البريد. هادشي ماشي معناه أن البريد خدام.</p>
+              ) : (
+                <>
+                  <dl className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+                    <div><dt className="text-ink-secondary dark:text-[#B0B0B8]">مرسل</dt><dd className="font-bold text-white">{email.data.counts.sent}</dd></div>
+                    <div><dt className="text-ink-secondary dark:text-[#B0B0B8]">فاشل</dt><dd className="font-bold text-white">{email.data.counts.failed}</dd></div>
+                    <div><dt className="text-ink-secondary dark:text-[#B0B0B8]">متجاوز</dt><dd className="font-bold text-white">{email.data.counts.skipped}</dd></div>
+                    <div><dt className="text-ink-secondary dark:text-[#B0B0B8]">ما تصيفطش</dt><dd className="font-bold text-white">{email.data.counts.notSent}</dd></div>
+                  </dl>
+                  {email.data.lastFailure ? (
+                    <div className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-2">
+                      <p className="text-[11px] font-bold text-rose-100">آخر فشل: {new Date(email.data.lastFailure.at).toLocaleString("fr-MA")}</p>
+                      <p dir="ltr" className="mt-1 break-words font-mono text-[11px] leading-5 text-rose-200/90">{email.data.lastFailure.reason || "بلا تفصيل من المزود"}</p>
+                    </div>
+                  ) : (
+                    <p className="mt-3 text-[11px] text-ink-secondary dark:text-[#B0B0B8]">ما كاين حتى فشل مسجل.</p>
+                  )}
+                </>
+              )}
             </div>
           </>
         )}
