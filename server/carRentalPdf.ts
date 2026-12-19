@@ -135,8 +135,6 @@ export function generateCarRentalContractPdf(input: CarRentalContractInput): Buf
   doc.text(isArabic ? shapeArabic("CONTRAT DE LOCATION DE VÉHICULE — عقد كراء سيارة") : "CONTRAT DE LOCATION DE VÉHICULE", margin, 21);
   doc.setTextColor(0, 0, 0);
 
-  if (isArabic && "setR2L" in doc && typeof (doc as any).setR2L === "function") (doc as any).setR2L(true);
-
   doc.setFont(hasUnicodeFont ? "DejaVuSans" : "helvetica", "bold");
   doc.setFontSize(14);
   doc.setFillColor(229, 124, 35);
@@ -167,7 +165,6 @@ export function generateCarRentalContractPdf(input: CarRentalContractInput): Buf
     if (y > 268) {
       doc.addPage();
       y = 24;
-      if (isArabic && "setR2L" in doc && typeof (doc as any).setR2L === "function") (doc as any).setR2L(true);
     }
     renderLine(line);
   }

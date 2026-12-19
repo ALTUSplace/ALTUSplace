@@ -32,7 +32,6 @@ export function generateServerCommercialLeasePdf(input: CommercialLeaseInput): B
   doc.setFontSize(10);
   doc.text(isArabic ? shapeArabic("عقد كراء تجاري / مهني") : "CONTRAT DE BAIL COMMERCIAL / PROFESSIONNEL", margin, 21);
   doc.setTextColor(0, 0, 0);
-  if (isArabic && "setR2L" in doc && typeof (doc as any).setR2L === "function") (doc as any).setR2L(true);
 
   lines.forEach((text, index) => {
     const isHeading = index === 0 || /^\d+\./.test(text);
