@@ -81,7 +81,7 @@ describe("real-estate property management audit", () => {
     // and the Arabic string lives in the i18n dictionary.
     expect(home).toContain("featuredPropertiesAction");
     expect(home).toContain('type="property"');
-    const dictionary = read("client/src/contexts/LanguageContext.tsx");
+    const dictionary = read("shared/translations.ts");
     expect(dictionary).toContain('featuredPropertiesAction: "استعرض العقارات"');
     const detail = read("client/src/pages/PropertyDetailWithVideo.tsx");
     expect(detail).toContain("pricePerMonth");
