@@ -69,7 +69,7 @@ export const BLOG_POSTS: readonly BlogPost[] = [
 const COPY = {
   "index": {
     "ar": {
-      "title": "مدونة ALTUSplace | دليل كراء السيارات والاستثمار العقاري في المغرب",
+      "title": "مدونة: أدلة كراء السيارات والعقارات في المغرب",
       "description": "أدلة وافية حول كراء السيارات في الدار البيضاء ومراكش وأكادير، نصائح القيادة الآمنة، وفرص الاستثمار العقاري في طنجة.",
       "h1": "دلائل كراء السيارات والاستثمار العقاري في المغرب",
       "intro": "هنا كنجمعو المقالات والأدلة: كراء السيارات، الاستثمار العقاري، ونصائح القيادة في المغرب.",
@@ -93,7 +93,7 @@ const COPY = {
       "note": "هنا كنجمعو الأدلة ديالنا. الصفحة كتكبر كل مرة كنزيدو دليل جديد، وما كاينش شي زر كيدق عليه وما كيوقع والو."
     },
     "fr": {
-      "title": "Blog ALTUSplace | Guide location de voitures et immobilier au Maroc",
+      "title": "Blog : guides voiture et immobilier au Maroc",
       "description": "Dossiers complets sur la location de voitures à Casablanca, Marrakech et Agadir, conseils de conduite et opportunités immobilières.",
       "h1": "Guides location de voitures et immobilier au Maroc",
       "intro": "Nous rassemblons ici nos articles et nos guides : location de voitures, investissement immobilier et conseils de conduite au Maroc.",
@@ -117,7 +117,7 @@ const COPY = {
       "note": "Nous rassemblons nos guides ici. La page grandit à chaque nouveau guide, et il n’y a aucun bouton qui ne fait rien."
     },
     "en": {
-      "title": "ALTUSplace Blog | Car rental & property guide in Morocco",
+      "title": "Blog: car rental and property guides in Morocco",
       "description": "In-depth guides on car rental in Casablanca, Marrakech and Agadir, safe driving tips, and property investment opportunities.",
       "h1": "Car rental and property guides in Morocco",
       "intro": "We collect our articles and guides here: car rental, property investment, and driving advice in Morocco.",
@@ -477,7 +477,7 @@ const COPY = {
   },
   "preparer-agence-location-altusplace": {
     "ar": {
-      "title": "شنو خاصك تحضر قبل ما تسجل وكالتك فـ ALTUSplace",
+      "title": "شنو خاصك تحضر قبل ما تسجل وكالتك",
       "description": "لائحة عملية للوكالة: المعلومات ديال الوكالة، وشنو خاصك لكل سيارة (الموديل، الثمن، الضمان، الكيلومترات، الوقود، السن، الإلغاء)، وشنو كتلقى فلوحة الوكالة من بعد التسجيل.",
       "kicker": "دليل الوكالات",
       "heading": "شنو خاصك تحضر قبل ما تسجل وكالتك",
@@ -532,7 +532,7 @@ const COPY = {
       "publishedLabel": "نشر فـ"
     },
     "fr": {
-      "title": "Ce qu'il faut préparer avant d'inscrire votre agence sur ALTUSplace",
+      "title": "Préparer l'inscription de votre agence",
       "description": "Une liste pratique pour l'agence : les informations de l'agence, ce qu'il faut pour chaque voiture (modèle, prix, caution, kilométrage, carburant, âge, annulation) et ce que donne le tableau de bord après l'inscription.",
       "kicker": "Guide agences",
       "heading": "Ce qu'il faut préparer avant d'inscrire votre agence",
@@ -587,7 +587,7 @@ const COPY = {
       "publishedLabel": "Publié le"
     },
     "en": {
-      "title": "What to prepare before you register your agency on ALTUSplace",
+      "title": "What to prepare before you register your agency",
       "description": "A practical checklist for the agency: your agency details, what each car needs (model, price, deposit, mileage, fuel, age, cancellation) and what the dashboard gives you after you register.",
       "kicker": "Agency guide",
       "heading": "What to prepare before you register your agency",

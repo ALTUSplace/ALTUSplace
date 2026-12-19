@@ -73,3 +73,18 @@ describe("the blog renders for a crawler", () => {
     }
   });
 });
+
+describe("the blog titles carry the brand once", () => {
+  it.each(["ar", "fr", "en"] as const)("the index in %s", (language) => {
+    const title = formatTitle(blogIndexCopyFor(language).title);
+    expect((title.match(/ALTUSplace/g) ?? []).length).toBe(1);
+    expect(title.endsWith("ALTUSplace")).toBe(true);
+  });
+
+  it.each(BLOG_POSTS.map((post) => [post.slug]))("%s", (slug) => {
+    const copy = blogPostCopyFor(slug, "ar");
+    expect(copy).toBeTruthy();
+    const title = formatTitle(copy!.title);
+    expect((title.match(/ALTUSplace/g) ?? []).length).toBe(1);
+  });
+});
