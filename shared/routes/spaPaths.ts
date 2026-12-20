@@ -25,6 +25,10 @@ export const SPA_STATIC_ROUTES: readonly string[] = [
   "/",
   "/search",
   "/properties/for-rent",
+  // Long-term rental: a lead form with its own section, one URL per language.
+  "/long-term-rental",
+  "/fr/long-term-rental",
+  "/en/long-term-rental",
   "/city/marrakech-car-rental",
   "/city/mohammed-v-airport-car-rental",
   "/locations/marrakech-car-rental",

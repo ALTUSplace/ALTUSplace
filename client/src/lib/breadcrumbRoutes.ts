@@ -316,6 +316,13 @@ export const ROUTE_NAMES: Record<string, Record<CrumbLanguage, string>> = {
     fr: "À propos",
     en: "About"
   },
+  // The long-term rental section has one URL per language, but the crumb is the
+  // same path for all three: the locale prefix is skipped before the lookup.
+  "/long-term-rental": {
+    ar: "الكراء الطويل",
+    fr: "Location longue durée",
+    en: "Long-term rental"
+  },
 };
 
 /** Humanises an unknown path segment. Never used for a crumb on its own. */

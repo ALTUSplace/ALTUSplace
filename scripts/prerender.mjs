@@ -36,6 +36,16 @@ import {
 // The three marketing routes' title and description, from the one module the
 // client pages and the runtime prerenderer read too. No copy of them here.
 import { SITE_ROUTE_COPY } from "../shared/siteRouteCopy.ts";
+import { formatTitle } from "../shared/pageTitle.ts";
+// The long-term rental page's words and URLs, from the module the client page
+// and the runtime prerenderer read too. Like the two above it, it imports
+// nothing itself, which is what lets Node load it directly.
+import {
+  LONG_TERM_RENTAL_COPY,
+  LONG_TERM_RENTAL_LOCALES,
+  longTermRentalAlternates,
+  longTermRentalPath,
+} from "../shared/longTermRental.ts";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const PUBLIC_DIR = resolve(ROOT, "dist", "public");
@@ -561,6 +571,60 @@ const BESPOKE_CITY_ROUTES = [
  * #root. The copy and the body come from the shared module, the same strings
  * the client page renders and the same renderer the edge path uses.
  */
+/**
+ * The long-term rental page for a crawler: the page's own sentences, in the
+ * language of the URL. The form is not reproduced (a crawler cannot submit it);
+ * what matters is what the page says happens next, and the sentence that keeps
+ * it honest about price.
+ */
+function renderLongTermRentalBody(copy, locale) {
+  const esc = (value) =>
+    String(value ?? "").replace(
+      /[&<>"']/g,
+      (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character],
+    );
+  const steps = copy.howSteps.map((step) => `<li>${esc(step)}</li>`).join("");
+  const fields = [
+    [copy.kindLabel, `${copy.kindCar} / ${copy.kindProperty}`],
+    [copy.cityLabel, copy.cityPlaceholder],
+    [copy.startLabel, ""],
+    [copy.monthsLabel, copy.monthsHint],
+    [copy.budgetLabel, copy.budgetHint],
+    [copy.nameLabel, copy.namePlaceholder],
+    [copy.emailLabel, copy.emailPlaceholder],
+    [copy.phoneLabel, copy.phoneHint],
+  ];
+  const labels = fields.map(([label, hint]) => `<dt>${esc(label)}</dt><dd>${esc(hint)}</dd>`).join("");
+  return [
+    `<article lang="${locale}" dir="${locale === "ar" ? "rtl" : "ltr"}">`,
+    `<h1>${esc(copy.heading)}</h1><p>${esc(copy.intro)}</p>`,
+    `<h2>${esc(copy.howHeading)}</h2><ol>${steps}</ol>`,
+    `<h2>${esc(copy.afterHeading)}</h2><p>${esc(copy.afterBody)}</p>`,
+    `<h2>${esc(copy.formHeading)}</h2><p>${esc(copy.formIntro)}</p><dl>${labels}</dl>`,
+    `<p>${esc(copy.priceNote)}</p>`,
+    `</article>`,
+  ].join("");
+}
+
+const LONG_TERM_RENTAL_ROUTES = LONG_TERM_RENTAL_LOCALES.map((locale) => {
+  const copy = LONG_TERM_RENTAL_COPY[locale];
+  const path = longTermRentalPath(locale);
+  const alternates = longTermRentalAlternates();
+  return {
+    path,
+    file: `${path.slice(1)}/index.html`,
+    // Same rule as the runtime prerenderer and the page: the brand suffix is
+    // appended once, so the crawler and the browser see one title, not two.
+    title: formatTitle(copy.title),
+    description: copy.description,
+    lang: locale,
+    dir: locale === "ar" ? "rtl" : "ltr",
+    alternates,
+    xDefault: alternates.find((alternate) => alternate.hreflang === "x-default")?.path,
+    bodyHtml: renderLongTermRentalBody(copy, locale),
+  };
+});
+
 const ROUTE_PAGE_ROUTES = ROUTE_PAGES.flatMap((page) =>
   ROUTE_LOCALES.map((locale) => {
     const copy = routeCopyFor(page, locale);
@@ -589,6 +653,7 @@ const ROUTES = [
   ...STATIC_ROUTES,
   ...BESPOKE_CITY_ROUTES,
   ...ROUTE_PAGE_ROUTES,
+  ...LONG_TERM_RENTAL_ROUTES,
   ...CITIES.map((city) => {
     const copy = CITY_COPY[cityCopySlugFor(city.slug) ?? city.slug]?.ar;
     return {

@@ -30,6 +30,14 @@ import { partnerApplyCopy } from "../../client/src/lib/partnerApplyCopy";
 import { cancellationRefundPolicy } from "../../client/src/lib/legalDisclosure";
 import { agencyOnboardingCopy } from "../../client/src/lib/agencyOnboarding/copy";
 import { contactCopy } from "../../client/src/lib/contactCopy";
+import {
+  longTermRentalAlternates,
+  longTermRentalCopy,
+  longTermRentalLocaleFromPath,
+  longTermRentalPath,
+  type LongTermRentalCopy,
+  type LongTermRentalLocale,
+} from "../../shared/longTermRental";
 import { propertiesForRentCopy } from "../../client/src/lib/propertiesForRentCopy";
 import { SITE_ROUTE_COPY } from "../../shared/siteRouteCopy";
 import { disputeCopy } from "../../client/src/lib/disputeCopy";
@@ -108,6 +116,39 @@ function renderCopyBody(block: PageCopyBlock): string {
  * sitemap-static.xml. The text lives in `shared/blogCopy.ts`, the
  * same file the pages read, so this cannot drift from what a browser shows.
  */
+/**
+ * The long-term rental page for a crawler: the same words the page shows.
+ *
+ * The form itself is not reproduced - a crawler cannot submit it, and a list of
+ * input labels is not content. What matters is what the page promises: the three
+ * steps, what happens after sending, and the sentence that keeps it honest
+ * about price.
+ */
+function renderLongTermRentalBody(copy: LongTermRentalCopy, locale: LongTermRentalLocale): string {
+  const esc = escapeHtml;
+  const steps = copy.howSteps.map((step) => `<li>${esc(step)}</li>`).join("");
+  const fields: Array<[string, string]> = [
+    [copy.kindLabel, `${copy.kindCar} / ${copy.kindProperty}`],
+    [copy.cityLabel, copy.cityPlaceholder],
+    [copy.startLabel, ""],
+    [copy.monthsLabel, copy.monthsHint],
+    [copy.budgetLabel, copy.budgetHint],
+    [copy.nameLabel, copy.namePlaceholder],
+    [copy.emailLabel, copy.emailPlaceholder],
+    [copy.phoneLabel, copy.phoneHint],
+  ];
+  const labels = fields.map(([label, hint]) => `<dt>${esc(label)}</dt><dd>${esc(hint)}</dd>`).join("");
+  return [
+    `<article lang="${locale}" dir="${locale === "ar" ? "rtl" : "ltr"}">`,
+    `<h1>${esc(copy.heading)}</h1><p>${esc(copy.intro)}</p>`,
+    `<h2>${esc(copy.howHeading)}</h2><ol>${steps}</ol>`,
+    `<h2>${esc(copy.afterHeading)}</h2><p>${esc(copy.afterBody)}</p>`,
+    `<h2>${esc(copy.formHeading)}</h2><p>${esc(copy.formIntro)}</p><dl>${labels}</dl>`,
+    `<p>${esc(copy.priceNote)}</p>`,
+    `</article>`,
+  ].join("");
+}
+
 function renderBlogBody(copy: BlogPostCopy): string {
   const esc = escapeHtml;
   const blocks = blogBlocks(copy)
@@ -1239,6 +1280,35 @@ async function resolveRouteMetadataForPath(
       title: formatTitle(policy.title),
       description: policy.summary,
       bodyHtml: renderRefundsBody(),
+    };
+  }
+
+  // Long-term rental: a lead form with its own section, one URL per language.
+  // The copy comes from `shared/longTermRental.ts`, the same module the page
+  // reads, so a crawler cannot be served a different sentence from a browser.
+  const longTermLocale = longTermRentalLocaleFromPath(path);
+  if (longTermLocale) {
+    const copy = longTermRentalCopy(longTermLocale);
+    return {
+      ...base,
+      title: formatTitle(copy.title),
+      description: copy.description,
+      lang: longTermLocale,
+      dir: longTermLocale === "ar" ? "rtl" : "ltr",
+      canonical: `${origin}${longTermRentalPath(longTermLocale)}`,
+      bodyHtml: renderLongTermRentalBody(copy, longTermLocale),
+      alternates: longTermRentalAlternates().map((alternate) => ({
+        hreflang: alternate.hreflang,
+        href: `${origin}${alternate.path}`,
+      })),
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "ALTUSplace", item: `${origin}/` },
+          { "@type": "ListItem", position: 2, name: copy.heading, item: `${origin}${longTermRentalPath(longTermLocale)}` },
+        ],
+      },
     };
   }
 

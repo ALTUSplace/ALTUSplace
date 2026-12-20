@@ -5,6 +5,14 @@
  * imported from both a Node build script and the serverless bundle.
  */
 
+// Explicit `.ts`: this module is also loaded directly by `scripts/sitemap.mjs`
+// under Node's type stripping, which does not resolve an extensionless import.
+import {
+  LONG_TERM_RENTAL_LOCALES,
+  longTermRentalAlternates,
+  longTermRentalPath,
+} from "./longTermRental.ts";
+
 /** A `hreflang` alternate for one URL: the language and the URL it lives at. */
 export type SitemapAlternate = { hreflang: string; href: string };
 
@@ -86,10 +94,28 @@ function buildRouteStaticPages(): StaticPage[] {
   return pages;
 }
 
+/**
+ * The long-term rental page in its three languages, each with its siblings as
+ * alternates and the Arabic page as `x-default`.
+ */
+function buildLongTermRentalStaticPages(): StaticPage[] {
+  const alternates = longTermRentalAlternates();
+  return LONG_TERM_RENTAL_LOCALES.map((locale) => ({
+    path: longTermRentalPath(locale),
+    changefreq: "monthly",
+    priority: "0.7",
+    alternates,
+  }));
+}
+
 /** Public, canonical, 200-status pages that are not city/entity pages. */
 export const STATIC_PAGES: ReadonlyArray<StaticPage> = [
   { path: "/", changefreq: "daily", priority: "1.0" },
   { path: "/properties/for-rent", changefreq: "weekly", priority: "0.8" },
+  // Long-term rental, in its three languages. The alternates come from the same
+  // module the page and the prerenderer read, so the sitemap cannot advertise a
+  // sibling URL that does not exist.
+  ...buildLongTermRentalStaticPages(),
   { path: "/locations", changefreq: "weekly", priority: "0.8" },
   ...buildRouteStaticPages(),
   { path: "/blog", changefreq: "weekly", priority: "0.6" },

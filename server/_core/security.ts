@@ -430,7 +430,7 @@ export const storageProxyLimiter = createRateLimiter({
  *                  WhatsApp click writes a row. A browsing visitor must never
  *                  be blocked; a script cannot exceed one write per second.
  */
-export type SpamGuardSurface = "leadRequest" | "supportTicket" | "comment" | "listingEvent";
+export type SpamGuardSurface = "leadRequest" | "supportTicket" | "comment" | "listingEvent" | "longTermLead";
 
 export const SPAM_GUARD_LIMITS: Record<SpamGuardSurface, RateLimitOptions & { namespace: string }> = {
   leadRequest: {
@@ -455,6 +455,16 @@ export const SPAM_GUARD_LIMITS: Record<SpamGuardSurface, RateLimitOptions & { na
     windowMs: 60 * 1000,
     max: 60,
     namespace: "rl:spam:listing-event:60:60000",
+    message: "Too many requests. Try again in a minute.",
+  },
+  // The long-term rental form is the one public surface that writes a row and
+  // emails the owner on every submit, and it has no login in front of it. A
+  // real visitor sends one; five a minute is already a person correcting
+  // themselves, and anything above it is a script filling the inbox.
+  longTermLead: {
+    windowMs: 60 * 1000,
+    max: 5,
+    namespace: "rl:spam:long-term-lead:5:60000",
     message: "Too many requests. Try again in a minute.",
   },
 };

@@ -79,6 +79,7 @@ const PartnerApplyPage = lazy(() => import("./pages/PartnerApply"));
 const LocationLandingPage = lazy(() => import("./pages/LocationLanding"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPassword"));
 const RouteLandingPage = lazy(() => import("./pages/RouteLanding"));
+const LongTermRentalPage = lazy(() => import("./pages/LongTermRental"));
 const PropertiesForRentPage = lazy(() => import("./pages/PropertiesForRent"));
 
 function PageLoader() {
@@ -177,6 +178,13 @@ function Router({ location }: { location: string }) {
       <Route path="/route/:slug">{({ slug }) => <Suspense fallback={<PageLoader />}><RouteLandingPage slug={slug} locale="ar" /></Suspense>}</Route>
       <Route path="/fr/route/:slug">{({ slug }) => <Suspense fallback={<PageLoader />}><RouteLandingPage slug={slug} locale="fr" /></Suspense>}</Route>
       <Route path="/en/route/:slug">{({ slug }) => <Suspense fallback={<PageLoader />}><RouteLandingPage slug={slug} locale="en" /></Suspense>}</Route>
+      {/* Long-term rental: a lead form, not the booking flow. Kamal asked for a
+          section of its own where the request comes to the site's inbox and he
+          intermediates with the agencies. One URL per language, like the route
+          pages: /long-term-rental is Arabic, /fr/... French, /en/... English. */}
+      <Route path="/long-term-rental">{() => <Suspense fallback={<PageLoader />}><LongTermRentalPage locale="ar" /></Suspense>}</Route>
+      <Route path="/fr/long-term-rental">{() => <Suspense fallback={<PageLoader />}><LongTermRentalPage locale="fr" /></Suspense>}</Route>
+      <Route path="/en/long-term-rental">{() => <Suspense fallback={<PageLoader />}><LongTermRentalPage locale="en" /></Suspense>}</Route>
       <Route path="/car/:id">
         {params => (
           <Suspense fallback={<PageLoader />}>
