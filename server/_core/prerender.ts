@@ -327,7 +327,7 @@ function renderPartnerWithUsBody(): string {
     `<h3>${esc(copy.afterTitle)}</h3>${list(copy.after)}`,
     `<p>${esc(copy.feeLine)}</p>`,
     paths,
-    `<p>${esc(copy.existingAgency)} <a href="/partner/login">${esc(copy.existingAgencyCta)}</a></p>`,
+    `<p>${esc(copy.existingAgency)} <a href="/partner-login">${esc(copy.existingAgencyCta)}</a></p>`,
     `</article>`,
   ].join("");
 }
