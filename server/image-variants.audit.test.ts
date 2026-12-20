@@ -111,6 +111,25 @@ describe("variants for photos uploaded before the variants existed", () => {
     const storage = read("server/imageVariantStorage.ts");
     expect(storage).toContain("logger.warn");
     const proxy = read("server/_core/storageProxy.ts");
-    expect(proxy).toContain("if (await variantExists(key)) servedKey = key;");
+    expect(proxy).toContain("servedKey = (await bestVariantKey(authorizedKey, wanted)) ?? authorizedKey;");
+  });
+});
+
+describe("the variant cascade", () => {
+  it("serves the widest variant no wider than the one asked for", () => {
+    const proxy = read("server/_core/storageProxy.ts");
+    expect(proxy).toContain("async function bestVariantKey(");
+    expect(proxy).toContain("width <= wanted");
+    expect(proxy).toContain("(a, b) => b - a");
+    // No variants at all still answers with the original.
+    expect(proxy).toContain("?? authorizedKey");
+  });
+
+  it("caps a card's remote srcset at 960 and keeps 1280 for a gallery", () => {
+    const imageUrl = read("client/src/lib/imageUrl.ts");
+    expect(imageUrl).toContain("card: [320, 640, 960]");
+    expect(imageUrl).toContain("gallery: [320, 640, 960, 1280]");
+    const img = read("client/src/components/OptimizedImage.tsx");
+    expect(img).toContain("widthHint >= 1200 ? imageSrcSetWidths.gallery : imageSrcSetWidths.card");
   });
 });

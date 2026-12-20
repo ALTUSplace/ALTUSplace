@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { trpc } from "@/lib/trpc";
 import { getDirectionForLanguage, getLocaleForLanguage, useLanguage } from "@/contexts/LanguageContext";
+import { formatMad } from "@/lib/format";
 import { AGENCY_BOOKINGS_COPY } from "@/lib/agencyBookingsCopy";
 import { canCancelBooking } from "@shared/bookingCancellation";
 import { toast } from "sonner";
@@ -91,8 +92,7 @@ export default function AgencyBookingsPanel() {
           ? copy.statusCancelled
           : copy.statusOther;
 
-  const money = (value: number | null | undefined) =>
-    `${Number(value ?? 0).toLocaleString(locale)} MAD`;
+  const money = (value: number | null | undefined) => formatMad(Number(value ?? 0), language);
 
   const day = (value: string | Date | null | undefined) => {
     if (!value) return "";

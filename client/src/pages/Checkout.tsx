@@ -89,7 +89,7 @@ const CHECKOUT_TERMS_COPY = {
     depositLabel: 'Caution (réglée à l’agence)',
     depositNote: 'Montant remboursable, restitué après le retour du véhicule si aucun dommage n’est constaté.',
     atAgencyLabel: 'Total à régler à l’agence',
-    atAgencyNote: 'ALTUSplace n’encaisse pas votre argent : la réservation est confirmée avec l’agence, le paiement et la caution se règlent directement avec elle. La plateforme est gratuite pour les agences — 0 MAD, aucune commission, aucun abonnement.',
+    atAgencyNote: 'ALTUSplace n’encaisse pas votre argent : la réservation est confirmée avec l’agence, le paiement et la caution se règlent directement avec elle. La plateforme est gratuite pour les agences — 0 dh, aucune commission, aucun abonnement.',
     cancellationLabel: 'Annulation',
     cancellationFlexible: 'Annulation gratuite jusqu’à 48 h avant la prise en charge',
     cancellationModerate: 'Annulation gratuite jusqu’à 7 jours avant la prise en charge',
