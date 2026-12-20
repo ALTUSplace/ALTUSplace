@@ -171,6 +171,21 @@ export default function Home() {
   const heroHeadlineXlSize =
     language === "ar" ? "xl:text-[3.8rem]" : language === "fr" ? "xl:text-[2.6rem]" : "xl:text-[3.4rem]";
 
+  /**
+   * Headline size below `sm`, per language. French gets one step down: the
+   * phrase «sur une seule plateforme» is glued with no-break spaces so it can
+   * never strand a preposition at a line end, and as one unbreakable run it is
+   * 420px wide at 2.4rem — wider than a 390px phone's 350px column, which
+   * clipped the word at the right edge (the auditor caught it on the live
+   * bundle). At 1.9rem the same run measures 332px and clears the column by
+   * 18px with the copy untouched. Below 380px even 1.9rem is too wide (333px
+   * of run in a 335px column at 375), so French takes one more step to 1.5rem
+   * rather than leaning on `break-words` to split «plateforme» mid-word.
+   * Arabic and English have no such run and keep 2.4rem.
+   */
+  const heroHeadlineMobileSize =
+    language === "fr" ? "text-[1.9rem] max-[379px]:text-[1.5rem]" : "text-[2.4rem]";
+
   const cityRailLabel = (slug: string) => cityLabel(resolveCitySlug(slug), language);
 
   const dealHref = (item: (typeof tomorrowListings)[number]) => {
@@ -237,7 +252,7 @@ export default function Home() {
             <div className="mx-auto max-w-3xl text-center">
               <h1
                 id="hero-heading"
-                className={`animate-hero-rise max-w-[20ch] text-balance font-serif text-[2.4rem] leading-[1.05] tracking-[-0.015em] text-ink-primary sm:text-5xl md:text-6xl lg:text-[3.4rem] ${heroHeadlineXlSize}`}
+                className={`animate-hero-rise max-w-[20ch] break-words text-balance font-serif ${heroHeadlineMobileSize} leading-[1.05] tracking-[-0.015em] text-ink-primary sm:text-5xl md:text-6xl lg:text-[3.4rem] ${heroHeadlineXlSize}`}
               >
                 {t('heroHeadline')}
               </h1>
