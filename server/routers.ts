@@ -42,6 +42,7 @@ import { BOOKING_TERMS_VERSION, isCurrentTermsConsent } from "@shared/bookingTer
 import { createImageVerificationProof, ORIGINAL_IMAGE_REJECTION_MESSAGE, verifyImageVerificationProof, verifyOriginalListingImage } from "./imageVerification";
 import { applyListingWatermark } from "./imageWatermark";
 import { isRangeAvailable, overlaps, parseBlockedRanges, parseDateRange } from "./availability";
+import { bookingDateMessage, validateBookingDates } from "@shared/bookingDates";
 import { getTranslatedListing, getTranslationStats, invalidateTranslationCache, isTranslationAvailable, SUPPORTED_LANGUAGES, translateWithAws } from "./_core/translation";
 import { ENV } from "./_core/env";
 import { partnerOpenId } from "./_core/partnerAuth";
@@ -3227,9 +3228,11 @@ export const appRouter = router({
           });
         }
 
-        const requestedRange = parseDateRange(input.startDate, input.endDate);
-        if (!requestedRange) {
-          throw new Error("تواريخ الحجز غير صالحة.");
+        // Dates are validated here, not only in the checkout form: a browser
+        // check is a convenience, and anything can POST to this endpoint.
+        const requestedRange = validateBookingDates(input.startDate, input.endDate);
+        if (!requestedRange.ok) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: bookingDateMessage(requestedRange.problem) });
         }
         const { start, end } = requestedRange;
         const arrivalParsed = input.arrivalTime ? new Date(input.arrivalTime) : null;
@@ -3237,7 +3240,7 @@ export const appRouter = router({
           throw new TRPCError({ code: "BAD_REQUEST", message: "وقت وصول الرحلة غير صالح." });
         }
         const listing = await db.select().from(listings).where(eq(listings.id, input.listingId)).limit(1);
-        if (!listing[0]) throw new Error("الإعلان غير موجود.");
+        if (!listing[0]) throw new TRPCError({ code: "NOT_FOUND", message: "الإعلان غير موجود." });
         // Maintenance mode blocks every overlapping date: a car in maintenance is
         // off the market until it returns to Available, so requests are rejected.
         if (listing[0].status === "Maintenance") {
@@ -3266,13 +3269,13 @@ export const appRouter = router({
           gt(bookings.endDate, start),
         ));
         if (!isRangeAvailable(requestedRange, blockedRanges) || confirmedRanges.length > 0) {
-          throw new Error("الإعلان غير متاح خلال الفترة المحددة.");
+          throw new TRPCError({ code: "CONFLICT", message: "الإعلان غير متاح خلال الفترة المحددة." });
         }
         const owner = await db.select({ id: users.id, name: users.name, email: users.email, whatsappPhone: users.whatsappPhone, agencyPhone: users.agencyPhone })
           .from(users).where(eq(users.id, listing[0].ownerId)).limit(1);
 
         const durationDays = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-        if (!Number.isInteger(durationDays) || durationDays <= 0) throw new Error("مدة الحجز غير صالحة.");
+        if (!Number.isInteger(durationDays) || durationDays <= 0) throw new TRPCError({ code: "BAD_REQUEST", message: "مدة الحجز غير صالحة." });
         // Long stays are priced from the published monthly rate so the stored
         // total matches the checkout preview and the WhatsApp handoff. When the
         // client omits the monthly period (or the listing has no monthly rate),
