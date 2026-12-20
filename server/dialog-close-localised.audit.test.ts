@@ -26,10 +26,12 @@ describe("dialog close controls speak the page's language", () => {
   });
 
   it("renders the translated string, never the literal", () => {
-    for (const file of ["client/src/components/ui/dialog.tsx", "client/src/components/ui/sheet.tsx"]) {
-      const source = read(file);
+    const dialog = read("client/src/components/ui/dialog.tsx");
+    const sheet = read("client/src/components/ui/sheet.tsx");
+    expect(dialog, "dialog.tsx does not resolve the close label through its helper").toContain("dialogCloseLabel(closeLabel, t)");
+    expect(sheet, "sheet.tsx does not use the translated label").toContain('{t("close")}');
+    for (const [file, source] of [["dialog.tsx", dialog], ["sheet.tsx", sheet]] as const) {
       expect(source, `${file} still hardcodes the English close label`).not.toContain('sr-only">Close<');
-      expect(source, `${file} does not use the translated label`).toContain('{t("close")}');
     }
   });
 });

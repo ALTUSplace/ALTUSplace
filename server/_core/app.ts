@@ -34,6 +34,7 @@ import { leaseRemindersHandler } from "../cron/leaseReminders";
 import { demoCleanupHandler } from "../cron/demoCleanup";
 import { logger } from "./logger";
 import { getDb, lastPreflight, poolAgeMs } from "../db";
+import { normalizeSecret, safeEqual } from "./secretUtils";
 import { runtimeMetrics } from "./runtimeMetrics";
 import { sql } from "drizzle-orm";
 
@@ -176,7 +177,7 @@ export function createApp() {
   // than no health check: an uptime monitor stays green while the app cannot
   // serve a single page that needs data. One cheap round-trip, a 503 when it
   // fails, and the reason in the body.
-  app.get("/api/health", async (_req, res) => {
+  app.get("/api/health", async (req, res) => {
     const startedAt = Date.now();
     let database: {
       status: "up" | "down";
@@ -217,14 +218,20 @@ export function createApp() {
     }
     const healthy = database.status === "up";
     res.setHeader("Cache-Control", "no-store");
-    res.status(healthy ? 200 : 503).json({
-      status: healthy ? "ok" : "degraded",
-      database,
-      // Counters since this instance started: the next stall should be read
-      // from here instead of reconstructed from the outside.
-      runtime: runtimeMetrics(),
-      timestamp: new Date().toISOString(),
-    });
+    // Public signal only: up or degraded. The latency split, the pool age and
+    // the runtime counters told any anonymous caller how the database layer is
+    // wired and when it is struggling. They stay reachable for the operator on
+    // this same route with the detail token, so diagnosing a stall is unchanged
+    // for us and closed to everyone else.
+    const detailToken = normalizeSecret(process.env.HEALTH_DETAIL_TOKEN);
+    const provided = typeof req.query.token === "string" ? normalizeSecret(req.query.token) : "";
+    const wantDetail = Boolean(detailToken) && provided.length > 0 && safeEqual(provided, detailToken);
+    const publicBody = { status: healthy ? "ok" : "degraded", timestamp: new Date().toISOString() };
+    res.status(healthy ? 200 : 503).json(
+      wantDetail
+        ? { ...publicBody, database, runtime: runtimeMetrics() }
+        : publicBody,
+    );
   });
   app.get("/api/ical/export/:token", icalExportHandler);
   // Sitemap sub-indexes generated from live inventory (static parts are built
@@ -235,6 +242,9 @@ export function createApp() {
   app.get("/api/prerender", async (req, res) => {
     const requested = typeof req.query.path === "string" ? req.query.path : "/";
     const targetPath = requested.startsWith("/") ? requested : `/${requested}`;
+    // The edge middleware forwards the query string: `/search?type=car` and
+    // `/search?type=property` are different pages and must not share metadata.
+    const requestedQuery = typeof req.query.query === "string" ? req.query.query : "";
     try {
       // Fetch the site root, not `/index.html`.
       //
@@ -249,7 +259,7 @@ export function createApp() {
       const indexResponse = await fetch(shellUrl);
       if (!indexResponse.ok) throw new Error(`shell ${shellUrl} responded ${indexResponse.status}`);
       const template = await indexResponse.text();
-      const rendered = await renderSpaDocument(template, targetPath, SEO_SITE_URL);
+      const rendered = await renderSpaDocument(template, targetPath, SEO_SITE_URL, requestedQuery);
       res.setHeader("Content-Type", "text/html; charset=utf-8");
       if (rendered.status === 404) {
         // Undeclared URLs and missing listings: noindex and cache briefly so

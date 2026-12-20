@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/useMobile";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { calculateCheckoutTotal, calculateRentalDays, type AddOnId } from "@/lib/pricing";
+import { calculateCheckoutTotal, calculateRentalDays, formatPriceAmount, type AddOnId } from "@/lib/pricing";
 import { isRangeBlocked } from "@/lib/bookingAvailability";
 import DateInputDMY from "@/components/ui/DateInputDMY";
 
@@ -47,7 +47,7 @@ const COPY = {
     subtotal: "الإيجار",
     addOns: "الإضافات",
     total: "المجموع",
-    secure: "دفع آمن · إلغاء مجاني حتى 48 ساعة قبل الاستلام",
+    secure: "الدفع عند الوكالة · الإلغاء ممكن حتى بداية الكراء",
     bookingDetails: "تفاصيل الحجز",
     tomorrow: "غداً",
     nextWeekend: "عطلة نهاية الأسبوع",
@@ -66,7 +66,7 @@ const COPY = {
     subtotal: "Location",
     addOns: "Options",
     total: "Total",
-    secure: "Paiement sécurisé · Annulation gratuite jusqu’à 48 heures avant la prise en charge",
+    secure: "Paiement à l’agence · Annulation possible jusqu’au début de la location",
     bookingDetails: "Détails de la réservation",
     tomorrow: "Demain",
     nextWeekend: "Week-end prochain",
@@ -85,7 +85,7 @@ const COPY = {
     subtotal: "Rental",
     addOns: "Add-ons",
     total: "Total",
-    secure: "Secure payment · Free cancellation up to 48 hours before pickup",
+    secure: "Payment at the agency · Cancellation until the rental starts",
     bookingDetails: "Booking details",
     tomorrow: "Tomorrow",
     nextWeekend: "Next weekend",
@@ -98,6 +98,11 @@ export function BookingWidget(props: BookingWidgetProps) {
   const { pricePerDay, currency = "MAD", minNights = 1, rating, reviewCount, initialCheckIn, initialCheckOut, selectedAddOns = [], onDatesChange, onReserve, onQuickDate, blockedRanges = [], className } = props;
   const isMobile = useIsMobile();
   const { language, direction } = useLanguage();
+  // Every amount on this widget goes through the shared formatter with the page
+  // language. `toLocaleString()` with no argument follows the BROWSER, not the
+  // page, so the same listing printed 5.000 here and 5,000 on the page around
+  // it, in the language the visitor had chosen.
+  const money = (value: number) => formatPriceAmount(value, language);
   const copy = COPY[language] ?? COPY.en;
   const [checkIn, setCheckIn] = useState(initialCheckIn ?? "");
   const [checkOut, setCheckOut] = useState(initialCheckOut ?? "");
@@ -134,9 +139,12 @@ export function BookingWidget(props: BookingWidgetProps) {
 
   const widgetContent = (
     <div className="flex flex-col gap-4">
-      <div className="flex items-baseline gap-1.5">
-        <span className="text-2xl font-bold text-ink-primary">{pricePerDay.toLocaleString()}</span>
-        <span className="text-sm font-medium text-ink-secondary">{currency}</span>
+      {/* The daily price is the number the page is decided on, so it leads
+          the card and is set apart from the controls. Same order and wording
+          as the phone bar: price, currency, unit. */}
+      <div className="flex items-baseline gap-1.5 border-b border-border-subtle pb-4">
+        <span className="text-3xl font-black leading-none text-ink-primary">{money(pricePerDay)}</span>
+        <span className="text-sm font-bold text-ink-secondary">{currency}</span>
         <span className="text-sm text-ink-tertiary">{copy.perDay}</span>
       </div>
       {rating != null && rating > 0 && (
@@ -169,11 +177,11 @@ export function BookingWidget(props: BookingWidgetProps) {
       <Button onClick={handleReserve} disabled={!canReserve} className="w-full rounded-xl bg-accent-clay py-3.5 text-sm font-bold text-[var(--primary-ink)] shadow-md transition-all duration-200 hover:bg-accent-clay-hover hover:shadow-lg disabled:opacity-50">{copy.reserve}</Button>
       <p className="text-center text-xs text-ink-tertiary">{copy.notCharged}</p>
       <div className="flex flex-col gap-3 border-t border-border-subtle pt-4">
-        <div className="flex justify-between text-sm"><span className="text-ink-secondary underline decoration-dotted">{pricePerDay.toLocaleString()} × {nights} {dayLabel}</span><span className="font-medium text-ink-primary">{subtotal.toLocaleString()} {currency}</span></div>
+        <div className="flex justify-between text-sm"><span className="text-ink-secondary underline decoration-dotted">{money(pricePerDay)} × {nights} {dayLabel}</span><span className="flex items-baseline gap-1 font-medium text-ink-primary"><span>{money(subtotal)}</span><span>{currency}</span></span></div>
         {addOnsTotal > 0 && (
-          <div className="flex justify-between text-sm"><span className="text-ink-secondary">{copy.addOns}</span><span className="font-medium text-ink-primary">{addOnsTotal.toLocaleString()} {currency}</span></div>
+          <div className="flex justify-between text-sm"><span className="text-ink-secondary">{copy.addOns}</span><span className="flex items-baseline gap-1 font-medium text-ink-primary"><span>{money(addOnsTotal)}</span><span>{currency}</span></span></div>
         )}
-        <div className="flex justify-between border-t border-border-subtle pt-3"><span className="text-sm font-bold text-ink-primary">{copy.total}</span><span className="text-sm font-bold text-ink-primary">{total.toLocaleString()} {currency}</span></div>
+        <div className="flex justify-between border-t border-border-subtle pt-3"><span className="text-sm font-bold text-ink-primary">{copy.total}</span><span className="flex items-baseline gap-1 text-sm font-bold text-ink-primary"><span>{money(total)}</span><span>{currency}</span></span></div>
       </div>
       <div className="flex items-center gap-2 rounded-lg bg-bg-muted px-3 py-2.5"><ShieldCheck className="h-4 w-4 text-accent-green" aria-hidden="true" /><span className="text-xs text-ink-secondary">{copy.secure}</span></div>
     </div>
@@ -183,7 +191,7 @@ export function BookingWidget(props: BookingWidgetProps) {
     return (
       <div className={cn("fixed inset-x-0 bottom-0 z-50 border-t border-border-subtle bg-bg-surface px-4 py-3 shadow-card", className)}>
         <div className="flex items-center justify-between">
-          <div className="flex items-baseline gap-1"><span className="text-lg font-bold text-ink-primary">{pricePerDay.toLocaleString()}</span><span className="text-xs font-medium text-ink-secondary">{currency}{copy.perDay}</span></div>
+          <div className="flex items-baseline gap-1"><span className="text-lg font-bold text-ink-primary">{money(pricePerDay)}</span><span className="text-xs font-medium text-ink-secondary">{currency}{copy.perDay}</span></div>
           <Sheet><SheetTrigger asChild><Button className="rounded-xl bg-accent-clay px-6 py-2.5 text-sm font-bold text-[var(--primary-ink)] shadow-md transition-all hover:bg-accent-clay-hover">{copy.reserve}</Button></SheetTrigger><SheetContent dir={direction} side="bottom" className="rounded-t-2xl px-5 pb-8 pt-4"><SheetHeader className="mb-4"><SheetTitle className="text-start text-lg font-bold text-ink-primary">{copy.bookingDetails}</SheetTitle></SheetHeader>{widgetContent}</SheetContent></Sheet>
         </div>
       </div>

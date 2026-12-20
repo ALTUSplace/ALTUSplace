@@ -55,10 +55,13 @@ describe("sitemap + robots audit", () => {
     }
   });
 
-  it("includes the searchable listings page", () => {
-    // /search is a crawlable marketing route with its own indexable metadata,
-    // so it belongs in the static sitemap alongside /blog.
-    expect(buildTestStaticSitemap()).toContain(`${TEST_SITE_URL}/search`);
+  it("keeps the bare search page out of the sitemap", () => {
+    // /search with no type is the search tool, not a landing page: it is noindex
+    // and canonicalises to itself. The two category views own the intent now —
+    // ?type=car as its own landing page, ?type=property pointing at
+    // /properties/for-rent — and neither is a sitemap URL.
+    expect(buildTestStaticSitemap()).not.toContain(`${TEST_SITE_URL}/search<`);
+    expect(buildTestStaticSitemap()).not.toContain(`${TEST_SITE_URL}/search\"`);
   });
 
   it("keeps only public marketing pages in the sitemap", () => {

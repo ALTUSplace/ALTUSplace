@@ -1,6 +1,7 @@
-import { COOKIE_NAME } from "@shared/const";
+import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 import { isCarCategory } from "../shared/listingCategory";
 import { assertPublishable, isPublicStatus, listingPhotos } from "./listingPublication";
+import { MAX_LISTING_PHOTOS, mergeListingPhotos } from "../shared/listingPhotoRules";
 import { isImageScreenConfigured } from "./imageVerification";
 import { computeWeightedOverall } from "@shared/rating";
 import { normalizeWaNumber, whatsappNumberSchema } from "@shared/whatsapp";
@@ -9,6 +10,7 @@ import QRCode from "qrcode";
 import { TRPCError } from "@trpc/server";
 import { parse as parseCookie } from "cookie";
 import { getSessionCookieOptions } from "./_core/cookies";
+import { sdk } from "./_core/sdk";
 import { hashPasswordForStorage } from "./_core/renterAuth";
 import { evaluateResetToken } from "@shared/passwordReset";
 import { canCancelBooking } from "@shared/bookingCancellation";
@@ -40,11 +42,11 @@ import { BOOKING_TERMS_VERSION, isCurrentTermsConsent } from "@shared/bookingTer
 import { createImageVerificationProof, ORIGINAL_IMAGE_REJECTION_MESSAGE, verifyImageVerificationProof, verifyOriginalListingImage } from "./imageVerification";
 import { applyListingWatermark } from "./imageWatermark";
 import { isRangeAvailable, overlaps, parseBlockedRanges, parseDateRange } from "./availability";
+import { bookingDateMessage, validateBookingDates } from "@shared/bookingDates";
 import { getTranslatedListing, getTranslationStats, invalidateTranslationCache, isTranslationAvailable, SUPPORTED_LANGUAGES, translateWithAws } from "./_core/translation";
 import { ENV } from "./_core/env";
 import { partnerOpenId } from "./_core/partnerAuth";
 import { getKycStatusPayload } from "./verification/eligibility";
-import { assertKycEligibleToBook } from "./verification/eligibility";
 import { maskDocumentNumber, normalizeBookingCategory } from "./verification/requirements";
 import { listingOwnerFlags } from "./listingOwnerFlags";
 import { attachListingTranslations } from "./listingTranslations";
@@ -105,10 +107,18 @@ async function cancelBookingWithSideEffects(
   listingId: number,
   actorId: number,
   side: "renter" | "partner",
+  /** Why: a no-show reads differently to the renter than an agency cancellation. */
+  reason: "renter" | "agency" | "no_show" | "admin" = side === "renter" ? "renter" : "agency",
 ): Promise<{ status: "sent" | "failed" | "skipped" | "not_sent"; reason?: string } | null> {
   if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
   const [before] = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
-  await db.update(bookings).set({ status: "Cancelled" }).where(eq(bookings.id, bookingId));
+  // Who cancelled and why, on the row itself: the renter's card could not tell an
+  // agency cancellation from their own, and a no-show could not be named.
+  await db.update(bookings).set({
+    status: "Cancelled",
+    cancelledBy: side === "renter" ? "renter" : reason === "admin" ? "admin" : "partner",
+    cancellationReason: reason,
+  }).where(eq(bookings.id, bookingId));
 
   const otherActive = await db.select({ id: bookings.id }).from(bookings).where(and(
     eq(bookings.listingId, listingId),
@@ -129,11 +139,19 @@ async function cancelBookingWithSideEffects(
     // by email as well: the person whose booking is cancelled by the other side
     // is exactly the person who may not open the app that day.
     const cancelTitle = "تم إلغاء حجز / Réservation annulée / Booking cancelled";
-    const cancelMessage = [
-      `الحجز #${bookingId} على «${listing?.title ?? "الإعلان"}» تلغى ${side === "renter" ? "من طرف المستأجر" : "من طرف الوكالة"}.`,
-      `La réservation #${bookingId} pour «${listing?.title ?? "l'annonce"}» a été annulée ${side === "renter" ? "par le locataire" : "par l'agence"}.`,
-      `Booking #${bookingId} for «${listing?.title ?? "the listing"}» was cancelled ${side === "renter" ? "by the renter" : "by the agency"}.`,
-    ].join("\n");
+    // A no-show says so: the customer is told the agency closed the booking
+    // because the car was never collected, not left to guess.
+    const cancelMessage = reason === "no_show"
+      ? [
+        `الحجز #${bookingId} على «${listing?.title ?? "الإعلان"}» تلغى من طرف الوكالة: الزبون ما جاش يستلم السيارة.`,
+        `La réservation #${bookingId} pour «${listing?.title ?? "l'annonce"}» a été annulée par l'agence : le véhicule n'a pas été retiré.`,
+        `Booking #${bookingId} for «${listing?.title ?? "the listing"}» was cancelled by the agency: the vehicle was not collected.`,
+      ].join("\n")
+      : [
+        `الحجز #${bookingId} على «${listing?.title ?? "الإعلان"}» تلغى ${side === "renter" ? "من طرف المستأجر" : "من طرف الوكالة"}.`,
+        `La réservation #${bookingId} pour «${listing?.title ?? "l'annonce"}» a été annulée ${side === "renter" ? "par le locataire" : "par l'agence"}.`,
+        `Booking #${bookingId} for «${listing?.title ?? "the listing"}» was cancelled ${side === "renter" ? "by the renter" : "by the agency"}.`,
+      ].join("\n");
     const cancelHref = side === "renter" ? "/dashboard" : "/my-bookings";
     const [recipient] = await db.select({ email: users.email }).from(users).where(eq(users.id, recipientId)).limit(1);
     const cancelDelivery = await safeNotifyUserDetailed({
@@ -322,6 +340,7 @@ async function buildCarRentalContract(
     listingTitle: listings.title,
     category: listings.category,
     pricePerDay: listings.pricePerDay,
+    plateNumber: listings.plateNumber,
     depositAmount: listings.depositAmount,
     fuelType: listings.fuelType,
     transmission: listings.transmission,
@@ -382,6 +401,7 @@ async function buildCarRentalContract(
     renterIdNumber: verifiedIdentity?.documentNumberMasked ?? null,
     residency: booking.residency ?? null,
     vehicle: booking.listingTitle ?? `الإعلان #${booking.listingId}`,
+    plateNumber: booking.plateNumber ?? null,
     vehicleCategory: booking.category,
     fuelType: booking.fuelType ?? null,
     transmission: booking.transmission ?? null,
@@ -415,6 +435,15 @@ async function buildCarRentalContract(
   }
   return { reference, pdfUrl: stored.url };
 }
+
+/**
+ * Whether the platform takes payment online. It does not: the customer pays the
+ * agency, and no screen calls `payments.create`. While this is false the
+ * procedure refuses at its first line, so a guessed procedure name cannot create
+ * a charge, an invoice or an escrow entry. Setting it to true is the whole
+ * change if the product ever takes payment.
+ */
+const ONLINE_PAYMENT_ENABLED: boolean = false;
 
 export const appRouter = router({
   system: systemRouter,
@@ -525,6 +554,35 @@ export const appRouter = router({
       return {
         success: true,
       } as const;
+    }),
+    /**
+     * Sign out every other device.
+     *
+     * The cutoff is set to this instant and the caller gets a fresh token in the
+     * same second, so this browser stays signed in while every older cookie
+     * stops passing the session check.
+     */
+    signOutAll: protectedProcedure.mutation(async ({ ctx }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
+      const revokedAt = new Date();
+      await db.update(users).set({ sessionsInvalidBefore: revokedAt }).where(eq(users.id, ctx.user!.id));
+      const sessionToken = await sdk.createSessionToken(ctx.user!.openId, {
+        name: ctx.user!.name ?? "",
+        expiresInMs: ONE_YEAR_MS,
+      });
+      ctx.res.cookie(COOKIE_NAME, sessionToken, {
+        ...getSessionCookieOptions(ctx.req),
+        maxAge: ONE_YEAR_MS,
+      });
+      await writeAuditLog({
+        actorId: ctx.user!.id,
+        action: "user.sessions_revoked",
+        entityType: "user",
+        entityId: ctx.user!.id,
+        afterData: { sessionsInvalidBefore: revokedAt.toISOString() },
+      });
+      return { success: true as const };
     }),
   }),
 
@@ -867,7 +925,9 @@ export const appRouter = router({
             .returning({ id: passwordResetTokens.id });
           if (marked.length === 0) return;
           claimed = true;
-          await tx.update(users).set({ passwordHash, passwordSalt }).where(eq(users.id, row.userId));
+          // The new password also kills every session minted before it: a stolen
+          // cookie must not outlive the reset that was meant to evict it.
+          await tx.update(users).set({ passwordHash, passwordSalt, sessionsInvalidBefore: new Date() }).where(eq(users.id, row.userId));
         });
         if (!claimed) return { ok: false as const, reason: "used" as const };
         await writeAuditLog({
@@ -2790,6 +2850,7 @@ export const appRouter = router({
           imageUrl: z.string().min(1),
           imageVerificationProof: z.string().min(1),
           images: z.array(z.object({ url: z.string().min(1), verificationProof: z.string().min(1) })).max(6).optional(),
+          plateNumber: z.string().trim().max(32).nullable().optional(),
           city: z.string(),
           lat: z.number().min(-90).max(90).optional(),
           lng: z.number().min(-180).max(180).optional(),
@@ -2908,7 +2969,15 @@ export const appRouter = router({
         lng: z.number().min(-180).max(180).optional(),
         imageUrl: z.string().optional(),
         imageVerificationProof: z.string().optional(),
-        images: z.array(z.object({ url: z.string().min(1), verificationProof: z.string().min(1) })).max(6).optional(),
+        images: z.array(z.object({ url: z.string().min(1), verificationProof: z.string().min(1) })).max(MAX_LISTING_PHOTOS).optional(),
+        // The plate is the contract's identifier for the car. Optional: an agency
+        // that has not filled it in keeps the contract it has today.
+        plateNumber: z.string().trim().max(32).nullable().optional(),
+        // Photos an edit adds to the gallery it already has. `images` replaces the
+        // gallery outright; this appends to it, which is what an agency fixing a
+        // listing one photo at a time means. Without it, two uploads of two left
+        // the listing at two photos both times: the second save replaced the first.
+        appendImages: z.array(z.object({ url: z.string().min(1), verificationProof: z.string().min(1) })).max(MAX_LISTING_PHOTOS).optional(),
         officeType: z.string().optional(),
         rentalPeriod: z.enum(['daily', 'monthly', 'yearly']).optional(),
         amenities: z.array(z.string()).optional(),
@@ -2932,8 +3001,8 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         const db = await getDb();
         if (!db) throw new Error('Database unavailable');
-        const { id, amenities, imageVerificationProof, images, ...fields } = input;
-        const owned = await db.select({ id: listings.id, imageUrl: listings.imageUrl, status: listings.status, pricePerDay: listings.pricePerDay }).from(listings)
+        const { id, amenities, imageVerificationProof, images, appendImages, ...fields } = input;
+        const owned = await db.select({ id: listings.id, imageUrl: listings.imageUrl, images: listings.images, status: listings.status, pricePerDay: listings.pricePerDay }).from(listings)
           .where(and(eq(listings.id, id), eq(listings.ownerId, ctx.user!.id))).limit(1);
         if (!owned[0]) throw new Error('الإعلان غير موجود ضمن ممتلكاتك.');
         if (fields.imageUrl !== undefined && (!imageVerificationProof || !verifyImageVerificationProof({ proof: imageVerificationProof, ownerId: ctx.user!.id, url: fields.imageUrl }))) {
@@ -2941,6 +3010,13 @@ export const appRouter = router({
         }
         if (images && images.length > 0) {
           for (const photo of images) {
+            if (!verifyImageVerificationProof({ proof: photo.verificationProof, ownerId: ctx.user!.id, url: photo.url })) {
+              throw new TRPCError({ code: "BAD_REQUEST", message: "يجب إعادة رفع كل صورة عبر أداة الفحص الآمن قبل تعديلها." });
+            }
+          }
+        }
+        if (appendImages && appendImages.length > 0) {
+          for (const photo of appendImages) {
             if (!verifyImageVerificationProof({ proof: photo.verificationProof, ownerId: ctx.user!.id, url: photo.url })) {
               throw new TRPCError({ code: "BAD_REQUEST", message: "يجب إعادة رفع كل صورة عبر أداة الفحص الآمن قبل تعديلها." });
             }
@@ -2955,9 +3031,25 @@ export const appRouter = router({
         // The gallery is the source of truth for photos and the first photo is the
         // cover: `imageUrl` keeps pointing at a real photo so every existing reader
         // (cards, sitemap, structured data) still has one.
+        // Photos already on the listing, in their existing order, so an append cannot
+        // reorder a gallery the agency built.
+        const currentPhotos = listingPhotos({ images: owned[0].images, imageUrl: owned[0].imageUrl });
+        const appended = appendImages && appendImages.length > 0
+          ? mergeListingPhotos(currentPhotos.map((url) => ({ url })), appendImages)
+          : null;
+        if (appended && appended.dropped.length > 0) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: `الإعلان كيحمل ${currentPhotos.length} صور، والحد الأقصى ${MAX_LISTING_PHOTOS}. ما زدناش ${appended.dropped.length} صورة جديدة.`,
+          });
+        }
         const gallery = images && images.length > 0
           ? { images: images.map((photo) => photo.url), imageUrl: images[0]!.url }
-          : {};
+          : appended
+            // The cover stays the photo it already was; only a listing with no photo
+            // at all takes the first appended one as its cover.
+            ? { images: appended.photos.map((photo) => photo.url), ...(currentPhotos.length === 0 ? { imageUrl: appended.photos[0]!.url } : {}) }
+            : {};
         await db.update(listings).set({ ...fields, ...gallery, ...(amenities ? { amenities: amenities.join(',') } : {}), status: nextStatus }).where(eq(listings.id, id));
         invalidateListingMediaCache(ctx.user!.id);
         const priceChanged = fields.pricePerDay !== undefined && fields.pricePerDay !== owned[0].pricePerDay;
@@ -2967,7 +3059,7 @@ export const appRouter = router({
           entityType: "listing",
           entityId: id,
           beforeData: { pricePerDay: owned[0].pricePerDay },
-          afterData: { pricePerDay: fields.pricePerDay ?? owned[0].pricePerDay, title: fields.title ?? null, transmission: fields.transmission ?? null, fuelType: fields.fuelType ?? null },
+          afterData: { pricePerDay: fields.pricePerDay ?? owned[0].pricePerDay, title: fields.title ?? null, transmission: fields.transmission ?? null, fuelType: fields.fuelType ?? null, ...(appendImages && appendImages.length > 0 ? { appendedPhotos: appendImages.length, photosAfter: appended?.photos.length ?? currentPhotos.length } : {}) },
         });
         return { success: true, status: nextStatus };
       }),
@@ -3051,6 +3143,10 @@ export const appRouter = router({
         const base = db.select({
           ...getTableColumns(bookings),
           agencyWhatsApp: users.whatsappNumber,
+          // The card on /profile said "Booking for listing 22" in all three
+          // languages: the renter could not tell one booking from another. The
+          // title is what they recognise; the reference stays as the small line.
+          listingTitle: listings.title,
         }).from(bookings)
           .leftJoin(listings, eq(bookings.listingId, listings.id))
           .leftJoin(users, eq(listings.ownerId, users.id));
@@ -3154,9 +3250,11 @@ export const appRouter = router({
           });
         }
 
-        const requestedRange = parseDateRange(input.startDate, input.endDate);
-        if (!requestedRange) {
-          throw new Error("تواريخ الحجز غير صالحة.");
+        // Dates are validated here, not only in the checkout form: a browser
+        // check is a convenience, and anything can POST to this endpoint.
+        const requestedRange = validateBookingDates(input.startDate, input.endDate);
+        if (!requestedRange.ok) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: bookingDateMessage(requestedRange.problem) });
         }
         const { start, end } = requestedRange;
         const arrivalParsed = input.arrivalTime ? new Date(input.arrivalTime) : null;
@@ -3164,7 +3262,7 @@ export const appRouter = router({
           throw new TRPCError({ code: "BAD_REQUEST", message: "وقت وصول الرحلة غير صالح." });
         }
         const listing = await db.select().from(listings).where(eq(listings.id, input.listingId)).limit(1);
-        if (!listing[0]) throw new Error("الإعلان غير موجود.");
+        if (!listing[0]) throw new TRPCError({ code: "NOT_FOUND", message: "الإعلان غير موجود." });
         // Maintenance mode blocks every overlapping date: a car in maintenance is
         // off the market until it returns to Available, so requests are rejected.
         if (listing[0].status === "Maintenance") {
@@ -3193,13 +3291,13 @@ export const appRouter = router({
           gt(bookings.endDate, start),
         ));
         if (!isRangeAvailable(requestedRange, blockedRanges) || confirmedRanges.length > 0) {
-          throw new Error("الإعلان غير متاح خلال الفترة المحددة.");
+          throw new TRPCError({ code: "CONFLICT", message: "الإعلان غير متاح خلال الفترة المحددة." });
         }
         const owner = await db.select({ id: users.id, name: users.name, email: users.email, whatsappPhone: users.whatsappPhone, agencyPhone: users.agencyPhone })
           .from(users).where(eq(users.id, listing[0].ownerId)).limit(1);
 
         const durationDays = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-        if (!Number.isInteger(durationDays) || durationDays <= 0) throw new Error("مدة الحجز غير صالحة.");
+        if (!Number.isInteger(durationDays) || durationDays <= 0) throw new TRPCError({ code: "BAD_REQUEST", message: "مدة الحجز غير صالحة." });
         // Long stays are priced from the published monthly rate so the stored
         // total matches the checkout preview and the WhatsApp handoff. When the
         // client omits the monthly period (or the listing has no monthly rate),
@@ -3419,7 +3517,12 @@ export const appRouter = router({
     // partner-tier contract. `partnerProcedure` also admits owner, admin and
     // SUPER_ADMIN, so the owner-tier screen keeps working unchanged.
     cancelByPartner: partnerProcedure
-      .input(z.object({ bookingId: z.number().int().positive() }))
+      .input(z.object({
+        bookingId: z.number().int().positive(),
+        // The agency says which case this is. A no-show must be named as one, so a
+        // stray click cannot label a customer who did turn up.
+        reason: z.enum(["agency", "no_show"]).optional(),
+      }))
       .mutation(async ({ ctx, input }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
@@ -3435,12 +3538,17 @@ export const appRouter = router({
         if (!decision.allowed) {
           throw new TRPCError({
             code: "CONFLICT",
-            message: decision.reason === "started"
-              ? "الكراء بدا، ما بقاش ممكن تلغي من هنا. تواصل مع الدعم."
-              : "هاد الحجز ما يمكنش يتلغى فهاد الحالة.",
+            message: "هاد الحجز ما يمكنش يتلغى فهاد الحالة.",
           });
         }
-        const cancelEmail = await cancelBookingWithSideEffects(db, row.id, row.listingId, ctx.user!.id, "partner");
+        // A started rental is closed as a no-show, and the agency has to say so.
+        if (decision.reason === "no_show" && input.reason !== "no_show") {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "الكراء بدا. إلا كان الزبون ما جاش، أكد «الزبون ما جاش» باش يتلغى الحجز.",
+          });
+        }
+        const cancelEmail = await cancelBookingWithSideEffects(db, row.id, row.listingId, ctx.user!.id, "partner", decision.reason);
         return { success: true as const, email: cancelEmail };
       }),
 
@@ -3568,6 +3676,21 @@ export const appRouter = router({
         currency: z.enum(["MAD", "EUR", "USD"]).default("MAD"),
       }))
       .mutation(async ({ ctx, input }) => {
+
+        // No online payment is offered: ALTUSplace takes no money and the
+        // customer pays the agency. This refusal is the switch. The provider
+        // plumbing below is kept for the day the product takes payment, but
+        // until then nothing may reach it: no screen in the app calls this
+        // procedure, so the only caller is someone who guessed its name, and
+        // that caller must not be able to create a charge, a payment row, an
+        // invoice or an escrow entry.
+        if (!ONLINE_PAYMENT_ENABLED) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message:
+              "الدفع الإلكتروني غير متاح على المنصة: الدفع يتم مباشرة مع الوكالة / Le paiement en ligne n'est pas proposé : le paiement se fait auprès de l'agence / Online payment is not offered: you pay the agency directly.",
+          });
+        }
         const db = await getDb();
         if (!db) throw new Error("Database unavailable");
 
@@ -3592,16 +3715,6 @@ export const appRouter = router({
           throw new Error("لا يمكنك الدفع لحجز لا يخص حسابك.");
         }
         if (booking.status === "Cancelled") throw new Error("لا يمكن دفع حجز ملغى.");
-
-        // Identity gate: a verified identity with the document required for the
-        // listing category is mandatory before any money moves.
-        const paymentListing = await db.select({ category: listings.category }).from(listings)
-          .where(eq(listings.id, booking.listingId)).limit(1);
-        await assertKycEligibleToBook({
-          db,
-          user: ctx.user!,
-          category: paymentListing[0]?.category ?? null,
-        });
 
         const existingPaymentRows = await db.select().from(payments)
           .where(and(eq(payments.bookingId, input.bookingId), eq(payments.payerId, booking.renterId)))
@@ -3963,7 +4076,7 @@ export const appRouter = router({
           .where(eq(invoices.bookingId, input.bookingId)).limit(1);
         const invoice = rows[0];
         if (!invoice || (ctx.user!.role !== "admin" && invoice.payerId !== ctx.user!.id)) {
-          throw new Error("الفاتورة غير موجودة أو لا تخص حسابك.");
+          throw new TRPCError({ code: "NOT_FOUND", message: "الفاتورة غير موجودة أو لا تخص حسابك." });
         }
         return invoice;
       }),

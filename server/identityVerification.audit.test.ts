@@ -17,19 +17,17 @@ describe("automated identity verification (kyc) audit", () => {
     expect(schema).toContain('documentType: varchar("document_type"');
   });
 
-  it("requires an approved category document before bookings.create succeeds", () => {
+  it("no server procedure requires an identity document as a precondition", () => {
+    // The platform collects no identity document: the customer shows the licence
+    // and the CIN to the agency in person at handover. A precondition that
+    // requires an approved document therefore refuses people for something they
+    // cannot produce — the KYC submission path no longer exists — which is what
+    // payments.create was doing until 19 December.
     const routers = read("server/routers.ts");
-    const bookingsBlock = routers.slice(routers.indexOf("bookings: router({"));
-    expect(bookingsBlock).toContain("assertKycEligibleToBook");
-    expect(bookingsBlock).toContain("listing[0].category");
+    expect(routers).not.toContain("assertKycEligibleToBook");
+    expect(read("server/verification/eligibility.ts")).not.toContain("assertKycEligibleToBook");
     // Only parameterized ORM queries — never raw string-concat SQL.
     expect(routers).not.toMatch(/db\.execute\s*\(\s*[`'"]/);
-  });
-
-  it("blocks payments.create for unverified profiles", () => {
-    const routers = read("server/routers.ts");
-    const paymentsBlock = routers.slice(routers.indexOf("payments: router({"));
-    expect(paymentsBlock).toContain("assertKycEligibleToBook");
   });
 
   it("keeps the status read and the admin review, and no longer accepts a document", () => {
@@ -57,17 +55,17 @@ describe("automated identity verification (kyc) audit", () => {
     expect(bookingPage).toContain("isKycSatisfiedFor");
     expect(bookingPage).toContain("kycBlocked");
 
-    // The request path itself is NOT gated: the owner's model is that the
-    // customer sends the request with the documents attached and completes
-    // identity verification in person at the agency. KYC stays enforced on the
-    // payment path in server/routers.ts (payments.create).
+    // The request path itself is NOT gated, and neither is the payment path any
+    // more: the customer shows the licence and the CIN to the agency in person at
+    // handover, and payments.create refuses outright because the platform takes no
+    // payment online.
     const checkoutPage = read("client/src/pages/Checkout.tsx");
     expect(checkoutPage).toContain("trpc.kyc.status.useQuery");
     expect(checkoutPage).toContain("isKycSatisfiedFor");
     expect(checkoutPage).toContain("checkoutKycNoteAtHandover");
     expect(checkoutPage).not.toContain("setLocation('/kyc')");
     const routers = read("server/routers.ts");
-    expect(routers).toMatch(/payments:[\s\S]*?assertKycEligibleToBook/);
+    expect(routers).not.toContain("assertKycEligibleToBook");
   });
 
   it("documents car vs property requirements in the verification module", () => {

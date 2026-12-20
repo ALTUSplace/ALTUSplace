@@ -93,12 +93,21 @@ describe("agency cancellation of a confirmed booking", () => {
     // Only a confirmed booking can be cancelled, and the button is inside the
     // agency list the partner actually sees.
     const confirmed = panel.slice(panel.indexOf('row.status === "Confirmed"'));
-    expect(confirmed).toContain("cancel.mutate({ bookingId: row.id })");
+    expect(confirmed).toContain("setCancelTarget(row.id)");
     expect(confirmed).toContain("copy.cancelBooking");
+    // The press opens the panel's own dialog, and the dialog fires the mutation.
+    // The dialog fires the mutation with the reason: a started rental is a
+    // no-show, and the server refuses it unless it is named as one.
+    expect(panel).toContain("cancel.mutate({ bookingId, reason })");
   });
 
-  it("asks before cancelling and says what happened afterwards", () => {
-    expect(panel).toContain("window.confirm(copy.cancelConfirm)");
+  it("asks in a dialog before cancelling and says what happened afterwards", () => {
+    // A native confirm is dismissed without a word in the browsers the site is
+    // opened from — which is how the live press looked dead — so the question
+    // has to be one the page renders itself.
+    expect(panel).not.toContain("window.confirm(");
+    expect(panel).toContain("<AlertDialog");
+    expect(panel).toContain("{copy.cancelDialogConfirm}");
     expect(panel).toContain("toast.success(copy.cancelDone)");
     expect(panel).toContain("toast.error(error.message || copy.cancelRefused)");
   });
@@ -123,19 +132,24 @@ describe("agency cancellation of a confirmed booking", () => {
 describe("the agency button asks the rule, not the status", () => {
   const panel = read("client/src/components/AgencyBookingsPanel.tsx");
 
-  it("hides the control when the shared rule refuses the cancellation", () => {
+  it("replaces the control with the reason when the shared rule refuses", () => {
     const at = panel.indexOf('canCancelBooking({ status: row.status, startDate: row.startDate }, "partner")');
     expect(at).toBeGreaterThan(-1);
     // The rule guards the button that actually cancels, not some other branch.
-    expect(panel.slice(at, at + 620)).toContain("cancel.mutate({ bookingId: row.id })");
-    expect(panel.slice(at, at + 140)).toContain(".allowed");
+    expect(panel.slice(at, at + 700)).toContain("setCancelTarget(row.id)");
+    expect(panel.slice(at, at + 160)).toContain(".allowed");
+    // Refused by the rule: the row says who to ask, instead of showing nothing.
+    expect(panel.slice(at, at + 700)).toContain("copy.cancelClosed");
   });
 
   it("asks with the agency clock, which is the start day", () => {
     // Not the renter's clock: an agency must still be able to free a car on the
     // morning the rental begins, which is when a no-show shows up.
     const rule = read("shared/bookingCancellation.ts");
-    expect(rule).toContain('const startedFor = side === "renter" ? start <= now : start < startOfDay(now);');
+    // The agency clock is the start day: from that morning the car is standing
+    // there, and a customer who does not come is a no-show (Kamal, 19 December).
+    expect(rule).toContain('return { allowed: true, reason: "no_show" };');
+    expect(rule).toContain('if (start <= now) return { allowed: false, reason: "started" };');
   });
 });
 
@@ -144,7 +158,7 @@ describe("the cancellation notice speaks three languages", () => {
 
   it("carries Arabic, French and English in the title and the body", () => {
     const start = routers.indexOf("async function cancelBookingWithSideEffects");
-    const block = routers.slice(start, start + 2400);
+    const block = routers.slice(start, start + 4200);
     expect(block).toContain("تم إلغاء حجز / Réservation annulée / Booking cancelled");
     expect(block).toContain("a été annulée");
     expect(block).toContain("was cancelled");
@@ -152,7 +166,7 @@ describe("the cancellation notice speaks three languages", () => {
 
   it("matches the shape the accept notification already uses", () => {
     const start = routers.indexOf("async function cancelBookingWithSideEffects");
-    const block = routers.slice(start, start + 2400);
+    const block = routers.slice(start, start + 4200);
     expect(block).toContain('.join("\\n")');
   });
 });

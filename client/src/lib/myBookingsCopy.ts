@@ -42,6 +42,16 @@ type Block = {
   cancelConfirm: string;
   cancelDone: string;
   cancelRefused: string;
+  cancelDialogTitle: string;
+  cancelDialogConfirm: string;
+  cancelDialogBack: string;
+  cancelEmailFailed: string;
+  cancelClosed: string;
+  cancelDialogDates: string;
+  cancelDialogListing: string;
+  cancelDialogTotal: string;
+  cancelledByAgency: string;
+  cancelledNoShow: string;
   invoicesLoading: string;
   invoicesError: string;
   footerNote: string;
@@ -79,6 +89,16 @@ const ar: Block = {
   cancelConfirm: "واش بصح بغيت تلغي هاد الحجز؟ ما يمكنش ترجع فيه من هنا.",
   cancelDone: "تلغى الحجز، وتم إخبار الوكالة.",
   cancelRefused: "ما قدرناش نلغيو الحجز. عاود المحاولة ولا تواصل مع الدعم.",
+  cancelDialogTitle: "إلغاء الحجز",
+  cancelDialogConfirm: "نعم، ألغي الحجز",
+  cancelDialogBack: "رجّعني",
+  cancelEmailFailed: "تلغى الحجز، ولكن الإيميل ما تصيفطش. الوكالة كتشوف الإشعار فحسابها.",
+  cancelClosed: "الكراء بدا، ما بقاش ممكن تلغي من هنا. تواصل مع الدعم.",
+  cancelDialogDates: "التواريخ",
+  cancelDialogListing: "الإعلان",
+  cancelDialogTotal: "المبلغ الإجمالي",
+  cancelledByAgency: "تلغى من طرف الوكالة",
+  cancelledNoShow: "الوكالة لغات الحجز حيت الزبون ما جاش يستلم السيارة.",
   invoicesLoading: "جاري تحميل الفواتير...",
   invoicesError: "تعذر تحميل الفواتير؛ يمكنك إعادة المحاولة من صفحة الملف الشخصي.",
   footerNote: "الفواتير مستخرجة من قاعدة البيانات، وعقود الكراء نماذج تقنية يجب مراجعتها من طرف مهني قانوني مغربي قبل التوقيع.",
@@ -116,6 +136,16 @@ const fr: Block = {
   cancelConfirm: "Voulez-vous vraiment annuler cette réservation ? Cette action ne peut pas être défaite ici.",
   cancelDone: "Réservation annulée, l'agence a été prévenue.",
   cancelRefused: "L'annulation n'a pas abouti. Réessayez ou contactez l'assistance.",
+  cancelDialogTitle: "Annuler la réservation",
+  cancelDialogConfirm: "Oui, annuler",
+  cancelDialogBack: "Retour",
+  cancelEmailFailed: "Réservation annulée, mais l'e-mail n'a pas pu être envoyé. L'agence voit la notification dans son compte.",
+  cancelClosed: "La location a commencé : l'annulation passe par l'assistance.",
+  cancelDialogDates: "Dates",
+  cancelDialogListing: "Annonce",
+  cancelDialogTotal: "Montant total",
+  cancelledByAgency: "Annulée par l'agence",
+  cancelledNoShow: "L'agence a annulé la réservation : le véhicule n'a pas été retiré.",
   invoicesLoading: "Chargement des factures...",
   invoicesError: "Impossible de charger les factures ; réessayez depuis la page de votre profil.",
   footerNote: "Les factures proviennent de la base de données, et les contrats de location sont des modèles techniques à faire vérifier par un professionnel du droit marocain avant signature.",
@@ -153,6 +183,16 @@ const en: Block = {
   cancelConfirm: "Cancel this booking? This cannot be undone here.",
   cancelDone: "Booking cancelled, the agency has been told.",
   cancelRefused: "The cancellation did not go through. Try again or contact support.",
+  cancelDialogTitle: "Cancel booking",
+  cancelDialogConfirm: "Yes, cancel",
+  cancelDialogBack: "Go back",
+  cancelEmailFailed: "Booking cancelled, but the email could not be sent. The agency sees the notification in its account.",
+  cancelClosed: "The rental has started: cancellation goes through support.",
+  cancelDialogDates: "Dates",
+  cancelDialogListing: "Listing",
+  cancelDialogTotal: "Total",
+  cancelledByAgency: "Cancelled by the agency",
+  cancelledNoShow: "The agency cancelled the booking: the vehicle was not collected.",
   invoicesLoading: "Loading invoices...",
   invoicesError: "Could not load the invoices; try again from your profile page.",
   footerNote: "Invoices come from the database, and rental contracts are technical templates that a Moroccan legal professional should review before signing.",

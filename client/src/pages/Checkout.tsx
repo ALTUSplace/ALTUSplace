@@ -27,6 +27,7 @@ import { buildContactWhatsAppUrl } from '@/lib/whatsapp';
 import { isPropertyCategory } from '@/lib/categories';
 import { trackEvent } from '@/lib/analytics';
 import { MarketplaceDisclaimer } from '@/components/MarketplaceDisclaimer';
+import { formatIsoDate, formatMad } from '@/lib/format';
 import { useSEO } from '@/lib/seo';
 import { BOOKING_TERMS_CONSENT_LABEL, BOOKING_TERMS_PATH, BOOKING_TERMS_VERSION, type BookingTermsLanguage } from '@shared/bookingTermsConsent';
 
@@ -181,13 +182,6 @@ function buildWhatsAppBookingMessage(details: WhatsAppBookingDetails): string {
   return lines.join('\n');
 }
 
-// Locale-aware money label: grouping and decimal separators follow the active
-// language while the currency unit itself comes from the translation table.
-function formatMoney(amount: number, locale: string, unit: string): string {
-  const safe = Number.isFinite(amount) ? amount : 0;
-  return `${new Intl.NumberFormat(locale).format(Math.round(safe))} ${unit}`;
-}
-
 // Guest (unauthenticated) visitors get an inquiry-only handoff: a short,
 // localized message with no server-side booking record. Interpolation is done
 // manually because t() has no placeholder engine.
@@ -316,7 +310,9 @@ export default function CheckoutPage() {
   const totals = isMonthlyBooking
     ? { subtotal: monthlySubtotal, addOnsTotal: monthlyAddOnsTotal, total: monthlySubtotal + monthlyAddOnsTotal }
     : dailyTotals;
-  const formatMAD = (amount: number) => formatMoney(amount, locale, t('madUnit'));
+  // One money string for the screen and for the WhatsApp message built from it:
+  // «1.250 درهم» in Arabic, "1.250 dh" in French, "1.250 MAD" in English.
+  const formatMAD = (amount: number) => formatMad(amount, language);
   const showTotalDisplay = formatMAD(totals.total);
   const termsCopy = CHECKOUT_TERMS_COPY[language] ?? CHECKOUT_TERMS_COPY.en;
   const listingTerms = listing as
@@ -362,8 +358,11 @@ export default function CheckoutPage() {
   const bookingMessageDetails: WhatsAppBookingDetails = {
     entityTitle: resTitle,
     entityLabel: isPropertyBooking ? t('checkoutEntityProperty') : t('checkoutEntityCar'),
-    startDate: bookingStart,
-    endDate: bookingEnd,
+    // The fields beside this message show dd/mm/yyyy; the message used to print
+    // the raw ISO string (2026-12-20), so the customer pasted a date that read
+    // like a different system. Same formatter as the page.
+    startDate: formatIsoDate(bookingStart, language),
+    endDate: formatIsoDate(bookingEnd, language),
     isMonthly: isMonthlyBooking,
     days,
     months,
@@ -394,7 +393,12 @@ export default function CheckoutPage() {
 
   // Guests send a lightweight inquiry (no documents, no booking record) in the
   // active locale, so the WhatsApp handoff still converts anonymous visitors.
-  const guestInquiryMessage = buildGuestInquiryMessage(t('checkoutGuestInquiryMessage'), resTitle, bookingStart, bookingEnd);
+  const guestInquiryMessage = buildGuestInquiryMessage(
+    t('checkoutGuestInquiryMessage'),
+    resTitle,
+    formatIsoDate(bookingStart, language),
+    formatIsoDate(bookingEnd, language),
+  );
   const guestWhatsappUrl = buildContactWhatsAppUrl(agencyPhone, guestInquiryMessage);
 
   // KYC gate — mirrors the server-side enforcement in bookings.create:
@@ -456,9 +460,9 @@ export default function CheckoutPage() {
       ));
       return;
     }
-    // No identity gate on the request itself: the customer sends the request
-    // with the licence and the ID attached and completes verification in person
-    // at the agency. KYC is still enforced by the server on the payment path.
+    // No identity gate anywhere: the request carries the dates and the customer's
+    // details, the agency checks the licence and the CIN in person at handover, and
+    // the payment procedure refuses outright because the platform takes no payment.
     const handoffUrl = isGuest ? guestWhatsappUrl : whatsappUrl;
     // No published agency number: a guest has nothing to send the request to,
     // so they are routed to the account flow by the auth gate above. A
@@ -519,6 +523,8 @@ export default function CheckoutPage() {
       // The request is recorded. The WhatsApp handoff is now the customer's own
       // second step, and its message carries the booking reference so the agency
       // can match the message to the request in its dashboard.
+      // Same details, same formatters: the message the customer sends carries
+      // the dates and the amount exactly as the page showed them.
       const referenceMessage = buildWhatsAppBookingMessage({
         ...bookingMessageDetails,
         bookingReference: `#${result.bookingId}`,

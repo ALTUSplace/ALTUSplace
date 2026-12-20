@@ -1,4 +1,15 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { trpc } from "@/lib/trpc";
 import { getDirectionForLanguage, getLocaleForLanguage, useLanguage } from "@/contexts/LanguageContext";
 import { AGENCY_BOOKINGS_COPY } from "@/lib/agencyBookingsCopy";
@@ -23,8 +34,13 @@ export default function AgencyBookingsPanel() {
   const locale = getLocaleForLanguage(language);
   const list = trpc.bookings.agencyList.useQuery(undefined, { refetchInterval: 30_000 });
   const answer = trpc.bookings.agencyAnswer.useMutation({
-    onSuccess: () => {
+    onSuccess: (data, variables) => {
       void list.refetch();
+      // The server says what happened to the email in the same answer. Accepting
+      // and declining both send one, and both used to drop that answer: a refused
+      // send looked exactly like a delivered one on this screen.
+      if (data?.email && data.email.status === "failed") toast.warning(copy.answerEmailFailed);
+      else toast.success(variables.status === "Confirmed" ? copy.acceptDone : copy.declineDone);
     },
     onError: (error) => {
       toast.error(error.message);
@@ -34,16 +50,36 @@ export default function AgencyBookingsPanel() {
   // (`shared/bookingCancellation.ts`); only the screen is different, because a
   // self-registered agency never sees that table.
   const cancel = trpc.bookings.cancelByPartner.useMutation({
-    onSuccess: () => {
-      toast.success(copy.cancelDone);
+    onSuccess: (data) => {
+      // The cancellation can succeed while the email to the renter does not.
+      // The server says so in the same answer; the screen used to drop it.
+      if (data?.email && data.email.status === "failed") toast.warning(copy.cancelEmailFailed);
+      else toast.success(copy.cancelDone);
       void list.refetch();
     },
     onError: (error) => {
       toast.error(error.message || copy.cancelRefused);
     },
   });
+  // A dialog in the panel, not `window.confirm`: the native confirm is dismissed
+  // without a word in embedded browsers and by any browser told to stop showing
+  // dialogs, which left the button looking dead.
+  const [cancelTarget, setCancelTarget] = useState<number | null>(null);
+  // Accepting is a commitment: it blocks the dates and tells the renter. It used
+  // to be one click with no dialog and no amount on screen, so an agency could
+  // commit a customer to a rental without ever seeing what it was committing to.
+  // The dialog states the dates, the vehicle and the total the customer pays.
+  const [acceptTarget, setAcceptTarget] = useState<number | null>(null);
 
   const rows = list.data ?? [];
+  // Which case the confirm is about: a started rental is a no-show, not an
+  // agency cancellation, and the two read differently to the customer.
+  const cancelRow = cancelTarget === null ? null : rows.find((row) => row.id === cancelTarget) ?? null;
+  const noShowTarget = cancelRow
+    ? canCancelBooking({ status: cancelRow.status, startDate: cancelRow.startDate }, "partner").allowed &&
+      canCancelBooking({ status: cancelRow.status, startDate: cancelRow.startDate }, "partner").reason === "no_show"
+    : false;
+  const acceptRow = acceptTarget === null ? null : rows.find((row) => row.id === acceptTarget) ?? null;
   const pending = rows.filter((row) => row.status === "Pending");
 
   const statusLabel = (status: string) =>
@@ -133,22 +169,24 @@ export default function AgencyBookingsPanel() {
                 </div>
               </dl>
 
-              {row.status === "Confirmed" &&
-                canCancelBooking({ status: row.status, startDate: row.startDate }, "partner")
-                  .allowed && (
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="min-h-[44px] font-bold"
-                    disabled={cancel.isPending}
-                    onClick={() => {
-                      if (!window.confirm(copy.cancelConfirm)) return;
-                      cancel.mutate({ bookingId: row.id });
-                    }}
-                  >
-                    {cancel.isPending ? copy.cancelling : copy.cancelBooking}
-                  </Button>
+              {row.status === "Confirmed" && (
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  {(() => {
+                    const decision = canCancelBooking({ status: row.status, startDate: row.startDate }, "partner");
+                    return decision.allowed ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-[44px] font-bold"
+                      disabled={cancel.isPending}
+                      onClick={() => setCancelTarget(row.id)}
+                    >
+                      {cancel.isPending ? copy.cancelling : decision.reason === "no_show" ? copy.cancelNoShow : copy.cancelBooking}
+                    </Button>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">{copy.cancelClosed}</p>
+                  );
+                  })()}
                 </div>
               )}
 
@@ -158,7 +196,7 @@ export default function AgencyBookingsPanel() {
                     type="button"
                     className="min-h-[44px] font-bold"
                     disabled={answer.isPending}
-                    onClick={() => answer.mutate({ bookingId: row.id, status: "Confirmed" })}
+                    onClick={() => setAcceptTarget(row.id)}
                   >
                     {answer.isPending ? copy.accepting : copy.accept}
                   </Button>
@@ -180,6 +218,71 @@ export default function AgencyBookingsPanel() {
 
       {rows.length > 0 && pending.length === 0 && (
         <p className="text-xs text-muted-foreground">{copy.emptyHint}</p>
+      )}
+
+      {acceptRow && (
+        <AlertDialog open onOpenChange={(open) => { if (!open) setAcceptTarget(null); }}>
+          <AlertDialogContent dir={direction}>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{copy.acceptDialogTitle}</AlertDialogTitle>
+              <AlertDialogDescription>{copy.acceptDialogLead}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <dl className="grid grid-cols-1 gap-3 rounded-2xl border bg-muted/40 p-4 text-sm sm:grid-cols-3">
+              <div>
+                <dt className="text-xs text-muted-foreground">{copy.dates}</dt>
+                <dd className="font-semibold">{day(acceptRow.startDate)} — {day(acceptRow.endDate)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">{copy.listing}</dt>
+                <dd className="font-semibold">{acceptRow.listingTitle}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">{copy.total}</dt>
+                <dd className="font-semibold">{money(acceptRow.totalPrice)}</dd>
+              </div>
+            </dl>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{copy.acceptDialogBack}</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => {
+                  const bookingId = acceptRow.id;
+                  setAcceptTarget(null);
+                  answer.mutate({ bookingId, status: "Confirmed" });
+                }}
+              >
+                {copy.acceptDialogConfirm}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+
+      {cancelTarget !== null && (
+        <AlertDialog open onOpenChange={(open) => { if (!open) setCancelTarget(null); }}>
+          <AlertDialogContent dir={direction}>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{copy.cancelDialogTitle}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {noShowTarget ? copy.cancelNoShowLead : copy.cancelConfirm}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{copy.cancelDialogBack}</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => {
+                  const bookingId = cancelTarget;
+                  // A started rental is closed as a no-show, and the server refuses
+                  // the cancellation unless it is named as one.
+                  const reason = noShowTarget ? "no_show" as const : "agency" as const;
+                  setCancelTarget(null);
+                  if (bookingId !== null) cancel.mutate({ bookingId, reason });
+                }}
+              >
+                {copy.cancelDialogConfirm}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       )}
     </section>
   );

@@ -18,7 +18,7 @@ import { useFavorites } from "@/hooks/useFavorites";
 import { ListingCard } from "@/components/ui/ListingCard";
 import { renderJsonLd, useSEO, BASE_URL } from "@/lib/seo";
 import { isPropertyCategory } from "@/lib/categories";
-import { POPULAR_MOROCCO_CITIES, cityLabelFr, slugForCity } from "@/data/moroccoCities";
+import { POPULAR_MOROCCO_CITIES, cityFromSlug, cityLabelFr, slugForCity } from "@/data/moroccoCities";
 import { propertiesForRentCopy } from "@/lib/propertiesForRentCopy";
 
 const PATH = "/properties/for-rent";
@@ -43,19 +43,27 @@ type Copy = {
  * stays in the body and the <h1> keeps the apartment query intact.
  */
 
-export default function PropertiesForRent() {
+export default function PropertiesForRent({ citySlug }: { citySlug?: string } = {}) {
   const { language } = useLanguage();
   const favorites = useFavorites();
   const copy = propertiesForRentCopy(language);
   const isArabic = language === "ar";
+  // A city view (`/properties/for-rent/<city>`) is the same hub limited to one
+  // city, with its own title and canonical. Without it a property visitor who
+  // follows a city lands on the car page, the only city URL the site had.
+  const cityName = citySlug ? cityFromSlug(citySlug) : null;
+  const cityPath = citySlug ? `${PATH}/${citySlug}` : PATH;
 
   const { data: allListings = [], isLoading, isError } = trpc.listings.list.useQuery();
 
   // isPropertyCategory (not !isCarCategory) so an unrecognized category is
   // treated as a stay rather than silently leaking cars onto this hub.
   const properties = useMemo(
-    () => allListings.filter((item) => isPropertyCategory(item.category)),
-    [allListings],
+    () =>
+      allListings.filter(
+        (item) => isPropertyCategory(item.category) && (!cityName || item.city === cityName),
+      ),
+    [allListings, cityName],
   );
 
   const byCity = useMemo(() => {
@@ -72,11 +80,32 @@ export default function PropertiesForRent() {
     return Array.from(groups.entries()).sort((a, b) => b[1].length - a[1].length);
   }, [properties]);
 
+  const cityTitle = cityName
+    ? isArabic
+      ? `شقق للكراء في ${cityName}: أسعار شهرية وحجز آمن | ALTUSplace`
+      : language === "fr"
+        ? `Appartements à louer à ${cityLabelFr(cityName)} : loyers clairs | ALTUSplace`
+        : `Apartments for rent in ${cityName}: clear monthly rent | ALTUSplace`
+    : copy.title;
+  const cityDescription = cityName
+    ? isArabic
+      ? `شقق وفلل ومكاتب للكراء الشهري في ${cityName}: المساحة، عدد الغرف، السعر الشهري، والصور، مع وكالات محلية والدفع مباشرة مع الوكالة.`
+      : language === "fr"
+        ? `Appartements meublés, villas et bureaux à louer à ${cityLabelFr(cityName)} : loyer mensuel, surface et photos, avec des agences locales ; le paiement se fait auprès de l'agence.`
+        : `Furnished apartments, villas and offices for rent in ${cityName}: monthly rent, size and photos, with local agencies; you pay the agency directly.`
+    : copy.description;
   useSEO({
-    title: copy.title,
-    description: copy.description,
-    path: PATH,
+    title: cityTitle,
+    description: cityDescription,
+    path: cityPath,
+    canonicalPath: cityPath,
     language,
+    // A city with no live property stays out of the index, the same rule the
+    // prerenderer applies to it.
+    robots:
+      cityName && properties.length === 0 && !isLoading
+        ? "noindex, follow"
+        : "index, follow, max-image-preview:large",
   });
 
   useEffect(() => {
@@ -114,8 +143,24 @@ export default function PropertiesForRent() {
             <Building2 className="h-5 w-5" aria-hidden="true" />
             <span>ALTUSplace Morocco</span>
           </div>
-          <h1 className="max-w-3xl text-3xl font-black leading-tight md:text-5xl">
-            {copy.h1}
+          {/* The colour is set on the heading itself, not inherited from the
+              section. The unlayered `h1..h6 { color: var(--ink-primary) }` rule in
+              index.css declares a colour on the element, and a declared colour
+              always beats an inherited one, so `text-white` on the section never
+              reached this heading: it rendered rgb(26,26,26) on the card's
+              rgb(28,28,30), about 1:1, in all three languages. /locations sets
+              the same inline value for the same reason. */}
+          <h1
+            className="max-w-3xl text-3xl font-black leading-tight md:text-5xl"
+            style={{ color: "var(--brand-panel-ink)" }}
+          >
+            {cityName
+              ? isArabic
+                ? `شقق وفلل للكراء في ${cityName}`
+                : language === "fr"
+                  ? `Appartements et villas à louer à ${cityLabelFr(cityName)}`
+                  : `Apartments and villas for rent in ${cityName}`
+              : copy.h1}
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-8 text-slate-200">{copy.intro}</p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -162,7 +207,7 @@ export default function PropertiesForRent() {
               return (
                 <li key={city}>
                   <Link
-                    href={`/search?type=property&city=${encodeURIComponent(city)}`}
+                    href={`${PATH}/${slug}`}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-border-default bg-bg-surface px-3 py-2 font-semibold text-ink-primary transition-colors hover:border-accent-clay hover:text-accent-clay"
                   >
                     <MapPin className="h-3.5 w-3.5 text-accent-clay" aria-hidden="true" />
@@ -229,7 +274,7 @@ export default function PropertiesForRent() {
                     {byCity.slice(0, 12).map(([city, items]) => (
                       <li key={city}>
                         <Link
-                          href={`/search?type=property&city=${encodeURIComponent(city)}`}
+                          href={`${PATH}/${slugForCity(city)}`}
                           className="font-semibold text-ink-primary underline decoration-accent-clay/40 underline-offset-4 hover:text-accent-clay"
                         >
                           {isArabic ? city : cityLabelFr(city)} ({items.length})

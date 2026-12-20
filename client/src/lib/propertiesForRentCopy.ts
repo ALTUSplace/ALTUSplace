@@ -9,6 +9,7 @@
  * page, which is the shape that lets the page and the prerender drift.
  */
 import type { Language } from "@/contexts/LanguageContext";
+import { SITE_ROUTE_COPY } from "@shared/siteRouteCopy";
 
 export type PropertiesForRentCopy = {
   h1: string;
@@ -28,11 +29,9 @@ export type PropertiesForRentCopy = {
 export const PROPERTIES_FOR_RENT_COPY: Record<Language, PropertiesForRentCopy> = {
   ar: {
     h1: "شقق للكراء في المغرب",
-    title: "شقق للكراء في المغرب: أسعار واضحة وحجز آمن | ALTUSplace",
-    description:
-      "اكتشف شقق للكراء في المغرب: شقق مؤثثة وفلل ومكاتب للكراء الشهري في الدار البيضاء ومراكش وأغادير، مع وكالات محلية ودفع آمن عبر ALTUSplace.",
+    ...SITE_ROUTE_COPY.propertiesForRent.ar,
     intro:
-      "قارن شقق للكراء في جميع مدن المغرب من منصة واحدة. كل إعلان يعرض السعر الشهري والمساحة وعدد الغرف والصور، والحجز يتم عبر دفع آمن بضمان المنصة.",
+      "قارن شقق للكراء في جميع مدن المغرب من منصة واحدة. كل إعلان يعرض السعر الشهري والمساحة وعدد الغرف والصور، والدفع يتم مباشرة مع الوكالة.",
     citiesTitle: "شقق للكراء حسب المدينة",
     listingsTitle: "أحدث الشقق للعقد",
     typesTitle: "أنواع العقارات المتوفرة للكراء",
@@ -44,9 +43,7 @@ export const PROPERTIES_FOR_RENT_COPY: Record<Language, PropertiesForRentCopy> =
   },
   fr: {
     h1: "Appartements à louer au Maroc",
-    title: "Appartements à louer au Maroc : prix clairs et réservation sûre | ALTUSplace",
-    description:
-      "Trouvez des appartements à louer au Maroc : appartements meublés, villas et bureaux à louer au Casablanca, Marrakech et Agadir, avec réservation sécurisée via ALTUSplace.",
+    ...SITE_ROUTE_COPY.propertiesForRent.fr,
     intro:
       "Comparez les appartements à louer dans toutes les villes du Maroc depuis une seule plateforme. Chaque annonce affiche le prix mensuel, la surface et le nombre de chambres.",
     citiesTitle: "Appartements à louer par ville",
@@ -60,11 +57,9 @@ export const PROPERTIES_FOR_RENT_COPY: Record<Language, PropertiesForRentCopy> =
   },
   en: {
     h1: "Apartments for rent in Morocco",
-    title: "Apartments for rent in Morocco: clear pricing and safe booking | ALTUSplace",
-    description:
-      "Find apartments for rent in Morocco: furnished apartments, villas and offices for rent in Casablanca, Marrakech and Agadir, with safe booking through ALTUSplace.",
+    ...SITE_ROUTE_COPY.propertiesForRent.en,
     intro:
-      "Compare apartments for rent across every Moroccan city on one platform. Each listing shows the monthly price, floor area and room count, and booking runs through safe platform-guarded payment.",
+      "Compare apartments for rent across every Moroccan city on one platform. Each listing shows the monthly price, floor area and room count; you pay the agency directly.",
     citiesTitle: "Apartments for rent by city",
     listingsTitle: "Latest apartments available",
     typesTitle: "Property types available to rent",

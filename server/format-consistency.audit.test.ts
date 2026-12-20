@@ -82,13 +82,17 @@ describe("money and dates are formatted per language", () => {
     }
   });
 
-  it("echoes the property page's chosen dates in the page's language", () => {
+  it("types the property page's dates in the site's own dd/mm/yyyy field", () => {
     // The defect was two listing types disagreeing about the date order on screen
-    // in the same language. The echo is what makes the property page speak for
-    // itself; without it the only date on screen is the browser's.
+    // in the same language. The echo used to be the only thing keeping the page
+    // from speaking in the browser's order; since 2026-12-19 the field itself is
+    // the site's dd/mm/yyyy input, which renders the same order in every browser,
+    // so the echo is gone and the mechanism is what the test checks.
     const source = read("client/src/pages/PropertyDetailWithVideo.tsx");
-    expect(source).toContain("formatIsoDate(startDate, language)");
-    expect(source).toContain("formatIsoDate(endDate, language)");
+    expect(source).toContain("DateInputDMY");
+    expect((source.match(/<DateInputDMY/g) ?? []).length).toBe(2);
+    expect(source).not.toContain('type="date"');
+    expect(source).not.toContain("formatIsoDate");
   });
   it("passes the page language to every price formatter in client code", () => {
     // The check above only caught a page calling `toLocaleString("en-US")`

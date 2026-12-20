@@ -13,11 +13,15 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { LeadCaptureCard } from '@/components/ui/LeadCaptureCard';
 import { useFavorites } from '@/hooks/useFavorites';
 import { SearchBar } from '@/components/SearchBar';
+import HomeE1 from '@/pages/HomeE1';
+import HomeE2 from '@/pages/HomeE2';
+import HomeE3 from '@/pages/HomeE3';
 import { isCarCategory, isPropertyCategory } from '@/lib/categories';
 import { resolveCitySlug, cityLabel } from '@/data/moroccoCities';
 import { localizedTitle, originalLanguageProps } from '@/lib/i18n/listingContent';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useSEO } from '@/lib/seo';
+import { SITE_ROUTE_COPY } from '@shared/siteRouteCopy';
 import { filterMarketplaceListings } from '@/lib/listingFilters';
 import { toListingItem } from '@/lib/listingMappers';
 import { hasValidPrice } from '@/lib/pricing';
@@ -25,20 +29,16 @@ import { hasValidPrice } from '@/lib/pricing';
 /**
  * Hero surface.
  *
- * Editorial split layout: a warm paper canvas carries an oversized Playfair
- * headline on the start side, while a single arched photograph sits on the end
- * side and its lower edge is overlapped by the frosted-glass search card. Ink
- * and glass colours come from the `--hero-*` tokens, so contrast is guaranteed
- * in both themes rather than by a photo + overlay pair.
+ * A flat field, a headline and the search: no photograph on the first screen.
+ * Kamal asked for this on 20 December with Booking.com's home page beside it -
+ * their first screen is a plain colour with the search on it, and ours opened
+ * with a hero image. The image column is gone rather than hidden, so there is no
+ * empty frame where it was and the search card no longer needs to be pulled up
+ * over a photo's lower edge to justify its blur.
+ *
+ * Ink and glass colours still come from the `--hero-*` tokens, so contrast holds
+ * in both themes without a photo + overlay pair.
  */
-
-/**
- * The one photograph the hero renders. Unsplash is already preconnected in
- * `client/index.html`, and `OptimizedImage` adds the responsive srcset +
- * `fetchpriority="high"` needed to keep it the LCP element.
- */
-const HERO_IMAGE =
-  'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&q=80&w=1400';
 
 /** Photographic category rail. Each card deep-links into the search results. */
 const HERO_CATEGORIES = [
@@ -85,23 +85,14 @@ function isoDaysFromNow(days: number): string {
   return `${y}-${m}-${day}`;
 }
 
-/** Route metadata per language — English used to inherit the Arabic title. */
-const HOME_SEO: Record<'ar' | 'fr' | 'en', { title: string; description: string }> = {
-  ar: {
-    title: 'كراء السيارات والعقارات في المغرب',
-    description: 'قارن عروض كراء السيارات والعقارات في المغرب. ALTUSplace وسيط، والدفع مباشرة للوكالة.',
-  },
-  fr: {
-    title: 'Location de voitures et de biens au Maroc',
-    description:
-      'ALTUSplace vous met en relation avec des agences de location au Maroc. Comparez les offres et payez directement auprès de l’agence.',
-  },
-  en: {
-    title: 'Car and property rental in Morocco',
-    description:
-      'Compare car and property rentals in Morocco. ALTUSplace connects you with agencies; you pay the agency directly.',
-  },
-};
+/**
+ * Route metadata per language, from the one module the crawler reads too.
+ *
+ * These three strings used to be written here and again in the build-time
+ * prerenderer, which is how the home page came to serve a crawler a sentence the
+ * browser never showed. English used to inherit the Arabic title as well.
+ */
+const HOME_SEO = SITE_ROUTE_COPY.home;
 
 /**
  * The hot-deals strip draws its own image rather than using ListingCard, and it
@@ -169,6 +160,32 @@ export default function Home() {
     .slice(0, 4);
 
   // The rail carries slugs; a listing carries the canonical Arabic city name.
+  /**
+   * Headline size at xl, per language. Arabic holds 3.8rem: its headline is the
+   * shortest and three lines keep the search card on the first screen. French
+   * and English run much longer at the same size and pushed the card 51-115px
+   * below a 1280x900 fold, so each gets the largest size that keeps the card
+   * on screen - measured, not guessed: English 3.4rem (card ends at 895 of
+   * 900), French 2.6rem (885). Arabic is unchanged at 3.8rem (829).
+   */
+  const heroHeadlineXlSize =
+    language === "ar" ? "xl:text-[3.8rem]" : language === "fr" ? "xl:text-[2.6rem]" : "xl:text-[3.4rem]";
+
+  /**
+   * Headline size below `sm`, per language. French gets one step down: the
+   * phrase «sur une seule plateforme» is glued with no-break spaces so it can
+   * never strand a preposition at a line end, and as one unbreakable run it is
+   * 420px wide at 2.4rem — wider than a 390px phone's 350px column, which
+   * clipped the word at the right edge (the auditor caught it on the live
+   * bundle). At 1.9rem the same run measures 332px and clears the column by
+   * 18px with the copy untouched. Below 380px even 1.9rem is too wide (333px
+   * of run in a 335px column at 375), so French takes one more step to 1.5rem
+   * rather than leaning on `break-words` to split «plateforme» mid-word.
+   * Arabic and English have no such run and keep 2.4rem.
+   */
+  const heroHeadlineMobileSize =
+    language === "fr" ? "text-[1.9rem] max-[379px]:text-[1.5rem]" : "text-[2.4rem]";
+
   const cityRailLabel = (slug: string) => cityLabel(resolveCitySlug(slug), language);
 
   const dealHref = (item: (typeof tomorrowListings)[number]) => {
@@ -177,6 +194,14 @@ export default function Home() {
       : `/property/${item.id}`;
     return `${base}?startDate=${dealStart}&endDate=${dealEnd}`;
   };
+
+  // Three Direction E studies live behind `?hero=e1|e2|e3` until one is chosen.
+  if (typeof window !== 'undefined') {
+    const hero = new URLSearchParams(window.location.search).get('hero');
+    if (hero === 'e1' || hero === 'e') return <HomeE1 />;
+    if (hero === 'e2') return <HomeE2 />;
+    if (hero === 'e3') return <HomeE3 />;
+  }
 
   return (
     <div className="min-h-screen bg-bg-base text-ink-primary flex flex-col" dir={direction}>
@@ -200,7 +225,12 @@ export default function Home() {
           className="pointer-events-none absolute -start-40 top-1/3 -z-10 h-[26rem] w-[26rem] rounded-full bg-primary/[0.06] blur-3xl"
         />
 
-        <div className="container relative mx-auto max-w-7xl px-5 pb-16 pt-24 md:pt-28 lg:pb-20 lg:pt-32">
+        {/* The field starts higher than it used to: with no photograph the hero
+            was still sized for one, and at 1280x900 the search fields fell below
+            the fold - a visitor landed on a headline with the search cut off at
+            the bottom edge. Trimming the top padding is what puts them on the
+            first screen. */}
+        <div className="container relative mx-auto max-w-7xl px-5 pb-16 pt-10 md:pt-12 lg:pb-16 lg:pt-10">
 
           {/* Masthead rule — the editorial "issue" line above the fold. */}
           {/* The masthead stacks on a phone: side by side, the wide letter
@@ -213,25 +243,28 @@ export default function Home() {
             </span>
           </div>
 
-          <div className="mt-10 grid grid-cols-1 items-center gap-12 lg:mt-14 lg:grid-cols-12 lg:gap-10 xl:gap-14">
+          <div className="mt-8 lg:mt-10">
 
-            {/* Text column — oversized Playfair headline, offset rule, CTAs. */}
-            <div className="lg:col-span-6 xl:col-span-6">
+            {/* Text column, centred on the field the way Booking's first screen
+                is: the headline keeps its own measure, and the rule, the buttons
+                and the trust line centre with it so the block reads as one
+                column rather than as text stranded on the start side. */}
+            <div className="mx-auto max-w-3xl text-center">
               <h1
                 id="hero-heading"
-                className="animate-hero-rise max-w-[16ch] font-serif text-[2.6rem] leading-[1.05] tracking-[-0.015em] text-ink-primary sm:text-5xl md:text-6xl lg:text-[4rem] xl:text-[4.6rem]"
+                className={`animate-hero-rise max-w-[20ch] break-words text-balance font-serif ${heroHeadlineMobileSize} leading-[1.05] tracking-[-0.015em] text-ink-primary sm:text-5xl md:text-6xl lg:text-[3.4rem] ${heroHeadlineXlSize}`}
               >
                 {t('heroHeadline')}
               </h1>
 
-              <div className="animate-hero-rise stagger-1 mt-7 flex items-start gap-4">
+              <div className="animate-hero-rise stagger-1 mt-6 flex items-start justify-center gap-4">
                 <span aria-hidden="true" className="mt-3 h-px w-12 shrink-0 bg-accent-warm" />
-                <p className="max-w-md text-base leading-relaxed text-ink-secondary md:text-lg">
+                <p className="max-w-lg text-base leading-relaxed text-ink-secondary md:text-lg">
                   {t('heroDescription')}
                 </p>
               </div>
 
-              <div className="animate-hero-rise stagger-2 mt-9 flex flex-wrap items-center gap-3 sm:gap-4">
+              <div className="animate-hero-rise stagger-2 mt-7 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
                 <Button size="lg" onClick={() => setLocation('/search')} className="b2-press">
                   <Search aria-hidden="true" />
                   <span>{t('heroSearchCta')}</span>
@@ -248,7 +281,7 @@ export default function Home() {
               </div>
 
               {/* Trust signals — quiet editorial footnotes under the CTAs. */}
-              <ul className="animate-hero-rise stagger-3 mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-bold text-ink-secondary">
+              <ul className="animate-hero-rise stagger-3 mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-bold text-ink-secondary">
                 {[t('verified_partners'), t('secure_payment'), t('real_reviews')].map((label) => (
                   <li key={label} className="inline-flex items-center gap-1.5">
                     <CheckCircle2 className="h-3.5 w-3.5 text-accent-warm" aria-hidden="true" />
@@ -257,46 +290,12 @@ export default function Home() {
                 ))}
               </ul>
             </div>
-
-            {/* Image column — one photograph with an asymmetric curve on its
-                inline-start corner, framed by an offset printer's rule. */}
-            <div className="lg:col-span-6 xl:col-span-6">
-              <figure className="animate-hero-image group relative mx-auto w-full max-w-[32rem] lg:me-[-1.5rem] lg:ms-auto xl:me-[-2.5rem]">
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -inset-y-4 -start-4 -end-2 rounded-ss-[8rem] rounded-se-[2.5rem] rounded-es-[2.5rem] rounded-ee-[2.5rem] border border-accent-warm/45 md:rounded-ss-[11rem]"
-                />
-                <div className="relative overflow-hidden rounded-ss-[6rem] rounded-se-[2rem] rounded-es-[2rem] rounded-ee-[2rem] border border-border-subtle bg-bg-surface shadow-[0_50px_100px_-48px_rgba(10,25,47,0.55)] md:rounded-ss-[9rem] dark:shadow-[0_50px_100px_-48px_rgba(0,0,0,0.8)]">
-                  <div className="relative aspect-[4/5] w-full overflow-hidden sm:aspect-[5/6]">
-                    <OptimizedImage
-                      src={HERO_IMAGE}
-                      alt={t('heroImageAlt')}
-                      priority
-                      sizes="(max-width: 1023px) 92vw, 44vw"
-                      className="h-full w-full object-cover transition-transform duration-[1400ms] ease-[var(--ease-smooth)] group-hover:scale-[1.06] motion-reduce:transition-none"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="absolute inset-0 bg-gradient-to-t from-[#0A192F]/60 via-transparent to-transparent"
-                    />
-                    {/* Centred on the top edge: at `start-5 top-5` the badge
-                        sat inside the 6rem arch of the frame's start-start
-                        corner, which cut its start side off. */}
-                    <span className="absolute start-1/2 top-5 inline-flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-white/20 bg-[#0A192F]/55 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.22em] text-white backdrop-blur-md">
-                      <Award className="h-3.5 w-3.5" aria-hidden="true" />
-                      ALTUS SELECT
-                    </span>
-                  </div>
-                </div>
-              </figure>
-            </div>
           </div>
 
-          {/* Frosted-glass search card. Pulled up over the photograph's lower
-              edge on desktop so the blur has something real to refract. The
-              offset clears the tab strip above the card (46px) plus its 16px
-              gap, leaving ~33px of glass actually over the photo. */}
-          <div className="relative z-10 mt-10 lg:-mt-24">
+          {/* The search card, on the plain field. It used to be pulled up over
+              the photograph's lower edge so the blur had something to refract;
+              with the photograph gone the card sits in its own space. */}
+          <div className="relative z-10 mx-auto mt-6 max-w-4xl">
             <SearchBar variant="heroOverlay" />
           </div>
 
@@ -446,14 +445,14 @@ export default function Home() {
 
         {/* Asymmetric bento: full-width fleet panel */}
         <div className="grid grid-cols-1 gap-5">
-          <Link href="/search?type=car" className="md:col-span-3 group relative flex flex-col justify-between overflow-hidden bg-ink-primary dark:bg-[#1C1C1E] text-white p-6 md:p-9 rounded-lg shadow-lg min-h-[26rem]">
+          <Link href="/search?type=car" className="md:col-span-3 group relative flex flex-col justify-between overflow-hidden bg-ink-primary on-inverse p-6 md:p-9 rounded-lg shadow-lg min-h-[26rem]">
             <div className="absolute -right-16 -top-16 h-56 w-56 rotate-12 corner-cut-sm bg-accent-clay/15" aria-hidden="true" />
             <div className="relative z-10 space-y-5 max-w-lg">
               <div className="w-12 h-12 corner-cut-sm bg-accent-clay flex items-center justify-center text-[var(--primary-ink)] shadow-[var(--shadow-clay)]">
                 <Car className="w-6 h-6" />
               </div>
               <h3 className="text-2xl md:text-3xl font-bold leading-tight">{t('bentoFleetTitle')}</h3>
-              <p className="text-white/70 text-sm leading-relaxed">{t('bentoFleetDescription')}</p>
+              <p className="on-inverse-muted text-sm leading-relaxed">{t('bentoFleetDescription')}</p>
               <span className="b2-press corner-cut-sm inline-flex items-center gap-2 rounded-sm bg-accent-clay px-5 py-2.5 text-xs font-extrabold text-[var(--primary-ink)] transition-colors group-hover:bg-accent-clay-hover shadow-[var(--shadow-clay)]">
                 {t('browseCarsAvailable')}
                 {/* "forward" affordance: the glyph has to point the way the reader
@@ -619,11 +618,11 @@ export default function Home() {
       <FAQSection />
 
       {/* Trust & Features Banner */}
-      <section className="py-12 md:py-16 bg-ink-primary dark:bg-[#1C1C1E] text-white">
+      <section className="py-12 md:py-16 bg-ink-primary on-inverse">
         <div className="container mx-auto max-w-6xl px-4">
           <div className="mb-8 text-center md:mb-12">
-            <span className="section-index justify-center text-white/60">ALTUSplace</span>
-            <h2 className="mt-3 text-2xl font-bold text-white md:text-3xl">{t('trustSectionTitle')}</h2>
+            <span className="section-index justify-center on-inverse-muted">ALTUSplace</span>
+            <h2 className="mt-3 text-2xl font-bold text-bg-base md:text-3xl">{t('trustSectionTitle')}</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-10">
             <div className="flex flex-col items-center text-center space-y-3">
@@ -631,21 +630,21 @@ export default function Home() {
                 <ShieldCheck className="w-7 h-7" />
               </div>
               <h3 className="font-bold text-base md:text-lg">{t('trustTitle1')}</h3>
-              <p className="text-xs text-white/70 max-w-xs leading-relaxed">{t('trustDesc1')}</p>
+              <p className="text-xs on-inverse-muted max-w-xs leading-relaxed">{t('trustDesc1')}</p>
             </div>
-            <div className="flex flex-col items-center text-center space-y-3 md:border-s md:border-e md:border-white/10">
+            <div className="flex flex-col items-center text-center space-y-3 md:border-s md:border-e md:on-inverse-hairline">
               <div className="w-13 h-13 p-3 corner-cut-sm bg-accent-clay flex items-center justify-center text-[var(--primary-ink)] shadow-[var(--shadow-clay)]">
                 <Award className="w-7 h-7" />
               </div>
               <h3 className="font-bold text-base md:text-lg">{t('trustTitle2')}</h3>
-              <p className="text-xs text-white/70 max-w-xs leading-relaxed">{t('trustDesc2')}</p>
+              <p className="text-xs on-inverse-muted max-w-xs leading-relaxed">{t('trustDesc2')}</p>
             </div>
             <div className="flex flex-col items-center text-center space-y-3">
               <div className="w-13 h-13 p-3 corner-cut-sm bg-accent-clay flex items-center justify-center text-[var(--primary-ink)] shadow-[var(--shadow-clay)]">
                 <Clock className="w-7 h-7" />
               </div>
               <h3 className="font-bold text-base md:text-lg">{t('trustTitle3')}</h3>
-              <p className="text-xs text-white/70 max-w-xs leading-relaxed">{t('trustDesc3')}</p>
+              <p className="text-xs on-inverse-muted max-w-xs leading-relaxed">{t('trustDesc3')}</p>
             </div>
           </div>
         </div>

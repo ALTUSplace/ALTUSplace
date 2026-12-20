@@ -29,6 +29,14 @@ export const CITIES_SITEMAP_PATH = "/sitemap-cities.xml";
  */
 export const LISTINGS_SITEMAP_PATH = "/api/sitemap-listings.xml";
 export const COMPANIES_SITEMAP_PATH = "/api/sitemap-companies.xml";
+/**
+ * Category landing pages whose indexability depends on inventory: `/search?type=car`
+ * answers index only while a car is live, and `/properties/for-rent/<city>` only
+ * while that city has a property. Both are built from the database, so they are
+ * listed only when they answer index at that moment — a sitemap entry pointing
+ * at a noindex page is worse than no entry.
+ */
+export const CATEGORIES_SITEMAP_PATH = "/api/sitemap-categories.xml";
 
 export type StaticPage = {
   path: string;
@@ -81,7 +89,6 @@ function buildRouteStaticPages(): StaticPage[] {
 /** Public, canonical, 200-status pages that are not city/entity pages. */
 export const STATIC_PAGES: ReadonlyArray<StaticPage> = [
   { path: "/", changefreq: "daily", priority: "1.0" },
-  { path: "/search", changefreq: "daily", priority: "0.9" },
   { path: "/properties/for-rent", changefreq: "weekly", priority: "0.8" },
   { path: "/locations", changefreq: "weekly", priority: "0.8" },
   ...buildRouteStaticPages(),

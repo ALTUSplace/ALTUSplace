@@ -50,6 +50,12 @@ regexes = [
   # the key text carries a little entropy. Scoped to the faq* namespace so no
   # other key-shaped literal is excused.
   '''faq(?:Category|Question|Answer)[A-Za-z0-9]*''',
+  # A migration filename in the additive-migration guard. generic-api-key reads
+  # the generated name "0010_youthful_professor_monster" as a high-entropy key
+  # because the filename above it contains the word "credentials". It is a
+  # drizzle-generated filename, and only this exact string is excused: a real
+  # key landing in that file is a different literal and is still caught.
+  '''0010_youthful_professor_monster\.sql''',
 ]
 
 # A finding is only a problem if it is not already committed. `stopwords` is

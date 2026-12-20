@@ -62,6 +62,7 @@ const CAR_DETAILS_COPY = {
     whatsapp: 'واتساب',
     facebook: 'فيسبوك',
     copyLink: 'نسخ الرابط',
+    copyLinkShort: 'نسخ',
     copied: 'تم النسخ',
     imageLabel: 'صورة',
     noPhoto: 'ما كاين حتى صورة لهاد الإعلان',
@@ -77,8 +78,8 @@ const CAR_DETAILS_COPY = {
     fullCoverage: 'تأمين شامل كل يوم',
     fullCoverageNote: (fee: number, unit: string) => `تغطية كاملة ${fee} ${unit}`,
     babySeat: 'كرسي أطفال',
-    addOnsNote: 'تُضاف الاختيارات تلقائياً إلى ملخص الدفع الآمن',
-    agencyNote: 'تفتح محادثة واتساب للاستفسار، بينما يتم تأكيد الحجز عبر صفحة الدفع الآمنة.',
+    addOnsNote: 'تُضاف الاختيارات تلقائياً إلى ملخص الحجز',
+    agencyNote: 'تفتح محادثة واتساب للاستفسار، بينما يتم تأكيد الحجز مباشرة مع الوكالة.',
     noContactNumber: 'ما كاينش رقم ديال الوكالة فهاد الإعلان.',
     demoContactNote: 'هاد الإعلان عرض تجريبي، والتواصل مع الوكالة ماشي خدام فيه.',
     termsTitle: 'شروط الكراء',
@@ -97,9 +98,13 @@ const CAR_DETAILS_COPY = {
     termsLicence: 'أقدمية رخصة السياقة',
     termsLicenceValue: (years: number) => (years === 1 ? 'عام واحد على الأقل' : `${years} سنين على الأقل`),
     termsCancellation: 'إلغاء الحجز',
-    termsCancellationFlexible: 'إلغاء مجاني حتى 48 ساعة قبل الاستلام',
-    termsCancellationModerate: 'إلغاء مجاني حتى 7 أيام قبل الاستلام',
-    termsCancellationStrict: 'الحجز غير قابل للإلغاء من بعد التأكيد',
+    // One line for all three tiers: the code enforces no tier. `canCancelBooking`
+    // looks at the booking's status and its start, never at the listing's
+    // cancellationPolicy, so a "strict" listing cancels exactly like a flexible
+    // one and a "48 hours" window does not exist. See shared/bookingCancellation.ts.
+    termsCancellationFlexible: 'الإلغاء ممكن حتى بداية الكراء',
+    termsCancellationModerate: 'الإلغاء ممكن حتى بداية الكراء',
+    termsCancellationStrict: 'الإلغاء ممكن حتى بداية الكراء',
     termsConfirmationInstant: 'تأكيد فوري — الحجز كيتأكد دغيا',
     termsConfirmationRequest: 'طلب حجز — الوكالة كتأكد قبل التسليم',
     termsNote: 'هاد الشروط كتلتزم بيها الوكالة اللي كتكري ليك. الدفع والضمان كيتمو مباشرة مع الوكالة: ALTUSplace مجانية للوكالات — 0 درهم، بلا كوميسيون وبلا اشتراك، وما كتحتافظش بالفلوس.',
@@ -115,9 +120,9 @@ const CAR_DETAILS_COPY = {
     seoDefaultTitle: 'Location de voitures et d’immeubles au Maroc',
     seoCarTitle: (name: string, city: string) => `${name} — location de voitures à ${city} | ALTUSplace`,
     seoDescriptionWithPrice: (name: string, city: string, price: string, unit: string) =>
-      `Louez ${name} à ${city} pour ${price} ${unit} sur ALTUSplace, avec paiement sécurisé et assurance complète.`,
+      `Louez ${name} à ${city} pour ${price} ${unit} sur ALTUSplace : comparez les offres et payez directement à l’agence.`,
     seoDescription: (name: string, city: string) =>
-      `Louez ${name} à ${city} sur ALTUSplace, avec paiement sécurisé et assurance complète.`,
+      `Louez ${name} à ${city} sur ALTUSplace : comparez les offres et payez directement à l’agence.`,
     seoDefaultDescription: 'Découvrez les offres de location de voitures et d’immeubles de partenaires locaux fiables au Maroc.',
     shareText: (name: string, city: string) => `Louez ${name} à ${city} sur ALTUSplace, la plateforme de référence !`,
     linkCopied: 'Lien de l’annonce copié avec succès',
@@ -131,6 +136,7 @@ const CAR_DETAILS_COPY = {
     whatsapp: 'WhatsApp',
     facebook: 'Facebook',
     copyLink: 'Copier le lien',
+    copyLinkShort: 'Copier',
     copied: 'Copié',
     imageLabel: 'Photo',
     noPhoto: 'Aucune photo pour cette annonce',
@@ -146,8 +152,8 @@ const CAR_DETAILS_COPY = {
     fullCoverage: 'Assurance tous risques par jour',
     fullCoverageNote: (fee: number, unit: string) => `Couverture complète ${fee} ${unit}`,
     babySeat: 'Siège bébé',
-    addOnsNote: 'Les options sélectionnées sont ajoutées automatiquement au récapitulatif du paiement sécurisé.',
-    agencyNote: 'WhatsApp ouvre une conversation pour vous renseigner ; la réservation est confirmée via la page de paiement sécurisée.',
+    addOnsNote: 'Les options sélectionnées sont ajoutées automatiquement au récapitulatif de la réservation.',
+    agencyNote: 'WhatsApp ouvre une conversation pour vous renseigner ; la réservation se confirme directement avec l’agence.',
     noContactNumber: "Aucun numéro d'agence n'est publié sur cette annonce.",
     demoContactNote: "Annonce de démonstration : le contact avec l'agence n'est pas actif.", 
     termsTitle: 'Conditions de location',
@@ -166,9 +172,10 @@ const CAR_DETAILS_COPY = {
     termsLicence: 'Ancienneté du permis',
     termsLicenceValue: (years: number) => (years === 1 ? '1 an minimum' : `${years} ans minimum`),
     termsCancellation: 'Annulation',
-    termsCancellationFlexible: 'Annulation gratuite jusqu’à 48 h avant la prise en charge',
-    termsCancellationModerate: 'Annulation gratuite jusqu’à 7 jours avant la prise en charge',
-    termsCancellationStrict: 'Non annulable après confirmation',
+    // Same line for all three tiers; no tier is enforced (shared/bookingCancellation.ts).
+    termsCancellationFlexible: 'Annulation possible jusqu’au début de la location',
+    termsCancellationModerate: 'Annulation possible jusqu’au début de la location',
+    termsCancellationStrict: 'Annulation possible jusqu’au début de la location',
     termsConfirmationInstant: 'Confirmation immédiate — la réservation est validée tout de suite',
     termsConfirmationRequest: 'Demande de réservation — l’agence confirme avant la remise',
     termsNote: 'Ces conditions sont celles de l’agence qui loue le véhicule. Le paiement et la caution se règlent directement avec elle : ALTUSplace est gratuit pour les agences — 0 MAD, aucune commission, aucun abonnement, et la plateforme ne détient pas l’argent.',
@@ -200,6 +207,7 @@ const CAR_DETAILS_COPY = {
     whatsapp: 'WhatsApp',
     facebook: 'Facebook',
     copyLink: 'Copy link',
+    copyLinkShort: 'Copy',
     copied: 'Copied',
     imageLabel: 'Photo',
     noPhoto: 'No photo for this listing yet',
@@ -215,8 +223,8 @@ const CAR_DETAILS_COPY = {
     fullCoverage: 'Full coverage per day',
     fullCoverageNote: (fee: number, unit: string) => `Full coverage ${fee} ${unit}`,
     babySeat: 'Baby seat',
-    addOnsNote: 'Selected add-ons are added automatically to the secure checkout summary.',
-    agencyNote: 'WhatsApp opens a chat for questions; booking confirmation happens on the secure checkout page.',
+    addOnsNote: 'Selected add-ons are added automatically to the booking summary.',
+    agencyNote: 'WhatsApp opens a chat for questions; the booking is confirmed directly with the agency.',
     noContactNumber: 'No agency number is published on this listing.',
     demoContactNote: 'This is a demo listing: contact with the agency is not active.',
     termsTitle: 'Rental terms',
@@ -235,9 +243,10 @@ const CAR_DETAILS_COPY = {
     termsLicence: 'Licence held for',
     termsLicenceValue: (years: number) => (years === 1 ? 'At least 1 year' : `At least ${years} years`),
     termsCancellation: 'Cancellation',
-    termsCancellationFlexible: 'Free cancellation up to 48 hours before pickup',
-    termsCancellationModerate: 'Free cancellation up to 7 days before pickup',
-    termsCancellationStrict: 'Not cancellable once confirmed',
+    // Same line for all three tiers; no tier is enforced (shared/bookingCancellation.ts).
+    termsCancellationFlexible: 'Cancellation until the rental starts',
+    termsCancellationModerate: 'Cancellation until the rental starts',
+    termsCancellationStrict: 'Cancellation until the rental starts',
     termsConfirmationInstant: 'Instant confirmation — the booking is confirmed straight away',
     termsConfirmationRequest: 'Request to book — the agency confirms before handover',
     termsNote: 'These terms are the renting agency’s. Payment and the deposit are settled directly with the agency: ALTUSplace is free for agencies — 0 MAD, no commission, no subscription, and the platform never holds the money.',
@@ -578,7 +587,6 @@ export default function CarDetails() {
             the car's name as its last crumb. A second trail printed the same three
             crumbs directly underneath the first one. */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-
           {/* Share Buttons — wraps: at 390 the three buttons plus the label are
               wider than the phone, and an unwrapped row pushed the layout
               viewport to 425 (FR) / 405 (EN) instead of 390. */}
@@ -593,9 +601,10 @@ export default function CarDetails() {
             <button onClick={() => handleShare('facebook')} className="bg-accent-clay-soft text-accent-clay dark:text-accent-clay-hover hover:bg-accent-clay hover:text-[var(--primary-ink)] px-3 py-1 rounded-xl text-xs font-bold transition-all border border-accent-clay/30">
               {copy.facebook}
             </button>
-            <button onClick={() => handleShare('copy')} className="bg-bg-muted text-ink-secondary hover:bg-bg-surface px-3 py-1 rounded-xl text-xs font-bold transition-all border border-border-default flex items-center gap-1">
+            <button onClick={() => handleShare('copy')} className="bg-bg-muted text-ink-secondary hover:bg-bg-surface px-3 py-1 rounded-xl text-xs font-bold transition-all border border-border-default flex items-center gap-1 whitespace-nowrap">
               {copiedLink ? <Check className="w-3.5 h-3.5 text-accent-green" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
-              <span>{copiedLink ? copy.copied : copy.copyLink}</span>
+              <span className="hidden sm:inline">{copiedLink ? copy.copied : copy.copyLink}</span>
+              <span className="sm:hidden">{copiedLink ? copy.copied : copy.copyLinkShort}</span>
             </button>
           </div>
         </div>
@@ -880,7 +889,7 @@ export default function CarDetails() {
             {/* Marketplace vs direct: legal disclosure (section 0 — nature of the service). */}
             <MarketplaceDisclaimer />
 
-            {/* Add-on options — flow through to the secure checkout */}
+            {/* Add-on options — flow through to the booking request */}
             <div className="bg-bg-surface border border-border-subtle rounded-3xl p-5 space-y-3">
               <h2 className="text-sm font-bold text-ink-primary">{copy.addOnsTitle}</h2>
               <button

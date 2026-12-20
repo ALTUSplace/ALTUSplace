@@ -8,8 +8,10 @@
  *   - the page never scrolls horizontally at 375px
  *   - the search card is frosted glass: a translucent fill (~72%) over a real
  *     backdrop blur, with the ink tokens keeping text at AA in both themes
- *   - the hero photograph is the priority LCP candidate, carries the
- *     asymmetric corner curve, and has a slow hover zoom
+ *   - the hero carries no photograph: the headline and the search card are
+ *     the whole first screen, the page has exactly one <h1> and it is the
+ *     hero's, and the card stacks below the headline instead of overlapping
+ *     the photograph's lower edge
  *   - the Cars/Properties tabs switch in place (no navigation, no reload)
  *   - the category rail is horizontally scrollable at 375px and its
  *     photographs actually decode
@@ -51,24 +53,27 @@ const probe = () => {
     return parts.length >= 4 ? Number(parts[3]) : 1;
   };
 
-  // The editorial hero overlaps the photograph's lower edge with the glass
-  // card on desktop; this is rect intersection, not just "both exist".
-  const heroOverlap = (() => {
-    if (!heroImg || !card) return { dx: 0, dy: 0 };
-    const a = heroImg.getBoundingClientRect();
+  // The glass card used to be pulled up over the photograph's lower edge on
+  // desktop. With no photograph the contract is the opposite one: the card
+  // stacks below the headline and shares its column. Both halves are measured,
+  // so a card that drifted off to one side fails as loudly as an overlap would.
+  const heroStack = (() => {
+    if (!h1 || !card) return { dx: 0, gap: 0 };
+    const a = h1.getBoundingClientRect();
     const b = card.getBoundingClientRect();
     return {
       dx: Math.round(Math.min(a.right, b.right) - Math.max(a.left, b.left)),
-      dy: Math.round(Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)),
+      gap: Math.round(b.top - a.bottom),
     };
   })();
 
-  const heroImageStyle = heroImg ? getComputedStyle(heroImg) : null;
-  // `rounded-ss-[6rem]` is an inline-start radius, so in the default RTL
-  // layout the exaggerated corner is top-right. Record both corners and let
-  // the assertion require exactly one of them to be oversized.
-  const heroImageShell = heroImg?.parentElement?.parentElement ?? null;
-  const shellStyle = heroImageShell ? getComputedStyle(heroImageShell) : null;
+  // Every photograph the hero renders, if any. The category rail below the hero
+  // keeps its own photographs; those are counted separately and are not this.
+  const heroPhotoCount = hero ? hero.querySelectorAll("img").length : 0;
+  // The single heading the page is allowed. `closest` proves the <h1> is the
+  // hero's own, not one that leaked in from another section.
+  const h1Count = document.querySelectorAll("h1").length;
+  const h1InHero = !!h1 && !!hero && h1.closest("section") === hero;
 
   const firstCardImg = cards[0] ? cards[0].querySelector("img") : null;
   const firstCardMedia = firstCardImg ? firstCardImg.parentElement : null;
@@ -105,28 +110,12 @@ const probe = () => {
           radius: cardStyle.borderTopLeftRadius,
         }
       : null,
-    heroImage: heroImg
-      ? {
-          decoded: heroImg.complete && heroImg.naturalWidth > 0,
-          fetchPriority: heroImg.getAttribute("fetchpriority"),
-          transition: heroImageStyle ? heroImageStyle.transitionDuration : null,
-          cornerMax: shellStyle
-            ? Math.max(
-                parseFloat(shellStyle.borderTopLeftRadius),
-                parseFloat(shellStyle.borderTopRightRadius),
-              )
-            : 0,
-          cornerMin: shellStyle
-            ? Math.min(
-                parseFloat(shellStyle.borderTopLeftRadius),
-                parseFloat(shellStyle.borderTopRightRadius),
-              )
-            : 0,
-        }
-      : null,
-    overlap: heroOverlap.dy > 8 && heroOverlap.dx > 8,
-    overlapDy: heroOverlap.dy,
-    overlapDx: heroOverlap.dx,
+    heroPhotoCount,
+    h1Count,
+    h1InHero,
+    stacked: heroStack.gap > 0 && heroStack.dx > 8,
+    stackGap: heroStack.gap,
+    stackDx: heroStack.dx,
     rail: rail
       ? {
           scrollW: rail.scrollWidth,
@@ -305,19 +294,19 @@ try {
     `radius=${mState.card?.radius} (0px would mean the radius token collapsed)`,
   );
   record(
-    "375px: hero photograph is the priority LCP candidate",
-    !!mState.heroImage && mState.heroImage.decoded && mState.heroImage.fetchPriority === "high",
-    JSON.stringify(mState.heroImage),
+    "375px: hero renders no photograph",
+    mState.heroPhotoCount === 0,
+    `hero <img> count=${mState.heroPhotoCount} (a photograph back in the hero is a regression, not a style choice)`,
   );
   record(
-    "375px: hero photograph has an asymmetric corner curve",
-    !!mState.heroImage && mState.heroImage.cornerMax >= 64 && mState.heroImage.cornerMin <= 40,
-    `corners max=${mState.heroImage?.cornerMax}px min=${mState.heroImage?.cornerMin}px`,
+    "375px: exactly one H1, and it is the hero's",
+    mState.h1Count === 1 && mState.h1InHero === true,
+    `h1Count=${mState.h1Count} h1InHero=${mState.h1InHero} text=${JSON.stringify(mState.h1?.text ?? null)}`,
   );
   record(
-    "375px: hero photograph has a slow hover zoom",
-    !!mState.heroImage && parseFloat(mState.heroImage.transition ?? "0") >= 1,
-    `transitionDuration=${mState.heroImage?.transition}`,
+    "375px: search card stacks below the headline",
+    mState.stacked === true,
+    `gap=${mState.stackGap}px sharedWidth=${mState.stackDx}px (gap<=0 would mean the card rode up over the headline)`,
   );
   record(
     "375px: category rail scrolls horizontally",
@@ -391,9 +380,9 @@ try {
     `${dState.h1?.fontSize}px vs ${mState.h1?.fontSize}px at 375`,
   );
   record(
-    "1440px: glass card overlaps the hero photograph",
-    dState.overlap === true,
-    `overlap=${dState.overlap} dy=${dState.overlapDy}px dx=${dState.overlapDx}px`,
+    "1440px: search card stacks below the headline",
+    dState.stacked === true,
+    `gap=${dState.stackGap}px sharedWidth=${dState.stackDx}px`,
   );
   record(
     "1440px: rail fits without scrolling",

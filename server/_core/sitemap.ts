@@ -24,8 +24,11 @@ import {
   CITY_SITEMAP_SLUGS,
   LISTINGS_SITEMAP_PATH,
   COMPANIES_SITEMAP_PATH,
+  CATEGORIES_SITEMAP_PATH,
   type SitemapChildCount,
 } from "../../shared/sitemap";
+import { filterMarketplaceListings } from "../../client/src/lib/listingFilters";
+import { slugForCity } from "../../client/src/data/moroccoCities";
 
 /** Raised when a sitemap could not be built, as opposed to built and empty. */
 export class SitemapBuildError extends Error {}
@@ -171,6 +174,101 @@ export async function buildCompaniesSitemap(fetcher?: () => Promise<SitemapAgenc
   );
 }
 
+/**
+ * A listing as the category sitemap needs it: enough to run the same visibility
+ * filter the pages run, and the city to group properties by.
+ */
+export type SitemapCategoryRow = {
+  category: string | null;
+  city: string | null;
+  title?: string | null;
+  description?: string | null;
+  imageUrl?: string | null;
+  images?: string[] | null;
+  ownerOpenId?: string | null;
+};
+
+/**
+ * The category landing pages that answer `index` right now.
+ *
+ * Two pages were indexable and self-canonical with no sitemap entry: the car
+ * landing page at `/search?type=car` and the property city pages. Both are
+ * indexable only while they have inventory, so this is a runtime map rather than
+ * a build artifact — it asks the same question the prerenderer asks, with the
+ * same filter (`filterMarketplaceListings`), and lists exactly the URLs that
+ * would answer index at this moment. When a city's last property is unpublished
+ * it drops out of the map on the next request instead of being advertised as a
+ * page that now says noindex.
+ */
+export async function buildCategoriesSitemap(
+  fetcher?: () => Promise<SitemapCategoryRow[]>,
+): Promise<string> {
+  let rows: SitemapCategoryRow[] = [];
+  try {
+    if (fetcher) {
+      rows = await fetcher();
+    } else {
+      const db = await getDb();
+      if (db) {
+        rows = await db
+          .select({
+            category: listings.category,
+            city: listings.city,
+            title: listings.title,
+            description: listings.description,
+            imageUrl: listings.imageUrl,
+            images: listings.images,
+            ownerOpenId: users.openId,
+          })
+          .from(listings)
+          .leftJoin(users, eq(listings.ownerId, users.id))
+          .where(inArray(listings.status, SEO_LISTING_STATUSES))
+          .limit(MAX_LISTING_URLS);
+      }
+    }
+  } catch (error) {
+    logger.error("[sitemap] category query failed", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    throw new SitemapBuildError("category sitemap query failed");
+  }
+
+  // The visibility rule here is the pages' rule, not the sitemap's.
+  //
+  // Two definitions of "demo" disagree, and the disagreement is what emptied this
+  // map: `listingOwnerFlags` calls every row of the seeded agency demo by its
+  // owner openId, while `filterMarketplaceListings` deliberately keeps the seeded
+  // showcase catalogue visible (`SEEDED_CATALOG_PROVIDER_NAME`). The prerenderer
+  // builds these pages with the second rule, so /search?type=car and the property
+  // city pages answer index and render those cards today. A sitemap built with the
+  // first rule says "nothing here" about pages that say "index this" — the exact
+  // mismatch this map exists to end.
+  //
+  // So: whatever the page shows is what the map lists. When the seeded catalogue
+  // is replaced by a real agency, both rules agree and nothing here changes.
+  const visible = filterMarketplaceListings(rows.map((row) => ({ ...row, image: row.imageUrl })));
+
+  const entries: Array<{ loc: string; changefreq: string; priority: string }> = [];
+  if (visible.some((row) => isCarCategory(row.category ?? ""))) {
+    entries.push({ loc: `${SEO_SITE_URL}/search?type=car`, changefreq: "daily", priority: "0.8" });
+  }
+  const propertyCities = new Set<string>();
+  for (const row of visible) {
+    if (isCarCategory(row.category ?? "")) continue;
+    const slug = slugForCity(row.city ?? "");
+    if (slug) propertyCities.add(slug);
+  }
+  for (const slug of Array.from(propertyCities).sort()) {
+    entries.push({
+      loc: `${SEO_SITE_URL}/properties/for-rent/${slug}`,
+      changefreq: "weekly",
+      priority: "0.7",
+    });
+  }
+
+  return buildUrlset(entries);
+}
+
 /** How many URLs a sitemap document carries. */
 export function countSitemapUrls(xml: string): number {
   return (xml.match(/<loc>/g) ?? []).length;
@@ -194,6 +292,7 @@ export async function sitemapChildCounts(
       path: "/sitemap-cities.xml",
       urlCount: countSitemapUrls(buildCitiesSitemap(SEO_SITE_URL, CITY_SITEMAP_SLUGS)),
     },
+    { path: CATEGORIES_SITEMAP_PATH, urlCount: countSitemapUrls(await buildCategoriesSitemap()) },
     { path: LISTINGS_SITEMAP_PATH, urlCount: countSitemapUrls(await buildListingsSitemap(fetcher)) },
     { path: COMPANIES_SITEMAP_PATH, urlCount: countSitemapUrls(await buildCompaniesSitemap()) },
   ];
@@ -230,6 +329,17 @@ export function registerSitemapRoutes(app: Express): void {
       sendXml(res, await buildRuntimeSitemapIndex());
     } catch (error) {
       logger.error("[sitemap] index route failed", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      res.status(503).type("text/plain").send("sitemap temporarily unavailable");
+    }
+  });
+
+  app.get(CATEGORIES_SITEMAP_PATH, async (_req, res) => {
+    try {
+      sendXml(res, await buildCategoriesSitemap());
+    } catch (error) {
+      logger.error("[sitemap] categories route failed", {
         error: error instanceof Error ? error.message : String(error),
       });
       res.status(503).type("text/plain").send("sitemap temporarily unavailable");
