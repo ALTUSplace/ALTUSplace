@@ -1672,6 +1672,9 @@ export function renderSiblingCities(
   ].join("");
 }
 
+/** The one share card the site serves; its size and type are known. */
+const SITE_CARD_PATH = "/images/og-default.png";
+
 export function applyPrerenderMetadata(template: string, metadata: RouteMetadata): string {
   const tags = [
     `<title>${escapeHtml(metadata.title)}</title>`,
@@ -1689,6 +1692,18 @@ export function applyPrerenderMetadata(template: string, metadata: RouteMetadata
     `<meta property="og:title" content="${escapeHtml(metadata.title)}">`,
     `<meta property="og:description" content="${escapeHtml(metadata.description)}">`,
     `<meta property="og:image" content="${escapeHtml(metadata.image)}">`,
+    // The shell's own og:image:* tags are stripped above, and most pages share
+    // the site card, so the card's size and type have to be written back. They
+    // are declared only for that card: a listing shares its own photo, and
+    // claiming 1200x630 PNG for an arbitrary gallery image would be a lie.
+    ...(metadata.image.endsWith(SITE_CARD_PATH)
+      ? [
+          `<meta property="og:image:width" content="1200">`,
+          `<meta property="og:image:height" content="630">`,
+          `<meta property="og:image:type" content="image/png">`,
+        ]
+      : []),
+    `<meta property="og:image:alt" content="${escapeHtml(metadata.title)}">`,
     `<meta property="og:url" content="${escapeHtml(metadata.canonical)}">`,
     `<meta name="twitter:card" content="summary_large_image">`,
     `<meta name="twitter:title" content="${escapeHtml(metadata.title)}">`,
