@@ -29,20 +29,26 @@ describe("the prerendered #root carries only this page's body", () => {
   it("empties the root when the page has no body", () => {
     const html = applyPrerenderMetadata(TEMPLATE_WITH_BODY, metadata());
     expect(html).not.toContain("HOME BODY");
-    expect(html).toContain('<div id="root"></div>');
+    expect(html).toContain('<div id="root"><nav aria-label="خريطة الموقع">');
     expect(html).toContain('<script type="module"');
   });
 
-  it("replaces the root with the page's own body", () => {
+  it("replaces the root with the page's own body, followed by the site links", () => {
     const html = applyPrerenderMetadata(TEMPLATE_WITH_BODY, metadata("<article><h1>ABOUT</h1></article>"));
     expect(html).not.toContain("HOME BODY");
-    expect(html).toContain('<div id="root"><article><h1>ABOUT</h1></article></div>');
+    // The body is this page's, and the site-wide link block follows it. The block
+    // is deliberate: without it a crawler saw almost no internal links. It sits
+    // inside #root so React replaces it on hydration instead of stacking a second
+    // footer under the app's own.
+    expect(html).toContain('<div id="root"><article><h1>ABOUT</h1></article><nav aria-label="خريطة الموقع">');
     expect(html).toContain('<script type="module"');
   });
 
   it("keeps working on an empty template", () => {
     const empty = `<!doctype html><html><head></head><body><div id="root"></div><script src="/a.js"></script></body></html>`;
-    expect(applyPrerenderMetadata(empty, metadata("<h1>X</h1>"))).toContain('<div id="root"><h1>X</h1></div>');
-    expect(applyPrerenderMetadata(empty, metadata())).toContain('<div id="root"></div>');
+    expect(applyPrerenderMetadata(empty, metadata("<h1>X</h1>"))).toContain('<div id="root"><h1>X</h1>');
+    const noBody = applyPrerenderMetadata(empty, metadata());
+    expect(noBody).toContain('<div id="root"><nav aria-label="خريطة الموقع">');
+    expect(noBody).not.toContain("<h1>X</h1>");
   });
 });

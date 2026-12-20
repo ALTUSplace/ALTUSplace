@@ -45,9 +45,11 @@ describe("prerendered body", () => {
     expect(html).not.toContain('<div id="root"></div>');
   });
 
-  it("leaves the shell untouched when a page has no copy of its own", () => {
+  it("leaves the root empty of copy when a page has no copy of its own", () => {
     const html = applyPrerenderMetadata(TEMPLATE, { ...base });
-    expect(html).toContain('<div id="root"></div>');
+    // The site-wide link block is the only thing in the root: no other page's
+    // words leak in, which is the defect this file guards.
+    expect(html).toContain('<div id="root"><nav aria-label="خريطة الموقع">');
   });
 
   it("never lets two city pages share the same body", async () => {

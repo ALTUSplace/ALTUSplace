@@ -21,7 +21,7 @@ import { MOROCCO_REGIONS, POPULAR_MOROCCO_CITIES, cityFromSlug, cityLabelFr, mat
 import { cityPageCopyFor } from "../../client/src/data/cityPageCopy";
 import { cityCopySlugFor } from "../../shared/citySlugs";
 import { aboutCopy } from "../../shared/aboutCopy";
-import { blogIndexCopyFor, blogPostCopyFor, blogBlocks, type BlogPostCopy, type BlogIndexCopy } from "../../shared/blogCopy";
+import { BLOG_POSTS, blogIndexCopyFor, blogPostCopyFor, blogBlocks, type BlogPostCopy, type BlogIndexCopy } from "../../shared/blogCopy";
 import { getTranslation } from "../../shared/translations";
 import { legalDocFor } from "../../shared/legalDocs";
 import { LEGAL_PENDING_TOKEN, LEGAL_STRAY_TOKEN, legalPendingNotice } from "../../shared/legalPending";
@@ -39,6 +39,8 @@ import { locationsHubCopy } from "../../client/src/lib/locationsHubCopy";
 import { formatTitle } from "../../shared/pageTitle";
 import type { PageCopyBlock } from "../../client/src/data/cityPageCopy";
 import { classifySpaPath } from "../../shared/routes/spaPaths";
+import { ROUTE_LOCALES, ROUTE_PAGES, routePathFor } from "../../shared/routes/routePages";
+import { CITY_SITEMAP_SLUGS } from "../../shared/sitemap";
 import {
   categoryCanonicalPath,
   categoryCopyFor,
@@ -1053,6 +1055,7 @@ async function resolveRouteMetadataForPath(
       const cars = await visibleListings("car", city);
       const properties = await visibleListings("property", city);
       const propertySlug = slugForCity(city);
+      const stock = await citiesWithStock();
       // One block, one link: the car page stays honest about being about cars,
       // and a property visitor still has somewhere to go from here.
       const propertyBlock =
@@ -1081,7 +1084,11 @@ async function resolveRouteMetadataForPath(
         description: block
           ? block.intro
           : `اكتشف سيارات وعقارات للكراء في ${city} (${cityFr}) مع ALTUSplace: وكالات محلية، أسعار واضحة، وحجز سهل.`,
-        bodyHtml: `${block ? renderCopyBody(block) : ""}${renderListingCards(cars, "car", `السيارات المتوفرة في ${city}`)}${propertyBlock}`,
+        bodyHtml: `${block ? renderCopyBody(block) : ""}${renderListingCards(cars, "car", `السيارات المتوفرة في ${city}`)}${propertyBlock}${renderSiblingCities(
+          propertySlug || "",
+          properties.length > 0,
+          stock,
+        )}`,
         jsonLd: { "@context": "https://schema.org", "@graph": graph },
       };
     }
@@ -1498,6 +1505,102 @@ export function renderSearchBody(): string {
   ].join("");
 }
 
+/**
+ * The site's own link block, written into the raw HTML of every page.
+ *
+ * A crawler that does not run JavaScript saw almost no internal links: the
+ * homepage listed the city pages, a city page listed three noindexed demo cars,
+ * `/city/deroua` and `/blog` listed nothing at all, and the route pages, the blog
+ * posts and `/become-partner/car-rental` were reachable only through the sitemap.
+ * The rendered app has a footer; the bytes a crawler reads did not.
+ *
+ * The lists are the ones the sitemaps already use, so a page cannot be in one and
+ * missing from the other: `CITY_SITEMAP_SLUGS`, the route pages in their three
+ * locales, the blog index and its posts, and the static marketing pages.
+ */
+export function renderSiteLinks(): string {
+  const esc = escapeHtml;
+  const cityLinks = CITY_SITEMAP_SLUGS.map((slug) => {
+    const label = cityFromSlug(slug) ?? slug;
+    return `<li><a href="/city/${esc(slug)}">${esc(`كراء في ${label}`)}</a></li>`;
+  }).join("");
+  const routeLinks = ROUTE_PAGES.flatMap((page) =>
+    ROUTE_LOCALES.map((locale) => {
+      const path = routePathFor(page.slug, locale);
+      const { origin, destination } = page.labels[locale];
+      // No hreflang on the anchor: the language relationship belongs in the
+      // head alternates, and a body attribute here read as a second, conflicting
+      // declaration to anything scanning the document.
+      return `<li><a href="${esc(path)}">${esc(`${origin} — ${destination}`)}</a></li>`;
+    }),
+  ).join("");
+  const postLinks = BLOG_POSTS.map((post) => {
+    const title = blogPostCopyFor(post.slug, "ar")?.title ?? post.slug;
+    return `<li><a href="${esc(post.path)}">${esc(title)}</a></li>`;
+  }).join("");
+
+  return [
+    `<nav aria-label="خريطة الموقع">`,
+    `<section><h2>المدن</h2><ul>${cityLinks}</ul></section>`,
+    `<section><h2>الطرق بين المدن</h2><ul>${routeLinks}</ul></section>`,
+    `<section><h2>المدونة</h2><ul><li><a href="/blog">المدونة</a></li>${postLinks}</ul></section>`,
+    `<section><h2>صفحات أخرى</h2><ul>`,
+    `<li><a href="/search?type=car">كراء السيارات</a></li>`,
+    `<li><a href="/properties/for-rent">شقق وفلل للكراء</a></li>`,
+    `<li><a href="/become-partner/car-rental">سجّل وكالتك</a></li>`,
+    `<li><a href="/about">عن ALTUSplace</a></li>`,
+    `<li><a href="/faq">الأسئلة الشائعة</a></li>`,
+    `</ul></section>`,
+    `</nav>`,
+  ].join("");
+}
+
+/** Cities that have at least one visible listing, split by category. */
+async function citiesWithStock(): Promise<{ cars: Set<string>; properties: Set<string> }> {
+  const [cars, properties] = await Promise.all([visibleListings("car"), visibleListings("property")]);
+  const slugsOf = (rows: VisibleListingRow[]) => {
+    const out = new Set<string>();
+    for (const row of rows) {
+      const slug = slugForCity(row.city ?? "");
+      if (slug) out.add(slug);
+    }
+    return out;
+  };
+  return { cars: slugsOf(cars), properties: slugsOf(properties) };
+}
+
+/**
+ * Sibling cities that actually have stock, plus the two category pages.
+ *
+ * A city page used to spend its outgoing links on demo cars that answer noindex.
+ * These links go to pages that can use them: the car landing page, that city's
+ * property page when it has properties, and the cities that have something live.
+ */
+export function renderSiblingCities(
+  currentSlug: string,
+  hasProperties: boolean,
+  stock: { cars: Set<string>; properties: Set<string> },
+): string {
+  const esc = escapeHtml;
+  const siblings = CITY_SITEMAP_SLUGS.filter(
+    (slug) => slug !== currentSlug && (stock.cars.has(slug) || stock.properties.has(slug)),
+  );
+  const siblingLinks = siblings
+    .map((slug) => `<li><a href="/city/${esc(slug)}">${esc(cityFromSlug(slug) ?? slug)}</a></li>`)
+    .join("");
+  return [
+    // No siblings, no heading: an empty list under a heading is noise for a
+    // reader and a dead end for a crawler.
+    siblingLinks ? `<section><h2>مدن أخرى فيها عروض</h2><ul>${siblingLinks}</ul></section>` : "",
+    `<section><h2>شوف كذلك</h2><ul>`,
+    `<li><a href="/search?type=car">كل السيارات المتاحة</a></li>`,
+    hasProperties
+      ? `<li><a href="/properties/for-rent/${esc(currentSlug)}">العقارات في هذه المدينة</a></li>`
+      : `<li><a href="/properties/for-rent">شقق وفلل للكراء في المغرب</a></li>`,
+    `</ul></section>`,
+  ].join("");
+}
+
 export function applyPrerenderMetadata(template: string, metadata: RouteMetadata): string {
   const tags = [
     `<title>${escapeHtml(metadata.title)}</title>`,
@@ -1550,7 +1653,10 @@ export function applyPrerenderMetadata(template: string, metadata: RouteMetadata
       : stripped;
 
   const withHead = withLang.replace("</head>", `${tags}</head>`);
-  return setRootContent(withHead, metadata.bodyHtml ?? "");
+  // The site's own links, in the raw HTML, on every page that is a real document.
+  // A 404 has nothing to navigate to and must not gain a sitemap-shaped block.
+  const siteLinks = metadata.notFound ? "" : renderSiteLinks();
+  return setRootContent(withHead, `${metadata.bodyHtml ?? ""}${siteLinks}`);
 }
 
 /**
