@@ -863,7 +863,6 @@ export default function CarDetails() {
             </div>
             <BookingWidget
               pricePerDay={car.pricePerDay}
-              currency="MAD"
               rating={summary.count > 0 ? summary.average : undefined}
               reviewCount={summary.count > 0 ? summary.count : undefined}
               initialCheckIn={startDate}
