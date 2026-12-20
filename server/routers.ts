@@ -41,6 +41,7 @@ import { invalidateListingMediaCache } from "./_core/storageProxy";
 import { BOOKING_TERMS_VERSION, isCurrentTermsConsent } from "@shared/bookingTermsConsent";
 import { createImageVerificationProof, ORIGINAL_IMAGE_REJECTION_MESSAGE, verifyImageVerificationProof, verifyOriginalListingImage } from "./imageVerification";
 import { applyListingWatermark } from "./imageWatermark";
+import { storeImageVariants } from "./imageVariantStorage";
 import { isRangeAvailable, overlaps, parseBlockedRanges, parseDateRange } from "./availability";
 import { bookingDateMessage, validateBookingDates } from "@shared/bookingDates";
 import { getTranslatedListing, getTranslationStats, invalidateTranslationCache, isTranslationAvailable, SUPPORTED_LANGUAGES, translateWithAws } from "./_core/translation";
@@ -1110,6 +1111,10 @@ export const appRouter = router({
         // over the untouched original so it remains a provenance anchor.
         const watermarked = await applyListingWatermark(imageBuffer, input.mimeType);
         const uploaded = await storagePut(`users/${ctx.user!.id}/listings/${Date.now()}-${normalizedName}`, watermarked.data, watermarked.contentType);
+        // Width variants next to the original, so a card downloads the size it
+        // renders instead of the full photo. Best-effort: a variant failure
+        // must never cost the upload, and the proxy falls back to the original.
+        await storeImageVariants(uploaded.key, watermarked.data);
         const verificationProof = createImageVerificationProof({ ownerId: ctx.user!.id, url: uploaded.url, bytes: imageBuffer });
         return { ...uploaded, fileName: normalizedName, mimeType: input.mimeType, verification: { confidence: verification.confidence }, verificationProof };
       }),

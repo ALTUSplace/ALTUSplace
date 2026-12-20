@@ -4,7 +4,8 @@ import { bookings, commercialLeaseContracts, disputeAttachments, disputes, listi
 import { PUBLIC_LISTING_STATUSES } from "../constants/listingStatuses";
 import { getDb } from "../db";
 import { sdk } from "./sdk";
-import { storageGetSignedUrl } from "../storage";
+import { IMAGE_SIGNED_URL_TTL_SECONDS, storageGetSignedUrl, storageObjectExists } from "../storage";
+import { originalKeyForVariant } from "../imageVariants";
 
 // Marketplace media that is intentionally public (agency logos, generated
 // images). Listing photos are NOT in this list any more: a photo is public only
@@ -236,6 +237,36 @@ async function isAuthorizedForKey(req: Request, key: string): Promise<boolean> {
   return false;
 }
 
+/**
+ * Keys whose bytes are marketplace photos, and only those: a listing photo,
+ * an agency logo, a generated image. They may be cached by the browser.
+ *
+ * The exclusion is the point. KYC uploads, agency legal documents, dispute
+ * attachments and contracts are images or PDFs too, and a cacheable response
+ * for one of them would keep a private document in a shared cache after the
+ * session that was allowed to read it ended. Anything not matched here keeps
+ * the `no-store` it has today.
+ */
+function isCacheableImageKey(key: string): boolean {
+  if (matchesAny(key, SELF_OR_ADMIN_KEY_PATTERNS)) return false;
+  if (matchesAny(key, AUTHENTICATED_KEY_PATTERNS)) return false;
+  return matchesAny(key, PUBLIC_KEY_PATTERNS) || LISTING_MEDIA_PATTERN.test(key);
+}
+
+// A variant is written once and never changes, so its existence is stable. The
+// cache only saves the storage round-trip on repeat requests.
+const VARIANT_EXISTS_TTL_MS = 10 * 60_000;
+const variantExistsCache = new Map<string, { exists: boolean; expiresAt: number }>();
+
+async function variantExists(key: string): Promise<boolean> {
+  const cached = variantExistsCache.get(key);
+  const now = Date.now();
+  if (cached && cached.expiresAt > now) return cached.exists;
+  const exists = await storageObjectExists(key);
+  variantExistsCache.set(key, { exists, expiresAt: now + VARIANT_EXISTS_TTL_MS });
+  return exists;
+}
+
 export function registerStorageProxy(app: Express) {
   app.get("/storage/*", async (req, res) => {
     const key = (req.params as Record<string, string>)[0];
@@ -248,14 +279,32 @@ export function registerStorageProxy(app: Express) {
       return;
     }
 
-    if (!(await isAuthorizedForKey(req, key))) {
+    // A width variant is authorized exactly like the photo it was made from:
+    // same owner, same listing-status rule. The suffix is stripped before the
+    // check so a variant can never widen who may read the original.
+    const variantOf = originalKeyForVariant(key);
+    const authorizedKey = variantOf ?? key;
+
+    if (!(await isAuthorizedForKey(req, authorizedKey))) {
       res.status(404).send("Not found");
       return;
     }
 
     try {
-      const url = await storageGetSignedUrl(key);
-      res.set("Cache-Control", "no-store");
+      // Serve the variant when it exists, the original when it does not. A
+      // photo uploaded before the variants existed must keep working.
+      let servedKey = authorizedKey;
+      if (variantOf && (await variantExists(key))) servedKey = key;
+
+      const cacheable = isCacheableImageKey(authorizedKey);
+      const url = await storageGetSignedUrl(
+        servedKey,
+        cacheable ? IMAGE_SIGNED_URL_TTL_SECONDS : undefined,
+      );
+      res.set(
+        "Cache-Control",
+        cacheable ? "public, max-age=3600, stale-while-revalidate=86400" : "no-store",
+      );
       res.redirect(307, url);
     } catch (err) {
       console.error("[StorageProxy] failed:", err);
