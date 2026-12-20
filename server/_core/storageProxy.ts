@@ -5,7 +5,7 @@ import { PUBLIC_LISTING_STATUSES } from "../constants/listingStatuses";
 import { getDb } from "../db";
 import { sdk } from "./sdk";
 import { IMAGE_SIGNED_URL_TTL_SECONDS, storageGetSignedUrl, storageObjectExists } from "../storage";
-import { originalKeyForVariant } from "../imageVariants";
+import { VARIANT_WIDTHS, originalKeyForVariant, variantKeyFor, variantWidthOf } from "../imageVariants";
 import { ensureImageVariants } from "../imageVariantStorage";
 
 // Marketplace media that is intentionally public (agency logos, generated
@@ -268,6 +268,28 @@ async function variantExists(key: string): Promise<boolean> {
   return exists;
 }
 
+/**
+ * The widest variant that exists and is no wider than the width asked for.
+ *
+ * Falls back through the narrower widths in order, so a 1600 request on a photo
+ * that only has 400 and 800 serves 800 rather than the original. Returns null
+ * when the photo has no variants at all, which is the case the caller answers
+ * with the original.
+ */
+async function bestVariantKey(
+  originalKey: string,
+  wanted: number | null,
+): Promise<string | null> {
+  const candidates = VARIANT_WIDTHS.filter(width => wanted === null || width <= wanted).sort(
+    (a, b) => b - a,
+  );
+  for (const width of candidates) {
+    const key = variantKeyFor(originalKey, width);
+    if (await variantExists(key)) return key;
+  }
+  return null;
+}
+
 export function registerStorageProxy(app: Express) {
   app.get("/storage/*", async (req, res) => {
     const key = (req.params as Record<string, string>)[0];
@@ -296,13 +318,21 @@ export function registerStorageProxy(app: Express) {
       // photo uploaded before the variants existed must keep working.
       let servedKey = authorizedKey;
       if (variantOf) {
-        if (!(await variantExists(key)) && isCacheableImageKey(authorizedKey)) {
+        const wanted = variantWidthOf(key);
+        if (isCacheableImageKey(authorizedKey)) {
           // A photo uploaded before the variants existed: build them once,
           // here, then serve the variant. A failure leaves the original.
-          await ensureImageVariants(authorizedKey);
-          variantExistsCache.delete(key);
+          if (!(await variantExists(key))) {
+            await ensureImageVariants(authorizedKey);
+            variantExistsCache.delete(key);
+          }
         }
-        if (await variantExists(key)) servedKey = key;
+        // A variant is only written for a width narrower than the photo, so a
+        // phone asking for 1600 on a 1200px photo would otherwise get the
+        // original — the full file it was trying to avoid. Serve the largest
+        // variant that does exist and is no wider than what was asked for; with
+        // no variants at all, the original is still what serves.
+        servedKey = (await bestVariantKey(authorizedKey, wanted)) ?? authorizedKey;
       }
 
       const cacheable = isCacheableImageKey(authorizedKey);

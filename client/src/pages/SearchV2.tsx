@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { trpc } from '@/lib/trpc';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { formatMad } from '@/lib/format';
 import { cityLabelFr } from '@/data/moroccoCities';
 import { toListingItem, type MappedListingItem } from '@/lib/listingMappers';
 import { localizedTitle, originalLanguageProps } from '@/lib/i18n/listingContent';
@@ -35,7 +36,7 @@ function Card({ item, isFr }: { item: MappedListingItem; isFr: boolean }) {
     item.specs?.area ?? null,
   ].filter(Boolean).slice(0, 3) as string[];
 
-  const price = item.priceOnRequest ? (isFr ? 'Sur demande' : 'بالطلب') : `${item.pricePerUnit} MAD`;
+  const price = item.priceOnRequest ? (isFr ? 'Sur demande' : 'بالطلب') : formatMad(item.pricePerUnit, language);
   const agency = item.isDemo ? (isFr ? 'Annonce de démonstration' : 'عرض تجريبي') : item.providerName;
   const href = `/${item.type === 'car' ? 'car' : 'property'}/${item.id}`;
 
@@ -225,7 +226,7 @@ export default function SearchV2() {
                 className="mt-2 w-full accent-[var(--accent-primary)]"
               />
               <p className="tnum mt-1 text-[10px] text-ink-tertiary">
-                0 – {cap} MAD
+                0 – {formatMad(cap, language)}
               </p>
             </div>
 
@@ -288,7 +289,7 @@ export default function SearchV2() {
                   onChange={(event) => setMaxPrice(Number(event.target.value))}
                   className="w-full accent-[var(--accent-primary)]"
                 />
-                <p className="tnum text-[10px] text-ink-tertiary">0 – {cap} MAD</p>
+                <p className="tnum text-[10px] text-ink-tertiary">0 – {formatMad(cap, language)}</p>
               </div>
             </details>
           </div>

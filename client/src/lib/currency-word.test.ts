@@ -62,6 +62,30 @@ describe("the currency word", () => {
     }
   });
 
+  it("leaves no French page printing MAD", () => {
+    for (const path of [
+      "client/src/pages/SearchV2.tsx",
+      "client/src/components/home-e/shared.tsx",
+      "client/src/components/AgencyBookingsPanel.tsx",
+    ]) {
+      const code = read(path)
+        .split("\n")
+        .filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line))
+        .join("\n");
+      expect(code).not.toMatch(/\}\s*MAD/);
+      expect(code).not.toContain("} MAD`");
+    }
+    // French prose said "0 MAD" in three sentences; by his recorded decision
+    // the French word is dh.
+    for (const path of [
+      "client/src/pages/CarDetails.tsx",
+      "client/src/pages/Checkout.tsx",
+      "client/src/pages/AgencyProfile.tsx",
+    ]) {
+      expect(read(path)).not.toContain("agences — 0 MAD");
+    }
+  });
+
   it("keeps the property dialog on the same source", () => {
     const checkout = read("client/src/pages/Checkout.tsx");
     expect(checkout).toContain("formatMad");

@@ -1,3 +1,4 @@
+import { formatMad } from "@/lib/format";
 import { useState } from 'react';
 import { useLocation } from 'wouter';
 import { trpc } from '@/lib/trpc';
@@ -145,5 +146,7 @@ export function pickHero(listings: Listing[]): Listing | undefined {
   return listings[0];
 }
 
+// These cards are built for two languages (Arabic and French), so the flag is
+// the whole language choice here; the word still comes from the one map.
 export const money = (value: number | null, isFr: boolean): string =>
-  value ? `${value} MAD` : isFr ? 'Sur demande' : 'بالطلب';
+  value ? formatMad(value, isFr ? 'fr' : 'ar') : isFr ? 'Sur demande' : 'بالطلب';

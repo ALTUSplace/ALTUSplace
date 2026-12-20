@@ -31,7 +31,24 @@ export function optimizeImageUrl(
   }
 }
 
-export function imageSrcSet(source: string | null | undefined, widths = [320, 640, 960, 1280]) {
+/**
+ * Candidate widths for a remote image.
+ *
+ * A card renders at about a third of the viewport, so on a phone at dpr 3 the
+ * browser was choosing the 1280 candidate — 4.19 MB of Unsplash on the mobile
+ * homepage. The top candidate for a card is 960; the gallery keeps 1280 because
+ * it fills the screen and a soft photo there is the one place the trade is not
+ * worth it.
+ */
+export const imageSrcSetWidths = {
+  card: [320, 640, 960],
+  gallery: [320, 640, 960, 1280],
+} as const;
+
+export function imageSrcSet(
+  source: string | null | undefined,
+  widths: readonly number[] = imageSrcSetWidths.gallery,
+) {
   if (!source || !source.includes(UNSPLASH_HOST)) return undefined;
   return widths
     .map((width) => `${optimizeImageUrl(source, { width })} ${width}w`)

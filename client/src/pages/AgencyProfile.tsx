@@ -58,7 +58,7 @@ const AGENCY_COPY = {
     hours: 'Horaires',
     website: 'Site web',
     termsNote:
-      'ALTUSplace est gratuit pour les agences — 0 MAD, aucune commission, aucun abonnement, et la plateforme ne détient pas l’argent. La réservation se confirme avec l’agence, le paiement et la caution se règlent avec elle.',
+      'ALTUSplace est gratuit pour les agences — 0 dh, aucune commission, aucun abonnement, et la plateforme ne détient pas l’argent. La réservation se confirme avec l’agence, le paiement et la caution se règlent avec elle.',
   },
   en: {
     seoTitle: (name: string, city: string) => `${name}${city ? ` — ${city}` : ''} | Rental agency on ALTUSplace`,

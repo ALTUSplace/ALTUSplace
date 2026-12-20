@@ -1,5 +1,5 @@
 import type { ImgHTMLAttributes } from "react";
-import { imageSizes, imageSrcSet, optimizeImageUrl, storageSrcSet } from "@/lib/imageUrl";
+import { imageSizes, imageSrcSet, imageSrcSetWidths, optimizeImageUrl, storageSrcSet } from "@/lib/imageUrl";
 
 type OptimizedImageProps = ImgHTMLAttributes<HTMLImageElement> & {
   widthHint?: number;
@@ -26,7 +26,10 @@ export function OptimizedImage({
   // An uploaded photo offers the server's width variants; a remote Unsplash
   // image offers its own. Never both: the sizes attribute has to describe one
   // candidate set.
-  const responsiveSrcSet = imageSrcSet(src) ?? storageSrcSet(optimizedSrc ?? src);
+  // A gallery image fills the screen and keeps 1280; a card stops at 960.
+  const remoteWidths =
+    widthHint != null && widthHint >= 1200 ? imageSrcSetWidths.gallery : imageSrcSetWidths.card;
+  const responsiveSrcSet = imageSrcSet(src, remoteWidths) ?? storageSrcSet(optimizedSrc ?? src);
 
   return (
     <img
