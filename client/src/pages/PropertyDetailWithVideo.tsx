@@ -32,6 +32,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { listingStatusLabel, officeTypeLabel, propertyTypeLabel, rentalPeriodLabel } from "@/lib/listingLabels";
 import { useSEO, SITE_URL, serializeJsonLd } from "@/lib/seo";
 import { trackEvent } from "@/lib/analytics";
+import { isTrackableListingId, LISTING_VIEW_EVENT, useListingViewEvent } from "@/lib/listingViewEvent";
 import { isRangeBlocked, normalizeBlockedRanges } from "@/lib/bookingAvailability";
 import { LISTINGS, type ListingItem } from "@/data/altusplace";
 import { toast } from "sonner";
@@ -171,6 +172,7 @@ export default function PropertyDetailWithVideo() {
   const bookedDatesQuery = trpc.listings.getBookedDates.useQuery({ listingId: listingId! }, { enabled: listingId !== null });
   const reviewListQuery = trpc.reviews.listByListing.useQuery({ listingId: listingId! }, { enabled: listingId !== null });
   const summaryQuery = trpc.reviews.summary.useQuery({ listingId: listingId! }, { enabled: listingId !== null });
+  const trackListingEvent = trpc.listings.trackEvent.useMutation();
   const propertyReviews = reviewListQuery.data ?? [];
   const summary = summaryQuery.data ?? { average: 0, count: 0 };
   const staticItem = listingId === null ? LISTINGS.find((item) => item.id === params.id && item.type !== "car") : undefined;
@@ -269,6 +271,21 @@ export default function PropertyDetailWithVideo() {
       city: listing.city,
     });
   }, [listing?.id]);
+
+  // The same view, for the platform's own table: the partner dashboard reads
+  // «المشاهدات» from `listing_analytics_events`, and GA4 never writes a row.
+  const viewListingId = listingId ?? (listing?.id != null ? Number(listing.id) : null);
+  useListingViewEvent(isTrackableListingId(viewListingId) ? viewListingId : null, Boolean(listing), (id) =>
+    trackListingEvent.mutate({ listingId: id, eventType: LISTING_VIEW_EVENT }),
+  );
+
+  // The WhatsApp CTA on this page fired nothing at all, while the same action on
+  // the car page records a whatsapp_click; one customer action belongs in one
+  // bucket or the dashboard counts one page's contact and not the other's.
+  const trackWhatsAppContact = () => {
+    if (listingId === null) return;
+    trackListingEvent.mutate({ listingId, eventType: "whatsapp_click" });
+  };
 
   const monthlyPrice = Number(listing?.pricePerMonth) || 0;
 
@@ -645,6 +662,7 @@ export default function PropertyDetailWithVideo() {
           href={whatsappUrl}
           target="_blank"
           rel="noreferrer"
+          onClick={trackWhatsAppContact}
           className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-border-default text-sm font-bold text-ink-primary transition-colors hover:border-accent-clay hover:text-accent-clay"
         >
           <MessageCircle className="size-4" aria-hidden="true" />
@@ -950,6 +968,7 @@ export default function PropertyDetailWithVideo() {
                   href={whatsappUrl}
                   target="_blank"
                   rel="noreferrer"
+                  onClick={trackWhatsAppContact}
                   className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-border-default px-2 text-xs font-bold text-ink-primary transition-colors hover:border-accent-clay hover:text-accent-clay"
                 >
                   <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
