@@ -1,4 +1,4 @@
-import { randomBytes, scryptSync, timingSafeEqual, createHash } from "node:crypto";
+import { randomBytes, scryptSync, createHash } from "node:crypto";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 import { eq, sql } from "drizzle-orm";
 import type { Express, Request, Response } from "express";
@@ -169,69 +169,5 @@ export function registerPartnerAuthRoutes(app: Express) {
     });
     logger.warn("[PartnerAuth] new partner registered");
     res.json({ success: true, role: "partner", redirectTo: "/agency-dashboard" });
-  });
-
-  app.post("/api/auth/partner/login", async (req: Request, res: Response) => {
-    const body = (req as unknown as { body?: unknown }).body;
-    const parsed = typeof body === "object" && body !== null
-      ? z.object({
-          email: emailSchema,
-          password: passwordSchema,
-        }).safeParse(body)
-      : { success: false as const, error: null };
-
-    if (!parsed.success) {
-      fail(res, 400, "بريد إلكتروني أو كلمة مرور غير صالحة.", "invalid_input");
-      return;
-    }
-
-    const { email, password } = parsed.data;
-
-    try {
-      const db = await getDb();
-      if (!db) throw new Error("Database unavailable");
-      const rows = await db
-        .select({
-          openId: users.openId,
-          name: users.name,
-          role: users.role,
-          accountStatus: users.accountStatus,
-          passwordHash: users.passwordHash,
-          passwordSalt: users.passwordSalt,
-        })
-        .from(users)
-        .where(eq(users.email, email))
-        .limit(1);
-      const row = rows[0];
-      if (!row || !row.passwordHash || !row.passwordSalt) {
-        logger.warn("[PartnerAuth] login attempt for unknown partner", { email });
-        fail(res, 401, "بيانات الدخول غير صحيحة.", "invalid_credentials");
-        return;
-      }
-      const computed = scryptSync(password, row.passwordSalt, SCRYPT_KEYLEN);
-      const stored = Buffer.from(row.passwordHash, "hex");
-      const valid = computed.length === stored.length && timingSafeEqual(computed, stored);
-      if (!valid) {
-        logger.warn("[PartnerAuth] login password mismatch", { email });
-        fail(res, 401, "بيانات الدخول غير صحيحة.", "invalid_credentials");
-        return;
-      }
-      if (row.accountStatus && row.accountStatus !== "active") {
-        fail(res, 403, "هذا الحساب غير نشط.", "account_suspended");
-        return;
-      }
-      if (row.role !== "partner") {
-        fail(res, 403, "هذا البريد غير مسجل كحساب شريك. استخدم تسجيل الدخول العادي.", "not_partner");
-        return;
-      }
-      await db.update(users).set({ lastSignedIn: new Date() }).where(eq(users.openId, row.openId));
-      await issuePartnerSession(req, res, row.openId, row.name ?? "");
-      res.json({ success: true, role: "partner", redirectTo: "/agency-dashboard" });
-    } catch (error) {
-      logger.error("[PartnerAuth] login failed", {
-        error: error instanceof Error ? error.message : String(error),
-      });
-      fail(res, 500, "تعذر تسجيل الدخول. حاول مرة أخرى.", "server_error");
-    }
   });
 }
