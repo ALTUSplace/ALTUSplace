@@ -14,6 +14,7 @@ import { StoredValue } from '@/components/StoredValue';
 import { getLocaleForLanguage, useLanguage } from '@/contexts/LanguageContext';
 import { useSEO, SITE_URL, serializeJsonLd } from '@/lib/seo';
 import { trackEvent } from '@/lib/analytics';
+import { LISTING_VIEW_EVENT, useListingViewEvent } from '@/lib/listingViewEvent';
 import { isRangeBlocked, normalizeBlockedRanges } from '@/lib/bookingAvailability';
 import {
   BABY_SEAT_FEE_PER_DAY,
@@ -397,7 +398,7 @@ export default function CarDetails() {
     { listingId: numericListingId! },
     { enabled: numericListingId !== null && Boolean(car) },
   );
-  const trackWhatsAppMutation = trpc.listings.trackEvent.useMutation();
+  const trackListingEvent = trpc.listings.trackEvent.useMutation();
   const reviews = reviewsQuery.data ?? [];
   const summary = summaryQuery.data ?? { average: 0, count: 0 };
 
@@ -418,6 +419,12 @@ export default function CarDetails() {
       city: car.cityName,
     });
   }, [car?.id]);
+
+  // The same view, for the platform's own table: the partner dashboard reads
+  // «المشاهدات» from `listing_analytics_events`, and GA4 never writes a row.
+  useListingViewEvent(numericListingId, Boolean(car), (listingId) =>
+    trackListingEvent.mutate({ listingId, eventType: LISTING_VIEW_EVENT }),
+  );
 
   if (listingQuery.isLoading) {
     return <div dir={direction} className="min-h-screen flex items-center justify-center bg-bg-page text-ink-primary">{copy.loadingDetails}</div>;
@@ -490,7 +497,7 @@ export default function CarDetails() {
 
   const handleWhatsAppContact = () => {
     if (numericListingId !== null) {
-      trackWhatsAppMutation.mutate({ listingId: numericListingId, eventType: "whatsapp_click" });
+      trackListingEvent.mutate({ listingId: numericListingId, eventType: "whatsapp_click" });
     }
     trackEvent("whatsapp_handoff", {
       listing_id: numericListingId ?? car.id,
