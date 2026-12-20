@@ -14,6 +14,7 @@ import { listings } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
 import { MAX_LISTING_PHOTOS, mergeListingPhotos } from "../shared/listingPhotoRules";
 import { AGENCY_BOOKINGS_COPY } from "../client/src/lib/agencyBookingsCopy";
+import { userFixture } from "./testSupport/userFixture";
 
 /**
  * Two things the agency does every day, measured on the live build on 19 December:
@@ -154,7 +155,7 @@ function makeFakeDb(row: Record<string, unknown>) {
 
 function context(): TrpcContext {
   return {
-    user: {
+    user: userFixture({
       id: OWNER_ID,
       openId: "agency-gallery-audit",
       email: null,
@@ -165,7 +166,8 @@ function context(): TrpcContext {
       createdAt: new Date(),
       updatedAt: new Date(),
       lastSignedIn: new Date(),
-    },
+
+    }),
     req: { protocol: "https", headers: {} } as TrpcContext["req"],
     res: {} as TrpcContext["res"],
   };

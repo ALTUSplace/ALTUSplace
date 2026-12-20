@@ -13,10 +13,11 @@ import { appRouter } from "./routers";
 import { favorites as favoritesTable, listings as listingsTable } from "../drizzle/schema";
 import { UNAUTHED_ERR_MSG } from "../shared/const";
 import type { TrpcContext } from "./_core/context";
+import { userFixture } from "./testSupport/userFixture";
 
 type AuthenticatedUser = NonNullable<TrpcContext["user"]>;
 
-const userA: AuthenticatedUser = {
+const userA = userFixture({
   id: 101,
   openId: "fav-user-a",
   email: "a@example.com",
@@ -25,10 +26,9 @@ const userA: AuthenticatedUser = {
   role: "user",
   createdAt: new Date(),
   updatedAt: new Date(),
-  lastSignedIn: new Date(),
-};
+  lastSignedIn: new Date(),});
 
-const userB: AuthenticatedUser = {
+const userB = userFixture({
   id: 202,
   openId: "fav-user-b",
   email: "b@example.com",
@@ -37,8 +37,7 @@ const userB: AuthenticatedUser = {
   role: "user",
   createdAt: new Date(),
   updatedAt: new Date(),
-  lastSignedIn: new Date(),
-};
+  lastSignedIn: new Date(),});
 
 function createCtx(user: AuthenticatedUser | null): TrpcContext {
   return {

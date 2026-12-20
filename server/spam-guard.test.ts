@@ -23,13 +23,14 @@ vi.mock("./notificationService", async (importOriginal) => {
 import { appRouter } from "./routers";
 import { __resetRateLimitBucketsForTests, SPAM_GUARD_LIMITS } from "./_core/security";
 import type { TrpcContext } from "./_core/context";
+import { userFixture } from "./testSupport/userFixture";
 
 type AuthenticatedUser = NonNullable<TrpcContext["user"]>;
 
 const LEAD_IP = "203.0.113.7";
 const OTHER_IP = "203.0.113.8";
 
-const baseUser: AuthenticatedUser = {
+const baseUser = userFixture({
   id: 7,
   openId: "spam-guard-user",
   email: "guard@example.com",
@@ -38,8 +39,7 @@ const baseUser: AuthenticatedUser = {
   role: "user",
   createdAt: new Date(),
   updatedAt: new Date(),
-  lastSignedIn: new Date(),
-};
+  lastSignedIn: new Date(),});
 
 function context(ip: string, user: AuthenticatedUser | null): TrpcContext {
   return {

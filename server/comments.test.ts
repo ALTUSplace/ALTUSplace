@@ -3,10 +3,11 @@ import { TRPCError } from "@trpc/server";
 import { appRouter } from "./routers";
 import { UNAUTHED_ERR_MSG } from "../shared/const";
 import type { TrpcContext } from "./_core/context";
+import { userFixture } from "./testSupport/userFixture";
 
 type AuthenticatedUser = NonNullable<TrpcContext["user"]>;
 
-const baseUser: AuthenticatedUser = {
+const baseUser = userFixture({
   id: 7,
   openId: "comment-test-user",
   email: "commenter@example.com",
@@ -15,8 +16,7 @@ const baseUser: AuthenticatedUser = {
   role: "user",
   createdAt: new Date(),
   updatedAt: new Date(),
-  lastSignedIn: new Date(),
-};
+  lastSignedIn: new Date(),});
 
 function createCtx(user: AuthenticatedUser | null): TrpcContext {
   return {

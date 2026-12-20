@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
+import { userFixture } from "./testSupport/userFixture";
 
 describe("agency settings access", () => {
   it("rejects non-owner accounts before reading agency data", async () => {
-    const ctx: TrpcContext = {
+    const ctx = userFixture({
       user: {
         id: 22,
         openId: "renter-test",
@@ -18,7 +19,7 @@ describe("agency settings access", () => {
       },
       req: { protocol: "https", headers: {} } as TrpcContext["req"],
       res: {} as TrpcContext["res"],
-    };
+});
 
     const caller = appRouter.createCaller(ctx);
     await expect(caller.agency.settings()).rejects.toMatchObject({ code: "FORBIDDEN" });
