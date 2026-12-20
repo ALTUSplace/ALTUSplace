@@ -16,9 +16,10 @@ export type ContactCopy = {
   heading: string;
   intro: string;
   emailLabel: string;
+  /** The label on the e-mail button: the page's primary action. */
+  emailCta: string;
   formLead: string;
   formCta: string;
-  signInCta: string;
 };
 
 export const CONTACT_COPY: Record<Language, ContactCopy> = {
@@ -29,9 +30,9 @@ export const CONTACT_COPY: Record<Language, ContactCopy> = {
     intro:
       "عندك سؤال على حجز، على إعلان ولا على حساب الوكالة؟ كتب لينا. كل رسالة كتوصل للفريق وكتجاوب فأقرب وقت ممكن.",
     emailLabel: "البريد الإلكتروني للدعم",
+    emailCta: "راسلنا على البريد",
     formLead: "وإذا كان عندك حساب، تقدر تصيفط طلب الدعم من داخل الموقع باش تتبعو برقم المتابعة.",
     formCta: "فتح نموذج الدعم",
-    signInCta: "دخل لحسابك باش تصيفط طلب دعم",
   },
   fr: {
     title: "Contact",
@@ -40,9 +41,9 @@ export const CONTACT_COPY: Record<Language, ContactCopy> = {
     intro:
       "Une question sur une réservation, une annonce ou un compte agence ? Écrivez-nous. Chaque message arrive à l'équipe et reçoit une réponse dans les meilleurs délais.",
     emailLabel: "Adresse e-mail du support",
+    emailCta: "Écrivez-nous un e-mail",
     formLead: "Si vous avez un compte, vous pouvez aussi envoyer une demande de support depuis le site et la suivre avec son numéro de référence.",
     formCta: "Ouvrir le formulaire de support",
-    signInCta: "Connectez-vous pour envoyer une demande",
   },
   en: {
     title: "Contact",
@@ -51,9 +52,9 @@ export const CONTACT_COPY: Record<Language, ContactCopy> = {
     intro:
       "A question about a booking, a listing or an agency account? Write to us. Every message reaches the team and gets an answer as soon as we can.",
     emailLabel: "Support email",
+    emailCta: "Email us",
     formLead: "If you have an account you can also send a support request from the site and follow it with its reference number.",
     formCta: "Open the support form",
-    signInCta: "Sign in to send a request",
   },
 };
 

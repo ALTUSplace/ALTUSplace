@@ -296,6 +296,10 @@ export default function Navbar() {
         const key = link.labelKey ?? "";
         if (key === "admin") return user?.role === "admin" || user?.role === "SUPER_ADMIN";
         if (key === "dashboard") return user?.role === "owner" || user?.role === "partner" || user?.role === "admin" || user?.role === "SUPER_ADMIN";
+        // The support desk sits behind the login guard as well. A signed-out
+        // visitor who opened it from the drawer met a sign-in wall, the same
+        // defect /contact had, so it is offered only when there is a session.
+        if (key === "help") return Boolean(user);
         return true;
       })
       .map((link) => {
