@@ -52,6 +52,18 @@ describe("category sitemap", () => {
     expect(casablanca.length).toBe(1);
   });
 
+  it("lists the seeded showcase rows the pages show, even though another rule calls them demo", async () => {
+    // `listingOwnerFlags` marks this owner demo by openId; the pages keep it
+    // visible through SEEDED_CATALOG_PROVIDER_NAME, so /search?type=car answers
+    // index with these cards and the map has to say the same thing.
+    const xml = await buildCategoriesSitemap(async () => [
+      row({ ownerOpenId: "demo-owner-id", ownerName: "altusplace demo partner" }),
+      row({ category: "apartment", city: "الدار البيضاء", ownerOpenId: "demo-owner-id", ownerName: "altusplace demo partner" }),
+    ]);
+    expect(xml).toContain(`${SEO_SITE_URL}/search?type=car`);
+    expect(xml).toContain(`${SEO_SITE_URL}/properties/for-rent/casablanca`);
+  });
+
   it("drops a listing the site would not show", async () => {
     // No image and no title: the same row is hidden in the browser, so the city
     // page answers noindex and must not be advertised.
