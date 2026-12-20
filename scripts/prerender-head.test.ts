@@ -203,3 +203,22 @@ describe("static route page shells", () => {
     }
   });
 });
+
+/**
+ * The share card is one PNG at 1200x630. A crawler that has to guess the type
+ * sniffs it, and WhatsApp - the client that matters most for this audience -
+ * refuses WebP and is unreliable with an untyped card. Measured on the live
+ * build on 2026-12-20: every prerendered page carried og:image:width and
+ * og:image:height but no og:image:type, and the alt text repeated the brand
+ * ("ALTUSplace - ... | ALTUSplace") because the title already ends with it.
+ */
+describe("the share card declares what it is", () => {
+  it("names the image type as PNG", () => {
+    expect(head({ path: "/about" })).toContain('<meta property="og:image:type" content="image/png">');
+  });
+
+  it("does not repeat the brand in the image alt text", () => {
+    const html = head({ path: "/about", title: "من نحن | ALTUSplace" });
+    expect(html).toContain('<meta property="og:image:alt" content="ALTUSplace — من نحن">');
+  });
+});

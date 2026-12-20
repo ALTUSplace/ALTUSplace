@@ -331,14 +331,21 @@ export default function Search() {
     scrollToPageTop();
   };
 
-  const categoryPills = [
+  // The pills follow the tab. They used to be one list for both verticals, so
+  // the properties tab offered «دفع رباعي» and «سيدان» next to «شقة» and
+  // «فيلا»: a 4x4 filter for someone looking for an apartment.
+  const CAR_PILLS = [
     { key: 'catAll', type: 'all', q: '' },
     { key: 'catSuv', type: 'car', q: 'SUV' },
     { key: 'catSedan', type: 'car', q: 'سيدان' },
+  ] as const;
+  const PROPERTY_PILLS = [
+    { key: 'catAll', type: 'all', q: '' },
     { key: 'catApartment', type: 'property', q: 'شقة' },
     { key: 'catVilla', type: 'property', q: 'فيلا' },
     { key: 'catStudio', type: 'property', q: 'استوديو' },
   ] as const;
+  const categoryPills = typeFilter === 'property' ? PROPERTY_PILLS : CAR_PILLS;
   const activeCategoryKey = categoryPills.find((pill) => pill.type === typeFilter && pill.q === searchQuery)?.key ?? null;
   const applyCategoryPill = (pill: (typeof categoryPills)[number]) => {
     setTypeFilter(pill.type);

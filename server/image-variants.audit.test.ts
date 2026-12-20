@@ -125,9 +125,11 @@ describe("the variant cascade", () => {
     expect(proxy).toContain("?? authorizedKey");
   });
 
-  it("caps a card's remote srcset at 960 and keeps 1280 for a gallery", () => {
+  it("caps a card's remote srcset at 800 and keeps 1280 for a gallery", () => {
     const imageUrl = read("client/src/lib/imageUrl.ts");
-    expect(imageUrl).toContain("card: [320, 640, 960]");
+    // 960 -> 800 on 20 December: at 960w one card photo is 79,145 B, at 800w
+    // 58,180 B, and a card renders 356px wide on a phone.
+    expect(imageUrl).toContain("card: [320, 640, 800]");
     expect(imageUrl).toContain("gallery: [320, 640, 960, 1280]");
     const img = read("client/src/components/OptimizedImage.tsx");
     expect(img).toContain("widthHint >= 1200 ? imageSrcSetWidths.gallery : imageSrcSetWidths.card");
