@@ -43,3 +43,26 @@ export const imageSizes = {
   hero: "(max-width: 768px) 100vw, 50vw",
   thumb: "96px",
 } as const;
+
+/**
+ * Width variants of an uploaded storage photo.
+ *
+ * The server writes `<key>.w400.webp`, `.w800.webp` and `.w1600.webp` next to
+ * the original, and the storage proxy serves the variant when it exists and the
+ * original when it does not — so offering all three is safe for a photo
+ * uploaded before the variants existed.
+ */
+export const storageVariantWidths = [400, 800, 1600] as const;
+
+const STORAGE_PREFIX = "/storage/";
+const VARIANT_SUFFIX = /\.w(400|800|1600)\.webp$/;
+
+export function storageSrcSet(source: string | null | undefined): string | undefined {
+  if (!source) return undefined;
+  const at = source.indexOf(STORAGE_PREFIX);
+  if (at === -1) return undefined;
+  const path = source.slice(at + STORAGE_PREFIX.length).split("?")[0];
+  if (VARIANT_SUFFIX.test(path)) return undefined;
+  const base = source.slice(0, at + STORAGE_PREFIX.length) + path;
+  return storageVariantWidths.map((width) => `${base}.w${width}.webp ${width}w`).join(", ");
+}
