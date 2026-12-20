@@ -86,6 +86,11 @@ describe("the currency word", () => {
     }
   });
 
+  it("makes the card chip say درهم in Arabic, not the ISO code", () => {
+    const card = read("client/src/components/ui/ListingCard.tsx");
+    expect(card).toContain('activeCurrencyCode === "MAD" ? currencyWord(language) : activeCurrencyCode');
+  });
+
   it("keeps the property dialog on the same source", () => {
     const checkout = read("client/src/pages/Checkout.tsx");
     expect(checkout).toContain("formatMad");

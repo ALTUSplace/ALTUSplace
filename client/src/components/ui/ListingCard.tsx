@@ -7,6 +7,7 @@ import { Car, Home, MapPin, Star, Heart, Fuel, Settings, Users, Award, Zap, Chec
 import { cn } from "@/lib/utils";
 import { OptimizedImage } from "@/components/OptimizedImage";
 import { useCurrency } from "@/contexts/CurrencyContext";
+import { currencyWord } from "@/lib/format";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { PartnerVerifiedBadge } from "@/components/ui/PartnerVerifiedBadge";
 import { DemoListingBadge } from "@/components/ui/DemoListingBadge";
@@ -83,7 +84,12 @@ export function ListingCard(props: ListingCardProps) {
   // publishable (zero/NaN) — the card must never render `0 MAD`.
   const priceOnRequestMode = priceOnRequest === true || !hasValidPrice(safePrice);
   // Currency label shown in the chip: caller override, else the active currency.
-  const displayCurrency = currency ?? activeCurrency;
+  // A dirham price says «درهم» in Arabic rather than the ISO code, from the same
+  // map the prices use; EUR and USD keep their codes because there is no word
+  // for them here.
+  const activeCurrencyCode = currency ?? activeCurrency;
+  const displayCurrency =
+    activeCurrencyCode === "MAD" ? currencyWord(language) : activeCurrencyCode;
   // Resolved (currency-free) unit suffix first, then the caller-provided label,
   // then per-day. The currency is rendered separately in the chip, so the
   // suffix must NOT repeat it.
