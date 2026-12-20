@@ -139,7 +139,7 @@ function renderPartnerWithUsBody() {
     `<h3>${escapeHtml(copy.afterTitle)}</h3>${list(copy.after)}`,
     `<p>${escapeHtml(copy.feeLine)}</p>`,
     paths,
-    `<p>${escapeHtml(copy.existingAgency)} <a href="/partner/login">${escapeHtml(copy.existingAgencyCta)}</a></p>`,
+    `<p>${escapeHtml(copy.existingAgency)} <a href="/partner-login">${escapeHtml(copy.existingAgencyCta)}</a></p>`,
     `</article>`,
   ].join("");
 }

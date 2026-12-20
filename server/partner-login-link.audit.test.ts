@@ -29,6 +29,16 @@ describe("the already-registered link", () => {
     expect(prerender).not.toContain('href="/partner/login"');
   });
 
+  it("is right in the static body the build writes, not only the runtime one", () => {
+    // The served HTML for /become-partner comes from scripts/prerender.mjs, and
+    // its fallback body still pointed at the dead route while the runtime
+    // prerender was already correct. Found on the staged build of dcd4afe,
+    // 2026-12-20: the page a crawler read carried <a href="/partner/login">.
+    const staticPrerender = read("scripts/prerender.mjs");
+    expect(staticPrerender).toContain('href="/partner-login"');
+    expect(staticPrerender).not.toContain('href="/partner/login"');
+  });
+
   it("is right on the rendered page, and goes to the login rather than the guarded dashboard", () => {
     const page = read("client/src/pages/PartnerWithUs.tsx");
     const at = page.indexOf("existingAgencyCta");
