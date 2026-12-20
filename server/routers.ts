@@ -23,7 +23,7 @@ import { PUBLIC_LISTING_STATUSES } from "./constants/listingStatuses";
 import { logger } from "./_core/logger";
 import { claimOnce } from "./_core/idempotency";
 import { submitLongTermLead } from "./longTermRentalLeads";
-import { listings, listingAnalyticsEvents, listingComments, bookings, reviews, users, favorites, commercialLeaseContracts, notifications, platformSettings, commissionTiers, escrowEntries, payoutRequests, disputes, disputeAttachments, supportTickets, payments, invoices, kycSubmissions, bookingVouchers, bookingMessages, auditLogs, refundRequests, transactions, partnerApplications, translations , passwordResetTokens} from "../drizzle/schema";
+import { longTermRentalLeads, listings, listingAnalyticsEvents, listingComments, bookings, reviews, users, favorites, commercialLeaseContracts, notifications, platformSettings, commissionTiers, escrowEntries, payoutRequests, disputes, disputeAttachments, supportTickets, payments, invoices, kycSubmissions, bookingVouchers, bookingMessages, auditLogs, refundRequests, transactions, partnerApplications, translations , passwordResetTokens} from "../drizzle/schema";
 import { eq, and, lte, gte, lt, gt, asc, desc, count, isNull, inArray, ne, or, not, ilike, sql, getTableColumns, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { fetchListingRatingBreakdown, fetchListingReviewSummary, normalizeSummary } from "./reviewStats";
@@ -1908,6 +1908,63 @@ export const appRouter = router({
         return { success: true };
       }),
     super: router({
+      /**
+       * The long-term rental leads, newest first.
+       *
+       * The form stores a lead and then has nowhere to show it: no screen read
+       * the table, and the notification email is refused until a sending domain
+       * exists. So the request was safe but invisible. This is the read the
+       * owner needs, and `handledAt` is the only thing he can change on it.
+       */
+      longTermLeads: superAdminProcedure
+        .input(z.object({ includeHandled: z.boolean().optional() }).optional())
+        .query(async ({ input }) => {
+          const db = await getDb();
+          if (!db) return { rows: [], count: 0, unhandled: 0 };
+          const rows = await db
+            .select({
+              id: longTermRentalLeads.id,
+              kind: longTermRentalLeads.kind,
+              city: longTermRentalLeads.city,
+              startMonth: longTermRentalLeads.startMonth,
+              months: longTermRentalLeads.months,
+              budgetMad: longTermRentalLeads.budgetMad,
+              name: longTermRentalLeads.name,
+              email: longTermRentalLeads.email,
+              phone: longTermRentalLeads.phone,
+              emailStatus: longTermRentalLeads.emailStatus,
+              emailReason: longTermRentalLeads.emailReason,
+              createdAt: longTermRentalLeads.createdAt,
+              handledAt: longTermRentalLeads.handledAt,
+            })
+            .from(longTermRentalLeads)
+            .orderBy(desc(longTermRentalLeads.createdAt))
+            .limit(500);
+          const visible = input?.includeHandled === false ? rows.filter((row) => !row.handledAt) : rows;
+          return { rows: visible, count: rows.length, unhandled: rows.filter((row) => !row.handledAt).length };
+        }),
+      /** Mark a lead handled, or put it back in the new pile. Nothing else. */
+      markLongTermLeadHandled: superAdminProcedure
+        .input(z.object({ id: z.number().int().positive(), handled: z.boolean() }))
+        .mutation(async ({ ctx, input }) => {
+          const db = await getDb();
+          if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'قاعدة البيانات غير متاحة.' });
+          const [row] = await db.select({ id: longTermRentalLeads.id, handledAt: longTermRentalLeads.handledAt })
+            .from(longTermRentalLeads).where(eq(longTermRentalLeads.id, input.id)).limit(1);
+          if (!row) throw new TRPCError({ code: 'NOT_FOUND', message: 'الطلب غير موجود.' });
+          await db.update(longTermRentalLeads)
+            .set({ handledAt: input.handled ? new Date() : null })
+            .where(eq(longTermRentalLeads.id, input.id));
+          await writeAuditLog({
+            actorId: ctx.user!.id,
+            action: input.handled ? 'longTermLead.handled' : 'longTermLead.reopened',
+            entityType: 'long_term_rental_lead',
+            entityId: input.id,
+            beforeData: { handledAt: row.handledAt },
+            afterData: { handledAt: input.handled ? 'now' : null },
+          });
+          return { success: true as const };
+        }),
       financialOverview: superAdminProcedure.query(async () => {
         const db = await getDb();
         if (!db) return { grossBookingValue: 0, netPlatformRevenue: 0, activeEscrowBalance: 0, totalRefundedVolume: 0, confirmedBookings: 0, activeEscrowEntries: 0, propertyGbv: 0, carGbv: 0, propertyNet: 0, carNet: 0 };

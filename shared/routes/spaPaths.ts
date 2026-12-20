@@ -42,6 +42,7 @@ export const SPA_STATIC_ROUTES: readonly string[] = [
   "/admin/moderation",
   "/admin/super",
   "/admin/super/dashboard",
+  "/admin/leads",
   "/dispute-resolution",
   "/terms",
   "/conditions-utilisation",

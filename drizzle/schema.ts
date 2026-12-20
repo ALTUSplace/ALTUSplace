@@ -177,6 +177,9 @@ export const longTermRentalLeads = pgTable("long_term_rental_leads", {
   emailReason: text("email_reason"),
   emailSentAt: timestamp("email_sent_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  // Set when the owner has dealt with the lead. The lead's own fields are never
+  // edited and the row is never deleted; this is the only writable column.
+  handledAt: timestamp("handled_at", { withTimezone: true }),
 }, (table) => ({
   // The owner reads these newest-first and there is no other access path yet.
   createdIdx: index("long_term_rental_leads_created_idx").on(table.createdAt),
