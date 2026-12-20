@@ -235,7 +235,8 @@ describe("price integrity — never render a misleading 0 MAD", () => {
 describe("localized price copy — MAD placement and 'price on request' in every locale", () => {
   it("keeps the MAD unit on the correct side/word order per locale", () => {
     expect(getTranslation("ar", PRICE_UNIT_LABEL_KEY.day)).toBe("درهم/يوم");
-    expect(getTranslation("fr", PRICE_UNIT_LABEL_KEY.day)).toBe("MAD/jour");
+    // Re-pinned: the owner settled one currency word per language - درهم / dh / MAD
+    expect(getTranslation("fr", PRICE_UNIT_LABEL_KEY.day)).toBe("dh/jour");
     expect(getTranslation("en", PRICE_UNIT_LABEL_KEY.day)).toBe("MAD/day");
   });
 
