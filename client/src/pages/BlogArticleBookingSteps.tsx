@@ -12,8 +12,7 @@ import { blogPostCopyFor } from "@shared/blogCopy";
  *
  * Everything described here is what the shipped code does — dates and terms on
  * the car page, the documents shown to the agency in person (ID + licence for a
- * car, ID only for a property), the KYC gate that blocks an unverified profile
- * from opening the flow, per-agency instant-vs-request confirmation, the
+ * car, ID only for a property) with no identity gate in the flow, per-agency instant-vs-request confirmation, the
  * deposit settled at the agency rather than on the platform, the `ALT-<id>`
  * booking reference on the success page, and the per-booking message thread.
  * No price, no phone number and no commission figure is published.
