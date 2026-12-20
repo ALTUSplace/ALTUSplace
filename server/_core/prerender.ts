@@ -1507,8 +1507,11 @@ export function renderAgencyBody(): string {
 }
 
 /**
- * /contact, from the copy the page renders. Two channels, the same two the page
- * offers; no phone number is published here or anywhere else on the site.
+ * /contact, from the copy the page renders. The e-mail is the primary action
+ * and the only channel a signed-out visitor can use, so that is what the
+ * prerendered body carries: the support form sits behind the login guard and is
+ * offered to a signed-in visitor only. No phone number is published here or
+ * anywhere else on the site.
  */
 export function renderContactBody(): string {
   const esc = escapeHtml;
@@ -1516,10 +1519,8 @@ export function renderContactBody(): string {
   return [
     `<article><h1>${esc(copy.heading)}</h1><p>${esc(copy.intro)}</p>`,
     `<h2>${esc(copy.emailLabel)}</h2>`,
-    `<p><a href="mailto:${esc(SUPPORT_EMAIL)}">${esc(SUPPORT_EMAIL)}</a></p>`,
-    `<h2>${esc(copy.formCta)}</h2>`,
-    `<p>${esc(copy.formLead)}</p>`,
-    `<p><a href="/support-tickets">${esc(copy.formCta)}</a></p>`,
+    `<p><a href="mailto:${esc(SUPPORT_EMAIL)}">${esc(copy.emailCta)}</a></p>`,
+    `<p dir="ltr"><a href="mailto:${esc(SUPPORT_EMAIL)}">${esc(SUPPORT_EMAIL)}</a></p>`,
     `</article>`,
   ].join("");
 }
