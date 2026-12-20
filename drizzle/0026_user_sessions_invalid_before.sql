@@ -1,0 +1,11 @@
+-- Sessions die on password change.
+--
+-- A session cookie is a stateless JWT with a one-year expiry, so a stolen
+-- cookie used to survive a password change. This column marks the instant an
+-- account's older sessions stop counting; the session check refuses any token
+-- issued before it.
+--
+-- NULL means the account never invalidated its sessions, so every token minted
+-- before this migration keeps working: the deploy itself must not sign anybody
+-- out. Additive only: no row is rewritten, no data is touched.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS sessions_invalid_before timestamp with time zone;

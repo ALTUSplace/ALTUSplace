@@ -49,8 +49,13 @@ describe("owner-issued reset link storage", () => {
     expect(redeemBlock).toContain("isNull(passwordResetTokens.usedAt)");
     expect(redeemBlock).toContain('if (!claimed) return { ok: false as const, reason: "used" as const };');
     const claimIndex = redeemBlock.indexOf("isNull(passwordResetTokens.usedAt)");
-    const writeIndex = redeemBlock.indexOf("tx.update(users).set({ passwordHash, passwordSalt })");
+    // The prefix, not the whole argument object: the write also carries
+    // sessionsInvalidBefore now, and adding a field must not defeat the guard.
+    const writeIndex = redeemBlock.indexOf("tx.update(users).set({ passwordHash");
     expect(writeIndex).toBeGreaterThan(claimIndex);
+    // The reset also kills every session minted before it, so a stolen cookie
+    // cannot outlive the password change that was meant to evict it.
+    expect(redeemBlock).toContain("sessionsInvalidBefore: new Date()");
   });
 
   it("refuses to mint a link for a staff account", () => {

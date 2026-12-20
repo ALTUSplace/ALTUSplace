@@ -8,6 +8,7 @@ import type { User } from "../../drizzle/schema";
 import * as db from "../db";
 import { ENV } from "./env";
 import { resolveSessionSecret } from "./sessionSecret";
+import { isSessionRevoked } from "../../shared/sessionInvalidation";
 import type {
   ExchangeTokenRequest,
   ExchangeTokenResponse,
@@ -196,13 +197,14 @@ class SDKServer {
       name: payload.name,
     })
       .setProtectedHeader({ alg: "HS256", typ: "JWT" })
+      .setIssuedAt()
       .setExpirationTime(expirationSeconds)
       .sign(secretKey);
   }
 
   async verifySession(
     cookieValue: string | undefined | null
-  ): Promise<{ openId: string; appId: string; name: string } | null> {
+  ): Promise<{ openId: string; appId: string; name: string; issuedAt: number | null } | null> {
     if (!cookieValue) {
       console.warn("[Auth] Missing session cookie");
       return null;
@@ -213,7 +215,7 @@ class SDKServer {
       const { payload } = await jwtVerify(cookieValue, secretKey, {
         algorithms: ["HS256"],
       });
-      const { openId, appId, name } = payload as Record<string, unknown>;
+      const { openId, appId, name, iat } = payload as Record<string, unknown>;
 
       // Only openId is essential: the direct owner login runs without
       // VITE_APP_ID (appId) configured, and name is cosmetic.
@@ -226,6 +228,7 @@ class SDKServer {
         openId,
         appId: isNonEmptyString(appId) ? appId : "",
         name: isNonEmptyString(name) ? name : "",
+        issuedAt: typeof iat === "number" ? iat : null,
       };
     } catch (error) {
       console.warn("[Auth] Session verification failed", String(error));
@@ -311,6 +314,12 @@ class SDKServer {
 
     if (!user) {
       throw ForbiddenError("User not found");
+    }
+
+    // A password change or "sign out of all devices" sets sessions_invalid_before;
+    // any token issued before it is refused here, on every authenticated request.
+    if (isSessionRevoked(session.issuedAt, user.sessionsInvalidBefore)) {
+      throw ForbiddenError("Session expired");
     }
 
     await db.upsertUser({
