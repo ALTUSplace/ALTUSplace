@@ -121,7 +121,7 @@ export default function PartnerWithUs() {
         <div className="mt-8 rounded-2xl border border-border-subtle bg-bg-surface p-5 text-center">
           <p className="text-sm text-ink-secondary">
             {c.existingAgency}{" "}
-            <Link href="/partner" className="inline-flex items-center gap-1 font-bold text-brand-gold-dark hover:underline">
+            <Link href="/partner-login" className="inline-flex items-center gap-1 font-bold text-brand-gold-dark hover:underline">
               <LogIn className="h-4 w-4" />
               {c.existingAgencyCta}
             </Link>
