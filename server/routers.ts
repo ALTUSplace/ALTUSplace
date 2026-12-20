@@ -1,4 +1,4 @@
-import { COOKIE_NAME } from "@shared/const";
+import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 import { isCarCategory } from "../shared/listingCategory";
 import { assertPublishable, isPublicStatus, listingPhotos } from "./listingPublication";
 import { MAX_LISTING_PHOTOS, mergeListingPhotos } from "../shared/listingPhotoRules";
@@ -10,6 +10,7 @@ import QRCode from "qrcode";
 import { TRPCError } from "@trpc/server";
 import { parse as parseCookie } from "cookie";
 import { getSessionCookieOptions } from "./_core/cookies";
+import { sdk } from "./_core/sdk";
 import { hashPasswordForStorage } from "./_core/renterAuth";
 import { evaluateResetToken } from "@shared/passwordReset";
 import { canCancelBooking } from "@shared/bookingCancellation";
@@ -535,6 +536,35 @@ export const appRouter = router({
         success: true,
       } as const;
     }),
+    /**
+     * Sign out every other device.
+     *
+     * The cutoff is set to this instant and the caller gets a fresh token in the
+     * same second, so this browser stays signed in while every older cookie
+     * stops passing the session check.
+     */
+    signOutAll: protectedProcedure.mutation(async ({ ctx }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
+      const revokedAt = new Date();
+      await db.update(users).set({ sessionsInvalidBefore: revokedAt }).where(eq(users.id, ctx.user!.id));
+      const sessionToken = await sdk.createSessionToken(ctx.user!.openId, {
+        name: ctx.user!.name ?? "",
+        expiresInMs: ONE_YEAR_MS,
+      });
+      ctx.res.cookie(COOKIE_NAME, sessionToken, {
+        ...getSessionCookieOptions(ctx.req),
+        maxAge: ONE_YEAR_MS,
+      });
+      await writeAuditLog({
+        actorId: ctx.user!.id,
+        action: "user.sessions_revoked",
+        entityType: "user",
+        entityId: ctx.user!.id,
+        afterData: { sessionsInvalidBefore: revokedAt.toISOString() },
+      });
+      return { success: true as const };
+    }),
   }),
 
   agency: router({
@@ -876,7 +906,9 @@ export const appRouter = router({
             .returning({ id: passwordResetTokens.id });
           if (marked.length === 0) return;
           claimed = true;
-          await tx.update(users).set({ passwordHash, passwordSalt }).where(eq(users.id, row.userId));
+          // The new password also kills every session minted before it: a stolen
+          // cookie must not outlive the reset that was meant to evict it.
+          await tx.update(users).set({ passwordHash, passwordSalt, sessionsInvalidBefore: new Date() }).where(eq(users.id, row.userId));
         });
         if (!claimed) return { ok: false as const, reason: "used" as const };
         await writeAuditLog({
@@ -4009,7 +4041,7 @@ export const appRouter = router({
           .where(eq(invoices.bookingId, input.bookingId)).limit(1);
         const invoice = rows[0];
         if (!invoice || (ctx.user!.role !== "admin" && invoice.payerId !== ctx.user!.id)) {
-          throw new Error("الفاتورة غير موجودة أو لا تخص حسابك.");
+          throw new TRPCError({ code: "NOT_FOUND", message: "الفاتورة غير موجودة أو لا تخص حسابك." });
         }
         return invoice;
       }),

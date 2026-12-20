@@ -52,6 +52,8 @@ export const users = pgTable("users", {
   loginMethod: varchar("loginMethod", { length: 64 }),
   passwordHash: varchar("passwordHash", { length: 255 }),
   passwordSalt: text("password_salt"),
+  /** Instant before which this account's session tokens are dead. NULL = never invalidated. */
+  sessionsInvalidBefore: timestamp("sessions_invalid_before", { withTimezone: true }),
   agencyCity: varchar("agency_city", { length: 120 }),
   role: userRoleEnum("role").default("user").notNull(),
   vendorTier: vendorTierEnum("vendor_tier").default("bronze").notNull(), // commission tier: Bronze | Silver | Gold
