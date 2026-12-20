@@ -25,7 +25,7 @@ import NotFound from "@/pages/NotFound";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { trpc } from "@/lib/trpc";
 import { StoredValue } from "@/components/StoredValue";
-import { formatAmount, formatDate } from "@/lib/format";
+import { formatAmount, formatDate, formatMad } from "@/lib/format";
 import DateInputDMY from "@/components/ui/DateInputDMY";
 import { calculateRentalDays, calculateRentalSubtotal, formatPriceAmount, hasValidPrice, PRICE_UNIT_LABEL_KEY, resolvePriceUnit } from "@/lib/pricing";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -571,7 +571,7 @@ export default function PropertyDetailWithVideo() {
         <span className="text-ink-secondary">
           {daysCount} {language === "fr" ? "jours" : language === "en" ? "days" : "أيام"}
         </span>
-        <span className="font-bold text-accent-clay">{formatAmount(totalPrice, language)} {language === "fr" ? "MAD" : language === "en" ? "MAD" : "درهم"}</span>
+        <span className="font-bold text-accent-clay">{formatMad(totalPrice, language)}</span>
       </div>
       {!rangeBlocked && startDate && endDate && (
         <p className="rounded-xl bg-bg-muted p-3 text-xs font-semibold text-ink-primary">
@@ -616,18 +616,18 @@ export default function PropertyDetailWithVideo() {
         <div className="rounded-2xl bg-bg-muted p-3 text-sm">
           <div className="flex items-center justify-between gap-3">
             <span className="text-ink-secondary">{t("madPerMonth")}</span>
-            <span className="shrink-0 font-semibold text-ink-primary">{formatPriceAmount(monthlyPrice, language)} {language === "fr" ? "MAD" : language === "en" ? "MAD" : "درهم"}</span>
+            <span className="shrink-0 font-semibold text-ink-primary">{formatMad(monthlyPrice, language)}</span>
           </div>
           <div className="mt-1 flex items-center justify-between gap-3">
             <span className="text-ink-secondary">× {months} {language === "fr" ? "mois" : language === "en" ? (months === 1 ? "month" : "months") : months === 1 ? "شهر" : "شهور"}</span>
-            <span className="shrink-0 font-bold text-accent-clay">{formatPriceAmount(monthlyTotal, language)} {language === "fr" ? "MAD" : language === "en" ? "MAD" : "درهم"}</span>
+            <span className="shrink-0 font-bold text-accent-clay">{formatMad(monthlyTotal, language)}</span>
           </div>
         </div>
         <p className="text-center text-xs text-ink-secondary">
           {language === "fr"
-            ? `≈ ${formatPriceAmount(monthlyTotal, language)} MAD pour ${months} mois — ${t("estimatedTotal").toLowerCase()}`
+            ? `≈ ${formatMad(monthlyTotal, language)} pour ${months} mois — ${t("estimatedTotal").toLowerCase()}`
             : language === "en"
-              ? `≈ ${formatPriceAmount(monthlyTotal, language)} MAD for ${months} ${months === 1 ? "month" : "months"} — ${t("estimatedTotal")}`
+              ? `≈ ${formatMad(monthlyTotal, language)} for ${months} ${months === 1 ? "month" : "months"} — ${t("estimatedTotal")}`
               : `≈ ${formatPriceAmount(monthlyTotal, language)} درهم لـ ${months} شهر — ${t("estimatedTotal")}`}
         </p>
       </div>

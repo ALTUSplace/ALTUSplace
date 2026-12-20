@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useBreadcrumbLabel } from "@/lib/breadcrumbLabel";
 import { localizeTaxonomyValue } from "@/lib/i18n/taxonomy";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatMad } from "@/lib/format";
 import { Link, useRoute, useLocation, useSearch } from 'wouter';
 import { Button } from '@/components/ui/button';
 import NotFound from '@/pages/NotFound';
@@ -692,12 +692,12 @@ export default function CarDetails() {
                   <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="bg-bg-muted border border-border-subtle px-4 py-3 rounded-2xl">
                       <dt className="text-[10px] text-ink-tertiary">{copy.termsDeposit}</dt>
-                      <dd className="text-xs font-bold text-ink-primary">{formatPriceAmount(terms.deposit, language)} MAD</dd>
+                      <dd className="text-xs font-bold text-ink-primary">{formatMad(terms.deposit, language)}</dd>
                       <dd className="mt-0.5 text-[10px] leading-relaxed text-ink-secondary">{copy.termsDepositNote}</dd>
                     </div>
                     <div className="bg-bg-muted border border-border-subtle px-4 py-3 rounded-2xl">
                       <dt className="text-[10px] text-ink-tertiary">{copy.termsFranchise}</dt>
-                      <dd className="text-xs font-bold text-ink-primary">{formatPriceAmount(terms.franchise, language)} MAD</dd>
+                      <dd className="text-xs font-bold text-ink-primary">{formatMad(terms.franchise, language)}</dd>
                       <dd className="mt-0.5 text-[10px] leading-relaxed text-ink-secondary">{copy.termsFranchiseNote}</dd>
                     </div>
                     <div className="bg-bg-muted border border-border-subtle px-4 py-3 rounded-2xl">
@@ -907,7 +907,7 @@ export default function CarDetails() {
                     <p className="text-[10px] text-ink-secondary">{BABY_SEAT_FEE_PER_DAY} {t("madPerDay")}</p>
                   </div>
                 </div>
-                <span className="text-xs font-black text-accent-clay">{babySeatPrice > 0 ? `${formatPriceAmount(babySeatPrice, language)} MAD` : ""}</span>
+                <span className="text-xs font-black text-accent-clay">{babySeatPrice > 0 ? formatMad(babySeatPrice, language) : ""}</span>
               </button>
               <p className="text-[10px] text-ink-secondary text-center pt-1 border-t border-border-subtle">
                 {copy.addOnsNote}
