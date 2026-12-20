@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { formatMad } from "../client/src/lib/format";
 
 /**
  * Two findings from the three-language sweep on 19 December, on the live build.
@@ -90,7 +91,20 @@ describe("one money formatter on both renter pages", () => {
   it("both go through the shared formatter with the page language", () => {
     const profile = read("client/src/pages/Profile.tsx");
     const myBookings = read("client/src/pages/MyBookings.tsx");
-    expect(profile).toContain("formatPriceAmount(value, language)");
-    expect(myBookings).toContain("formatPriceAmount(value, language)");
+    expect(profile).toContain("formatMad(value, language)");
+    expect(myBookings).toContain("formatMad(value, language)");
+  });
+});
+
+describe("the currency word follows the language, the digits do not", () => {
+  it("reads درهم, dh, MAD with the same grouping", () => {
+    expect(formatMad(1250, "ar")).toBe("1.250 درهم");
+    expect(formatMad(1250, "fr")).toBe("1.250 dh");
+    expect(formatMad(1250, "en")).toBe("1.250 MAD");
+  });
+
+  it("rounds and never prints a broken number", () => {
+    expect(formatMad(1249.6, "en")).toBe("1.250 MAD");
+    expect(formatMad(Number.NaN, "fr")).toBe("0 dh");
   });
 });

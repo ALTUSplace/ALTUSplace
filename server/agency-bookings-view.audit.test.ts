@@ -96,7 +96,9 @@ describe("agency cancellation of a confirmed booking", () => {
     expect(confirmed).toContain("setCancelTarget(row.id)");
     expect(confirmed).toContain("copy.cancelBooking");
     // The press opens the panel's own dialog, and the dialog fires the mutation.
-    expect(panel).toContain("cancel.mutate({ bookingId })");
+    // The dialog fires the mutation with the reason: a started rental is a
+    // no-show, and the server refuses it unless it is named as one.
+    expect(panel).toContain("cancel.mutate({ bookingId, reason })");
   });
 
   it("asks in a dialog before cancelling and says what happened afterwards", () => {
@@ -144,7 +146,10 @@ describe("the agency button asks the rule, not the status", () => {
     // Not the renter's clock: an agency must still be able to free a car on the
     // morning the rental begins, which is when a no-show shows up.
     const rule = read("shared/bookingCancellation.ts");
-    expect(rule).toContain('const startedFor = side === "renter" ? start <= now : start < startOfDay(now);');
+    // The agency clock is the start day: from that morning the car is standing
+    // there, and a customer who does not come is a no-show (Kamal, 19 December).
+    expect(rule).toContain('return { allowed: true, reason: "no_show" };');
+    expect(rule).toContain('if (start <= now) return { allowed: false, reason: "started" };');
   });
 });
 
@@ -153,7 +158,7 @@ describe("the cancellation notice speaks three languages", () => {
 
   it("carries Arabic, French and English in the title and the body", () => {
     const start = routers.indexOf("async function cancelBookingWithSideEffects");
-    const block = routers.slice(start, start + 2400);
+    const block = routers.slice(start, start + 4200);
     expect(block).toContain("تم إلغاء حجز / Réservation annulée / Booking cancelled");
     expect(block).toContain("a été annulée");
     expect(block).toContain("was cancelled");
@@ -161,7 +166,7 @@ describe("the cancellation notice speaks three languages", () => {
 
   it("matches the shape the accept notification already uses", () => {
     const start = routers.indexOf("async function cancelBookingWithSideEffects");
-    const block = routers.slice(start, start + 2400);
+    const block = routers.slice(start, start + 4200);
     expect(block).toContain('.join("\\n")');
   });
 });

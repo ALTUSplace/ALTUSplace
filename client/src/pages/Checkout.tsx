@@ -27,7 +27,7 @@ import { buildContactWhatsAppUrl } from '@/lib/whatsapp';
 import { isPropertyCategory } from '@/lib/categories';
 import { trackEvent } from '@/lib/analytics';
 import { MarketplaceDisclaimer } from '@/components/MarketplaceDisclaimer';
-import { formatIsoDate } from '@/lib/format';
+import { formatIsoDate, formatMad } from '@/lib/format';
 import { useSEO } from '@/lib/seo';
 import { BOOKING_TERMS_CONSENT_LABEL, BOOKING_TERMS_PATH, BOOKING_TERMS_VERSION, type BookingTermsLanguage } from '@shared/bookingTermsConsent';
 
@@ -182,13 +182,6 @@ function buildWhatsAppBookingMessage(details: WhatsAppBookingDetails): string {
   return lines.join('\n');
 }
 
-// Locale-aware money label: grouping and decimal separators follow the active
-// language while the currency unit itself comes from the translation table.
-function formatMoney(amount: number, locale: string, unit: string): string {
-  const safe = Number.isFinite(amount) ? amount : 0;
-  return `${new Intl.NumberFormat(locale).format(Math.round(safe))} ${unit}`;
-}
-
 // Guest (unauthenticated) visitors get an inquiry-only handoff: a short,
 // localized message with no server-side booking record. Interpolation is done
 // manually because t() has no placeholder engine.
@@ -317,7 +310,9 @@ export default function CheckoutPage() {
   const totals = isMonthlyBooking
     ? { subtotal: monthlySubtotal, addOnsTotal: monthlyAddOnsTotal, total: monthlySubtotal + monthlyAddOnsTotal }
     : dailyTotals;
-  const formatMAD = (amount: number) => formatMoney(amount, locale, t('madUnit'));
+  // One money string for the screen and for the WhatsApp message built from it:
+  // «1.250 درهم» in Arabic, "1.250 dh" in French, "1.250 MAD" in English.
+  const formatMAD = (amount: number) => formatMad(amount, language);
   const showTotalDisplay = formatMAD(totals.total);
   const termsCopy = CHECKOUT_TERMS_COPY[language] ?? CHECKOUT_TERMS_COPY.en;
   const listingTerms = listing as

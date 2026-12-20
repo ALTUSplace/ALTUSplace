@@ -17,6 +17,8 @@ export type CarRentalContractInput = {
   renterIdNumber: string | null; // masked document number
   residency: string | null; // resident | foreigner
   vehicle: string;
+  /** The vehicle's plate, printed as its own labelled field. Null when unknown. */
+  plateNumber?: string | null;
   vehicleCategory: string;
   fuelType: string | null;
   transmission: string | null;
@@ -97,6 +99,11 @@ export function generateCarRentalContractPdf(input: CarRentalContractInput): Buf
     value(input.vehicle),
     value(t(`الفئة: ${input.vehicleCategory === "car" ? "سيارة ركوب" : input.vehicleCategory}`,
       `Catégorie: ${input.vehicleCategory === "car" ? "Voiture de tourisme" : input.vehicleCategory}`)),
+    // The plate on its own line, labelled, as a Moroccan rental contract writes
+    // it - not appended to the vehicle name or the model line.
+    ...(input.plateNumber
+      ? [value(t(`رقم لوحة الترقيم: ${input.plateNumber}`, `Immatriculation : ${input.plateNumber}`))]
+      : []),
     ...(input.fuelType ? [value(t(`الوقود: ${input.fuelType}`, `Carburant: ${input.fuelType}`))] : []),
     ...(input.transmission ? [value(t(`ناقل الحركة: ${input.transmission}`, `Boîte de vitesses: ${input.transmission}`))] : []),
     ...(input.city ? [value(t(`مدينة التسليم: ${input.city}`, `Ville de remise: ${input.city}`))] : []),

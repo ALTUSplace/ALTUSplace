@@ -72,6 +72,13 @@ export default function AgencyBookingsPanel() {
   const [acceptTarget, setAcceptTarget] = useState<number | null>(null);
 
   const rows = list.data ?? [];
+  // Which case the confirm is about: a started rental is a no-show, not an
+  // agency cancellation, and the two read differently to the customer.
+  const cancelRow = cancelTarget === null ? null : rows.find((row) => row.id === cancelTarget) ?? null;
+  const noShowTarget = cancelRow
+    ? canCancelBooking({ status: cancelRow.status, startDate: cancelRow.startDate }, "partner").allowed &&
+      canCancelBooking({ status: cancelRow.status, startDate: cancelRow.startDate }, "partner").reason === "no_show"
+    : false;
   const acceptRow = acceptTarget === null ? null : rows.find((row) => row.id === acceptTarget) ?? null;
   const pending = rows.filter((row) => row.status === "Pending");
 
@@ -164,7 +171,9 @@ export default function AgencyBookingsPanel() {
 
               {row.status === "Confirmed" && (
                 <div className="mt-4 flex flex-wrap items-center gap-2">
-                  {canCancelBooking({ status: row.status, startDate: row.startDate }, "partner").allowed ? (
+                  {(() => {
+                    const decision = canCancelBooking({ status: row.status, startDate: row.startDate }, "partner");
+                    return decision.allowed ? (
                     <Button
                       type="button"
                       variant="outline"
@@ -172,11 +181,12 @@ export default function AgencyBookingsPanel() {
                       disabled={cancel.isPending}
                       onClick={() => setCancelTarget(row.id)}
                     >
-                      {cancel.isPending ? copy.cancelling : copy.cancelBooking}
+                      {cancel.isPending ? copy.cancelling : decision.reason === "no_show" ? copy.cancelNoShow : copy.cancelBooking}
                     </Button>
                   ) : (
                     <p className="text-xs text-muted-foreground">{copy.cancelClosed}</p>
-                  )}
+                  );
+                  })()}
                 </div>
               )}
 
@@ -252,15 +262,20 @@ export default function AgencyBookingsPanel() {
           <AlertDialogContent dir={direction}>
             <AlertDialogHeader>
               <AlertDialogTitle>{copy.cancelDialogTitle}</AlertDialogTitle>
-              <AlertDialogDescription>{copy.cancelConfirm}</AlertDialogDescription>
+              <AlertDialogDescription>
+                {noShowTarget ? copy.cancelNoShowLead : copy.cancelConfirm}
+              </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>{copy.cancelDialogBack}</AlertDialogCancel>
               <AlertDialogAction
                 onClick={() => {
                   const bookingId = cancelTarget;
+                  // A started rental is closed as a no-show, and the server refuses
+                  // the cancellation unless it is named as one.
+                  const reason = noShowTarget ? "no_show" as const : "agency" as const;
                   setCancelTarget(null);
-                  if (bookingId !== null) cancel.mutate({ bookingId });
+                  if (bookingId !== null) cancel.mutate({ bookingId, reason });
                 }}
               >
                 {copy.cancelDialogConfirm}

@@ -47,6 +47,8 @@ type Copy = {
   acceptDone: string;
   declineDone: string;
   answerEmailFailed: string;
+  cancelNoShow: string;
+  cancelNoShowLead: string;
 };
 
 export const AGENCY_BOOKINGS_COPY: Record<AgencyBookingsLanguage, Copy> = {
@@ -88,6 +90,8 @@ export const AGENCY_BOOKINGS_COPY: Record<AgencyBookingsLanguage, Copy> = {
     acceptDone: "تقبل الطلب، والمستأجر تعلم.",
     declineDone: "ترفض الطلب، والمستأجر تعلم.",
     answerEmailFailed: "تسجل القرار، ولكن الإيميل ما تصيفطش للمستأجر. كيشوف الإشعار فحسابو.",
+    cancelNoShow: "الزبون ما جاش",
+    cancelNoShowLead: "الكراء بدا والزبون ما جاش يستلم السيارة. ملي تأكد، الحجز كيتلغى من طرف الوكالة، والتواريخ كيتحررو، والمستأجر كيتعلم بالسبب.",
   },
   fr: {
     heading: "Demandes de réservation",
@@ -127,6 +131,8 @@ export const AGENCY_BOOKINGS_COPY: Record<AgencyBookingsLanguage, Copy> = {
     acceptDone: "Demande acceptée, le locataire est prévenu.",
     declineDone: "Demande refusée, le locataire est prévenu.",
     answerEmailFailed: "La décision est enregistrée, mais l'e-mail au locataire n'est pas parti. Il voit la notification dans son compte.",
+    cancelNoShow: "Le client ne s'est pas présenté",
+    cancelNoShowLead: "La location a commencé et le véhicule n'a pas été retiré. En confirmant, la réservation est annulée par l'agence, les dates sont libérées et le locataire en est informé avec le motif.",
   },
   en: {
     heading: "Booking requests",
@@ -166,5 +172,7 @@ export const AGENCY_BOOKINGS_COPY: Record<AgencyBookingsLanguage, Copy> = {
     acceptDone: "Request accepted, the renter has been told.",
     declineDone: "Request declined, the renter has been told.",
     answerEmailFailed: "The decision is saved, but the email to the renter did not go out. They see the notification in their account.",
+    cancelNoShow: "The customer did not turn up",
+    cancelNoShowLead: "The rental has started and the vehicle was not collected. Confirming cancels the booking from the agency, frees the dates, and tells the renter why.",
   },
 };

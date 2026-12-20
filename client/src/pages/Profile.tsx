@@ -10,6 +10,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { profileCopy } from "@/lib/profileCopy";
 import { formatPriceAmount } from "@/lib/pricing";
+import { formatMad } from "@/lib/format";
 import type { Language } from "@/contexts/LanguageContext";
 import type { InvoicePdfInput } from "@/lib/invoicePdf";
 
@@ -17,7 +18,7 @@ import type { InvoicePdfInput } from "@/lib/invoicePdf";
 // "fr-MA" locale printed "1.250" on an English page while /my-bookings printed
 // "1,250" for the same amount.
 const money = (value: number, language: Language, currency = "MAD") =>
-  `${formatPriceAmount(value, language)} ${currency}`;
+  currency === "MAD" ? formatMad(value, language) : `${formatPriceAmount(value, language)} ${currency}`;
 const date = (value: string | Date | null | undefined) => value ? new Date(value).toLocaleDateString("fr-MA") : "—";
 
 

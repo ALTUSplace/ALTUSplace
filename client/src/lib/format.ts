@@ -38,6 +38,22 @@ export function formatMoney(amount: number, language: Language = "ar", currency 
 }
 
 /**
+ * The site's money: one grouping everywhere, and the currency word in the page's
+ * language.
+ *
+ * Kamal settled this on 19 December, after the sweep found the same amount written
+ * two ways on one screen: the digits do not change with the language - a dot
+ * between thousands, "1.250" - and the word does: «درهم» in Arabic, "dh" in
+ * French, "MAD" in English.
+ */
+const CURRENCY_WORD: Record<Language, string> = { ar: "درهم", fr: "dh", en: "MAD" };
+
+export function formatMad(amount: number, language: Language = "ar"): string {
+  const digits = Number.isFinite(amount) ? Math.round(amount).toLocaleString(LOCALE_FOR_LANGUAGE.fr) : "0";
+  return `${stripBidi(digits)} ${CURRENCY_WORD[language] ?? CURRENCY_WORD.ar}`;
+}
+
+/**
  * A `yyyy-mm-dd` value - what a native `<input type="date">` stores - written the
  * way the page's language writes dates.
  *

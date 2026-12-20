@@ -177,6 +177,9 @@ export const listings = pgTable("listings", {
   citySlug: varchar("city_slug", { length: 64 }), // NULL until the Arabic `city` values are backfilled
   lat: doublePrecision("latitude"),
   lng: doublePrecision("longitude"),
+  // The vehicle's plate, printed as its own field on the rental contract.
+  // Nullable: rows that predate the field keep the contract they had.
+  plateNumber: varchar("plate_number", { length: 32 }),
   fuelType: varchar("fuel_type", { length: 32 }).default("ديزل"),
   transmission: varchar("transmission", { length: 32 }).default("أوتوماتيك"),
   rooms: integer("rooms").default(0),
@@ -261,6 +264,11 @@ export const bookings = pgTable("bookings", {
   flightNumber: varchar("flight_number", { length: 24 }),
   arrivalTime: timestamp("arrival_time"),
   status: bookingStatusEnum("status").default("Pending").notNull(),
+  // Who cancelled, and why: renter | partner | admin, and no_show | agency |
+  // renter | admin. Null on a booking nobody cancelled, and on rows that predate
+  // these columns. A no-show is an agency cancellation with reason "no_show".
+  cancelledBy: varchar("cancelled_by", { length: 16 }),
+  cancellationReason: varchar("cancellation_reason", { length: 32 }),
   cancellationPolicyVersion: varchar("cancellation_policy_version", { length: 80 }),
   cancellationPolicySnapshot: text("cancellation_policy_snapshot"),
   cancellationPolicyFingerprint: varchar("cancellation_policy_fingerprint", { length: 80 }),

@@ -26,7 +26,7 @@ import { myBookingsCopy } from '@/lib/myBookingsCopy';
 import { useDocumentTitle, useNoIndex } from "@/lib/seo";
 import { cityLabel } from "@/data/moroccoCities";
 import { isCarCategory } from "@shared/listingCategory";
-import { formatPriceAmount } from "@/lib/pricing";
+import { formatMad } from "@/lib/format";
 
 export default function MyBookings() {
   const { language, direction, t } = useLanguage();
@@ -36,7 +36,7 @@ export default function MyBookings() {
   // The shared formatter, with the page language: /profile printed "1.250 MAD"
   // and this page "1,250 MAD" for the same two bookings in English, because one
   // page followed the browser's locale and the other a hardcoded French one.
-  const formatMoney = (value: number) => formatPriceAmount(value, language);
+  const formatMoney = (value: number) => formatMad(value, language);
   useDocumentTitle(copy.seoTitle);
   useNoIndex();
   const { isAuthenticated, loading: authLoading } = useAuth();
@@ -196,10 +196,18 @@ export default function MyBookings() {
                       )}
                     </div>
                     <h2 className="text-lg font-bold text-white">{listing?.title || copy.listingFallback(booking.listingId)}</h2>
+                    {/* Cancelled by the agency because the customer never came:
+                        the card used to show only "Cancelled", which reads as if
+                        the renter had done it. */}
+                    {booking.cancellationReason === "no_show" && (
+                      <p className="rounded-lg border on-dark-chip px-3 py-2 text-xs font-semibold text-amber-200">
+                        {copy.cancelledByAgency} — {copy.cancelledNoShow}
+                      </p>
+                    )}
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-slate-300 pt-2 border-t border-slate-800">
                       <div className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5 on-dark-accent" /> {formatDate(booking.startDate)} — {formatDate(booking.endDate)}</div>
                       <div>{copy.city}: <span className="font-semibold text-white">{cityLabel(listing?.city ?? "", language) || copy.cityFallback}</span></div>
-                      <div>{copy.total}: <span className="font-semibold on-dark-accent">{formatMoney(booking.totalPrice)} MAD</span></div>
+                      <div>{copy.total}: <span className="font-semibold on-dark-accent">{formatMoney(booking.totalPrice)}</span></div>
                     </div>
                   </div>
                   {/* The action column is a row on a phone: up to six buttons, each

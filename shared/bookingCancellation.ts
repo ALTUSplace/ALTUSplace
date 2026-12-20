@@ -14,7 +14,16 @@ export type CancellableBooking = {
   startDate: Date | string;
 };
 
-export type CancelDecision = { allowed: true } | { allowed: false; reason: "status" | "started" };
+/**
+ * Why a cancellation is happening. `no_show` is the agency closing a rental the
+ * customer never collected; `agency` is the agency cancelling before the start.
+ * The renter's own cancellation and the admin path carry their own reason.
+ */
+export type CancelReason = "renter" | "agency" | "no_show" | "admin";
+
+export type CancelDecision =
+  | { allowed: true; reason: CancelReason }
+  | { allowed: false; reason: "status" | "started" };
 
 /** Statuses a customer or an agency may cancel from. A completed rental is not one. */
 const CANCELLABLE_STATUSES = new Set(["Pending", "Confirmed"]);
@@ -27,15 +36,16 @@ export function canCancelBooking(
   if (!CANCELLABLE_STATUSES.has(booking.status)) return { allowed: false, reason: "status" };
   const start = booking.startDate instanceof Date ? booking.startDate : new Date(booking.startDate);
   if (Number.isNaN(start.getTime())) return { allowed: false, reason: "status" };
-  // Once the rental has begun, cancelling is a refund decision, not a self-service
-  // one: it goes through support so nobody loses money to a stray click.
-  const startedFor = side === "renter" ? start <= now : start < startOfDay(now);
-  if (startedFor) return { allowed: false, reason: "started" };
-  return { allowed: true };
-}
-
-function startOfDay(date: Date): Date {
-  const copy = new Date(date);
-  copy.setHours(0, 0, 0, 0);
-  return copy;
+  if (side === "renter") {
+    // A renter cannot cancel a rental that has begun: that is a refund decision,
+    // not a self-service one, so it goes through support.
+    if (start <= now) return { allowed: false, reason: "started" };
+    return { allowed: true, reason: "renter" };
+  }
+  // The agency may cancel at any point before the rental ends: before the start
+  // it is an agency cancellation, and once the rental has begun it is the
+  // no-show case - the customer never collected the car and the dates would
+  // otherwise stay blocked for the whole rental. Kamal, 19 December.
+  if (start <= now) return { allowed: true, reason: "no_show" };
+  return { allowed: true, reason: "agency" };
 }

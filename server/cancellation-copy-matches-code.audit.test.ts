@@ -36,7 +36,11 @@ describe("the rule the code actually enforces", () => {
 
   it("lets an agency cancel through the start day, because a no-show has to be freed", () => {
     expect(canCancelBooking(booking("Confirmed", START), "partner", new Date("2027-03-10T18:00:00Z")).allowed).toBe(true);
-    expect(canCancelBooking(booking("Confirmed", START), "partner", new Date("2027-03-11T08:00:00Z")).allowed).toBe(false);
+    // Changed 2026-12-19: once the rental has begun the agency closes it as a
+    // no-show (Kamal: «إلا مجاش الزبون الوكالة تلغي الحجز»), so the door no longer
+    // shuts at the start. The renter's door still does.
+    expect(canCancelBooking(booking("Confirmed", START), "partner", new Date("2027-03-11T08:00:00Z")).allowed).toBe(true);
+    expect(canCancelBooking(booking("Confirmed", START), "renter", new Date("2027-03-11T08:00:00Z")).allowed).toBe(false);
   });
 
   it("cancels a strict listing exactly like a flexible one", () => {
