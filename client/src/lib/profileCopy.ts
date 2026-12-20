@@ -18,8 +18,6 @@ export type ProfileCopy = {
   authTitle: string;
   authBody: string;
   authCta: string;
-  verifiedBadge: string;
-  unverifiedBadge: string;
   emailMissing: string;
   displayNameFallback: string;
   tabInfo: string;
@@ -68,8 +66,6 @@ const ar: ProfileCopy = {
   authTitle: "تسجيل الدخول مطلوب",
   authBody: "سجّل دخولك لعرض ملفك الشخصي وحجوزاتك وفواتيرك.",
   authCta: "تسجيل الدخول",
-  verifiedBadge: "حساب مصادق عليه",
-  unverifiedBadge: "حساب غير موثق — تحقق من الهوية",
   emailMissing: "البريد غير متوفر",
   displayNameFallback: "مستخدم ALTUSplace",
   tabInfo: "البيانات الشخصية",
@@ -129,8 +125,6 @@ const fr: ProfileCopy = {
   authTitle: "Connexion requise",
   authBody: "Connectez-vous pour voir votre profil, vos réservations et vos factures.",
   authCta: "Se connecter",
-  verifiedBadge: "Compte vérifié",
-  unverifiedBadge: "Compte non vérifié — vérifiez votre identité",
   emailMissing: "E-mail non renseigné",
   displayNameFallback: "Utilisateur ALTUSplace",
   tabInfo: "Données personnelles",
@@ -190,8 +184,6 @@ const en: ProfileCopy = {
   authTitle: "Sign in required",
   authBody: "Sign in to see your profile, bookings and invoices.",
   authCta: "Sign in",
-  verifiedBadge: "Verified account",
-  unverifiedBadge: "Unverified account — verify your identity",
   emailMissing: "No email on file",
   displayNameFallback: "ALTUSplace user",
   tabInfo: "Personal details",

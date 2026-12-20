@@ -19,7 +19,7 @@
 
 ## واش خاصني حساب باش نحجز؟
 
-إلا درت حساب، خاصو يكون متحقق منو قبل ما تحل مسار الحجز. وإلا ما بغيتيش تسجل، تقدر تصيفط طلب معلومات للوكالة بلا وثائق وبلا تسجيل حجز.
+الحساب كيسهل عليك تتبع الحجوزات والفواتير، ولكن ما كيتطلبش أي تحقق من الهوية باش تحجز: كتحجز بالحساب اللي عندك، والوثائق كتعرضها للوكالة فعين المكان عند التسليم. وإلا ما بغيتيش تسجل، تقدر تصيفط طلب معلومات للوكالة بلا وثائق وبلا تسجيل حجز.
 
 ## واش نقدر نلغي الحجز؟
 
@@ -54,7 +54,7 @@ Non. Aucun document n'est envoyé à la réservation, ni pour une voiture ni pou
 
 ## Faut-il un compte pour réserver ?
 
-Si vous avez un compte, il doit être vérifié avant d'ouvrir le parcours de réservation. Sans compte, vous pouvez envoyer une demande d'information à l'agence, sans documents et sans créer de réservation.
+Un compte facilite le suivi des réservations et des factures, mais aucune vérification d'identité n'est demandée pour réserver : vous réservez avec le compte que vous avez, et les documents se présentent à l'agence en personne, à la remise. Sans compte, vous pouvez envoyer une demande d'information à l'agence, sans documents et sans créer de réservation.
 
 ## Puis-je annuler une réservation ?
 
@@ -89,7 +89,7 @@ No. No documents are sent when you book, for a car or for a property. The agency
 
 ## Do I need an account to book?
 
-If you have an account, it has to be verified before the booking flow opens. Without an account you can send a lightweight inquiry to the agency, with no documents and no booking record.
+An account makes it easier to follow your bookings and invoices, but no identity check is needed to book: you book with the account you have, and the documents are shown to the agency in person at handover. Without an account you can send a lightweight inquiry to the agency, with no documents and no booking record.
 
 ## Can I cancel a booking?
 
