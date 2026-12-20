@@ -22,6 +22,7 @@ import { evaluateBecomeAgencyAccess, isElevatedRole } from "./becomeAgencyPolicy
 import { PUBLIC_LISTING_STATUSES } from "./constants/listingStatuses";
 import { logger } from "./_core/logger";
 import { claimOnce } from "./_core/idempotency";
+import { submitLongTermLead } from "./longTermRentalLeads";
 import { listings, listingAnalyticsEvents, listingComments, bookings, reviews, users, favorites, commercialLeaseContracts, notifications, platformSettings, commissionTiers, escrowEntries, payoutRequests, disputes, disputeAttachments, supportTickets, payments, invoices, kycSubmissions, bookingVouchers, bookingMessages, auditLogs, refundRequests, transactions, partnerApplications, translations , passwordResetTokens} from "../drizzle/schema";
 import { eq, and, lte, gte, lt, gt, asc, desc, count, isNull, inArray, ne, or, not, ilike, sql, getTableColumns, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -4356,6 +4357,82 @@ export const appRouter = router({
           dedupeKey: `lead:${canonicalPhone}`,
         });
         return { success: true as const, duplicate: false as const };
+      }),
+  }),
+
+  /**
+   * Long-term rental requests (Kamal, 20 December 2026).
+   *
+   * A lead, not a booking: the visitor says what they want to rent, for which
+   * city, from which month, for how long and with what budget, and the request
+   * goes to the platform inbox so Kamal can take it to the agencies himself.
+   * Nothing here reads or writes a listing, a price or a booking.
+   *
+   * `submitLongTermLead` writes the row before it sends the email, so a refused
+   * email (the normal state until a sending domain is verified) still leaves a
+   * stored lead. The procedure only fails when neither happened — that is the
+   * one case where the page must not say "received".
+   */
+  longTermRental: router({
+    submit: publicProcedure
+      .use(spamGuard("longTermLead"))
+      .input(
+        z.object({
+          kind: z.enum(["car", "property"]),
+          city: z.string().trim().min(2).max(120),
+          // `YYYY-MM` from an <input type="month">. The form sends the month the
+          // rental should start; a day is not needed to search for an offer.
+          startMonth: z
+            .string()
+            .trim()
+            .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "تاريخ البداية غير صالح."),
+          months: z.number().int().min(1).max(60),
+          // What they said they could pay per month. Optional, so a visitor who
+          // has no figure in mind still sends the request.
+          budgetMad: z.number().int().min(0).max(1_000_000).nullable().optional(),
+          name: z.string().trim().min(2).max(120),
+          email: z.string().trim().email().max(320),
+          phone: z.string().trim().max(32).optional(),
+          // Client-generated, one per submit attempt: a double-click or a retry
+          // after a flaky connection must not become two leads in the inbox.
+          requestId: z.string().trim().min(1).max(64).optional(),
+        }),
+      )
+      .mutation(async ({ input }) => {
+        const email = input.email.trim().toLowerCase();
+        const phone = input.phone?.trim() ? normalizeWhatsAppNumber(input.phone) ?? input.phone.trim() : null;
+
+        if (input.requestId) {
+          const claim = await claimOnce(`longterm:${input.requestId}:${email}`);
+          if (claim === "duplicate") {
+            logger.info("[LongTermRental] duplicate submission suppressed", { requestId: input.requestId });
+            return { received: true as const, duplicate: true as const, stored: true, leadId: null, email: "skipped" as const };
+          }
+        }
+
+        try {
+          const outcome = await submitLongTermLead({
+            kind: input.kind,
+            city: input.city,
+            startMonth: input.startMonth,
+            months: input.months,
+            budgetMad: input.budgetMad ?? null,
+            name: input.name,
+            email,
+            phone,
+          });
+          return { ...outcome, duplicate: false as const };
+        } catch (error) {
+          // Neither the row nor the email survived. The visitor is told to try
+          // again and given the address that always works.
+          logger.error("[LongTermRental] lead could not be delivered", {
+            error: error instanceof Error ? error.message : String(error),
+          });
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "تعذر إرسال الطلب. حاول مرة أخرى بعد قليل، أو راسلنا على contact.altusplace@gmail.com.",
+          });
+        }
       }),
   }),
 

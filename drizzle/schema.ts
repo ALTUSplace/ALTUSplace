@@ -146,6 +146,42 @@ export const partnerApplications = pgTable("partner_applications", {
   pendingStatusIdx: index("partner_applications_pending_status_idx").on(table.status).where(sql`status = 'pending'`),
 }));
 
+/**
+ * A long-term rental request: a car or a property for a month or more.
+ *
+ * Kamal asked for this section on 20 December 2026. It is deliberately NOT part
+ * of the booking flow: no listing is referenced, no price is stored, nothing is
+ * reserved. The row exists so a request survives even when the notification
+ * email cannot be sent (this deployment has no verified sending domain), and
+ * `emailStatus` records what happened to the email so a lost one is visible
+ * instead of silent. See `server/longTermRentalLeads.ts` for the order of
+ * operations, and `drizzle/0029_long_term_rental_leads.sql` for the DDL.
+ */
+export const longTermRentalLeads = pgTable("long_term_rental_leads", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  // 'car' or 'property'. Validated by the router, not by an enum: the set is the
+  // form's two options, and adding a third should not need a migration.
+  kind: varchar("kind", { length: 16 }).notNull(),
+  city: varchar("city", { length: 120 }).notNull(),
+  // The month the rental should start, as `YYYY-MM`.
+  startMonth: varchar("start_month", { length: 7 }).notNull(),
+  months: integer("months").notNull(),
+  // What the person said they could pay per month, in dirhams. Optional.
+  budgetMad: integer("budget_mad"),
+  name: varchar("name", { length: 120 }).notNull(),
+  email: varchar("email", { length: 320 }).notNull(),
+  phone: varchar("phone", { length: 32 }),
+  // sent | failed | skipped | not_sent (see `sendTransactionalEmail`).
+  emailStatus: varchar("email_status", { length: 16 }).default("not_sent").notNull(),
+  // The provider's own reason when the email was refused.
+  emailReason: text("email_reason"),
+  emailSentAt: timestamp("email_sent_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => ({
+  // The owner reads these newest-first and there is no other access path yet.
+  createdIdx: index("long_term_rental_leads_created_idx").on(table.createdAt),
+}));
+
 export const listings = pgTable("listings", {
   id: integer("listing_id").generatedAlwaysAsIdentity().primaryKey(),
   // RESTRICT, not CASCADE: removing a user must never silently take their live

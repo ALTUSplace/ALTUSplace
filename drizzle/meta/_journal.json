@@ -190,6 +190,13 @@
       "when": 1797500000026,
       "tag": "0028_booking_cancellation_actor",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797600000000,
+      "tag": "0029_long_term_rental_leads",
+      "breakpoints": true
     }
   ]
 }

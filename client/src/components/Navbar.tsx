@@ -22,6 +22,7 @@ import {
   UserRound,
   X,
   BookmarkCheck,
+  CalendarClock,
   Heart,
   MessageSquare,
   Volume2,
@@ -49,6 +50,7 @@ const navLinks: NavLink[] = [
   { href: "/", label: "الرئيسية", labelKey: "home" },
   { href: "/search?type=car", label: "تأجير السيارات", labelKey: "cars", icon: Car },
   { href: "/search?type=property", label: "العقارات", labelKey: "properties", icon: Building2 },
+  { href: "/long-term-rental", label: "الكراء الطويل", labelKey: "longTermRental", icon: CalendarClock },
   { href: "/partner", label: "فضاء الشركاء", labelKey: "partnerPortal", icon: Handshake },
   { href: "/admin", label: "لوحة الإدارة", labelKey: "admin", icon: ShieldAlert },
   { href: "/host", label: "لوحة المالك", labelKey: "dashboard", icon: LayoutDashboard },
@@ -281,7 +283,7 @@ export default function Navbar() {
     navLinks
       // Desktop keeps only the two shopping flows; every other destination
       // stays reachable from the mobile drawer via the hamburger.
-      .filter((link) => mobile || ["cars", "properties"].includes(link.labelKey ?? ""))
+      .filter((link) => mobile || ["cars", "properties", "longTermRental"].includes(link.labelKey ?? ""))
       // Staff-only destinations are hidden from anyone who is not signed in:
       // the guard makes the links safe, but a drawer that offers an anonymous
       // visitor "administration" and "dashboard" only advertises doors it will
