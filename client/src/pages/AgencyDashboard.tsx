@@ -1084,6 +1084,13 @@ export default function AgencyDashboard() {
       toast.error("يرجى إدخال سعر يومي بالدرهم أكبر من صفر.");
       return;
     }
+    // The plate is what the rental contract uses to identify the car, so a car
+    // cannot be saved without one. The server refuses it too; this is the
+    // sentence the agency reads.
+    if (!carForm.plate.trim()) {
+      toast.error("يرجى إدخال رقم لوحة الترقيم: العقد كيحتاجها باش يعرّف السيارة.");
+      return;
+    }
     setBusyForm("car");
     try {
       if (editingCar) {
@@ -1104,7 +1111,7 @@ export default function AgencyDashboard() {
           minLicenceYears: optionalNumber(carForm.minLicenceYears),
           cancellationPolicy: carForm.cancellationPolicy,
           confirmationMode: carForm.confirmationMode,
-          plateNumber: carForm.plate.trim() || null,
+          plateNumber: carForm.plate.trim(),
           // An edit adds the photos just uploaded to the ones the listing already
           // has. Sending them as `images` replaced the gallery, which is how two
           // uploads of two left a listing at two photos both times.
@@ -1137,7 +1144,7 @@ export default function AgencyDashboard() {
         minLicenceYears: optionalNumber(carForm.minLicenceYears),
         cancellationPolicy: carForm.cancellationPolicy,
         confirmationMode: carForm.confirmationMode,
-        plateNumber: carForm.plate.trim() || null,
+        plateNumber: carForm.plate.trim(),
         imageUrl: carImageUrl,
         imageVerificationProof: carImageProof,
         ...(carImages.length > 0 ? { images: carImages } : {}),

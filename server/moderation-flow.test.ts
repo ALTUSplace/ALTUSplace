@@ -151,6 +151,8 @@ function context(role: "owner" | "admin" | "SUPER_ADMIN"): TrpcContext {
 const createInput = {
   title: "Dacia Duster",
   category: "car",
+  // A car needs a plate to save (owner's rule, 2026-12-20).
+  plateNumber: "12345-A-6",
   pricePerDay: 400,
   imageUrl: IMAGE_URL,
   imageVerificationProof: createImageVerificationProof({

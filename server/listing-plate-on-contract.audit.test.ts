@@ -33,7 +33,9 @@ describe("the plate is stored on the listing", () => {
   it("is accepted on create and on edit", () => {
     const routers = read("server/routers.ts");
     const field = "plateNumber: z.string().trim().max(32).nullable().optional(),";
-    expect((routers.match(new RegExp(field.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g")) ?? []).length).toBe(2);
+    // Three since 20 December: the partner create, the admin create and the
+    // edit. The plate became required for a car on every save.
+    expect((routers.match(new RegExp(field.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g")) ?? []).length).toBe(3);
   });
 });
 
@@ -71,8 +73,11 @@ describe("the agency can fill it in", () => {
     expect(dashboard).toContain("value={carForm.plate}");
   });
 
-  it("sends it on create and on edit", () => {
-    expect((dashboard.match(/plateNumber: carForm\.plate\.trim\(\) \|\| null/g) ?? []).length).toBe(2);
+  it("sends it on create and on edit, and never as null", () => {
+    // Required since 20 December: the form refuses an empty plate before the
+    // request, so it sends the trimmed value rather than falling back to null.
+    expect((dashboard.match(/plateNumber: carForm\.plate\.trim\(\),/g) ?? []).length).toBe(2);
+    expect(dashboard).not.toContain("plateNumber: carForm.plate.trim() || null");
   });
 
   it("prefills it when the car already has one", () => {
