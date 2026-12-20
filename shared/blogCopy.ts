@@ -82,7 +82,7 @@ const COPY = {
         {
           "kicker": "دليل الحجز",
           "title": "كيفاش كتحجز سيارة: الخطوات واحدة بواحدة",
-          "body": "من اختيار المدينة والتواريخ، حتى رفع الوثائق والتأكيد والضمان عند الوكالة: شنو كيتوقع منك فكل خطوة."
+          "body": "من اختيار المدينة والتواريخ، حتى التأكيد والوثائق اللي كتعرضها للوكالة فعين المكان والضمان: شنو كيتوقع منك فكل خطوة."
         },
         {
           "kicker": "دليل الوكالات",
@@ -106,7 +106,7 @@ const COPY = {
         {
           "kicker": "Guide de réservation",
           "title": "Réserver une voiture : les étapes, une par une",
-          "body": "Du choix de la ville et des dates jusqu’à l’envoi des documents, la confirmation et le dépôt de garantie chez l’agence : ce qui est attendu de vous à chaque étape."
+          "body": "Du choix de la ville et des dates à la confirmation, aux documents présentés à l’agence en personne et au dépôt de garantie : ce qui est attendu de vous à chaque étape."
         },
         {
           "kicker": "Guide des agences",
@@ -130,7 +130,7 @@ const COPY = {
         {
           "kicker": "Booking guide",
           "title": "Booking a car: the steps, one at a time",
-          "body": "From choosing the city and the dates to sending your documents, the confirmation and the deposit at the agency: what is expected of you at each step."
+          "body": "From choosing the city and the dates to the confirmation, the documents you show the agency in person, and the deposit: what is expected of you at each step."
         },
         {
           "kicker": "Agency guide",
@@ -181,7 +181,7 @@ const COPY = {
         },
         {
           "heading": "الوثائق",
-          "body": "فمرحلة الحجز كيتطلب منك الموقع بطاقة التعريف الوطنية ورخصة السياقة. إلا كنت أجنبي، سول الوكالة واش جواز السفر كافي قبل ما تكمل."
+          "body": "الوثائق كتعرضها للوكالة فعين المكان قبل التسليم، ماشي فالموقع: رخصة السياقة وبطاقة التعريف الوطنية. إلا كنت أجنبي، سول الوكالة واش جواز السفر كافي قبل ما تحجز. المنصة ما كتطلبش منك تصيفط أي وثيقة."
         },
         {
           "heading": "الدفع",
@@ -243,7 +243,7 @@ const COPY = {
         },
         {
           "heading": "Les documents",
-          "body": "Au moment de la réservation, le site demande la carte d'identité nationale et le permis de conduire. Si vous êtes étranger, demandez à l'agence si le passeport suffit avant de terminer."
+          "body": "Les documents se présentent à l'agence, en personne, avant la remise — pas sur le site : permis de conduire et carte d'identité nationale. Si vous êtes étranger, demandez à l'agence si le passeport suffit avant de réserver. La plateforme ne demande l'envoi d'aucun document."
         },
         {
           "heading": "Le paiement",
@@ -305,7 +305,7 @@ const COPY = {
         },
         {
           "heading": "Documents",
-          "body": "At booking the site asks for a national ID card and a driving licence. If you are a foreign visitor, ask the agency whether a passport is enough before you finish."
+          "body": "The documents are shown to the agency in person before handover, not on the site: driving licence and national ID card. If you are a foreign visitor, ask the agency whether a passport is enough before you book. The platform asks for no document to be sent."
         },
         {
           "heading": "Payment",
@@ -332,7 +332,7 @@ const COPY = {
   "reserver-voiture-en-ligne-maroc": {
     "ar": {
       "title": "كيفاش تحجز سيارة أونلاين فالمغرب: الخطوات من البحث حتى الاستلام",
-      "description": "دليل عملي لخطوات الحجز فـ ALTUSplace: اختيار السيارة والتواريخ، قراية الشروط، رفع الوثائق، التأكيد الفوري ولا طلب الحجز، والضمان اللي كيتخلص عند الوكالة.",
+      "description": "دليل عملي لخطوات الحجز فـ ALTUSplace: اختيار السيارة والتواريخ، قراية الشروط، الوثائق اللي كتعرضها للوكالة فعين المكان، التأكيد الفوري ولا طلب الحجز، والضمان اللي كيتخلص عند الوكالة.",
       "kicker": "دليل الحجز",
       "heading": "كيفاش كتحجز سيارة: الخطوات واحدة بواحدة",
       "intro": "الحجز أونلاين كيخاف منو الناس حيت ما كيعرفوش شنو غادي يوقع من بعد ما يدقو على الزر. هنا الخطوات بالترتيب، وشنو كيتوقع منك فكل واحدة، وشنو كيوقع من بعد ما تصيفط الطلب.",
@@ -380,7 +380,7 @@ const COPY = {
     },
     "fr": {
       "title": "Réserver une voiture en ligne au Maroc : les étapes, du choix à la remise",
-      "description": "Guide pratique des étapes de réservation sur ALTUSplace : choisir la voiture et les dates, lire les conditions, envoyer les documents, confirmation immédiate ou demande, et caution réglée à l'agence.",
+      "description": "Guide pratique des étapes de réservation sur ALTUSplace : choisir la voiture et les dates, lire les conditions, les documents présentés à l'agence en personne, confirmation immédiate ou demande, et caution réglée à l'agence.",
       "kicker": "Guide réservation",
       "heading": "Réserver une voiture : les étapes, une par une",
       "intro": "Réserver en ligne fait hésiter parce qu'on ne sait pas ce qui se passe après le clic. Voici les étapes dans l'ordre, ce qui est attendu de vous à chacune, et ce qui arrive une fois la demande envoyée.",
@@ -428,7 +428,7 @@ const COPY = {
     },
     "en": {
       "title": "Booking a car online in Morocco: the steps, from search to handover",
-      "description": "A practical walkthrough of booking on ALTUSplace: choosing the car and dates, reading the terms, uploading documents, instant confirmation or a request, and the deposit settled at the agency.",
+      "description": "A practical walkthrough of booking on ALTUSplace: choosing the car and dates, reading the terms, the documents shown to the agency in person, instant confirmation or a request, and the deposit settled at the agency.",
       "kicker": "Booking guide",
       "heading": "Booking a car: the steps, one by one",
       "intro": "People hesitate to book online because they do not know what happens after the button. Here are the steps in order, what is expected of you at each one, and what happens once the request is sent.",

@@ -40,7 +40,7 @@ const BLOG_UI = {
     readArticle: 'قرا المقال',
     cards: [
       { kicker: 'دليل الكراء', title: 'شنو تقرا فشروط الكراء قبل ما تحجز سيارة', body: 'الضمان، الفرانشيز، الكيلومترات، الوقود، السن وسياسة الإلغاء: شنو كيعني كل بند فالعرض، وشنو خاصك تسول عليه قبل ما تخلص.' },
-      { kicker: 'دليل الحجز', title: 'كيفاش كتحجز سيارة: الخطوات واحدة بواحدة', body: 'من اختيار المدينة والتواريخ، حتى رفع الوثائق والتأكيد والضمان عند الوكالة: شنو كيتوقع منك فكل خطوة.' },
+      { kicker: 'دليل الحجز', title: 'كيفاش كتحجز سيارة: الخطوات واحدة بواحدة', body: 'من اختيار المدينة والتواريخ، حتى التأكيد والوثائق اللي كتعرضها للوكالة فعين المكان والضمان: شنو كيتوقع منك فكل خطوة.' },
       { kicker: 'دليل الوكالات', title: 'شنو خاصك تحضر قبل ما تسجل وكالتك', body: 'المعلومات ديال الوكالة، وشنو خاصك لكل سيارة (الثمن، الضمان، الكيلومترات، الوقود، السن، الإلغاء)، وشنو كتلقى فلوحة الوكالة.' },
     ],
     note: 'هنا كنجمعو الأدلة ديالنا. الصفحة كتكبر كل مرة كنزيدو دليل جديد، وما كاينش شي زر كيدق عليه وما كيوقع والو.',
@@ -54,7 +54,7 @@ const BLOG_UI = {
     readArticle: "Lire l'article",
     cards: [
       { kicker: 'Guide de location', title: 'Ce qu’il faut lire dans les conditions avant de réserver une voiture', body: "Dépôt de garantie, franchise, kilométrage, carburant, âge minimum et politique d’annulation : ce que veut dire chaque ligne de l’offre, et ce qu’il faut demander avant de payer." },
-      { kicker: 'Guide de réservation', title: 'Réserver une voiture : les étapes, une par une', body: "Du choix de la ville et des dates jusqu’à l’envoi des documents, la confirmation et le dépôt de garantie chez l’agence : ce qui est attendu de vous à chaque étape." },
+      { kicker: 'Guide de réservation', title: 'Réserver une voiture : les étapes, une par une', body: "Du choix de la ville et des dates à la confirmation, aux documents présentés à l’agence en personne et au dépôt de garantie : ce qui est attendu de vous à chaque étape." },
       { kicker: 'Guide des agences', title: 'Ce qu’il faut préparer avant d’inscrire votre agence', body: "Les informations de l’agence, ce qu’il faut pour chaque voiture (prix, garantie, kilométrage, carburant, âge, annulation), et ce que vous trouverez dans l’espace agence." },
     ],
     note: "Nous rassemblons nos guides ici. La page grandit à chaque nouveau guide, et il n’y a aucun bouton qui ne fait rien.",
@@ -68,7 +68,7 @@ const BLOG_UI = {
     readArticle: 'Read the article',
     cards: [
       { kicker: 'Rental guide', title: 'What to read in the rental terms before you book a car', body: 'Deposit, excess, mileage, fuel, minimum age and cancellation policy: what each line of the offer means, and what to ask before you pay.' },
-      { kicker: 'Booking guide', title: 'Booking a car: the steps, one at a time', body: 'From choosing the city and the dates to sending your documents, the confirmation and the deposit at the agency: what is expected of you at each step.' },
+      { kicker: 'Booking guide', title: 'Booking a car: the steps, one at a time', body: 'From choosing the city and the dates to the confirmation, the documents you show the agency in person, and the deposit: what is expected of you at each step.' },
       { kicker: 'Agency guide', title: 'What to prepare before you register your agency', body: 'The agency details, what you need for each car (price, deposit, mileage, fuel, age, cancellation), and what you will find in the agency dashboard.' },
     ],
     note: 'We collect our guides here. The page grows with each new guide, and there is no button that does nothing.',
