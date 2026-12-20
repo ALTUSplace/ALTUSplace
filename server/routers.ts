@@ -51,6 +51,7 @@ import { getKycStatusPayload } from "./verification/eligibility";
 import { maskDocumentNumber, normalizeBookingCategory } from "./verification/requirements";
 import { listingOwnerFlags } from "./listingOwnerFlags";
 import { PUBLIC_AGENCY_ROLES } from "./agency-profile-roles";
+import { PLATE_REQUIRED_MESSAGE, plateIsMissing } from "./listingPlate";
 import { attachListingTranslations } from "./listingTranslations";
 import { ADDONS_CATALOG, calculateAddOnsTotal, CAR_ADDON_IDS, isAddOnId, PROPERTY_ADDON_IDS } from "./addons";
 import { createEscrowEntry, freezeEscrowEntry, getGlobalCommission, getTierCommission, mediateEscrowEntry, releaseEscrowEntry, resolveEffectiveCommission, upsertGlobalCommission, upsertTierCommission, VENDOR_TIERS } from "./escrow";
@@ -628,6 +629,11 @@ export const appRouter = router({
           .where(and(eq(listings.ownerId, owner.id), inArray(listings.status, PUBLIC_LISTING_STATUSES)))
           .orderBy(desc(listings.createdAt))
           .limit(MAX_LISTING_ROWS);
+
+        // An agency with nothing published has no business face to show. Its id
+        // answers exactly what a renter's id answers — null — so a public route
+        // keyed by a guessable number cannot be used to surface an account.
+        if (rows.length === 0) return null;
 
         const completedRows = await db
           .select({ count: sql<number>`count(*)::int4` })
@@ -1768,6 +1774,7 @@ export const appRouter = router({
         rentalPeriod: z.enum(['daily', 'monthly', 'yearly']).nullable().optional(),
         amenities: z.array(z.string().trim().min(1).max(64)).max(30).optional(),
         isFeatured: z.boolean().optional(),
+        plateNumber: z.string().trim().max(32).nullable().optional(),
         status: z.enum(['Published', 'Available', 'Approved', 'Pending']).optional(),
         ownerId: z.number().int().positive().optional(),
       }))
@@ -1778,6 +1785,9 @@ export const appRouter = router({
         const targetStatus = status ?? 'Published';
         // An admin creating a listing must not publish one without a photo either.
         if (isPublicStatus(targetStatus)) assertPublishable({ category: rest.category, images: (rest as { images?: string[] }).images, imageUrl: rest.imageUrl }, { byHuman: true, screenConfigured: isImageScreenConfigured() });
+        if (plateIsMissing(input.category, input.plateNumber)) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: PLATE_REQUIRED_MESSAGE });
+        }
         const [inserted] = await db.insert(listings).values({
           ...rest,
           ownerId: ownerId ?? ctx.user.id,
@@ -2911,6 +2921,9 @@ export const appRouter = router({
             }
           }
         }
+        if (plateIsMissing(input.category, input.plateNumber)) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: PLATE_REQUIRED_MESSAGE });
+        }
         const [inserted] = await db.insert(listings).values({
           ownerId: ctx.user!.id,
           title: input.title,
@@ -3012,9 +3025,15 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new Error('Database unavailable');
         const { id, amenities, imageVerificationProof, images, appendImages, ...fields } = input;
-        const owned = await db.select({ id: listings.id, imageUrl: listings.imageUrl, images: listings.images, status: listings.status, pricePerDay: listings.pricePerDay }).from(listings)
+        const owned = await db.select({ id: listings.id, imageUrl: listings.imageUrl, images: listings.images, status: listings.status, pricePerDay: listings.pricePerDay, category: listings.category, plateNumber: listings.plateNumber }).from(listings)
           .where(and(eq(listings.id, id), eq(listings.ownerId, ctx.user!.id))).limit(1);
         if (!owned[0]) throw new Error('الإعلان غير موجود ضمن ممتلكاتك.');
+        // The plate is required for a car on save. A listing that predates the
+        // rule is asked for it here rather than blocked out of its own edit, and
+        // a listing that already has one keeps it when the form omits the field.
+        if (plateIsMissing(owned[0].category, fields.plateNumber ?? owned[0].plateNumber)) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: PLATE_REQUIRED_MESSAGE });
+        }
         if (fields.imageUrl !== undefined && (!imageVerificationProof || !verifyImageVerificationProof({ proof: imageVerificationProof, ownerId: ctx.user!.id, url: fields.imageUrl }))) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "يجب إعادة رفع الصورة عبر أداة الفحص الآمن قبل تعديلها." });
         }
