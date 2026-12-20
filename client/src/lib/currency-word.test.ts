@@ -47,6 +47,21 @@ describe("the currency word", () => {
     expect(dialog).not.toContain("currency?:");
   });
 
+  it("leaves no price on a page printing its own currency word", () => {
+    // The car page printed «5.000 MAD» in its deposit, franchise and baby-seat
+    // lines, and the property page carried an inline ternary that spelled the
+    // word three ways in one expression.
+    for (const path of ["client/src/pages/CarDetails.tsx", "client/src/pages/PropertyDetailWithVideo.tsx"]) {
+      const code = read(path)
+        .split("\n")
+        .filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line))
+        .join("\n");
+      expect(code).not.toMatch(/\}\s*MAD/);
+      expect(code).not.toMatch(/\}\s*\$\{\s*format\w+\([^)]*\)\s*\}\s*MAD/);
+      expect(code).not.toContain('language === "fr" ? "MAD"');
+    }
+  });
+
   it("keeps the property dialog on the same source", () => {
     const checkout = read("client/src/pages/Checkout.tsx");
     expect(checkout).toContain("formatMad");
