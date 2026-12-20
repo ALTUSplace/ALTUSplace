@@ -18,6 +18,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { isCarCategory, isPropertyCategory } from '@/lib/categories';
 import { CitySelect } from '@/components/CitySelect';
 import { SearchBar, type SearchBarValues } from '@/components/SearchBar';
+import { bookingDateMessage, validateBookingDates } from '@shared/bookingDates';
 import { toListingItem, type MappedListingItem } from '@/lib/listingMappers';
 import { cityLabel, matchListingCity, nearbyCitiesFor, resolveCitySlug } from '@/data/moroccoCities';
 import { localizedTitle, localizedDescription, originalLanguageProps } from '@/lib/i18n/listingContent';
@@ -100,10 +101,20 @@ export default function Search() {
   // Mobile-only: below `lg` the filter panel is collapsed behind a toggle so it
   // cannot push the results a full screen down; from `lg` it is always open.
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [activeDates, setActiveDates] = useState<{ startDate?: string; endDate?: string }>({
-    startDate: startDateParam,
-    endDate: endDateParam,
-  });
+  // Dates in the URL go through the same rule the server applies. An invalid
+  // range used to be dropped silently, so a visitor who arrived with dates in
+  // the past, or with the end before the start, saw the full catalogue and had
+  // no way to know the filter had been thrown away.
+  const initialDateCheck =
+    startDateParam && endDateParam ? validateBookingDates(startDateParam, endDateParam) : null;
+  const [dateNotice, setDateNotice] = useState<string | null>(
+    initialDateCheck && !initialDateCheck.ok ? bookingDateMessage(initialDateCheck.problem) : null,
+  );
+  const [activeDates, setActiveDates] = useState<{ startDate?: string; endDate?: string }>(
+    initialDateCheck && !initialDateCheck.ok
+      ? {}
+      : { startDate: startDateParam, endDate: endDateParam },
+  );
   const listingInput = useMemo(() => ({ startDate: activeDates.startDate, endDate: activeDates.endDate }), [activeDates]);
   const listingsQuery = trpc.listings.list.useQuery(listingInput);
   const serverListings = useMemo(
@@ -338,6 +349,14 @@ export default function Search() {
   const handleCompactSearch = (values: SearchBarValues) => {
     setTypeFilter(values.type);
     if (values.city && values.city !== 'all') setCityFilter(values.city);
+    if (values.startDate && values.endDate) {
+      const check = validateBookingDates(values.startDate, values.endDate);
+      if (!check.ok) {
+        setDateNotice(bookingDateMessage(check.problem));
+        return;
+      }
+    }
+    setDateNotice(null);
     setActiveDates({ startDate: values.startDate, endDate: values.endDate });
   };
 
@@ -577,6 +596,16 @@ export default function Search() {
           </div>
 
           <div className="lg:col-span-3 space-y-6">
+            {/* A date range that cannot be used says so, instead of quietly
+                showing the whole catalogue as if nothing had been asked. */}
+            {dateNotice && (
+              <div
+                role="status"
+                className="rounded-xl border border-border-default bg-bg-muted px-4 py-3 text-sm text-ink-secondary"
+              >
+                {dateNotice}
+              </div>
+            )}
             <div className="bg-bg-surface border border-border-subtle p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="text-sm text-ink-secondary">
                 {(() => {
