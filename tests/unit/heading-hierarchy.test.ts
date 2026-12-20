@@ -29,7 +29,6 @@ import { describe, expect, it } from "vitest";
 const NO_H1_PAGES: Record<string, string> = {
   "Checkout.tsx":
     "starts mid-flow at the payment step; App.tsx focuses #main-content as the fallback (see the comment on <main> in App.tsx).",
-  "Booking.tsx": "unrouted legacy page - /booking redirects straight to /checkout.",
   "ComponentShowcase.tsx": "unreferenced dev-only component gallery.",
   "ConditionsUtilisation.tsx":
     "delegates to LegalDocPage with legal/conditions-utilisation.md, which starts with '# '.",

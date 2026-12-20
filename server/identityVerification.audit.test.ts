@@ -50,10 +50,10 @@ describe("automated identity verification (kyc) audit", () => {
   });
 
   it("gates the client checkout flow on the verification status", () => {
-    const bookingPage = read("client/src/pages/Booking.tsx");
-    expect(bookingPage).toContain("trpc.kyc.status.useQuery");
-    expect(bookingPage).toContain("isKycSatisfiedFor");
-    expect(bookingPage).toContain("kycBlocked");
+    // The old Booking.tsx carried the KYC gate, an upload prompt and the dead
+    // upload block; nothing imported it, so it is deleted rather than kept as a
+    // second, unreachable copy of the flow.
+    expect(() => read("client/src/pages/Booking.tsx")).toThrow();
 
     // The request path itself is NOT gated, and neither is the payment path any
     // more: the customer shows the licence and the CIN to the agency in person at

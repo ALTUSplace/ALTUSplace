@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 import { translations } from "../shared/translations";
 import { blogBlocks, blogPostCopyFor } from "../shared/blogCopy";
 
@@ -53,5 +56,34 @@ describe("nothing tells the customer to send documents", () => {
     expect(section!.body, `${language} does not say where the documents go`).toMatch(
       /عين المكان|en personne|in person/i,
     );
+  });
+});
+
+describe("nothing tells the customer a booking waits for verification", () => {
+  const legal = readFileSync(join(root, "shared/legalDocs.ts"), "utf8");
+  const profileCopy = readFileSync(join(root, "client/src/lib/profileCopy.ts"), "utf8");
+  const profilePage = readFileSync(join(root, "client/src/pages/Profile.tsx"), "utf8");
+
+  it("does not say an account must be verified before booking", () => {
+    expect(legal).not.toMatch(/متحقق منو قبل ما تحل مسار الحجز|doit être vérifié avant d'ouvrir le parcours|has to be verified before the booking flow opens/i);
+  });
+
+  it("says the documents are shown to the agency in person, in all three languages", () => {
+    expect(legal).toMatch(/الوثائق كتعرضها للوكالة فعين المكان عند التسليم/);
+    expect(legal).toMatch(/les documents se présentent à l'agence en personne, à la remise/);
+    expect(legal).toMatch(/the documents are shown to the agency in person at handover/);
+  });
+
+  it("carries no verification badge in the profile copy", () => {
+    expect(profileCopy).not.toContain("unverifiedBadge");
+    expect(profileCopy).not.toContain("verifiedBadge");
+  });
+
+  it("links the profile to no verification page", () => {
+    expect(profilePage).not.toContain('href="/kyc"');
+  });
+
+  it("keeps the deleted booking page deleted", () => {
+    expect(() => readFileSync(join(root, "client/src/pages/Booking.tsx"), "utf8")).toThrow();
   });
 });
