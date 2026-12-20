@@ -107,10 +107,18 @@ async function cancelBookingWithSideEffects(
   listingId: number,
   actorId: number,
   side: "renter" | "partner",
+  /** Why: a no-show reads differently to the renter than an agency cancellation. */
+  reason: "renter" | "agency" | "no_show" | "admin" = side === "renter" ? "renter" : "agency",
 ): Promise<{ status: "sent" | "failed" | "skipped" | "not_sent"; reason?: string } | null> {
   if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
   const [before] = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
-  await db.update(bookings).set({ status: "Cancelled" }).where(eq(bookings.id, bookingId));
+  // Who cancelled and why, on the row itself: the renter's card could not tell an
+  // agency cancellation from their own, and a no-show could not be named.
+  await db.update(bookings).set({
+    status: "Cancelled",
+    cancelledBy: side === "renter" ? "renter" : reason === "admin" ? "admin" : "partner",
+    cancellationReason: reason,
+  }).where(eq(bookings.id, bookingId));
 
   const otherActive = await db.select({ id: bookings.id }).from(bookings).where(and(
     eq(bookings.listingId, listingId),
@@ -131,11 +139,19 @@ async function cancelBookingWithSideEffects(
     // by email as well: the person whose booking is cancelled by the other side
     // is exactly the person who may not open the app that day.
     const cancelTitle = "تم إلغاء حجز / Réservation annulée / Booking cancelled";
-    const cancelMessage = [
-      `الحجز #${bookingId} على «${listing?.title ?? "الإعلان"}» تلغى ${side === "renter" ? "من طرف المستأجر" : "من طرف الوكالة"}.`,
-      `La réservation #${bookingId} pour «${listing?.title ?? "l'annonce"}» a été annulée ${side === "renter" ? "par le locataire" : "par l'agence"}.`,
-      `Booking #${bookingId} for «${listing?.title ?? "the listing"}» was cancelled ${side === "renter" ? "by the renter" : "by the agency"}.`,
-    ].join("\n");
+    // A no-show says so: the customer is told the agency closed the booking
+    // because the car was never collected, not left to guess.
+    const cancelMessage = reason === "no_show"
+      ? [
+        `الحجز #${bookingId} على «${listing?.title ?? "الإعلان"}» تلغى من طرف الوكالة: الزبون ما جاش يستلم السيارة.`,
+        `La réservation #${bookingId} pour «${listing?.title ?? "l'annonce"}» a été annulée par l'agence : le véhicule n'a pas été retiré.`,
+        `Booking #${bookingId} for «${listing?.title ?? "the listing"}» was cancelled by the agency: the vehicle was not collected.`,
+      ].join("\n")
+      : [
+        `الحجز #${bookingId} على «${listing?.title ?? "الإعلان"}» تلغى ${side === "renter" ? "من طرف المستأجر" : "من طرف الوكالة"}.`,
+        `La réservation #${bookingId} pour «${listing?.title ?? "l'annonce"}» a été annulée ${side === "renter" ? "par le locataire" : "par l'agence"}.`,
+        `Booking #${bookingId} for «${listing?.title ?? "the listing"}» was cancelled ${side === "renter" ? "by the renter" : "by the agency"}.`,
+      ].join("\n");
     const cancelHref = side === "renter" ? "/dashboard" : "/my-bookings";
     const [recipient] = await db.select({ email: users.email }).from(users).where(eq(users.id, recipientId)).limit(1);
     const cancelDelivery = await safeNotifyUserDetailed({
@@ -324,6 +340,7 @@ async function buildCarRentalContract(
     listingTitle: listings.title,
     category: listings.category,
     pricePerDay: listings.pricePerDay,
+    plateNumber: listings.plateNumber,
     depositAmount: listings.depositAmount,
     fuelType: listings.fuelType,
     transmission: listings.transmission,
@@ -384,6 +401,7 @@ async function buildCarRentalContract(
     renterIdNumber: verifiedIdentity?.documentNumberMasked ?? null,
     residency: booking.residency ?? null,
     vehicle: booking.listingTitle ?? `الإعلان #${booking.listingId}`,
+    plateNumber: booking.plateNumber ?? null,
     vehicleCategory: booking.category,
     fuelType: booking.fuelType ?? null,
     transmission: booking.transmission ?? null,
@@ -2832,6 +2850,7 @@ export const appRouter = router({
           imageUrl: z.string().min(1),
           imageVerificationProof: z.string().min(1),
           images: z.array(z.object({ url: z.string().min(1), verificationProof: z.string().min(1) })).max(6).optional(),
+          plateNumber: z.string().trim().max(32).nullable().optional(),
           city: z.string(),
           lat: z.number().min(-90).max(90).optional(),
           lng: z.number().min(-180).max(180).optional(),
@@ -2951,6 +2970,9 @@ export const appRouter = router({
         imageUrl: z.string().optional(),
         imageVerificationProof: z.string().optional(),
         images: z.array(z.object({ url: z.string().min(1), verificationProof: z.string().min(1) })).max(MAX_LISTING_PHOTOS).optional(),
+        // The plate is the contract's identifier for the car. Optional: an agency
+        // that has not filled it in keeps the contract it has today.
+        plateNumber: z.string().trim().max(32).nullable().optional(),
         // Photos an edit adds to the gallery it already has. `images` replaces the
         // gallery outright; this appends to it, which is what an agency fixing a
         // listing one photo at a time means. Without it, two uploads of two left
@@ -3495,7 +3517,12 @@ export const appRouter = router({
     // partner-tier contract. `partnerProcedure` also admits owner, admin and
     // SUPER_ADMIN, so the owner-tier screen keeps working unchanged.
     cancelByPartner: partnerProcedure
-      .input(z.object({ bookingId: z.number().int().positive() }))
+      .input(z.object({
+        bookingId: z.number().int().positive(),
+        // The agency says which case this is. A no-show must be named as one, so a
+        // stray click cannot label a customer who did turn up.
+        reason: z.enum(["agency", "no_show"]).optional(),
+      }))
       .mutation(async ({ ctx, input }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
@@ -3511,12 +3538,17 @@ export const appRouter = router({
         if (!decision.allowed) {
           throw new TRPCError({
             code: "CONFLICT",
-            message: decision.reason === "started"
-              ? "الكراء بدا، ما بقاش ممكن تلغي من هنا. تواصل مع الدعم."
-              : "هاد الحجز ما يمكنش يتلغى فهاد الحالة.",
+            message: "هاد الحجز ما يمكنش يتلغى فهاد الحالة.",
           });
         }
-        const cancelEmail = await cancelBookingWithSideEffects(db, row.id, row.listingId, ctx.user!.id, "partner");
+        // A started rental is closed as a no-show, and the agency has to say so.
+        if (decision.reason === "no_show" && input.reason !== "no_show") {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "الكراء بدا. إلا كان الزبون ما جاش، أكد «الزبون ما جاش» باش يتلغى الحجز.",
+          });
+        }
+        const cancelEmail = await cancelBookingWithSideEffects(db, row.id, row.listingId, ctx.user!.id, "partner", decision.reason);
         return { success: true as const, email: cancelEmail };
       }),
 

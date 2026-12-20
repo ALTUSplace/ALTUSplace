@@ -945,7 +945,7 @@ export const translations: Record<TranslationLanguage, Record<string, string>> =
     rentalConditions: "Conditions de location",
     minDriverAge: "Âge minimum",
     securityDeposit: "Caution",
-    madUnit: "MAD",
+    madUnit: "dh",
     kmPerDay: "km/jour",
     dailyMileageLimit: "Limite quotidienne de kilométrage",
     rentalTermsNote: "Veuillez lire attentivement les conditions de location avant de finaliser la réservation",

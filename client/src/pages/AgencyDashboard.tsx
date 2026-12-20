@@ -174,6 +174,8 @@ type FleetCar = {
   minLicenceYears?: number | null;
   cancellationPolicy?: string | null;
   confirmationMode?: string | null;
+  /** The vehicle's plate, printed on the rental contract. Null until filled in. */
+  plateNumber?: string | null;
   /** JSON ranges the agency blocked by hand; read by the availability panel. */
   availability?: string | null;
   /** JSON ranges pulled from the car's external iCal calendar. */
@@ -185,6 +187,8 @@ type CarForm = {
   title: string;
   city: string;
   price: string;
+  /** The plate, printed on the rental contract as its own field. Optional. */
+  plate: string;
   transmission: string;
   fuelType: string;
   description: string;
@@ -205,6 +209,7 @@ const emptyCarForm: CarForm = {
   title: "",
   city: "مراكش",
   price: "",
+  plate: "",
   transmission: "أوتوماتيك",
   fuelType: "ديزل",
   description: "",
@@ -1045,6 +1050,7 @@ export default function AgencyDashboard() {
       title: car.title ?? "",
       city: cityFromSlug(car.city ?? "") ?? "مراكش",
       price: String(car.pricePerDay ?? ""),
+      plate: car.plateNumber ?? "",
       transmission: car.transmission ?? "أوتوماتيك",
       fuelType: car.fuelType ?? "ديزل",
       description: car.description ?? "",
@@ -1098,6 +1104,7 @@ export default function AgencyDashboard() {
           minLicenceYears: optionalNumber(carForm.minLicenceYears),
           cancellationPolicy: carForm.cancellationPolicy,
           confirmationMode: carForm.confirmationMode,
+          plateNumber: carForm.plate.trim() || null,
           // An edit adds the photos just uploaded to the ones the listing already
           // has. Sending them as `images` replaced the gallery, which is how two
           // uploads of two left a listing at two photos both times.
@@ -1130,6 +1137,7 @@ export default function AgencyDashboard() {
         minLicenceYears: optionalNumber(carForm.minLicenceYears),
         cancellationPolicy: carForm.cancellationPolicy,
         confirmationMode: carForm.confirmationMode,
+        plateNumber: carForm.plate.trim() || null,
         imageUrl: carImageUrl,
         imageVerificationProof: carImageProof,
         ...(carImages.length > 0 ? { images: carImages } : {}),
@@ -2118,6 +2126,20 @@ export default function AgencyDashboard() {
                   placeholder="مثال: 400"
                   value={carForm.price}
                   onChange={(event) => setCarForm({ ...carForm, price: event.target.value })}
+                  className="w-full rounded-xl border bg-background p-3 text-sm"
+                />
+              </label>
+              {/* The plate goes on the contract as its own field. Optional here:
+                  an agency that has not filled it in still saves the car. */}
+              <label className="space-y-1.5">
+                <span className="text-xs font-bold">رقم لوحة الترقيم</span>
+                <input
+                  type="text"
+                  dir="ltr"
+                  maxLength={32}
+                  placeholder="مثال: 12345-A-6"
+                  value={carForm.plate}
+                  onChange={(event) => setCarForm({ ...carForm, plate: event.target.value })}
                   className="w-full rounded-xl border bg-background p-3 text-sm"
                 />
               </label>

@@ -50,6 +50,8 @@ type Block = {
   cancelDialogDates: string;
   cancelDialogListing: string;
   cancelDialogTotal: string;
+  cancelledByAgency: string;
+  cancelledNoShow: string;
   invoicesLoading: string;
   invoicesError: string;
   footerNote: string;
@@ -95,6 +97,8 @@ const ar: Block = {
   cancelDialogDates: "التواريخ",
   cancelDialogListing: "الإعلان",
   cancelDialogTotal: "المبلغ الإجمالي",
+  cancelledByAgency: "تلغى من طرف الوكالة",
+  cancelledNoShow: "الوكالة لغات الحجز حيت الزبون ما جاش يستلم السيارة.",
   invoicesLoading: "جاري تحميل الفواتير...",
   invoicesError: "تعذر تحميل الفواتير؛ يمكنك إعادة المحاولة من صفحة الملف الشخصي.",
   footerNote: "الفواتير مستخرجة من قاعدة البيانات، وعقود الكراء نماذج تقنية يجب مراجعتها من طرف مهني قانوني مغربي قبل التوقيع.",
@@ -140,6 +144,8 @@ const fr: Block = {
   cancelDialogDates: "Dates",
   cancelDialogListing: "Annonce",
   cancelDialogTotal: "Montant total",
+  cancelledByAgency: "Annulée par l'agence",
+  cancelledNoShow: "L'agence a annulé la réservation : le véhicule n'a pas été retiré.",
   invoicesLoading: "Chargement des factures...",
   invoicesError: "Impossible de charger les factures ; réessayez depuis la page de votre profil.",
   footerNote: "Les factures proviennent de la base de données, et les contrats de location sont des modèles techniques à faire vérifier par un professionnel du droit marocain avant signature.",
@@ -185,6 +191,8 @@ const en: Block = {
   cancelDialogDates: "Dates",
   cancelDialogListing: "Listing",
   cancelDialogTotal: "Total",
+  cancelledByAgency: "Cancelled by the agency",
+  cancelledNoShow: "The agency cancelled the booking: the vehicle was not collected.",
   invoicesLoading: "Loading invoices...",
   invoicesError: "Could not load the invoices; try again from your profile page.",
   footerNote: "Invoices come from the database, and rental contracts are technical templates that a Moroccan legal professional should review before signing.",
