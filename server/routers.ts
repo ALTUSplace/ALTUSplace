@@ -50,6 +50,7 @@ import { partnerOpenId } from "./_core/partnerAuth";
 import { getKycStatusPayload } from "./verification/eligibility";
 import { maskDocumentNumber, normalizeBookingCategory } from "./verification/requirements";
 import { listingOwnerFlags } from "./listingOwnerFlags";
+import { PUBLIC_AGENCY_ROLES } from "./agency-profile-roles";
 import { attachListingTranslations } from "./listingTranslations";
 import { ADDONS_CATALOG, calculateAddOnsTotal, CAR_ADDON_IDS, isAddOnId, PROPERTY_ADDON_IDS } from "./addons";
 import { createEscrowEntry, freezeEscrowEntry, getGlobalCommission, getTierCommission, mediateEscrowEntry, releaseEscrowEntry, resolveEffectiveCommission, upsertGlobalCommission, upsertTierCommission, VENDOR_TIERS } from "./escrow";
@@ -600,6 +601,10 @@ export const appRouter = router({
       .query(async ({ input }) => {
         const db = await getDb();
         if (!db) return null;
+        // Only an agency has a public profile. This used to select by id alone,
+        // so a renter's name and city came back on /agency/<id> for anyone who
+        // guessed a small number. A renter id now answers exactly what an
+        // unknown id answers: null, and the page 404s.
         const ownerRows = await db
           .select({
             id: users.id,
@@ -612,7 +617,7 @@ export const appRouter = router({
             hours: users.agencyHours,
           })
           .from(users)
-          .where(eq(users.id, input.id))
+          .where(and(eq(users.id, input.id), inArray(users.role, PUBLIC_AGENCY_ROLES)))
           .limit(1);
         const owner = ownerRows[0];
         if (!owner) return null;
