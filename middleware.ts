@@ -97,6 +97,11 @@ export default async function middleware(request: Request): Promise<Response | u
 
   const prerenderUrl = new URL("/api/prerender", url.origin);
   prerenderUrl.searchParams.set("path", url.pathname);
+  // The query string carries the category for `/search?type=car|property`.
+  // Dropping it made the prerenderer answer every typed view with the same
+  // combined title and canonical, so the two categories competed with each
+  // other and with the property hub.
+  if (url.search) prerenderUrl.searchParams.set("query", url.search);
 
   const response = await fetch(prerenderUrl, {
     headers: { "x-prerender": "1", "user-agent": "ALTUSplace-Prerender" },

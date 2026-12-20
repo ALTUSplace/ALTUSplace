@@ -159,6 +159,7 @@ function Router({ location }: { location: string }) {
       </Route>
       <Route path="/property/:id" component={PropertyDetailPage} />
       <Route path="/properties/for-rent">{() => <Suspense fallback={<PageLoader />}><PropertiesForRentPage /></Suspense>}</Route>
+      <Route path="/properties/for-rent/:city">{({ city }) => <Suspense fallback={<PageLoader />}><PropertiesForRentPage citySlug={city} /></Suspense>}</Route>
       <Route path="/city/marrakech-car-rental">{() => <Suspense fallback={<PageLoader />}><LocationLandingPage location="marrakech" /></Suspense>}</Route>
       <Route path="/city/mohammed-v-airport-car-rental">{() => <Suspense fallback={<PageLoader />}><LocationLandingPage location="casablancaAirport" /></Suspense>}</Route>
       <Route path="/locations/marrakech-car-rental">{() => <Redirect to={`/city/marrakech-car-rental`} replace />}</Route>

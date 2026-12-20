@@ -28,6 +28,12 @@ import { filterMarketplaceListings } from '@/lib/listingFilters';
 import { formatPriceAmount, PRICE_UNIT_LABEL_KEY } from '@/lib/pricing';
 import { scrollToPageTop } from '@/lib/scroll';
 import { searchCopy } from "@/lib/searchCopy";
+import {
+  categoryCanonicalPath,
+  categoryCopyFor,
+  categoryKindFromType,
+  isIndexableSearchView,
+} from "@shared/routes/categoryPages";
 
 // Loaded lazily, not statically: MapboxSearchMap renders the clustered map and,
 // on mount, pulls in the ~1.9 MB mapbox-gl module plus its stylesheet. It is
@@ -239,23 +245,29 @@ export default function Search() {
     sortBy !== 'recommended',
   ].filter(Boolean).length;
 
-  // Thin-content guard: filtered/sorted/map/empty result states are `noindex`
-  // and canonicalize to the clean /search hub so they never compete with it.
+  // The category is not a filter: `?type=car` is the car landing page and keeps
+  // its own canonical. Everything else here (city, query, price, sort, map,
+  // empty results) is a thin view that canonicalizes to the category URL.
   const hasActiveFilters =
     cityFilter !== 'all' ||
-    typeFilter !== 'all' ||
     searchQuery.trim() !== '' ||
     Boolean(brandParam || categoryParam) ||
     debouncedMaxPrice !== 4000 ||
     sortBy !== 'recommended' ||
     viewMode === 'map';
   const resultsEmpty = !listingsQuery.isLoading && !listingsQuery.error && filteredListings.length === 0;
-  const isThinSearch = hasActiveFilters || resultsEmpty;
+  const categoryKind = categoryKindFromType(typeFilter);
+  const categoryCopy = categoryKind ? categoryCopyFor(categoryKind, language) : null;
+  const canonicalPath = categoryKind ? categoryCanonicalPath(categoryKind) : '/search';
+  // Only the car view is a landing page of its own; the property view points at
+  // /properties/for-rent, and the untyped view is the search tool.
+  const isThinSearch =
+    hasActiveFilters || resultsEmpty || !categoryKind || !isIndexableSearchView(categoryKind);
   useSEO({
-    title: searchCopy(language).title,
-    description: searchCopy(language).description,
-    path: '/search',
-    canonicalPath: '/search',
+    title: categoryCopy?.title ?? searchCopy(language).title,
+    description: categoryCopy?.description ?? searchCopy(language).description,
+    path: canonicalPath,
+    canonicalPath,
     language,
     robots: isThinSearch ? 'noindex, follow' : 'index, follow, max-image-preview:large',
   });
@@ -427,7 +439,7 @@ export default function Search() {
 
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="space-y-2">
-            <h1 className="text-3xl font-extrabold tracking-tight text-ink-primary">{t(hubTitleKey)}</h1>
+            <h1 className="text-3xl font-extrabold tracking-tight text-ink-primary">{categoryCopy?.h1 ?? t(hubTitleKey)}</h1>
             <p className="text-ink-secondary text-sm leading-relaxed">{t(hubSubtitleKey)}</p>
           </div>
         </div>

@@ -40,7 +40,7 @@ function crumbs(path: string): string[] {
 }
 
 /** Detail pages whose label is produced in code, not from the map. */
-const DYNAMIC_FAMILIES = [/^\/car\/[^/]+$/, /^\/property\/[^/]+$/, /^\/agency\/[^/]+$/, /^\/blog\/[^/]+$/, /^\/city\/[^/]+$/, /^\/route\/[^/]+$/, /^\/locations\/[^/]+$/, /^\/messages\/[^/]+$/, /^\/voucher\/[^/]+$/, /^\/reset-password\/[^/]+$/];
+const DYNAMIC_FAMILIES = [/^\/car\/[^/]+$/, /^\/property\/[^/]+$/, /^\/agency\/[^/]+$/, /^\/blog\/[^/]+$/, /^\/city\/[^/]+$/, /^\/route\/[^/]+$/, /^\/locations\/[^/]+$/, /^\/properties\/for-rent\/[^/]+$/, /^\/messages\/[^/]+$/, /^\/voucher\/[^/]+$/, /^\/reset-password\/[^/]+$/];
 
 describe("every crumb the router can produce", () => {
   const paths = routerPaths();

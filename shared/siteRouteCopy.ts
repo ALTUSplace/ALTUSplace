@@ -21,9 +21,15 @@ export type SiteRouteLocale = "ar" | "fr" | "en";
 export type SiteRouteCopy = {
   title: string;
   description: string;
+  /**
+   * The page's <h1>. Optional because only the pages that also render a
+   * prerendered body need it, but when it is set both the browser and the
+   * crawler read it from here rather than each keeping its own heading.
+   */
+  h1?: string;
 };
 
-export type SiteRouteKey = "home" | "search" | "propertiesForRent";
+export type SiteRouteKey = "home" | "search" | "searchCars" | "propertiesForRent";
 
 export const SITE_ROUTE_COPY: Record<SiteRouteKey, Record<SiteRouteLocale, SiteRouteCopy>> = {
   home: {
@@ -46,6 +52,7 @@ export const SITE_ROUTE_COPY: Record<SiteRouteKey, Record<SiteRouteLocale, SiteR
     ar: {
       title: "البحث عن سيارات وعقارات للكراء",
       description: "ابحث في إعلانات الكراء بالمغرب: سيارات وشقق، بالمدينة والتاريخ والسعر.",
+      h1: "دليل السيارات والعقارات المتاحة",
     },
     fr: {
       title: "Rechercher une voiture ou un bien à louer",
@@ -57,11 +64,32 @@ export const SITE_ROUTE_COPY: Record<SiteRouteKey, Record<SiteRouteLocale, SiteR
       description: "Search rental listings in Morocco: cars and apartments, by city, by date and by price.",
     },
   },
+  searchCars: {
+    ar: {
+      title: "كراء سيارات في المغرب: أسعار واضحة وحجز آمن",
+      description:
+        "قارن سيارات الكراء المتاحة في المغرب من وكالات محلية موثوقة: السعر باليوم، التأمين، ومكان الاستلام، مع حجز آمن عبر ALTUSplace.",
+      h1: "كراء السيارات المتاحة في المغرب",
+    },
+    fr: {
+      title: "Location de voitures au Maroc : prix clairs",
+      description:
+        "Comparez les voitures en location au Maroc chez des agences locales de confiance : prix par jour, assurance et lieu de prise en charge, avec réservation sécurisée sur ALTUSplace.",
+      h1: "Voitures disponibles à la location au Maroc",
+    },
+    en: {
+      title: "Car rental in Morocco: clear daily prices",
+      description:
+        "Compare cars for rent in Morocco from trusted local agencies: daily price, insurance and pickup location, with secure booking on ALTUSplace.",
+      h1: "Cars available for rent in Morocco",
+    },
+  },
   propertiesForRent: {
     ar: {
       title: "شقق للكراء في المغرب: أسعار واضحة وحجز آمن",
       description:
         "اكتشف شقق للكراء في المغرب: شقق مؤثثة وفلل ومكاتب للكراء الشهري في الدار البيضاء ومراكش وأغادير، مع وكالات محلية والدفع مباشرة مع الوكالة.",
+      h1: "شقق للكراء في المغرب",
     },
     fr: {
       title: "Appartements à louer au Maroc : prix clairs et réservation sûre",

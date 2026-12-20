@@ -81,7 +81,6 @@ function buildRouteStaticPages(): StaticPage[] {
 /** Public, canonical, 200-status pages that are not city/entity pages. */
 export const STATIC_PAGES: ReadonlyArray<StaticPage> = [
   { path: "/", changefreq: "daily", priority: "1.0" },
-  { path: "/search", changefreq: "daily", priority: "0.9" },
   { path: "/properties/for-rent", changefreq: "weekly", priority: "0.8" },
   { path: "/locations", changefreq: "weekly", priority: "0.8" },
   ...buildRouteStaticPages(),

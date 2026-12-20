@@ -96,6 +96,9 @@ export const SPA_DYNAMIC_ROUTE_PATTERNS: readonly RegExp[] = [
   /^\/locations\/[^/?#]+$/,
   /^\/city\/[^/?#]+$/,
   /^\/route\/[^/?#]+$/,
+  // Property landing pages per city: the counterpart of /city/<slug> for the
+  // property side, so a city intent from the property surfaces has its own URL.
+  /^\/properties\/for-rent\/[^/?#]+$/,
   /^\/(?:fr|en)\/route\/[^/?#]+$/,
   /^\/voucher\/[^/?#]+$/,
   /^\/reset-password\/[^/?#]+$/,

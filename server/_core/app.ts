@@ -242,6 +242,9 @@ export function createApp() {
   app.get("/api/prerender", async (req, res) => {
     const requested = typeof req.query.path === "string" ? req.query.path : "/";
     const targetPath = requested.startsWith("/") ? requested : `/${requested}`;
+    // The edge middleware forwards the query string: `/search?type=car` and
+    // `/search?type=property` are different pages and must not share metadata.
+    const requestedQuery = typeof req.query.query === "string" ? req.query.query : "";
     try {
       // Fetch the site root, not `/index.html`.
       //
@@ -256,7 +259,7 @@ export function createApp() {
       const indexResponse = await fetch(shellUrl);
       if (!indexResponse.ok) throw new Error(`shell ${shellUrl} responded ${indexResponse.status}`);
       const template = await indexResponse.text();
-      const rendered = await renderSpaDocument(template, targetPath, SEO_SITE_URL);
+      const rendered = await renderSpaDocument(template, targetPath, SEO_SITE_URL, requestedQuery);
       res.setHeader("Content-Type", "text/html; charset=utf-8");
       if (rendered.status === 404) {
         // Undeclared URLs and missing listings: noindex and cache briefly so
