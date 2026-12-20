@@ -89,19 +89,22 @@ export function isDemoListing(item: DemoFilterable): boolean {
 }
 
 /**
- * True when a listing can carry a public card: a real title, a real photo, and
- * no placeholder (lorem) copy. A rental card is a photo first — a listing with
- * no image prints an empty frame to a customer, so it stays out of the
- * marketplace until its owner adds one. The row itself is never deleted: the
- * owner keeps seeing it in their dashboard, and its detail page still explains
- * that no photo exists yet.
+ * True when a listing can carry a public card: a real title, and no placeholder
+ * (lorem) copy.
+ *
+ * A photo is not required. The card has a designed placeholder for a listing
+ * without one (`ui/ListingCard` renders the muted frame with the car or home
+ * glyph), so requiring a photo did not protect the customer — it hid a
+ * published offer from every stranger who searched. Measured on 2026-12-20:
+ * listings 20 (Peugeot 208) and 21 (Toyota Yaris) were published with no photo
+ * and the marketplace showed 15 cards for 17 public rows. The row is still not
+ * deleted anywhere: the owner sees it in the dashboard, and the detail page
+ * says no photo exists yet.
  */
 export function hasDisplayableContent(item: DemoFilterable): boolean {
   const title = asText(item.title).trim();
   const description = asText(item.description).trim();
-  const image = asText(item.image).trim() || item.images?.find((entry) => Boolean(entry))?.trim() || "";
   if (title.length < 3) return false;
-  if (!image) return false;
   if (LOREM_MARKER.test(title) || LOREM_MARKER.test(description)) return false;
   return true;
 }
