@@ -46,7 +46,16 @@ export function formatMoney(amount: number, language: Language = "ar", currency 
  * between thousands, "1.250" - and the word does: «درهم» in Arabic, "dh" in
  * French, "MAD" in English.
  */
-const CURRENCY_WORD: Record<Language, string> = { ar: "درهم", fr: "dh", en: "MAD" };
+export const CURRENCY_WORD: Record<Language, string> = { ar: "درهم", fr: "dh", en: "MAD" };
+
+/**
+ * The currency word for a language. Every user-facing price reads it from here,
+ * so a new dialog cannot invent a fourth spelling: the Arabic car dialog used to
+ * print "MAD" while the property dialog in the same language printed «درهم».
+ */
+export function currencyWord(language: Language = "ar"): string {
+  return CURRENCY_WORD[language] ?? CURRENCY_WORD.ar;
+}
 
 export function formatMad(amount: number, language: Language = "ar"): string {
   const digits = Number.isFinite(amount) ? Math.round(amount).toLocaleString(LOCALE_FOR_LANGUAGE.fr) : "0";

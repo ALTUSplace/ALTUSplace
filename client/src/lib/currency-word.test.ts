@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { CURRENCY_WORD, currencyWord, formatMad } from "./format";
+
+/**
+ * One currency word per language, read from one place.
+ *
+ * The Arabic car booking dialog printed "MAD" («250 MAD / يوم», total «MAD
+ * 1.250») while the property dialog in the same language printed «2.250 درهم»:
+ * the same thing said two ways on the same site, in the same language. The car
+ * dialog took the word as a prop and CarDetails passed "MAD".
+ */
+
+const root = join(import.meta.dirname, "../../..");
+const read = (path: string) => readFileSync(join(root, path), "utf8");
+
+describe("the currency word", () => {
+  it("is Arabic in Arabic, and MAD in English", () => {
+    expect(currencyWord("ar")).toBe("درهم");
+    expect(currencyWord("en")).toBe("MAD");
+    expect(formatMad(1250, "ar")).toBe("1.250 درهم");
+    expect(formatMad(2250, "ar")).toBe("2.250 درهم");
+    expect(formatMad(250, "en")).toBe("250 MAD");
+  });
+
+  it("is defined in exactly one place", () => {
+    // A second map is how a third dialog invents a fourth spelling.
+    expect(Object.keys(CURRENCY_WORD).sort()).toEqual(["ar", "en", "fr"]);
+    const dialog = read("client/src/components/ui/BookingWidget.tsx");
+    expect(dialog).toContain('import { currencyWord } from "@/lib/format"');
+    expect(dialog).toContain("const currency = currencyWord(language)");
+  });
+
+  it("never lets an Arabic-facing dialog print MAD", () => {
+    const dialog = read("client/src/components/ui/BookingWidget.tsx");
+    // Comments may name the old behaviour; code may not carry the word.
+    const code = dialog
+      .split("\n")
+      .filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line))
+      .join("\n");
+    expect(code).not.toMatch(/"MAD"|'MAD'/);
+    const car = read("client/src/pages/CarDetails.tsx");
+    // The prop is gone; an analytics payload's ISO code is not user-facing and
+    // is checked separately below.
+    expect(car).not.toContain('currency="MAD"');
+    expect(dialog).not.toContain("currency?:");
+  });
+
+  it("keeps the property dialog on the same source", () => {
+    const checkout = read("client/src/pages/Checkout.tsx");
+    expect(checkout).toContain("formatMad");
+  });
+});

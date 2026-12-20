@@ -6,12 +6,12 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { useIsMobile } from "@/hooks/useMobile";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { calculateCheckoutTotal, calculateRentalDays, formatPriceAmount, type AddOnId } from "@/lib/pricing";
+import { currencyWord } from "@/lib/format";
 import { isRangeBlocked } from "@/lib/bookingAvailability";
 import DateInputDMY from "@/components/ui/DateInputDMY";
 
 interface BookingWidgetProps {
   pricePerDay: number;
-  currency?: string;
   minNights?: number;
   rating?: number;
   reviewCount?: number;
@@ -95,7 +95,7 @@ const COPY = {
 } as const;
 
 export function BookingWidget(props: BookingWidgetProps) {
-  const { pricePerDay, currency = "MAD", minNights = 1, rating, reviewCount, initialCheckIn, initialCheckOut, selectedAddOns = [], onDatesChange, onReserve, onQuickDate, blockedRanges = [], className } = props;
+  const { pricePerDay, minNights = 1, rating, reviewCount, initialCheckIn, initialCheckOut, selectedAddOns = [], onDatesChange, onReserve, onQuickDate, blockedRanges = [], className } = props;
   const isMobile = useIsMobile();
   const { language, direction } = useLanguage();
   // Every amount on this widget goes through the shared formatter with the page
@@ -103,6 +103,10 @@ export function BookingWidget(props: BookingWidgetProps) {
   // page, so the same listing printed 5.000 here and 5,000 on the page around
   // it, in the language the visitor had chosen.
   const money = (value: number) => formatPriceAmount(value, language);
+  // One currency word per language, from `format.ts`. This used to be a prop
+  // that CarDetails passed as "MAD", so the Arabic dialog printed MAD while the
+  // property dialog printed «درهم».
+  const currency = currencyWord(language);
   const copy = COPY[language] ?? COPY.en;
   const [checkIn, setCheckIn] = useState(initialCheckIn ?? "");
   const [checkOut, setCheckOut] = useState(initialCheckOut ?? "");
