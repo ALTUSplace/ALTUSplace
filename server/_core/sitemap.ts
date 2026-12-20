@@ -233,11 +233,20 @@ export async function buildCategoriesSitemap(
     throw new SitemapBuildError("category sitemap query failed");
   }
 
-  const visible = filterMarketplaceListings(
-    rows
-      .filter((row) => !isDemoSitemapRow({ id: 0, category: row.category, ownerOpenId: row.ownerOpenId ?? null }))
-      .map((row) => ({ ...row, image: row.imageUrl })),
-  );
+  // The visibility rule here is the pages' rule, not the sitemap's.
+  //
+  // Two definitions of "demo" disagree, and the disagreement is what emptied this
+  // map: `listingOwnerFlags` calls every row of the seeded agency demo by its
+  // owner openId, while `filterMarketplaceListings` deliberately keeps the seeded
+  // showcase catalogue visible (`SEEDED_CATALOG_PROVIDER_NAME`). The prerenderer
+  // builds these pages with the second rule, so /search?type=car and the property
+  // city pages answer index and render those cards today. A sitemap built with the
+  // first rule says "nothing here" about pages that say "index this" — the exact
+  // mismatch this map exists to end.
+  //
+  // So: whatever the page shows is what the map lists. When the seeded catalogue
+  // is replaced by a real agency, both rules agree and nothing here changes.
+  const visible = filterMarketplaceListings(rows.map((row) => ({ ...row, image: row.imageUrl })));
 
   const entries: Array<{ loc: string; changefreq: string; priority: string }> = [];
   if (visible.some((row) => isCarCategory(row.category ?? ""))) {
