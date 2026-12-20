@@ -172,7 +172,7 @@ beforeEach(() => {
 const caller = () => appRouter.createCaller({
   user: null,
   req: { protocol: "https", headers: {} } as TrpcContext["req"],
-  res: { clearCookie: () => {} } as TrpcContext["res"],
+  res: { clearCookie: () => {} } as unknown as TrpcContext["res"],
 });
 
 describe("listings.getById — ratingBreakdown aggregation", () => {
