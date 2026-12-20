@@ -70,3 +70,31 @@ describe("prerendered body", () => {
     expect(bodies.size).toBe(slugs.length);
   });
 });
+
+/**
+ * The shell is the home page's document, so stripping its social tags also
+ * removes the card's own dimensions and type. They have to be written back:
+ * measured on the live build 2026-12-20, every prerendered page declared
+ * og:image:width 1200 and og:image:height 630 from the template, and the
+ * crawler path dropped them along with the home page's stale tags.
+ */
+describe("the share card survives the strip", () => {
+  const CARD = "https://altusplace.vercel.app/images/og-default.png";
+  const PHOTO = "https://images.unsplash.com/photo-1503376780353-7e6692767b70.jpg";
+  const SHELL2 = `<!doctype html><html lang="ar" dir="rtl"><head><title>home</title><meta property="og:image" content="https://altusplace.vercel.app/images/og-default.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/png"></head><body><div id="root"></div></body></html>`;
+
+  it("re-declares the card's size and type after removing the shell's", () => {
+    const html = applyPrerenderMetadata(SHELL2, { ...base, image: CARD });
+    expect(html, "og:image:width").toContain('<meta property="og:image:width" content="1200">');
+    expect(html, "og:image:height").toContain('<meta property="og:image:height" content="630">');
+    expect(html, "og:image:type").toContain('<meta property="og:image:type" content="image/png">');
+    expect(html, "og:image:alt").toContain('<meta property="og:image:alt"');
+  });
+
+  it("does not claim the card's size for a listing photo", () => {
+    const html = applyPrerenderMetadata(SHELL2, { ...base, image: PHOTO });
+    expect(html).toContain(`<meta property="og:image" content="${PHOTO}">`);
+    expect(html, "a photo is not 1200x630").not.toContain("og:image:width");
+    expect(html, "a photo is not necessarily a PNG").not.toContain("og:image:type");
+  });
+});
