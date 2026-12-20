@@ -132,3 +132,15 @@ export async function storageObjectExists(relKey: string): Promise<boolean> {
 }
 
 export { IMAGE_SIGNED_URL_TTL_SECONDS };
+
+/**
+ * Read an object's bytes. Used to build a width variant on first request for a
+ * photo that was uploaded before the variants existed.
+ */
+export async function getStorageObjectBytes(relKey: string): Promise<Buffer | null> {
+  const key = normalizeKey(relKey);
+  await ensureBucket();
+  const { data, error } = await getSupabase().storage.from(STORAGE_BUCKET).download(key);
+  if (error || !data) return null;
+  return Buffer.from(await data.arrayBuffer());
+}

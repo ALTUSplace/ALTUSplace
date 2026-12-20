@@ -92,3 +92,25 @@ describe("image width variants", () => {
     expect(storage).toContain("logger.warn");
   });
 });
+
+describe("variants for photos uploaded before the variants existed", () => {
+  it("builds them on the first request, once, and only for a cacheable photo", () => {
+    const proxy = read("server/_core/storageProxy.ts");
+    expect(proxy).toContain("await ensureImageVariants(authorizedKey)");
+    // The on-demand path must not run for a private key: it is guarded by the
+    // same predicate that decides cacheability, which excludes KYC and
+    // contracts, so a private document never gains derived objects.
+    expect(proxy).toContain("isCacheableImageKey(authorizedKey)");
+    const storage = read("server/imageVariantStorage.ts");
+    // One encode per key even under parallel requests.
+    expect(storage).toContain("const inFlight = new Map<string, Promise<void>>()");
+    expect(storage).toContain("if (running) return running;");
+  });
+
+  it("serves the original when generation fails", () => {
+    const storage = read("server/imageVariantStorage.ts");
+    expect(storage).toContain("logger.warn");
+    const proxy = read("server/_core/storageProxy.ts");
+    expect(proxy).toContain("if (await variantExists(key)) servedKey = key;");
+  });
+});

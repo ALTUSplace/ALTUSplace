@@ -6,6 +6,7 @@ import { getDb } from "../db";
 import { sdk } from "./sdk";
 import { IMAGE_SIGNED_URL_TTL_SECONDS, storageGetSignedUrl, storageObjectExists } from "../storage";
 import { originalKeyForVariant } from "../imageVariants";
+import { ensureImageVariants } from "../imageVariantStorage";
 
 // Marketplace media that is intentionally public (agency logos, generated
 // images). Listing photos are NOT in this list any more: a photo is public only
@@ -294,7 +295,15 @@ export function registerStorageProxy(app: Express) {
       // Serve the variant when it exists, the original when it does not. A
       // photo uploaded before the variants existed must keep working.
       let servedKey = authorizedKey;
-      if (variantOf && (await variantExists(key))) servedKey = key;
+      if (variantOf) {
+        if (!(await variantExists(key)) && isCacheableImageKey(authorizedKey)) {
+          // A photo uploaded before the variants existed: build them once,
+          // here, then serve the variant. A failure leaves the original.
+          await ensureImageVariants(authorizedKey);
+          variantExistsCache.delete(key);
+        }
+        if (await variantExists(key)) servedKey = key;
+      }
 
       const cacheable = isCacheableImageKey(authorizedKey);
       const url = await storageGetSignedUrl(
