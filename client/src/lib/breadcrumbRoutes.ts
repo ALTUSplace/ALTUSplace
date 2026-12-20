@@ -271,6 +271,11 @@ export const ROUTE_NAMES: Record<string, Record<CrumbLanguage, string>> = {
     fr: "Supervision",
     en: "Super admin"
   },
+  "/admin/leads": {
+    ar: "طلبات الكراء الطويل",
+    fr: "Demandes longue durée",
+    en: "Long-term leads"
+  },
   "/agency-dashboard": {
     ar: "لوحة الوكالة",
     fr: "Tableau de bord agence",
