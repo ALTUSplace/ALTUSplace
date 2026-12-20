@@ -4,6 +4,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { classifySpaPath } from "@shared/routes/spaPaths";
 import { useBreadcrumbLabelValue } from "@/lib/breadcrumbLabel";
 import { ROUTE_NAMES } from "@/lib/breadcrumbRoutes";
+import { cityFromSlug, cityLabel } from "@/data/moroccoCities";
 
 const routeNames = ROUTE_NAMES;
 
@@ -19,6 +20,12 @@ const CRUMB_LINK_OVERRIDES: Record<string, string> = {
 };
 
 function dynamicLabel(path: string, segment: string, language: string) {
+  // A property city page: the crumb is the city, in the reader's language, not
+  // the slug title-cased.
+  if (path.startsWith("/properties/for-rent/")) {
+    const city = cityFromSlug(segment);
+    if (city) return cityLabel(city, language as "ar" | "fr" | "en");
+  }
   if (path.startsWith("/property/")) {
     return language === "ar" ? "تفاصيل العقار" : language === "fr" ? "Détails du bien" : "Property details";
   }

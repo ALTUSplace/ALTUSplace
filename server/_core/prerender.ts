@@ -40,6 +40,13 @@ import { formatTitle } from "../../shared/pageTitle";
 import type { PageCopyBlock } from "../../client/src/data/cityPageCopy";
 import { classifySpaPath } from "../../shared/routes/spaPaths";
 import {
+  categoryCanonicalPath,
+  categoryCopyFor,
+  categoryKindFromType,
+  isIndexableSearchView,
+} from "../../shared/routes/categoryPages";
+import type { CategoryKind } from "../../shared/routes/categoryPages";
+import {
   parseRoutePath,
   renderRouteBody,
   routeAlternates,
@@ -344,6 +351,11 @@ const DEFAULT_DESCRIPTION = SITE_ROUTE_COPY.home.ar.description;
  * with a different title from the browser for the same page.
  */
 const BESPOKE_CITY_SLUGS = new Set(["marrakech-car-rental", "mohammed-v-airport-car-rental"]);
+/** The city each bespoke page belongs to, for its offer list and city links. */
+const BESPOKE_CITY_NAME: Record<string, string> = {
+  "marrakech-car-rental": "مراكش",
+  "mohammed-v-airport-car-rental": "الدار البيضاء",
+};
 /** Public legal pages (French slugs, Arabic content) — crawlers get real metadata. */
 const LEGAL_PAGES: Record<string, { title: string; description: string }> = {
   "/conditions-utilisation": {
@@ -371,6 +383,13 @@ const LEGAL_PAGES: Record<string, { title: string; description: string }> = {
     description: "يظهر مبلغ تأكيد الحجز باعتباره رسوماً للخدمة التقنية والربط. قبل الدفع، يجب على الزبون مراجعة شروط الإلغاء الخاصة بالحجز.",
   },
 };
+
+/** Canonical for a path that carries a query (`/search?type=car` keeps it). */
+function canonicalWithQuery(pathAndQuery: string, origin: string): string {
+  const [clean, query] = (pathAndQuery || "/").split("?");
+  const normalized = clean === "/" ? "/" : clean.replace(/\/+$/, "");
+  return `${origin}${normalized}${query ? `?${query}` : ""}`;
+}
 
 function canonicalFor(pathname: string, origin: string): string {
   const clean = (pathname || "/").split(/[?#]/)[0] || "/";
@@ -460,6 +479,150 @@ async function countVisibleCarsInCity(city: string): Promise<number | null> {
  * Everything here comes from the row the head already read; the labels are the
  * site's own dictionary keys.
  */
+/**
+ * A listing as a crawler sees it on a hub, a city page or a typed search page.
+ * The row carries a real link, so the offer is reachable without JavaScript.
+ */
+type VisibleListingRow = {
+  id: number;
+  title: string;
+  city: string | null;
+  category: string | null;
+  pricePerDay: number | string | null;
+  pricePerMonth: number | string | null;
+  imageUrl: string | null;
+  images: string[] | null;
+};
+
+/**
+ * The listings a page of `kind` shows, optionally limited to one city.
+ *
+ * Uses the SAME filter as the client (`filterMarketplaceListings` drops demo and
+ * empty rows) so the HTML cannot show an offer the site hides, or hide one it
+ * shows. Returns an empty array on a database error: an offer list is additive,
+ * and losing it must not turn the page into a 500.
+ */
+async function visibleListings(kind: CategoryKind, city?: string | null): Promise<VisibleListingRow[]> {
+  try {
+    const db = await getDb();
+    if (!db) return [];
+    const rows = await db
+      .select({
+        id: listings.id,
+        title: listings.title,
+        description: listings.description,
+        city: listings.city,
+        category: listings.category,
+        pricePerDay: listings.pricePerDay,
+        pricePerMonth: listings.pricePerMonth,
+        imageUrl: listings.imageUrl,
+        images: listings.images,
+        ownerId: listings.ownerId,
+        ownerName: users.name,
+      })
+      .from(listings)
+      .leftJoin(users, eq(listings.ownerId, users.id))
+      .where(inArray(listings.status, SEO_LISTING_STATUSES));
+    const filtered = filterMarketplaceListings(
+      rows
+        .filter((row) => (kind === "car" ? isCarCategory(row.category ?? "") : !isCarCategory(row.category ?? "")))
+        .filter((row) => (city ? matchListingCity(row.city, city) : true))
+        .map((row) => ({ ...row, image: row.imageUrl })),
+    ) as unknown as VisibleListingRow[];
+    // Cheapest first: a crawler and a reader both want the offer list ordered
+    // the same way, and the client orders by price on these hubs.
+    return filtered.sort((a, b) => listingPrice(a, kind) - listingPrice(b, kind));
+  } catch {
+    return [];
+  }
+}
+
+function listingPrice(row: VisibleListingRow, kind: CategoryKind): number {
+  const raw = kind === "car" ? row.pricePerDay : row.pricePerMonth ?? row.pricePerDay;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : Number.MAX_SAFE_INTEGER;
+}
+
+/**
+ * The offer list as plain HTML: one `<article>` per listing with its own link.
+ * Without it a hub or a city page served copy and no inventory, so a crawler
+ * read the words and never saw an offer.
+ */
+export function renderListingCards(
+  rows: readonly VisibleListingRow[],
+  kind: CategoryKind,
+  heading?: string,
+): string {
+  if (rows.length === 0) return "";
+  const cards = rows
+    .map((row) => {
+      const path = `/${kind === "car" ? "car" : "property"}/${row.id}`;
+      const price = listingPrice(row, kind);
+      const unit = kind === "car" ? "درهم / يوم" : "درهم / شهر";
+      const priceLabel = price === Number.MAX_SAFE_INTEGER ? "" : `${price.toLocaleString("fr-MA")} ${unit}`;
+      return (
+        `<article><h3><a href="${escapeHtml(path)}">${escapeHtml(row.title)}</a></h3>` +
+        `<p>${escapeHtml(row.city ?? "")}${priceLabel ? ` — ${escapeHtml(priceLabel)}` : ""}</p></article>`
+      );
+    })
+    .join("");
+  const title = heading ?? (kind === "car" ? "السيارات المتاحة" : "العقارات المتاحة");
+  return `<section><h2>${escapeHtml(title)}</h2>${cards}</section>`;
+}
+
+/** `ItemList` for the same rows, so the offer list is machine-readable too. */
+function listingItemListJsonLd(
+  rows: readonly VisibleListingRow[],
+  kind: CategoryKind,
+  origin: string,
+  name: string,
+): Record<string, unknown> | null {
+  if (rows.length === 0) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name,
+    numberOfItems: rows.length,
+    itemListElement: rows.slice(0, 50).map((row, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: row.title,
+      url: `${origin}/${kind === "car" ? "car" : "property"}/${row.id}`,
+    })),
+  };
+}
+
+/** `LocalBusiness` for a city page: the entity Google places on the map. */
+function cityLocalBusinessJsonLd(city: string, cityLabel: string, path: string, origin: string): Record<string, unknown> {
+  const url = canonicalFor(path, origin);
+  return {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "@id": `${url}#business`,
+    name: `ALTUSplace — ${cityLabel}`,
+    url,
+    image: `${origin}/images/logo.png`,
+    description: `كراء السيارات والعقارات في ${cityLabel} مع ALTUSplace: وكالات محلية، أسعار واضحة، وحجز سهل عبر الإنترنت.`,
+    address: { "@type": "PostalAddress", addressLocality: city, addressCountry: "MA" },
+    areaServed: { "@type": "City", name: city },
+    priceRange: "MAD",
+  };
+}
+
+/** `FAQPage` built from the questions the city page already shows. */
+function cityFaqJsonLd(block: PageCopyBlock): Record<string, unknown> | null {
+  if (!block.faq?.length) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: block.faq.map((entry) => ({
+      "@type": "Question",
+      name: entry.q,
+      acceptedAnswer: { "@type": "Answer", text: entry.a },
+    })),
+  };
+}
+
 export function renderListingBody(facts: {
   id: number;
   title: string;
@@ -711,8 +874,13 @@ const STATIC_PAGE_METADATA: Record<string, { title: string; description: string 
 export async function resolveRouteMetadata(
   pathname: string,
   origin: string = SEO_SITE_URL,
+  search: string = "",
 ): Promise<RouteMetadata> {
-  const metadata = await resolveRouteMetadataForPath(pathname, origin);
+  // A caller that passes `/search?type=car` inline (tests, the standalone
+  // serveStatic path) still gets the typed view: derive the query when the
+  // separate argument is empty.
+  const inlineQuery = pathname.includes("?") ? `?${pathname.split("?").slice(1).join("?")}` : "";
+  const metadata = await resolveRouteMetadataForPath(pathname, origin, search || inlineQuery);
   // Strip a trailing slash before matching: `/owner-login/` is the same page as
   // `/owner-login`, and matching it as an unknown-but-known SPA path served the
   // shell with no robots directive at all - an indexable copy of a login page.
@@ -726,7 +894,14 @@ export async function resolveRouteMetadata(
   };
 }
 
-async function resolveRouteMetadataForPath(pathname: string, origin: string = SEO_SITE_URL): Promise<RouteMetadata> {
+async function resolveRouteMetadataForPath(
+  pathname: string,
+  origin: string = SEO_SITE_URL,
+  search: string = "",
+): Promise<RouteMetadata> {
+  // The query string is what tells `/search` which category it is showing. It
+  // arrives from the edge middleware, which used to drop it.
+  const searchParams = new URLSearchParams((search || "").replace(/^\?/, ""));
   const base: RouteMetadata = {
     title: DEFAULT_TITLE,
     description: DEFAULT_DESCRIPTION,
@@ -823,6 +998,8 @@ async function resolveRouteMetadataForPath(pathname: string, origin: string = SE
       // the client page and the build-time renderer use, so a browser and a
       // crawler cannot disagree about it.
       const bespokeBlock = cityPageCopyFor(cityMatch[1])?.ar;
+      const bespokeCity = BESPOKE_CITY_NAME[cityMatch[1]] ?? null;
+      const bespokeCars = bespokeCity ? await visibleListings("car", bespokeCity) : [];
       return {
         ...base,
         ...(bespokeBlock
@@ -831,7 +1008,33 @@ async function resolveRouteMetadataForPath(pathname: string, origin: string = SE
               // the authored description; the intro opens the body instead.
               title: bespokeBlock.title,
               description: bespokeBlock.description ?? bespokeBlock.intro,
-              bodyHtml: renderCopyBody(bespokeBlock),
+              bodyHtml: `${renderCopyBody(bespokeBlock)}${renderListingCards(
+                bespokeCars,
+                "car",
+                bespokeCity ? `السيارات المتوفرة في ${bespokeCity}` : undefined,
+              )}`,
+              // These two pages carried no breadcrumb, no business entity and no
+              // FAQ markup at all: they fell through to the bare default.
+              jsonLd: {
+                "@context": "https://schema.org",
+                "@graph": [
+                  bespokeCity ? cityLocalBusinessJsonLd(bespokeCity, cityLabelFr(bespokeCity), path, origin) : null,
+                  {
+                    "@type": "BreadcrumbList",
+                    itemListElement: [
+                      { "@type": "ListItem", position: 1, name: "ALTUSplace", item: `${origin}/` },
+                      {
+                        "@type": "ListItem",
+                        position: 2,
+                        name: bespokeCity ? cityLabelFr(bespokeCity) : cityMatch[1],
+                        item: canonicalFor(path, origin),
+                      },
+                    ],
+                  },
+                  cityFaqJsonLd(bespokeBlock),
+                  listingItemListJsonLd(bespokeCars, "car", origin, `سيارات للكراء في ${bespokeCity ?? ""}`),
+                ].filter(Boolean),
+              },
             }
           : {}),
       };
@@ -845,14 +1048,23 @@ async function resolveRouteMetadataForPath(pathname: string, origin: string = SE
       const copySlug = cityCopySlugFor(cityMatch[1]);
       const copy = copySlug ? cityPageCopyFor(copySlug) : undefined;
       const block = copy?.ar;
-      return {
-        ...base,
-        title: block ? `${block.title} | ALTUSplace` : `كراء السيارات والعقارات في ${city} | ALTUSplace`,
-        description: block
-          ? block.intro
-          : `اكتشف سيارات وعقارات للكراء في ${city} (${cityFr}) مع ALTUSplace: وكالات محلية، أسعار واضحة، وحجز سهل.`,
-        ...(block ? { bodyHtml: renderCopyBody(block) } : {}),
-        jsonLd: {
+      // The offers this page shows, as HTML. The copy was indexed and the
+      // inventory was invisible to every crawler without this.
+      const cars = await visibleListings("car", city);
+      const properties = await visibleListings("property", city);
+      const propertySlug = slugForCity(city);
+      // One block, one link: the car page stays honest about being about cars,
+      // and a property visitor still has somewhere to go from here.
+      const propertyBlock =
+        propertySlug && properties.length > 0
+          ? `<section><h2>${escapeHtml(`العقارات في ${city}`)}</h2>` +
+            `<p><a href="${escapeHtml(`/properties/for-rent/${propertySlug}`)}">${escapeHtml(
+              `شوف شقق وفلل للكراء في ${city}`,
+            )}</a></p></section>`
+          : "";
+      const graph = [
+        cityLocalBusinessJsonLd(city, cityFr, path, origin),
+        {
           "@context": "https://schema.org",
           "@type": "BreadcrumbList",
           itemListElement: [
@@ -860,6 +1072,17 @@ async function resolveRouteMetadataForPath(pathname: string, origin: string = SE
             { "@type": "ListItem", position: 2, name: cityFr, item: canonicalFor(path, origin) },
           ],
         },
+        block ? cityFaqJsonLd(block) : null,
+        listingItemListJsonLd(cars, "car", origin, `سيارات للكراء في ${city}`),
+      ].filter(Boolean);
+      return {
+        ...base,
+        title: block ? `${block.title} | ALTUSplace` : `كراء السيارات والعقارات في ${city} | ALTUSplace`,
+        description: block
+          ? block.intro
+          : `اكتشف سيارات وعقارات للكراء في ${city} (${cityFr}) مع ALTUSplace: وكالات محلية، أسعار واضحة، وحجز سهل.`,
+        bodyHtml: `${block ? renderCopyBody(block) : ""}${renderListingCards(cars, "car", `السيارات المتوفرة في ${city}`)}${propertyBlock}`,
+        jsonLd: { "@context": "https://schema.org", "@graph": graph },
       };
     }
     return { ...base, title: "مدن المغرب | ALTUSplace" };
@@ -869,39 +1092,124 @@ async function resolveRouteMetadataForPath(pathname: string, origin: string = SE
     // Dedicated hub for the "شقق للكراء" head term. Without a branch here the
     // prerender would fall through to `base` and serve the homepage title and
     // description to Googlebot for this URL.
+    const hubProperties = await visibleListings("property");
     return {
       ...base,
       // The module stores titles without the brand; every renderer adds it once.
       title: formatTitle(propertiesForRentCopy("ar").title),
       description: propertiesForRentCopy("ar").description,
-      bodyHtml: renderPropertiesForRentBody(),
+      // The hub served its copy and no inventory: a crawler read the words and
+      // never saw an offer. The cards go after the copy, before the links.
+      bodyHtml: `${renderPropertiesForRentBody()}${renderListingCards(hubProperties, "property")}`,
       image: `${origin}/images/og-default.png`,
       jsonLd: {
         "@context": "https://schema.org",
-        "@type": "CollectionPage",
-        name: "شقق للكراء في المغرب",
-        url: canonicalFor(path, origin),
-        inLanguage: "ar-MA",
-        isPartOf: { "@id": `${origin}/#website` },
-        about: { "@id": `${origin}/#organization` },
-        breadcrumb: {
-          "@type": "BreadcrumbList",
-          itemListElement: [
-            { "@type": "ListItem", position: 1, name: "ALTUSplace", item: `${origin}/` },
-            { "@type": "ListItem", position: 2, name: "شقق للكراء", item: canonicalFor(path, origin) },
-          ],
-        },
+        "@graph": [
+          {
+            "@type": "CollectionPage",
+            name: "شقق للكراء في المغرب",
+            url: canonicalFor(path, origin),
+            inLanguage: "ar-MA",
+            isPartOf: { "@id": `${origin}/#website` },
+            about: { "@id": `${origin}/#organization` },
+            breadcrumb: {
+              "@type": "BreadcrumbList",
+              itemListElement: [
+                { "@type": "ListItem", position: 1, name: "ALTUSplace", item: `${origin}/` },
+                { "@type": "ListItem", position: 2, name: "شقق للكراء", item: canonicalFor(path, origin) },
+              ],
+            },
+          },
+          listingItemListJsonLd(hubProperties, "property", origin, "شقق وفلل للكراء في المغرب"),
+        ].filter(Boolean),
+      },
+    };
+  }
+
+  // A property landing page per city, so a visitor looking for a flat in
+  // Casablanca does not land on the car page — the only city URL the site had.
+  // Built for every city in the catalogue; a city with no live property is
+  // noindex rather than absent, because the build cannot know the inventory.
+  const propertyCityMatch = path.match(/^\/properties\/for-rent\/([^/]+)$/);
+  if (propertyCityMatch) {
+    const city = cityFromSlug(propertyCityMatch[1]);
+    if (!city) return { ...base, robots: "noindex, follow", notFound: true };
+    const cityProperties = await visibleListings("property", city);
+    return {
+      ...base,
+      title: `شقق للكراء في ${city}: أسعار شهرية وحجز آمن | ALTUSplace`,
+      description: `شقق وفلل ومكاتب للكراء الشهري في ${city}: المساحة، عدد الغرف، السعر الشهري، والصور، مع وكالات محلية والدفع مباشرة مع الوكالة.`,
+      robots: cityProperties.length > 0 ? "index, follow, max-image-preview:large" : "noindex, follow",
+      bodyHtml: `<article><h1>${escapeHtml(`شقق وفلل للكراء في ${city}`)}</h1>${renderListingCards(
+        cityProperties,
+        "property",
+      )}</article>`,
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "CollectionPage",
+            name: `شقق وفلل للكراء في ${city}`,
+            url: canonicalFor(path, origin),
+            inLanguage: "ar-MA",
+            isPartOf: { "@id": `${origin}/#website` },
+            breadcrumb: {
+              "@type": "BreadcrumbList",
+              itemListElement: [
+                { "@type": "ListItem", position: 1, name: "ALTUSplace", item: `${origin}/` },
+                { "@type": "ListItem", position: 2, name: "شقق للكراء", item: `${origin}/properties/for-rent` },
+                { "@type": "ListItem", position: 3, name: city, item: canonicalFor(path, origin) },
+              ],
+            },
+          },
+          listingItemListJsonLd(cityProperties, "property", origin, `عقارات للكراء في ${city}`),
+        ].filter(Boolean),
       },
     };
   }
 
   if (path === "/search") {
-    const copy = searchCopy("ar");
+    // One page per category. Before this, every typed view answered with the
+    // same combined title and a canonical of `/search`, so the two categories
+    // and the property hub competed with each other.
+    const kind = categoryKindFromType(searchParams.get("type"));
+    if (!kind) {
+      const copy = searchCopy("ar");
+      // The search tool itself is not a landing page.
+      return {
+        ...base,
+        title: formatTitle(copy.title),
+        description: copy.description,
+        bodyHtml: renderSearchBody(),
+        robots: "noindex, follow",
+        canonical: canonicalFor("/search", origin),
+      };
+    }
+    const category = categoryCopyFor(kind, "ar");
+    const rows = await visibleListings(kind);
+    const indexable = isIndexableSearchView(kind) && rows.length > 0;
     return {
       ...base,
-      title: formatTitle(copy.title),
-      description: copy.description,
-      bodyHtml: renderSearchBody(),
+      title: formatTitle(category.title),
+      description: category.description,
+      canonical: canonicalWithQuery(categoryCanonicalPath(kind), origin),
+      robots: indexable ? "index, follow, max-image-preview:large" : "noindex, follow",
+      bodyHtml: `<article><h1>${escapeHtml(category.h1)}</h1><p>${escapeHtml(
+        category.description,
+      )}</p>${renderListingCards(rows, kind)}</article>`,
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "CollectionPage",
+            name: category.h1,
+            url: canonicalWithQuery(categoryCanonicalPath(kind), origin),
+            inLanguage: "ar-MA",
+            isPartOf: { "@id": `${origin}/#website` },
+          },
+          listingItemListJsonLd(rows, kind, origin, category.h1),
+        ].filter(Boolean),
+      },
     };
   }
 
@@ -1144,8 +1452,10 @@ export function renderPropertiesForRentBody(): string {
   const esc = escapeHtml;
   const copy = propertiesForRentCopy("ar");
   const types = `<ul>${copy.propertyTypes.map((type) => `<li>${esc(type)}</li>`).join("")}</ul>`;
+  // The city link goes to the property city page, not `/city/<slug>`: that URL
+  // is the car page, and it is what sent a property visitor to "كراء سيارة".
   const cities = `<ul>${POPULAR_MOROCCO_CITIES.map(
-    (city) => `<li><a href="/city/${esc(slugForCity(city))}">${esc(city)}</a></li>`,
+    (city) => `<li><a href="/properties/for-rent/${esc(slugForCity(city))}">${esc(city)}</a></li>`,
   ).join("")}</ul>`;
   return [
     `<article><h1>${esc(copy.h1)}</h1><p>${esc(copy.intro)}</p>`,
@@ -1273,9 +1583,10 @@ function setRootContent(html: string, content: string): string {
 export async function renderSpaDocument(
   template: string,
   url: string,
-  origin: string = SEO_SITE_URL
+  origin: string = SEO_SITE_URL,
+  search: string = ""
 ): Promise<RenderedSpaDocument> {
-  const metadata = await resolveRouteMetadata(url, origin);
+  const metadata = await resolveRouteMetadata(url, origin, search);
   return {
     html: applyPrerenderMetadata(template, metadata),
     status: metadata.notFound ? 404 : 200,
