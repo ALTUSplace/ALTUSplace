@@ -86,6 +86,23 @@ describe("the currency word", () => {
     }
   });
 
+  it("makes the card chip say درهم in Arabic, not the ISO code", () => {
+    const card = read("client/src/components/ui/ListingCard.tsx");
+    expect(card).toContain('activeCurrencyCode === "MAD" ? currencyWord(language) : activeCurrencyCode');
+  });
+
+  it("carries dh, not MAD, in the French unit labels", () => {
+    // The per-night and per-month labels are translation keys, and the French
+    // ones said MAD/nuit and MAD/mois while the amount beside them said dh.
+    const t = read("shared/translations.ts");
+    expect(t).toContain('madPerNight: "dh/nuit"');
+    expect(t).toContain('madPerMonth: "dh/mois"');
+    expect(t).not.toContain('madPerNight: "MAD/nuit"');
+    expect(t).not.toContain('madPerMonth: "MAD/mois"');
+    // English keeps the ISO code.
+    expect(t).toContain('madPerNight: "MAD/night"');
+  });
+
   it("keeps the property dialog on the same source", () => {
     const checkout = read("client/src/pages/Checkout.tsx");
     expect(checkout).toContain("formatMad");
