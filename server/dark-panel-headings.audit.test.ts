@@ -37,7 +37,18 @@ function darkPanelHeadings(source: string): string[] {
   return slices;
 }
 
-const PAGES = ["client/src/pages/PropertiesForRent.tsx", "client/src/pages/LocationLanding.tsx"];
+const PAGES = [
+  "client/src/pages/PropertiesForRent.tsx",
+  "client/src/pages/LocationLanding.tsx",
+  // The four blog articles carry the same hero: a dark panel with an h1 that sets
+  // its own ink, because the unlayered h1 rule beats an inherited colour. The
+  // theme sweep turned those panels into light surfaces once and left the cream
+  // ink on the heading, so every article title measured 1.05:1 in light mode.
+  "client/src/pages/BlogArticleRentalTerms.tsx",
+  "client/src/pages/BlogArticleBookingSteps.tsx",
+  "client/src/pages/BlogArticleAgencyPrep.tsx",
+  "client/src/pages/BlogArticleForeignLicence.tsx",
+];
 
 describe("headings inside a dark panel set their own colour", () => {
   it.each(PAGES)("%s", (page) => {
