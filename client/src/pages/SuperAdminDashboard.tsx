@@ -216,22 +216,27 @@ export default function SuperAdminDashboard() {
             <header className="rounded-2xl border border-border-default bg-gradient-to-br from-brand-panel to-brand-panel-alt p-6 shadow-xl">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                  <div className="mb-3 flex items-center gap-2 text-accent-clay">
+                  <div className="mb-3 flex items-center gap-2 text-brand-panel-accent">
                     <LayoutDashboard className="h-4 w-4" />
                     <span className="text-xs font-bold uppercase tracking-[0.25em]">ALTUSplace / SUPER ADMIN / OPS</span>
                   </div>
-                  <h1 className="text-2xl font-black tracking-tight text-ink-primary sm:text-3xl">لوحة التحكم الشاملة</h1>
-                  <p className="mt-2 max-w-xl text-sm text-ink-secondary">
+                  <h1
+                    className="text-2xl font-black tracking-tight sm:text-3xl"
+                    style={{ color: "var(--brand-panel-ink)" }}
+                  >
+                    لوحة التحكم الشاملة
+                  </h1>
+                  <p className="mt-2 max-w-xl text-sm text-brand-panel-ink-2">
                     مؤشرات الأداء، مراجعة الإعلانات، إدارة الأدوار، وصحة النظام في مكان واحد.
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Button variant="outline" className="border-border-default bg-transparent text-ink-primary hover:bg-bg-muted dark:hover:bg-bg-muted" onClick={refresh}>
+                  <Button variant="outline" className="border-brand-panel-line bg-transparent text-brand-panel-ink hover:bg-brand-panel-alt" onClick={refresh}>
                     <RefreshCw className="ms-2 h-4 w-4" />
                     تحديث
                   </Button>
                   <Link href="/admin">
-                    <Button className="bg-accent-clay-soft font-bold text-accent-clay hover:bg-accent-clay-soft">
+                    <Button className="bg-brand-panel-accent font-bold text-brand-panel hover:bg-brand-panel-accent">
                       مركز التحكم
                     </Button>
                   </Link>
@@ -247,7 +252,7 @@ export default function SuperAdminDashboard() {
                       type="button"
                       onClick={() => setSection(item.key)}
                       className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition-colors ${
-                        active ? 'bg-accent-clay-soft text-accent-clay' : 'bg-bg-muted text-ink-secondary'
+                        active ? 'bg-brand-panel-accent text-brand-panel' : 'bg-bg-muted text-ink-secondary'
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5" />
@@ -379,7 +384,7 @@ function OverviewSection({ data, loading, onGoModeration }: {
           </CardContent>
         </Card>
       </div>
-      <div className="rounded-2xl border border-border-default bg-bg-surface p-5 text-sm on-dark-muted shadow-lg shadow-black/20">
+      <div className="rounded-2xl border border-border-default bg-bg-surface p-5 text-sm text-ink-secondary shadow-lg shadow-black/20">
         تتم تحديث البطاقات تلقائياً كل 30 ثانية أثناء فتح هذه اللوحة.
       </div>
     </>
@@ -789,7 +794,7 @@ function HealthSection({ data, loading, failed, onRefresh, email }: {
               </div>
             </div>
 
-            <div className="flex flex-col gap-2 rounded-xl border border-border-default bg-bg-surface p-4 text-sm on-dark-muted sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-2 rounded-xl border border-border-default bg-bg-surface p-4 text-sm text-ink-secondary sm:flex-row sm:items-center sm:justify-between">
               <p>
                 عمر الخادم: <span className="font-bold text-ink-primary">{Math.floor((data?.uptimeSeconds ?? 0) / 60)} دقيقة</span>
               </p>
