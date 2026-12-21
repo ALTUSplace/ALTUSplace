@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { resolveRouteMetadata } from "./_core/prerender";
 import { BLOG_POSTS, blogIndexCopyFor, blogPostCopyFor } from "../shared/blogCopy";
 import { formatTitle } from "../shared/pageTitle";
-// @ts-expect-error - plain .mjs build script, no types
 import { PRERENDER_ROUTES, buildRouteShell } from "../scripts/prerender.mjs";
 
 /**

@@ -3,9 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { resolveRouteMetadata } from "./_core/prerender";
 import { LEGAL_DOCS } from "../shared/legalDocs";
-// @ts-expect-error - plain .mjs build script, no types
 import { generate } from "../scripts/build-legal-docs.mjs";
-// @ts-expect-error - plain .mjs build script, no types
 import { PRERENDER_ROUTES, buildRouteShell } from "../scripts/prerender.mjs";
 
 /**

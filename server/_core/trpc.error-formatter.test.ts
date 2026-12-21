@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { TRPCError } from "@trpc/server";
+import { TRPCError, type TRPC_ERROR_CODE_NUMBER } from "@trpc/server";
 import { describe, expect, it, vi } from "vitest";
 import { logger } from "./logger";
 import { INTERNAL_ERROR_MESSAGE, trpcErrorFormatter } from "./trpc";
@@ -76,9 +76,12 @@ describe("trpcErrorFormatter", () => {
   });
 
   it("preserves deliberate client-facing errors unchanged", () => {
+    // The formatter passes a deliberate, already-shaped client error through
+    // untouched; `code` is the numeric TRPC code, which the literal above cannot
+    // narrow to on its own.
     const shape = {
       message: "هذه العملية مخصصة للملاك.",
-      code: -32503,
+      code: -32503 as TRPC_ERROR_CODE_NUMBER,
       data: {
         code: "FORBIDDEN" as const,
         httpStatus: 403,

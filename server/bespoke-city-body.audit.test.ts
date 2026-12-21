@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { resolveRouteMetadata } from "./_core/prerender";
 import { CITY_PAGE_COPY } from "../client/src/data/cityPageCopy";
 import { formatTitle } from "../client/src/lib/seo";
-// @ts-expect-error - plain .mjs build script, no types
 import { PRERENDER_ROUTES, buildRouteShell } from "../scripts/prerender.mjs";
 
 /**

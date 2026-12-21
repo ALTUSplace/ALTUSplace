@@ -9,6 +9,7 @@ import { getDb } from "./db";
 import { appRouter } from "./routers";
 import { auditLogs, kycSubmissions, users } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
+import { userFixture } from "./testSupport/userFixture";
 
 type RecordedWrite = { table: unknown; values: Record<string, unknown> };
 type Projection = Record<string, unknown>;
@@ -117,7 +118,7 @@ function beforeData(inserts: RecordedWrite[]) {
 
 function context(role: "owner" | "renter" | "admin" | "SUPER_ADMIN"): TrpcContext {
   return {
-    user: {
+    user: userFixture({
       id: role === "owner" || role === "renter" ? APPLICANT_ID : ADMIN_ID,
       openId: `kyc-audit-test-${role}`,
       email: null,
@@ -128,7 +129,8 @@ function context(role: "owner" | "renter" | "admin" | "SUPER_ADMIN"): TrpcContex
       createdAt: new Date(),
       updatedAt: new Date(),
       lastSignedIn: new Date(),
-    },
+
+    }),
     req: { protocol: "https", headers: {} } as TrpcContext["req"],
     res: {} as TrpcContext["res"],
   };
