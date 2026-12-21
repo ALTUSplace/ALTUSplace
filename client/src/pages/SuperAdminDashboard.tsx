@@ -18,6 +18,7 @@ import { useAuth } from '@/_core/hooks/useAuth';
 import { DashboardSkeleton } from '@/components/admin/skeletons';
 import { useStalledQuery } from '@/hooks/useStalledQuery';
 import { useDocumentTitle } from "@/lib/seo";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 type Section = 'overview' | 'moderation' | 'users' | 'health';
 
@@ -347,24 +348,35 @@ function KpiCard({ icon: Icon, label, value, tone, hint }: {
   );
 }
 
+/** The KPI hints are the only copy on this page that is not Arabic-only; they
+ * were hardcoded English on an Arabic dashboard. Three languages, matching the
+ * page's own language context. */
+const KPI_HINTS = {
+  ar: { cars: "منشورة / معتمدة / متاحة", properties: "منشور / معتمد / متاح", roles: "جميع الأدوار" },
+  fr: { cars: "Publiées / approuvées / disponibles", properties: "Publiés / approuvés / disponibles", roles: "Tous les rôles" },
+  en: { cars: "Published / approved / available", properties: "Published / approved / available", roles: "All roles" },
+} as const;
+
 function OverviewSection({ data, loading, onGoModeration }: {
   data?: { totalUsers: number; activeCars: number; activeRealEstate: number; pendingQueue: number };
   loading: boolean;
   onGoModeration: () => void;
 }) {
+  const { language } = useLanguage();
   if (loading) {
     return <DashboardSkeleton />;
   }
 
   const kpiData = data ?? { totalUsers: 0, activeCars: 0, activeRealEstate: 0, pendingQueue: 0 };
+  const hints = KPI_HINTS[language] ?? KPI_HINTS.ar;
   const { pendingQueue } = kpiData;
 
   return (
     <>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard icon={UsersIcon} label="إجمالي المستخدمين" value={kpiData.totalUsers} tone="text-accent-clay" hint="جميع الأدوار" />
-        <KpiCard icon={Car} label="سيارات نشطة" value={kpiData.activeCars} tone="text-accent-green" hint="Published / Approved / Available" />
-        <KpiCard icon={Building2} label="عقارات نشطة" value={kpiData.activeRealEstate} tone="text-accent-amber" hint="Published / Approved / Available" />
+        <KpiCard icon={UsersIcon} label="إجمالي المستخدمين" value={kpiData.totalUsers} tone="text-accent-clay" hint={hints.roles} />
+        <KpiCard icon={Car} label="سيارات نشطة" value={kpiData.activeCars} tone="text-accent-green" hint={hints.cars} />
+        <KpiCard icon={Building2} label="عقارات نشطة" value={kpiData.activeRealEstate} tone="text-accent-amber" hint={hints.properties} />
         <Card className={`border-border-default bg-bg-surface shadow-lg shadow-black/20 ${pendingQueue > 0 ? 'ring-1 ring-accent-red' : ''}`}>
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
@@ -384,9 +396,9 @@ function OverviewSection({ data, loading, onGoModeration }: {
           </CardContent>
         </Card>
       </div>
-      <div className="rounded-2xl border border-border-default bg-bg-surface p-5 text-sm text-ink-secondary shadow-lg shadow-black/20">
+      <p className="px-1 text-xs text-ink-secondary">
         تتم تحديث البطاقات تلقائياً كل 30 ثانية أثناء فتح هذه اللوحة.
-      </div>
+      </p>
     </>
   );
 }
