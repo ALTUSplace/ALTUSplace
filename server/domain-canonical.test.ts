@@ -62,7 +62,7 @@ describe("the site has exactly one origin", () => {
     const hosts = (config.redirects ?? []).flatMap((rule) =>
       (rule.has ?? []).map((condition) => condition.value ?? ""),
     );
-    expect(hosts.some((host) => host.includes(DEAD_DOMAIN))).toBe(false);
+    expect(hosts.some((host) => DEAD_DOMAIN.test(host))).toBe(false);
   });
 
   it("falls back to the live origin when VITE_SITE_URL is unset", () => {
