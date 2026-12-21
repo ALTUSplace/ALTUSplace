@@ -45,7 +45,6 @@ const FILES = [
   "client/src/components/WhatsAppNotificationModal.tsx",
   "client/src/components/admin/skeletons.tsx",
   "client/src/components/admin/MetricCards.tsx",
-  "client/src/pages/MyBookings.tsx",
   "client/src/pages/About.tsx",
   "client/src/components/LoadingAnimation.tsx",
   "client/src/pages/SupportTickets.tsx",

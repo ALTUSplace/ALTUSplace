@@ -138,8 +138,8 @@ export default function PropertiesForRent({ citySlug }: { citySlug?: string } = 
   return (
     <div className="min-h-screen bg-bg-muted px-4 py-12" dir={isArabic ? "rtl" : "ltr"}>
       <div className="mx-auto max-w-5xl space-y-8">
-        <section className="rounded-3xl bg-bg-surface p-8 text-ink-primary shadow-xl md:p-12">
-          <div className="mb-4 flex flex-wrap items-center gap-2 text-accent-amber">
+        <section className="rounded-3xl bg-brand-panel p-8 text-brand-panel-ink shadow-xl md:p-12">
+          <div className="mb-4 flex flex-wrap items-center gap-2 text-brand-panel-accent">
             <Building2 className="h-5 w-5" aria-hidden="true" />
             <span>ALTUSplace Morocco</span>
           </div>
@@ -162,17 +162,17 @@ export default function PropertiesForRent({ citySlug }: { citySlug?: string } = 
                   : `Apartments and villas for rent in ${cityName}`
               : copy.h1}
           </h1>
-          <p className="mt-5 max-w-2xl text-base leading-8 text-ink-primary">{copy.intro}</p>
+          <p className="mt-5 max-w-2xl text-base leading-8 text-brand-panel-ink-2">{copy.intro}</p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <Link
               href="/search?type=property"
-              className="inline-flex items-center gap-2 rounded-xl bg-ink-primary px-5 py-3 font-bold text-bg-surface hover:bg-ink-primary/90"
+              className="inline-flex items-center gap-2 rounded-xl bg-brand-panel-accent px-5 py-3 font-bold text-brand-panel hover:bg-brand-panel-accent"
             >
               {copy.cta}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
             {properties.length > 0 && (
-              <span className="rounded-xl bg-bg-surface/10 px-4 py-3 text-sm font-bold text-accent-amber">
+              <span className="rounded-xl bg-brand-panel-alt px-4 py-3 text-sm font-bold text-brand-panel-ink">
                 {properties.length} {isArabic ? "عقار متاح" : language === "fr" ? "biens disponibles" : "available properties"}
               </span>
             )}
