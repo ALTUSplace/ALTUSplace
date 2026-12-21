@@ -7,6 +7,7 @@ import { renderJsonLd, useSEO, SITE_URL } from '@/lib/seo';
 import { RENTAL_TERMS_ARTICLE_PATH } from './BlogArticleRentalTerms';
 import { BOOKING_STEPS_ARTICLE_PATH } from './BlogArticleBookingSteps';
 import { AGENCY_PREP_ARTICLE_PATH } from './BlogArticleAgencyPrep';
+import { FOREIGN_LICENCE_ARTICLE_PATH } from './BlogArticleForeignLicence';
 
 const SEO_BLOG = {
   ar: {
@@ -42,6 +43,7 @@ const BLOG_UI = {
       { kicker: 'دليل الكراء', title: 'شنو تقرا فشروط الكراء قبل ما تحجز سيارة', body: 'الضمان، الفرانشيز، الكيلومترات، الوقود، السن وسياسة الإلغاء: شنو كيعني كل بند فالعرض، وشنو خاصك تسول عليه قبل ما تخلص.' },
       { kicker: 'دليل الحجز', title: 'كيفاش كتحجز سيارة: الخطوات واحدة بواحدة', body: 'من اختيار المدينة والتواريخ، حتى التأكيد والوثائق اللي كتعرضها للوكالة فعين المكان والضمان: شنو كيتوقع منك فكل خطوة.' },
       { kicker: 'دليل الوكالات', title: 'شنو خاصك تحضر قبل ما تسجل وكالتك', body: 'المعلومات ديال الوكالة، وشنو خاصك لكل سيارة (الثمن، الضمان، الكيلومترات، الوقود، السن، الإلغاء)، وشنو كتلقى فلوحة الوكالة.' },
+      { kicker: 'دليل السواقة', title: 'الرخصة الأجنبية وكراء السيارة فالمغرب', body: 'المادة 2 من مدونة السير: الرخصة الأجنبية السارية كتسمح بالسواقة حتى سنة، وشنو كتزيد الوكالة فوق القانون.' },
     ],
     note: 'هنا كنجمعو الأدلة ديالنا. الصفحة كتكبر كل مرة كنزيدو دليل جديد، وما كاينش شي زر كيدق عليه وما كيوقع والو.',
     browse: 'تصفح السيارات والعقارات',
@@ -56,6 +58,7 @@ const BLOG_UI = {
       { kicker: 'Guide de location', title: 'Ce qu’il faut lire dans les conditions avant de réserver une voiture', body: "Dépôt de garantie, franchise, kilométrage, carburant, âge minimum et politique d’annulation : ce que veut dire chaque ligne de l’offre, et ce qu’il faut demander avant de payer." },
       { kicker: 'Guide de réservation', title: 'Réserver une voiture : les étapes, une par une', body: "Du choix de la ville et des dates à la confirmation, aux documents présentés à l’agence en personne et au dépôt de garantie : ce qui est attendu de vous à chaque étape." },
       { kicker: 'Guide des agences', title: 'Ce qu’il faut préparer avant d’inscrire votre agence', body: "Les informations de l’agence, ce qu’il faut pour chaque voiture (prix, garantie, kilométrage, carburant, âge, annulation), et ce que vous trouverez dans l’espace agence." },
+      { kicker: 'Guide conduite', title: 'Permis étranger et location de voiture au Maroc', body: "Article 2 du code de la route : un permis étranger en cours de validité permet de conduire un an au plus, et ce que l’agence ajoute." },
     ],
     note: "Nous rassemblons nos guides ici. La page grandit à chaque nouveau guide, et il n’y a aucun bouton qui ne fait rien.",
     browse: 'Parcourir voitures et biens',
@@ -70,6 +73,7 @@ const BLOG_UI = {
       { kicker: 'Rental guide', title: 'What to read in the rental terms before you book a car', body: 'Deposit, excess, mileage, fuel, minimum age and cancellation policy: what each line of the offer means, and what to ask before you pay.' },
       { kicker: 'Booking guide', title: 'Booking a car: the steps, one at a time', body: 'From choosing the city and the dates to the confirmation, the documents you show the agency in person, and the deposit: what is expected of you at each step.' },
       { kicker: 'Agency guide', title: 'What to prepare before you register your agency', body: 'The agency details, what you need for each car (price, deposit, mileage, fuel, age, cancellation), and what you will find in the agency dashboard.' },
+      { kicker: 'Driving guide', title: 'Foreign licence and renting a car in Morocco', body: 'Article 2 of the road code: a valid foreign licence lets you drive for one year at most, and what the agency adds on top.' },
     ],
     note: 'We collect our guides here. The page grows with each new guide, and there is no button that does nothing.',
     browse: 'Browse cars and properties',
@@ -182,6 +186,27 @@ export default function BlogPage() {
             </h2>
             <p className="text-sm leading-relaxed text-slate-600">
               {ui.cards[2].body}
+            </p>
+            <span className="inline-flex items-center gap-2 font-bold text-ink-primary">
+              {ui.readArticle}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </Link>
+        </div>
+
+        <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm md:p-10">
+          <Link
+            href={FOREIGN_LICENCE_ARTICLE_PATH}
+            className="group block space-y-3"
+          >
+            <span className="text-xs font-bold uppercase tracking-widest text-ink-secondary">
+              {ui.cards[3].kicker}
+            </span>
+            <h2 className="text-xl font-black leading-snug group-hover:text-accent-clay md:text-2xl">
+              {ui.cards[3].title}
+            </h2>
+            <p className="text-sm leading-relaxed text-slate-600">
+              {ui.cards[3].body}
             </p>
             <span className="inline-flex items-center gap-2 font-bold text-ink-primary">
               {ui.readArticle}

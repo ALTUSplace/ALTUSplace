@@ -332,6 +332,25 @@ function propertiesHubJsonLd() {
 }
 
 /** Structured data for the agency-prep article (third post). */
+/** Structured data for the foreign-licence article (fourth post). */
+function foreignLicenceJsonLd() {
+  const url = `${SITE_URL}/blog/permis-etranger-location-voiture-maroc`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: "الرخصة الأجنبية وكراء السيارة فالمغرب",
+    description:
+      "المادة 2 من مدونة السير على الطرق (القانون 52.05): الرخصة الأجنبية السارية كتسمح بالسواقة حتى سنة، وشنو كتزيد الوكالة فوق القانون.",
+    inLanguage: "ar-MA",
+    datePublished: "2026-12-17",
+    dateModified: "2026-12-18",
+    author: { "@type": "Organization", name: "ALTUSplace", url: `${SITE_URL}/` },
+    publisher: { "@id": `${SITE_URL}/#organization` },
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
+    url,
+  };
+}
+
 function agencyPrepJsonLd() {
   const url = `${SITE_URL}/blog/preparer-agence-location-altusplace`;
   return {
@@ -505,6 +524,14 @@ const STATIC_ROUTES = [
     description: BLOG.blogPostCopyFor("reserver-voiture-en-ligne-maroc", "ar").description,
     bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("reserver-voiture-en-ligne-maroc", "ar")),
     jsonLd: bookingStepsJsonLd(),
+  },
+  {
+    path: "/blog/permis-etranger-location-voiture-maroc",
+    file: "blog/permis-etranger-location-voiture-maroc/index.html",
+    title: withBrand(BLOG.blogPostCopyFor("permis-etranger-location-voiture-maroc", "ar").title),
+    description: BLOG.blogPostCopyFor("permis-etranger-location-voiture-maroc", "ar").description,
+    bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("permis-etranger-location-voiture-maroc", "ar")),
+    jsonLd: foreignLicenceJsonLd(),
   },
   {
     path: "/blog/preparer-agence-location-altusplace",
@@ -700,11 +727,22 @@ function renderBlogBody(copy) {
     items?.length
       ? `<h2>${escapeHtml(title ?? "")}</h2><ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
       : "";
+  // An article that quotes a law has to hand the crawler the same link the page
+  // shows, or the quote arrives without its source.
+  const sources =
+    copy.sources?.length && copy.sourcesTitle
+      ? `<h2>${escapeHtml(copy.sourcesTitle)}</h2><ul>${copy.sources
+          .map((source) => `<li><a href="${escapeHtml(source.href)}">${escapeHtml(source.label)}</a></li>`)
+          .join("")}</ul>`
+      : "";
+  const disclaimer = copy.disclaimer ? `<p>${escapeHtml(copy.disclaimer)}</p>` : "";
   return [
     `<article><h1>${escapeHtml(copy.heading)}</h1><p>${escapeHtml(copy.intro)}</p>`,
     blocks,
     list(copy.checklistTitle, copy.checklist),
     list(copy.notesTitle, copy.notes),
+    sources,
+    disclaimer,
     `<h2>${escapeHtml(copy.ctaTitle)}</h2><p>${escapeHtml(copy.ctaBody)}</p></article>`,
   ].join("");
 }
@@ -799,8 +837,13 @@ function renderHomeBody() {
 }
 
 function renderBlogIndexBody(copy) {
+  // Each card carries its article's URL: without the anchor the index handed a
+  // crawler four headings and no way to reach a single post.
   const cards = copy.cards
-    .map((card) => `<h2>${escapeHtml(card.title)}</h2><p>${escapeHtml(card.body)}</p>`)
+    .map(
+      (card) =>
+        `<h2><a href="${escapeHtml(card.href)}">${escapeHtml(card.title)}</a></h2><p>${escapeHtml(card.body)}</p>`,
+    )
     .join("");
   return `<article><h1>${escapeHtml(copy.h1)}</h1><p>${escapeHtml(copy.intro)}</p>${cards}<p>${escapeHtml(copy.note)}</p></article>`;
 }
