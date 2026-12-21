@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { ArrowRight, AlertTriangle, ExternalLink } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { renderJsonLd, useSEO, SITE_URL } from "@/lib/seo";
+import { useBreadcrumbLabel } from "@/lib/breadcrumbLabel";
 import { RENTAL_TERMS_ARTICLE_PATH } from "./BlogArticleRentalTerms";
 import { blogPostCopyFor, type BlogPostCopy } from "@shared/blogCopy";
 
@@ -47,6 +48,10 @@ export default function BlogArticleForeignLicencePage() {
   const lang: "ar" | "fr" | "en" =
     language === "fr" || language === "en" ? language : "ar";
   const copy = copyFor(lang);
+  // The trail ends with the article's own title, in the page's language. Without
+  // this the shell falls back to the slug, so the Arabic and English pages both
+  // showed a French label derived from the URL.
+  useBreadcrumbLabel(copy.title);
 
   useSEO({
     title: copy.title,
