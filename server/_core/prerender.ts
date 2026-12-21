@@ -327,7 +327,7 @@ function renderPartnerWithUsBody(): string {
     `<h3>${esc(copy.afterTitle)}</h3>${list(copy.after)}`,
     `<p>${esc(copy.feeLine)}</p>`,
     paths,
-    `<p>${esc(copy.existingAgency)} <a href="/partner/login">${esc(copy.existingAgencyCta)}</a></p>`,
+    `<p>${esc(copy.existingAgency)} <a href="/partner-login">${esc(copy.existingAgencyCta)}</a></p>`,
     `</article>`,
   ].join("");
 }
@@ -1507,8 +1507,11 @@ export function renderAgencyBody(): string {
 }
 
 /**
- * /contact, from the copy the page renders. Two channels, the same two the page
- * offers; no phone number is published here or anywhere else on the site.
+ * /contact, from the copy the page renders. The e-mail is the primary action
+ * and the only channel a signed-out visitor can use, so that is what the
+ * prerendered body carries: the support form sits behind the login guard and is
+ * offered to a signed-in visitor only. No phone number is published here or
+ * anywhere else on the site.
  */
 export function renderContactBody(): string {
   const esc = escapeHtml;
@@ -1516,10 +1519,8 @@ export function renderContactBody(): string {
   return [
     `<article><h1>${esc(copy.heading)}</h1><p>${esc(copy.intro)}</p>`,
     `<h2>${esc(copy.emailLabel)}</h2>`,
-    `<p><a href="mailto:${esc(SUPPORT_EMAIL)}">${esc(SUPPORT_EMAIL)}</a></p>`,
-    `<h2>${esc(copy.formCta)}</h2>`,
-    `<p>${esc(copy.formLead)}</p>`,
-    `<p><a href="/support-tickets">${esc(copy.formCta)}</a></p>`,
+    `<p><a href="mailto:${esc(SUPPORT_EMAIL)}">${esc(copy.emailCta)}</a></p>`,
+    `<p dir="ltr"><a href="mailto:${esc(SUPPORT_EMAIL)}">${esc(SUPPORT_EMAIL)}</a></p>`,
     `</article>`,
   ].join("");
 }
@@ -1671,6 +1672,9 @@ export function renderSiblingCities(
   ].join("");
 }
 
+/** The one share card the site serves; its size and type are known. */
+const SITE_CARD_PATH = "/images/og-default.png";
+
 export function applyPrerenderMetadata(template: string, metadata: RouteMetadata): string {
   const tags = [
     `<title>${escapeHtml(metadata.title)}</title>`,
@@ -1688,6 +1692,18 @@ export function applyPrerenderMetadata(template: string, metadata: RouteMetadata
     `<meta property="og:title" content="${escapeHtml(metadata.title)}">`,
     `<meta property="og:description" content="${escapeHtml(metadata.description)}">`,
     `<meta property="og:image" content="${escapeHtml(metadata.image)}">`,
+    // The shell's own og:image:* tags are stripped above, and most pages share
+    // the site card, so the card's size and type have to be written back. They
+    // are declared only for that card: a listing shares its own photo, and
+    // claiming 1200x630 PNG for an arbitrary gallery image would be a lie.
+    ...(metadata.image.endsWith(SITE_CARD_PATH)
+      ? [
+          `<meta property="og:image:width" content="1200">`,
+          `<meta property="og:image:height" content="630">`,
+          `<meta property="og:image:type" content="image/png">`,
+        ]
+      : []),
+    `<meta property="og:image:alt" content="${escapeHtml(metadata.title)}">`,
     `<meta property="og:url" content="${escapeHtml(metadata.canonical)}">`,
     `<meta name="twitter:card" content="summary_large_image">`,
     `<meta name="twitter:title" content="${escapeHtml(metadata.title)}">`,

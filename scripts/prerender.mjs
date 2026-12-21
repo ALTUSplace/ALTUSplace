@@ -139,7 +139,7 @@ function renderPartnerWithUsBody() {
     `<h3>${escapeHtml(copy.afterTitle)}</h3>${list(copy.after)}`,
     `<p>${escapeHtml(copy.feeLine)}</p>`,
     paths,
-    `<p>${escapeHtml(copy.existingAgency)} <a href="/partner/login">${escapeHtml(copy.existingAgencyCta)}</a></p>`,
+    `<p>${escapeHtml(copy.existingAgency)} <a href="/partner-login">${escapeHtml(copy.existingAgencyCta)}</a></p>`,
     `</article>`,
   ].join("");
 }
@@ -844,7 +844,12 @@ export function renderHead(route) {
     og("og:image", OG_IMAGE_URL),
     og("og:image:width", "1200"),
     og("og:image:height", "630"),
-    og("og:image:alt", `ALTUSplace — ${route.title}`),
+    // The card is a PNG. Without the type a crawler sniffs it and WhatsApp,
+    // which refuses WebP, is the client that matters most here.
+    og("og:image:type", "image/png"),
+    // The title already ends with the brand, so prefixing it again read
+    // "ALTUSplace — … | ALTUSplace" to a screen reader.
+    og("og:image:alt", `ALTUSplace — ${route.title.replace(/\s*\|\s*ALTUSplace\s*$/, "")}`),
     og("og:url", canonical),
     og("og:locale", OG_LOCALE[route.lang] ?? OG_LOCALE.ar),
     `<meta name="twitter:card" content="summary_large_image">`,

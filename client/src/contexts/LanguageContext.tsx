@@ -10,6 +10,21 @@ export function getDirectionForLanguage(language: Language): "rtl" | "ltr" {
   return language === "ar" ? "rtl" : "ltr";
 }
 
+/**
+ * The language a URL names, when it names one.
+ *
+ * /fr/route/... and /en/route/... carry their language in the path, and so do
+ * /fr/<city> and /en/<city>. The document element has to follow that: those
+ * pages were rendering French and English content inside lang="ar-MA"
+ * dir="rtl", which is an accessibility fault for a screen reader and a
+ * contradiction for a crawler on URLs already in the sitemap.
+ */
+export function languageFromPath(pathname: string | null | undefined): Language | null {
+  if (!pathname) return null;
+  const match = /^\/(fr|en)(\/|$)/.exec(pathname);
+  return match ? (match[1] as Language) : null;
+}
+
 export function getLocaleForLanguage(language: Language): string {
   if (language === "ar") return "ar-MA";
   if (language === "fr") return "fr-MA";
@@ -43,10 +58,18 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
  * run during a server render.
  */
 export function LanguageProvider({ children, initialLanguage }: { children: ReactNode; initialLanguage?: Language }) {
-  const [language, setLanguageState] = useState<Language>(initialLanguage ?? "ar");
+  const [language, setLanguageState] = useState<Language>(() => {
+    if (initialLanguage) return initialLanguage;
+    const fromPath = languageFromPath(typeof window === "undefined" ? null : window.location.pathname);
+    return fromPath ?? "ar";
+  });
 
   useEffect(() => {
     if (initialLanguage) return;
+    // The URL wins over the stored preference. Without this the effect ran after
+    // a route page had already synced the context to its path, read the stored
+    // Arabic back, and left a French page in lang="ar-MA" dir="rtl".
+    if (languageFromPath(typeof window === "undefined" ? null : window.location.pathname)) return;
     const savedLanguage = readBrandPreference("language");
     if (savedLanguage && ["ar", "fr", "en"].includes(savedLanguage)) {
       setLanguageState(savedLanguage as Language);

@@ -197,6 +197,13 @@
       "when": 1797600000000,
       "tag": "0029_long_term_rental_leads",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797600000030,
+      "tag": "0030_long_term_rental_leads_handled",
+      "breakpoints": true
     }
   ]
 }

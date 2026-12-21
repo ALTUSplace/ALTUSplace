@@ -41,7 +41,7 @@ const GOOD_LISTING = {
   image: "https://cdn.altusplace.ma/listings/42.jpg",
 };
 
-describe("hasDisplayableContent — every public card needs a title and a photo", () => {
+describe("hasDisplayableContent — a public card needs a real title, not a photo", () => {
   it("accepts a listing with a real title, a description snippet and an image", () => {
     expect(hasDisplayableContent(GOOD_LISTING)).toBe(true);
   });
@@ -51,28 +51,36 @@ describe("hasDisplayableContent — every public card needs a title and a photo"
     expect(hasDisplayableContent({ ...GOOD_LISTING, title: "  AB " })).toBe(false);
   });
 
-  it("accepts a short or blank description as long as an image exists", () => {
+  it("accepts a short or blank description", () => {
     expect(hasDisplayableContent({ ...GOOD_LISTING, description: "Belle" })).toBe(true);
     expect(hasDisplayableContent({ ...GOOD_LISTING, description: "   " })).toBe(true);
   });
 
-  it("rejects a listing with no photo, even when the description is good", () => {
-    // A card with no image prints an empty frame to a customer, so the row stays
-    // out of the marketplace until its owner adds a photo.
-    expect(hasDisplayableContent({ ...GOOD_LISTING, image: "", images: [] })).toBe(false);
-    expect(hasDisplayableContent({ ...GOOD_LISTING, image: null, images: ["", ""] })).toBe(false);
-    expect(hasDisplayableContent({ ...GOOD_LISTING, image: null })).toBe(false);
+  it("keeps a published listing that has no photo", () => {
+    // The card has a designed placeholder for this (ListingCard renders the
+    // muted frame with the car or home glyph), so an owner who publishes
+    // without a photo still reaches customers. Hiding the row made a public
+    // offer unreachable: measured on 2026-12-20, listings 20 (Peugeot 208) and
+    // 21 (Toyota Yaris) were published and absent from search - 15 cards for
+    // 17 public rows.
+    expect(hasDisplayableContent({ ...GOOD_LISTING, image: "", images: [] })).toBe(true);
+    expect(hasDisplayableContent({ ...GOOD_LISTING, image: null, images: ["", ""] })).toBe(true);
+    expect(hasDisplayableContent({ ...GOOD_LISTING, image: null })).toBe(true);
   });
 
-  it("rejects an empty shell with neither description nor image", () => {
-    expect(hasDisplayableContent({ ...GOOD_LISTING, description: "", image: "", images: [] })).toBe(false);
-    expect(hasDisplayableContent({ ...GOOD_LISTING, description: "   ", image: null, images: ["", ""] })).toBe(false);
+  it("keeps a titled listing with no description and no photo", () => {
+    expect(hasDisplayableContent({ ...GOOD_LISTING, description: "", image: "", images: [] })).toBe(true);
+    expect(hasDisplayableContent({ ...GOOD_LISTING, description: "   ", image: null, images: ["", ""] })).toBe(true);
   });
 
   it("accepts an image carried only in the images array", () => {
     expect(
       hasDisplayableContent({ ...GOOD_LISTING, image: null, images: ["", "https://cdn.altusplace.ma/x.jpg"] }),
     ).toBe(true);
+  });
+
+  it("still drops a title with nothing else at all", () => {
+    expect(hasDisplayableContent({ ...GOOD_LISTING, title: "", description: "", image: null, images: [] })).toBe(false);
   });
 
   it("rejects placeholder lorem copy", () => {

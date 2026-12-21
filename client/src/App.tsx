@@ -64,6 +64,7 @@ const AdminDashboardPage = lazy(() => import("./pages/AdminDashboard"));
 const AdminModerationPage = lazy(() => import("./pages/AdminModeration"));
 const SuperDashboardPage = lazy(() => import("./pages/SuperDashboard"));
 const SuperAdminDashboardPage = lazy(() => import("./pages/SuperAdminDashboard"));
+const AdminLeadsPage = lazy(() => import("./pages/AdminLeads"));
 const ProfilePage = lazy(() => import("./pages/Profile"));
 const CheckoutPage = lazy(() => import("./pages/Checkout"));
 const VoucherPage = lazy(() => import("./pages/Voucher"));
@@ -234,6 +235,7 @@ function Router({ location }: { location: string }) {
           — with no data and no visible request. Unbatched, each section answers
           or fails on its own. */}
       <Route path="/admin/super/dashboard">{() => <AccessGuard area="superadmin"><Suspense fallback={<PageLoader />}><TrpcUnbatchedProvider><SuperAdminDashboardPage /></TrpcUnbatchedProvider></Suspense></AccessGuard>}</Route>
+      <Route path="/admin/leads">{() => <AccessGuard area="superadmin"><Suspense fallback={<PageLoader />}><AdminLeadsPage /></Suspense></AccessGuard>}</Route>
       <Route path="/dispute-resolution" component={DisputeResolutionPage} />
       {/* One legal page since 2026-12-15: /terms and /refunds-cancellations carried
           rules that contradicted it, so both now land on the single text. */}
