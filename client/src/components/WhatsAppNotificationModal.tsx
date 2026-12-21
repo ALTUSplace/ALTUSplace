@@ -38,42 +38,42 @@ export function WhatsAppNotificationModal({ isOpen, onClose, bookingDetails }: W
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" dir="rtl">
-      <div className="bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-3xl p-8 max-w-md w-full space-y-6 shadow-2xl text-slate-100 dark:text-[#F1F1F3]">
+      <div className="bg-bg-surface border border-border-default rounded-3xl p-8 max-w-md w-full space-y-6 shadow-2xl text-ink-primary">
         
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 dark:border-[#2C2C2E] pb-4">
+        <div className="flex items-center justify-between border-b border-border-default pb-4">
           <div className="flex items-center gap-2">
-            <div className="bg-emerald-500/20 p-2 rounded-xl border border-emerald-500/30 text-emerald-400">
+            <div className="bg-accent-green-soft p-2 rounded-xl border border-accent-green text-accent-green">
               <MessageSquare className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-white">إرسال إشعار WhatsApp / SMS</h3>
-              <p className="text-[10px] text-ink-secondary dark:text-[#B0B0B8]">تواصل فوري وآلي مع الزبون أو الوكالة</p>
+              <h3 className="text-base font-extrabold text-ink-primary">إرسال إشعار WhatsApp / SMS</h3>
+              <p className="text-[10px] text-ink-secondary">تواصل فوري وآلي مع الزبون أو الوكالة</p>
             </div>
           </div>
-          <button onClick={onClose} aria-label="Close" className="text-ink-secondary dark:text-[#B0B0B8] hover:text-white text-sm font-bold">✕</button>
+          <button onClick={onClose} aria-label="Close" className="text-ink-secondary hover:text-ink-primary text-sm font-bold">✕</button>
         </div>
 
         {sent ? (
           <div className="py-12 text-center space-y-3">
-            <div className="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto border border-emerald-500/30 animate-bounce">
+            <div className="w-16 h-16 bg-accent-green-soft text-accent-green rounded-full flex items-center justify-center mx-auto border border-accent-green animate-bounce">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h4 className="text-lg font-bold text-white">تم الإرسال بنجاح عبر الواتساب!</h4>
-            <p className="text-xs text-ink-secondary dark:text-[#B0B0B8]">تم توصيل الإشعار وتحديث سجل الحجز.</p>
+            <h4 className="text-lg font-bold text-ink-primary">تم الإرسال بنجاح عبر الواتساب!</h4>
+            <p className="text-xs text-ink-secondary">تم توصيل الإشعار وتحديث سجل الحجز.</p>
           </div>
         ) : (
           <div className="space-y-4">
             <div className="space-y-1.5 text-end">
-              <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">إرسال إلى:</label>
+              <label className="text-xs font-bold text-ink-secondary">إرسال إلى:</label>
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setRecipient('agency')}
                   className={`py-2.5 px-4 rounded-xl text-xs font-bold border transition-all ${
                     recipient === 'agency'
-                      ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400'
-                      : 'bg-slate-900 dark:bg-[#1C1C1E] border-slate-700 dark:border-[#48484D] on-dark-muted hover:bg-slate-800 dark:hover:bg-[#2C2C2E]'
+                      ? 'bg-accent-green-soft border-accent-green text-accent-green'
+                      : 'bg-bg-surface border-border-default text-ink-secondary hover:bg-bg-muted dark:hover:bg-bg-muted'
                   }`}
                 >
                   وكالة التأجير / العقارات
@@ -83,8 +83,8 @@ export function WhatsAppNotificationModal({ isOpen, onClose, bookingDetails }: W
                   onClick={() => setRecipient('customer')}
                   className={`py-2.5 px-4 rounded-xl text-xs font-bold border transition-all ${
                     recipient === 'customer'
-                      ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400'
-                      : 'bg-slate-900 dark:bg-[#1C1C1E] border-slate-700 dark:border-[#48484D] on-dark-muted hover:bg-slate-800 dark:hover:bg-[#2C2C2E]'
+                      ? 'bg-accent-green-soft border-accent-green text-accent-green'
+                      : 'bg-bg-surface border-border-default text-ink-secondary hover:bg-bg-muted dark:hover:bg-bg-muted'
                   }`}
                 >
                   المستأجر / العميل
@@ -93,27 +93,27 @@ export function WhatsAppNotificationModal({ isOpen, onClose, bookingDetails }: W
             </div>
 
             <div className="space-y-1.5 text-end">
-              <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">نص الرسالة التلقائية</label>
+              <label className="text-xs font-bold text-ink-secondary">نص الرسالة التلقائية</label>
               <textarea
                 rows={4}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                className="w-full bg-slate-900 dark:bg-[#1C1C1E] border border-slate-700 dark:border-[#48484D] rounded-xl p-3 text-xs text-white focus:outline-none focus:border-emerald-500 leading-relaxed resize-none"
+                className="w-full bg-bg-surface border border-border-default rounded-xl p-3 text-xs text-ink-primary focus:outline-none focus:border-accent-green leading-relaxed resize-none"
               />
             </div>
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-slate-800 dark:border-[#2C2C2E]">
+            <div className="flex justify-end gap-3 pt-4 border-t border-border-default">
               <Button
                 type="button"
                 onClick={onClose}
-                className="bg-slate-800 dark:bg-[#2C2C2E] hover:bg-slate-700 dark:hover:bg-[#48484D] text-slate-300 dark:text-[#D6D6DB] font-bold px-5 py-2.5 rounded-xl text-xs"
+                className="bg-bg-muted hover:bg-bg-elevated dark:hover:bg-bg-elevated text-ink-secondary font-bold px-5 py-2.5 rounded-xl text-xs"
               >
                 إلغاء
               </Button>
               <Button
                 type="button"
                 onClick={handleSend}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded-xl text-xs shadow-lg shadow-emerald-600/20 flex items-center gap-2"
+                className="bg-accent-green-soft hover:bg-accent-green-soft text-ink-primary font-bold px-6 py-2.5 rounded-xl text-xs shadow-lg shadow-accent-green flex items-center gap-2"
               >
                 <Send className="w-4 h-4" />
                 <span>إرسال عبر WhatsApp / SMS</span>

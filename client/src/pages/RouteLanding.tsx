@@ -202,13 +202,13 @@ const LANGUAGE_NAME: Record<RouteLocale, string> = {
 
 function FeatureCards({ ui }: { ui: RouteUi }) {
   const icons = [ShieldCheck, RouteIcon, Car];
-  const tones = ["text-emerald-600", "text-amber-600", "text-accent-clay"];
+  const tones = ["text-accent-green", "text-accent-amber", "text-accent-clay"];
   return (
     <section className="grid gap-5 md:grid-cols-3">
       {ui.cards.map(({ title, body }, index) => {
         const Icon = icons[index] ?? Car;
         return (
-          <div key={title} className="rounded-2xl bg-white p-6 shadow-sm">
+          <div key={title} className="rounded-2xl bg-bg-surface p-6 shadow-sm">
             <Icon className={`mb-3 h-6 w-6 ${tones[index] ?? ""}`} />
             <h2 className="font-bold">{title}</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">{body}</p>
@@ -346,20 +346,20 @@ function RoutePageView({ page, locale }: { page: RoutePage; locale: RouteLocale 
   const otherRoutes = ROUTE_PAGES.filter((entry) => entry.slug !== page.slug).slice(0, 4);
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-12" dir={ui.dir} lang={locale}>
+    <div className="min-h-screen bg-bg-muted px-4 py-12" dir={ui.dir} lang={locale}>
       <div className="mx-auto max-w-5xl space-y-8">
-        <section className="rounded-3xl bg-ink-primary p-8 text-white shadow-xl md:p-12">
+        <section className="rounded-3xl bg-ink-primary p-8 text-bg-surface shadow-xl md:p-12">
           {affordance && (
             <p className="mb-4 text-sm">
-              <a href={affordance.href} className="text-amber-300 underline underline-offset-4 hover:text-amber-200">
+              <a href={affordance.href} className="text-accent-amber underline underline-offset-4 hover:text-accent-amber">
                 {affordance.label}
               </a>
             </p>
           )}
-          <div className="mb-4 flex flex-wrap items-center gap-2 text-amber-300">
+          <div className="mb-4 flex flex-wrap items-center gap-2 text-accent-amber">
             <MapPin className="h-5 w-5" />
             <span>ALTUSplace Morocco</span>
-            <span className="text-white/60">·</span>
+            <span className="text-ink-primary/60">·</span>
             <span>
               {labels.origin} ← {labels.destination}
             </span>
@@ -370,16 +370,16 @@ function RoutePageView({ page, locale }: { page: RoutePage; locale: RouteLocale 
           >
             {copy.h1}
           </h1>
-          <p className="mt-5 max-w-2xl text-base leading-8 text-slate-200">{copy.intro}</p>
-          <div className="mt-6 flex flex-wrap items-center gap-3 text-sm text-amber-200">
-            <span className="rounded-xl bg-white/10 px-4 py-2 font-bold">
+          <p className="mt-5 max-w-2xl text-base leading-8 text-ink-primary">{copy.intro}</p>
+          <div className="mt-6 flex flex-wrap items-center gap-3 text-sm text-accent-amber">
+            <span className="rounded-xl bg-bg-surface/10 px-4 py-2 font-bold">
               {ui.distancePrefix} {page.distanceLabel[locale]}
             </span>
-            <span className="rounded-xl bg-white/10 px-4 py-2 font-bold">
+            <span className="rounded-xl bg-bg-surface/10 px-4 py-2 font-bold">
               {page.driveTimeLabel[locale]}
             </span>
             {priceRange && (
-              <span className="rounded-xl bg-white/10 px-4 py-2 font-bold">
+              <span className="rounded-xl bg-bg-surface/10 px-4 py-2 font-bold">
                 {priceRange.min === priceRange.max
                   ? `${priceRange.min} ${ui.heroPriceUnit}`
                   : `${priceRange.min} – ${priceRange.max} ${ui.heroPriceUnit}`}
@@ -389,23 +389,23 @@ function RoutePageView({ page, locale }: { page: RoutePage; locale: RouteLocale 
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <Link
               href={`/search?city=${encodeURIComponent(page.originSlug)}`}
-              className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-3 font-bold text-slate-950 hover:bg-amber-400"
+              className="inline-flex items-center gap-2 rounded-xl bg-ink-primary px-5 py-3 font-bold text-bg-surface hover:bg-ink-primary/90"
             >
               {ui.allCars(labels.origin)}
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href={`/city/${page.originSlug}`}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/25 px-5 py-3 font-bold text-white hover:bg-white/10"
+              className="inline-flex items-center gap-2 rounded-xl border border-border-subtle px-5 py-3 font-bold text-ink-primary hover:bg-bg-surface/10"
             >
               {ui.cityPage(labels.origin)}
             </Link>
           </div>
-          <nav className="mt-6 flex flex-wrap items-center gap-2 text-xs text-white/70">
+          <nav className="mt-6 flex flex-wrap items-center gap-2 text-xs text-ink-primary/70">
             <span>{ui.switcherLabel}:</span>
             {ROUTE_LOCALES.map((entry) =>
               entry === locale ? (
-                <span key={entry} className="rounded-lg bg-white/15 px-3 py-1 font-bold text-white">
+                <span key={entry} className="rounded-lg bg-bg-surface/15 px-3 py-1 font-bold text-ink-primary">
                   {LANGUAGE_NAME[entry]}
                 </span>
               ) : (
@@ -413,7 +413,7 @@ function RoutePageView({ page, locale }: { page: RoutePage; locale: RouteLocale 
                   key={entry}
                   href={routePathFor(page.slug, entry)}
                   hrefLang={entry}
-                  className="rounded-lg border border-white/25 px-3 py-1 font-bold text-white hover:bg-white/10"
+                  className="rounded-lg border border-border-subtle px-3 py-1 font-bold text-ink-primary hover:bg-bg-surface/10"
                 >
                   {LANGUAGE_NAME[entry]}
                 </Link>
@@ -431,14 +431,14 @@ function RoutePageView({ page, locale }: { page: RoutePage; locale: RouteLocale 
               <span className="text-sm text-muted-foreground">{ui.count(cars.length)}</span>
             )}
           </div>
-          <p className="text-sm leading-7 text-slate-700">{copy.availableBody}</p>
+          <p className="text-sm leading-7 text-ink-secondary">{copy.availableBody}</p>
 
           {isLoading ? (
-            <div className="rounded-2xl bg-white p-10 text-center text-sm text-muted-foreground">
+            <div className="rounded-2xl bg-bg-surface p-10 text-center text-sm text-muted-foreground">
               {ui.loading}
             </div>
           ) : isError ? (
-            <div className="rounded-2xl bg-white p-10 text-center text-sm text-rose-600">
+            <div className="rounded-2xl bg-bg-surface p-10 text-center text-sm text-accent-red">
               {ui.loadError}
             </div>
           ) : cars.length > 0 ? (
@@ -466,20 +466,20 @@ function RoutePageView({ page, locale }: { page: RoutePage; locale: RouteLocale 
               ))}
             </div>
           ) : (
-            <div className="rounded-2xl bg-white p-10 text-center shadow-sm">
-              <Car className="mx-auto mb-3 h-8 w-8 text-slate-300" />
+            <div className="rounded-2xl bg-bg-surface p-10 text-center shadow-sm">
+              <Car className="mx-auto mb-3 h-8 w-8 text-ink-secondary" />
               <p className="text-muted-foreground">{ui.empty(labels.origin)}</p>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
                 <Link
                   href={`/city/${page.originSlug}`}
-                  className="inline-flex items-center gap-2 rounded-xl bg-ink-primary px-5 py-3 text-sm font-bold text-white hover:opacity-90"
+                  className="inline-flex items-center gap-2 rounded-xl bg-ink-primary px-5 py-3 text-sm font-bold text-bg-surface hover:opacity-90"
                 >
                   {ui.cityPage(labels.origin)}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
                   href="/locations"
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-5 py-3 text-sm font-bold text-ink-primary"
+                  className="inline-flex items-center gap-2 rounded-xl border border-border-subtle px-5 py-3 text-sm font-bold text-ink-primary"
                 >
                   {ui.allCities}
                 </Link>
@@ -488,19 +488,19 @@ function RoutePageView({ page, locale }: { page: RoutePage; locale: RouteLocale 
           )}
         </section>
 
-        <section className="rounded-2xl bg-white p-6 shadow-sm">
+        <section className="rounded-2xl bg-bg-surface p-6 shadow-sm">
           <h2 className="text-xl font-black">{copy.returnHeading}</h2>
-          <p className="mt-3 text-sm leading-7 text-slate-700">{copy.returnBody}</p>
+          <p className="mt-3 text-sm leading-7 text-ink-secondary">{copy.returnBody}</p>
         </section>
 
-        <section className="rounded-2xl bg-white p-6 shadow-sm">
+        <section className="rounded-2xl bg-bg-surface p-6 shadow-sm">
           <h2 className="text-xl font-black">{copy.roadHeading}</h2>
-          <p className="mt-3 text-sm leading-7 text-slate-700">{copy.roadBody}</p>
+          <p className="mt-3 text-sm leading-7 text-ink-secondary">{copy.roadBody}</p>
         </section>
 
-        <section className="rounded-2xl bg-white p-6 shadow-sm">
+        <section className="rounded-2xl bg-bg-surface p-6 shadow-sm">
           <h2 className="text-xl font-black">{copy.howHeading}</h2>
-          <ol className="mt-4 space-y-3 text-sm leading-7 text-slate-700">
+          <ol className="mt-4 space-y-3 text-sm leading-7 text-ink-secondary">
             {copy.howSteps.map((step, index) => (
               <li key={step}>
                 {index + 1}. {step}
@@ -513,13 +513,13 @@ function RoutePageView({ page, locale }: { page: RoutePage; locale: RouteLocale 
           </p>
         </section>
 
-        <section className="rounded-2xl bg-white p-6 shadow-sm">
+        <section className="rounded-2xl bg-bg-surface p-6 shadow-sm">
           <h2 className="text-xl font-black">{copy.faqHeading}</h2>
           <dl className="mt-4 space-y-4">
             {copy.faq.map((entry) => (
               <div key={entry.q}>
-                <dt className="font-bold text-slate-900">{entry.q}</dt>
-                <dd className="mt-1 text-sm leading-7 text-slate-700">{entry.a}</dd>
+                <dt className="font-bold text-ink-primary">{entry.q}</dt>
+                <dd className="mt-1 text-sm leading-7 text-ink-secondary">{entry.a}</dd>
               </div>
             ))}
           </dl>

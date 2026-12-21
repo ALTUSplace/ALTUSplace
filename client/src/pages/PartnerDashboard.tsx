@@ -134,7 +134,7 @@ export default function PartnerDashboard() {
           <div>
             <div className="flex items-center gap-3">
               <h1 className="text-3xl font-bold tracking-tight">لوحة تحكم الشريك</h1>
-              <Badge className="bg-amber-500/20 text-amber-500 border-amber-500/30 gap-1 font-bold">
+              <Badge className="bg-accent-amber-soft text-accent-amber border-accent-amber/30 gap-1 font-bold">
                 <Award className="w-4 h-4" /> شريك ذهبي (Gold Tier)
               </Badge>
             </div>
@@ -182,15 +182,15 @@ export default function PartnerDashboard() {
                     <AreaChart data={monthlyPartnerData}>
                       <defs>
                         <linearGradient id="colorEarnings" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#d4af37" stopOpacity={0.4}/>
-                          <stop offset="95%" stopColor="#d4af37" stopOpacity={0}/>
+                          <stop offset="5%" stopColor="var(--accent-warm)" stopOpacity={0.4}/>
+                          <stop offset="95%" stopColor="var(--accent-warm)" stopOpacity={0}/>
                         </linearGradient>
                       </defs>
                       <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
-                      <XAxis dataKey="name" stroke="#888888" fontSize={12} />
-                      <YAxis stroke="#888888" fontSize={12} />
+                      <XAxis dataKey="name" stroke="var(--ink-tertiary)" fontSize={12} />
+                      <YAxis stroke="var(--ink-tertiary)" fontSize={12} />
                       <Tooltip contentStyle={tooltipStyle} />
-                      <Area type="monotone" dataKey="الأرباح" stroke="#d4af37" strokeWidth={3} fillOpacity={1} fill="url(#colorEarnings)" />
+                      <Area type="monotone" dataKey="الأرباح" stroke="var(--accent-warm)" strokeWidth={3} fillOpacity={1} fill="url(#colorEarnings)" />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
@@ -201,16 +201,16 @@ export default function PartnerDashboard() {
                   <h2 className="text-lg font-bold flex items-center gap-2">
                     <Calendar className="w-5 h-5 text-primary" /> عدد الحجوزات الشهرية المؤكدة
                   </h2>
-                  <span className="text-xs text-muted-foreground bg-emerald-500/10 text-emerald-600 px-2.5 py-1 rounded-full font-semibold">نمو قياسي مستمر</span>
+                  <span className="text-xs text-muted-foreground bg-accent-green-soft text-accent-green px-2.5 py-1 rounded-full font-semibold">نمو قياسي مستمر</span>
                 </div>
                 <div className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={monthlyPartnerData}>
                       <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
-                      <XAxis dataKey="name" stroke="#888888" fontSize={12} />
-                      <YAxis stroke="#888888" fontSize={12} />
+                      <XAxis dataKey="name" stroke="var(--ink-tertiary)" fontSize={12} />
+                      <YAxis stroke="var(--ink-tertiary)" fontSize={12} />
                       <Tooltip contentStyle={tooltipStyle} />
-                      <Bar dataKey="الحجوزات" fill="#d4af37" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="الحجوزات" fill="var(--accent-warm)" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -229,13 +229,13 @@ export default function PartnerDashboard() {
               <Card className="p-6">
                 <p className="text-sm font-semibold text-muted-foreground">إجمالي الأرباح المحققة هذا الشهر</p>
                 <h3 className="text-3xl font-extrabold mt-2">31,200 د.م</h3>
-                <p className="text-xs text-emerald-600 mt-1 flex items-center gap-1">
+                <p className="text-xs text-accent-green mt-1 flex items-center gap-1">
                   <ArrowUpRight className="w-3.5 h-3.5" /> +28% مقارنة بالشهر السابق
                 </p>
               </Card>
               <Card className="p-6">
                 <p className="text-sm font-semibold text-muted-foreground">عمولة المنصة</p>
-                <h3 className="text-3xl font-extrabold text-amber-500 mt-2">0%</h3>
+                <h3 className="text-3xl font-extrabold text-accent-amber mt-2">0%</h3>
                 <p className="text-xs text-muted-foreground mt-1">المنصة مجانية للوكالات: بلا عمولة وبلا اشتراك</p>
               </Card>
             </div>
@@ -272,7 +272,7 @@ export default function PartnerDashboard() {
                     className="w-full p-3 rounded-xl bg-background border border-border text-sm" 
                   />
                 </div>
-                <Button type="submit" className="w-full font-bold bg-amber-500 hover:bg-amber-600 text-slate-950">
+                <Button type="submit" className="w-full font-bold bg-ink-primary hover:bg-ink-primary/90 text-bg-surface">
                   تأكيد وإرسال طلب السحب الفوري
                 </Button>
               </form>
@@ -345,8 +345,8 @@ export default function PartnerDashboard() {
                       <p className="text-sm text-muted-foreground">{item.city} | {item.pricePerDay} د.م / يوم</p>
                     </CardHeader>
                     <CardContent className="flex justify-between items-center pt-2 border-t border-border">
-                      <span className="text-xs text-cyan-500 font-bold bg-cyan-500/10 px-2 py-1 rounded">متاح للحجز</span>
-                      <Button variant="ghost" size="sm" className="text-rose-600 hover:text-rose-700 hover:bg-rose-50" onClick={() => toast.info('تم تحديث حالة التوفر بنجاح')}>
+                      <span className="text-xs text-accent-clay font-bold bg-accent-clay-soft px-2 py-1 rounded">متاح للحجز</span>
+                      <Button variant="ghost" size="sm" className="text-accent-red hover:text-accent-red hover:bg-accent-red-soft" onClick={() => toast.info('تم تحديث حالة التوفر بنجاح')}>
                         تغيير الحالة
                       </Button>
                     </CardContent>
@@ -375,7 +375,7 @@ export default function PartnerDashboard() {
                     <div className="space-y-1">
                       <div className="flex items-center gap-3">
                         <h3 className="font-bold text-lg">طلب حجز #{booking.id}</h3>
-                        <Badge className={booking.status === 'Confirmed' ? 'bg-cyan-500/10 text-cyan-500' : 'bg-amber-500/10 text-amber-600'}>
+                        <Badge className={booking.status === 'Confirmed' ? 'bg-accent-clay-soft text-accent-clay' : 'bg-accent-amber-soft text-accent-amber'}>
                           {booking.status === 'Confirmed' ? 'مؤكد' : 'قيد الانتظار'}
                         </Badge>
                       </div>
@@ -386,10 +386,10 @@ export default function PartnerDashboard() {
                       </div>
                     </div>
                     <div className="flex gap-2 w-full md:w-auto">
-                      <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1 flex-1 md:flex-none" onClick={() => toast.success('تم قبول طلب الحجز وإرسال إشعار WhatsApp فور للعميل')}>
+                      <Button size="sm" className="bg-accent-green-soft hover:bg-accent-green-soft text-ink-primary gap-1 flex-1 md:flex-none" onClick={() => toast.success('تم قبول طلب الحجز وإرسال إشعار WhatsApp فور للعميل')}>
                         <CheckCircle2 className="w-4 h-4" /> قبول وإرسال إشعار
                       </Button>
-                      <Button size="sm" variant="outline" className="text-rose-600 border-rose-200 hover:bg-rose-50 flex-1 md:flex-none" onClick={() => toast.error('تم رفض طلب الحجز')}>
+                      <Button size="sm" variant="outline" className="text-accent-red border-accent-red hover:bg-accent-red-soft flex-1 md:flex-none" onClick={() => toast.error('تم رفض طلب الحجز')}>
                         <XCircle className="w-4 h-4" /> رفض
                       </Button>
                     </div>
@@ -401,26 +401,26 @@ export default function PartnerDashboard() {
 
           {/* Rewards & Certificates Tab */}
           <TabsContent value="rewards" className="space-y-6">
-            <Card className="p-8 bg-gradient-to-r from-amber-500/10 via-primary/5 to-transparent border-amber-500/30">
+            <Card className="p-8 bg-gradient-to-r from-accent-amber/10 via-primary/5 to-transparent border-accent-amber/30">
               <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
-                    <Award className="w-8 h-8 text-amber-500" />
+                    <Award className="w-8 h-8 text-accent-amber" />
                     <h3 className="text-2xl font-bold">الشريك الذهبي (Gold Partner Tier)</h3>
                   </div>
                   <p className="text-muted-foreground max-w-2xl">
                     لقد تخطيت حاجز 50 حجزاً ناجحاً هذا الشهر! المنصة مجانية لكل الشركاء بلا عمولة، والتمييز الحالي هو أولوية في نتائج البحث بالخريطة ودعم تسويقي ومحاسبي مخصص.
                   </p>
                 </div>
-                <Button onClick={generateGoldCertificate} className="gap-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-6 py-6 text-base">
+                <Button onClick={generateGoldCertificate} className="gap-2 bg-ink-primary hover:bg-ink-primary/90 text-bg-surface font-bold px-6 py-6 text-base">
                   <Download className="w-5 h-5" /> تحميل شهادة التقدير الرسمية (PDF)
                 </Button>
               </div>
             </Card>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <Card className="p-6 border-amber-500/30 bg-card">
-                <h4 className="font-bold text-lg mb-2 text-amber-500">الشريك البرونزي</h4>
+              <Card className="p-6 border-accent-amber/30 bg-card">
+                <h4 className="font-bold text-lg mb-2 text-accent-amber">الشريك البرونزي</h4>
                 <p className="text-sm text-muted-foreground mb-4">البداية الطبيعية لكل شريك جديد في المنصة.</p>
                 <div className="text-xs text-muted-foreground space-y-1">
                   <p>• المنصة مجانية: بلا عمولة</p>
@@ -435,10 +435,10 @@ export default function PartnerDashboard() {
                   <p>• تمييز الإعلانات بشارة فضية</p>
                 </div>
               </Card>
-              <Card className="p-6 border-amber-400 bg-amber-500/5 shadow-md">
-                <h4 className="font-bold text-lg mb-2 text-amber-600 flex items-center justify-between">
+              <Card className="p-6 border-accent-amber bg-accent-amber-soft shadow-md">
+                <h4 className="font-bold text-lg mb-2 text-accent-amber flex items-center justify-between">
                   <span>الشريك الذهبي</span>
-                  <Badge className="bg-amber-500 text-slate-950 font-bold">المستوى الحالي</Badge>
+                  <Badge className="bg-ink-primary text-bg-surface font-bold">المستوى الحالي</Badge>
                 </h4>
                 <p className="text-sm text-muted-foreground mb-4">أكثر من 50 حجزاً شهرياً (أنت هنا!).</p>
                 <div className="text-xs text-foreground space-y-1 font-medium">
