@@ -38,42 +38,42 @@ export function CMIPaymentModal({ isOpen, onClose, onSuccess, amount }: CMIPayme
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" dir="rtl">
-      <div className="bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-3xl p-8 max-w-md w-full space-y-6 shadow-2xl text-slate-100 dark:text-[#F1F1F3]">
+      <div className="bg-bg-surface border border-border-default rounded-3xl p-8 max-w-md w-full space-y-6 shadow-2xl text-ink-primary">
         
         {/* CMI Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 dark:border-[#2C2C2E] pb-4">
+        <div className="flex items-center justify-between border-b border-border-default pb-4">
           <div className="flex items-center gap-2">
-            <div className="bg-amber-500/20 p-2 rounded-xl border border-amber-500/30 text-amber-400">
+            <div className="bg-accent-amber-soft p-2 rounded-xl border border-accent-amber/30 text-accent-amber">
               <CreditCard className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-white">مركز البنك المغربي (CMI)</h3>
-              <p className="text-[10px] text-ink-secondary dark:text-[#B0B0B8]">بوابة الدفع الإلكتروني الآمنة بالدرهم المغربي (MAD)</p>
+              <h3 className="text-base font-extrabold text-ink-primary">مركز البنك المغربي (CMI)</h3>
+              <p className="text-[10px] text-ink-secondary">بوابة الدفع الإلكتروني الآمنة بالدرهم المغربي (MAD)</p>
             </div>
           </div>
-          <button onClick={onClose} aria-label="Close" className="text-ink-secondary dark:text-[#B0B0B8] hover:text-white text-sm font-bold">✕</button>
+          <button onClick={onClose} aria-label="Close" className="text-ink-secondary hover:text-ink-primary text-sm font-bold">✕</button>
         </div>
 
-        <div className="bg-amber-500/10 border border-amber-500/30 p-4 rounded-2xl flex items-center justify-between">
-          <span className="text-xs text-slate-300 dark:text-[#D6D6DB] font-semibold">المبلغ الإجمالي للدفع:</span>
-          <span className="text-lg font-black text-amber-400">{amount.toLocaleString()} درهم</span>
+        <div className="bg-accent-amber-soft border border-accent-amber/30 p-4 rounded-2xl flex items-center justify-between">
+          <span className="text-xs text-ink-secondary font-semibold">المبلغ الإجمالي للدفع:</span>
+          <span className="text-lg font-black text-accent-amber">{amount.toLocaleString()} درهم</span>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5 text-end">
-            <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">اسم حامل البطاقة</label>
+            <label className="text-xs font-bold text-ink-secondary">اسم حامل البطاقة</label>
             <input
               type="text"
               placeholder="مثال: YOUSSEF ALAOUI"
               value={cardHolder}
               onChange={(e) => setCardHolder(e.target.value)}
-              className="w-full bg-slate-900 dark:bg-[#1C1C1E] border border-slate-700 dark:border-[#48484D] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500 uppercase"
+              className="w-full bg-bg-surface border border-border-default rounded-xl px-4 py-2.5 text-xs text-ink-primary focus:outline-none focus:border-accent-amber uppercase"
               required
             />
           </div>
 
           <div className="space-y-1.5 text-end">
-            <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">رقم البطاقة البنكية (16 رقم)</label>
+            <label className="text-xs font-bold text-ink-secondary">رقم البطاقة البنكية (16 رقم)</label>
             <input
               type="text"
               /* Fixed-format numeric string: `dir="ltr"` keeps the digit groups
@@ -86,14 +86,14 @@ export function CMIPaymentModal({ isOpen, onClose, onSuccess, amount }: CMIPayme
               placeholder="4532 •••• •••• 8821"
               value={cardNumber}
               onChange={(e) => setCardNumber(e.target.value)}
-              className="w-full bg-slate-900 dark:bg-[#1C1C1E] border border-slate-700 dark:border-[#48484D] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500 font-mono tracking-widest"
+              className="w-full bg-bg-surface border border-border-default rounded-xl px-4 py-2.5 text-xs text-ink-primary focus:outline-none focus:border-accent-amber font-mono tracking-widest"
               required
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5 text-end">
-              <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">تاريخ الانتهاء</label>
+              <label className="text-xs font-bold text-ink-secondary">تاريخ الانتهاء</label>
               <input
                 type="text"
                 dir="ltr"
@@ -102,13 +102,13 @@ export function CMIPaymentModal({ isOpen, onClose, onSuccess, amount }: CMIPayme
                 maxLength={5}
                 value={expiry}
                 onChange={(e) => setExpiry(e.target.value)}
-                className="w-full bg-slate-900 dark:bg-[#1C1C1E] border border-slate-700 dark:border-[#48484D] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500 text-center font-mono"
+                className="w-full bg-bg-surface border border-border-default rounded-xl px-4 py-2.5 text-xs text-ink-primary focus:outline-none focus:border-accent-amber text-center font-mono"
                 required
               />
             </div>
 
             <div className="space-y-1.5 text-end">
-              <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">رمز التحقق (CVV)</label>
+              <label className="text-xs font-bold text-ink-secondary">رمز التحقق (CVV)</label>
               <input
                 type="password"
                 dir="ltr"
@@ -117,33 +117,33 @@ export function CMIPaymentModal({ isOpen, onClose, onSuccess, amount }: CMIPayme
                 placeholder="•••"
                 value={cvv}
                 onChange={(e) => setCvv(e.target.value)}
-                className="w-full bg-slate-900 dark:bg-[#1C1C1E] border border-slate-700 dark:border-[#48484D] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500 text-center font-mono"
+                className="w-full bg-bg-surface border border-border-default rounded-xl px-4 py-2.5 text-xs text-ink-primary focus:outline-none focus:border-accent-amber text-center font-mono"
                 required
               />
             </div>
           </div>
 
-          <div className="flex items-center gap-2 text-[11px] text-cyan-400 bg-cyan-500/10 p-3 rounded-xl border border-cyan-500/20">
+          <div className="flex items-center gap-2 text-[11px] text-accent-clay bg-accent-clay-soft p-3 rounded-xl border border-accent-clay">
             <Lock className="w-4 h-4 shrink-0" />
             <span>معاملة مشفرة وآمنة وفق معايير البنك المركزي المغربي ومؤسسة CMI.</span>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-800 dark:border-[#2C2C2E]">
+          <div className="flex justify-end gap-3 pt-4 border-t border-border-default">
             <Button
               type="button"
               onClick={onClose}
-              className="bg-slate-800 dark:bg-[#2C2C2E] hover:bg-slate-700 dark:hover:bg-[#48484D] text-slate-300 dark:text-[#D6D6DB] font-bold px-5 py-2.5 rounded-xl text-xs"
+              className="bg-bg-muted hover:bg-bg-elevated dark:hover:bg-bg-elevated text-ink-secondary font-bold px-5 py-2.5 rounded-xl text-xs"
             >
               إلغاء
             </Button>
             <Button
               type="submit"
               disabled={loading}
-              className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-bold px-6 py-2.5 rounded-xl text-xs shadow-lg shadow-amber-500/20 flex items-center gap-2"
+              className="bg-gradient-to-r from-accent-amber to-accent-amber hover:from-accent-amber hover:bg-accent-warm text-bg-page font-bold px-6 py-2.5 rounded-xl text-xs shadow-lg shadow-accent-amber/20 flex items-center gap-2"
             >
               {loading ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-slate-950 dark:border-[#111113] border-t-transparent rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-border-strong border-t-transparent rounded-full animate-spin" />
                   <span>جاري معالجة الدفع...</span>
                 </>
               ) : (

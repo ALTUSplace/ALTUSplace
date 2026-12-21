@@ -93,12 +93,12 @@ export default function BlogArticleForeignLicencePage() {
 
   return (
     <div
-      className="min-h-screen bg-slate-50 px-4 py-12 text-slate-900"
+      className="min-h-screen bg-bg-muted px-4 py-12 text-ink-primary"
       dir={direction}
     >
       <div className="container mx-auto max-w-3xl space-y-8">
         <article className="space-y-8">
-          <header className="relative overflow-hidden rounded-3xl bg-[#1C1C1E] p-8 text-white shadow-2xl md:p-12">
+          <header className="relative overflow-hidden rounded-3xl bg-bg-surface p-8 text-ink-primary shadow-2xl md:p-12">
             <div className="pointer-events-none absolute bottom-0 left-0 h-96 w-96 rounded-full bg-accent-clay-soft blur-3xl" />
             <div className="relative z-10 space-y-4">
               <span className="inline-block rounded-full bg-accent-clay px-3 py-1 text-xs font-bold uppercase tracking-widest text-[var(--primary-ink)]">
@@ -110,10 +110,10 @@ export default function BlogArticleForeignLicencePage() {
               >
                 {copy.heading}
               </h1>
-              <p className="text-sm leading-8 text-slate-200 md:text-base">
+              <p className="text-sm leading-8 text-ink-primary md:text-base">
                 {copy.intro}
               </p>
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-ink-secondary">
                 {copy.publishedLabel} {FOREIGN_LICENCE_ARTICLE_PUBLISHED_AT}
               </p>
             </div>
@@ -123,12 +123,12 @@ export default function BlogArticleForeignLicencePage() {
             {(copy.blocks ?? []).map(block => (
               <section
                 key={block.heading}
-                className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+                className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-sm"
               >
                 <h2 className="text-lg font-black text-ink-primary">
                   {block.heading}
                 </h2>
-                <p className="mt-3 text-sm leading-7 text-slate-700">
+                <p className="mt-3 text-sm leading-7 text-ink-secondary">
                   {block.body}
                 </p>
                 {block.items ? (
@@ -136,7 +136,7 @@ export default function BlogArticleForeignLicencePage() {
                     {block.items.map(item => (
                       <li
                         key={item}
-                        className="flex items-start gap-2 text-sm leading-6 text-slate-700"
+                        className="flex items-start gap-2 text-sm leading-6 text-ink-secondary"
                       >
                         <span
                           aria-hidden="true"
@@ -151,17 +151,17 @@ export default function BlogArticleForeignLicencePage() {
             ))}
           </div>
 
-          <section className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
-            <p className="flex items-start gap-2 text-xs leading-6 text-slate-700">
+          <section className="rounded-2xl border border-accent-amber/30 bg-accent-amber-soft p-6">
+            <p className="flex items-start gap-2 text-xs leading-6 text-ink-secondary">
               <AlertTriangle
-                className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
+                className="mt-0.5 h-4 w-4 shrink-0 text-accent-amber"
                 aria-hidden="true"
               />
               <span>{copy.disclaimer}</span>
             </p>
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <section className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-sm">
             <h2 className="text-base font-black text-ink-primary">
               {copy.sourcesTitle}
             </h2>
@@ -172,7 +172,7 @@ export default function BlogArticleForeignLicencePage() {
                     href={source.href}
                     target="_blank"
                     rel="noopener noreferrer nofollow"
-                    className="inline-flex items-center gap-1.5 text-[#1C1C1E] underline"
+                    className="inline-flex items-center gap-1.5 text-ink-primary underline"
                   >
                     {source.label}
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -182,33 +182,33 @@ export default function BlogArticleForeignLicencePage() {
             </ul>
           </section>
 
-          <section className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <section className="rounded-3xl border border-border-subtle bg-bg-surface p-8 text-center shadow-sm">
             <h2 className="text-xl font-black md:text-2xl">{copy.ctaTitle}</h2>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-slate-600">
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-ink-secondary">
               {copy.ctaBody}
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/search"
-                className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-3 font-bold text-slate-950 hover:bg-amber-400"
+                className="inline-flex items-center gap-2 rounded-xl bg-ink-primary px-5 py-3 font-bold text-bg-surface hover:bg-ink-primary/90"
               >
                 {copy.ctaLabel}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
                 href={RENTAL_TERMS_ARTICLE_PATH}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-5 py-3 font-bold text-ink-primary hover:bg-slate-100"
+                className="inline-flex items-center gap-2 rounded-xl border border-border-subtle px-5 py-3 font-bold text-ink-primary hover:bg-bg-muted"
               >
                 {copy.termsLabel}
               </Link>
             </div>
             <nav className="mt-6 flex flex-wrap items-center justify-center gap-3 text-sm">
-              <Link href="/blog" className="text-[#1C1C1E] underline">
+              <Link href="/blog" className="text-ink-primary underline">
                 {copy.backLabel}
               </Link>
               <Link
                 href="/city/mohammed-v-airport-car-rental"
-                className="text-[#1C1C1E] underline"
+                className="text-ink-primary underline"
               >
                 {lang === "ar" ? "مطار محمد الخامس" : "Aéroport Mohammed V"}
               </Link>

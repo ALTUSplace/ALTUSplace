@@ -45,12 +45,12 @@ export function FavoriteButton({
       }}
       className={`relative flex items-center justify-center gap-1.5 transition-all border backdrop-blur-md ${
         active
-          ? "bg-red-500/15 border-red-500/40 text-red-500 hover:bg-red-500/25"
-          : "bg-slate-950/70 border-slate-700 text-slate-300 hover:text-white hover:border-amber-500/50"
+          ? "bg-accent-red-soft border-accent-red text-accent-red hover:bg-accent-red-soft"
+          : "bg-bg-surface border-border-default text-ink-secondary hover:text-ink-primary hover:border-accent-amber/50"
       } ${SIZE[size]} ${className}`}
     >
       <Heart
-        className={`${ICON[size]} ${active ? "fill-red-500" : ""}`}
+        className={`${ICON[size]} ${active ? "fill-accent-red" : ""}`}
       />
       {showLabel && (
         <span className="text-xs font-bold">

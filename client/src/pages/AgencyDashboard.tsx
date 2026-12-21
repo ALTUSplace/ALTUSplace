@@ -80,7 +80,7 @@ const bookingStatusLabel: Record<string, string> = {
 
 const statusBadge = (status: string) => {
   const className =
-    status === "Confirmed" ? "bg-emerald-600" : status === "Cancelled" ? "bg-red-600 text-white" : "bg-amber-500 text-white";
+    status === "Confirmed" ? "bg-accent-green-soft" : status === "Cancelled" ? "bg-accent-red-soft text-brand-panel-ink" : "bg-ink-primary text-brand-panel-ink";
   return (
     <Badge className={className}>
       {bookingStatusLabel[status] || status}
@@ -90,10 +90,10 @@ const statusBadge = (status: string) => {
 
 const residencyBadge = (residency: string | null) => {
   if (residency === "resident") {
-    return <Badge className="bg-emerald-100 text-emerald-800 border border-emerald-300">مقيم بالمغرب</Badge>;
+    return <Badge className="bg-accent-green-soft text-accent-green border border-accent-green">مقيم بالمغرب</Badge>;
   }
   if (residency === "foreigner") {
-    return <Badge className="bg-sky-100 text-sky-800 border border-sky-300">أجنبي</Badge>;
+    return <Badge className="bg-accent-clay-soft text-accent-clay border border-accent-clay">أجنبي</Badge>;
   }
   return <span className="text-xs text-ink-secondary">—</span>;
 };
@@ -286,21 +286,21 @@ function HandoverIdentityPanel({
 }) {
   const attached = [licenceFileName, identityFileName].filter(Boolean) as string[];
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+    <div className="rounded-xl border border-border-subtle bg-bg-muted p-4 space-y-3">
       <div className="flex items-start gap-2">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-green" />
         <div className="space-y-1">
-          <p className="text-sm font-bold text-slate-800">الهوية كتتحقق عند التسليم</p>
-          <p className="text-xs leading-relaxed text-slate-600">
+          <p className="text-sm font-bold text-ink-primary">الهوية كتتحقق عند التسليم</p>
+          <p className="text-xs leading-relaxed text-ink-secondary">
             الوثائق ما كتتعرضش فالمنصة. شوف البيرمي وبطاقة التعريف (CIN للمقيمين / جواز السفر للأجانب) مع
             المستأجر مباشرة نهار التسليم، وتأكد من تطابق الاسم والصورة قبل ما تسلم العربية.
           </p>
         </div>
       </div>
       {attached.length > 0 && (
-        <div className="rounded-lg border border-slate-200 bg-white p-3">
-          <p className="text-[11px] font-bold text-slate-500">وثائق مرفقة بالطلب</p>
-          <ul className="mt-1 space-y-1 text-xs text-slate-700">
+        <div className="rounded-lg border border-border-subtle bg-white p-3">
+          <p className="text-[11px] font-bold text-ink-secondary">وثائق مرفقة بالطلب</p>
+          <ul className="mt-1 space-y-1 text-xs text-ink-secondary">
             {attached.map((name) => (
               <li key={name} className="flex items-center gap-1.5" dir="ltr">
                 <FileText className="h-3.5 w-3.5 shrink-0 text-ink-secondary" />
@@ -310,8 +310,8 @@ function HandoverIdentityPanel({
           </ul>
         </div>
       )}
-      <div className="rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-700 space-y-1">
-        <p className="text-[11px] font-bold text-slate-500">التواصل مع المستأجر</p>
+      <div className="rounded-lg border border-border-subtle bg-white p-3 text-xs text-ink-secondary space-y-1">
+        <p className="text-[11px] font-bold text-ink-secondary">التواصل مع المستأجر</p>
         <p className="font-bold">{renterName ?? "مستأجر"}</p>
         {renterPhone && (
           <p dir="ltr" className="font-mono">
@@ -321,12 +321,12 @@ function HandoverIdentityPanel({
           </p>
         )}
         {renterEmail && (
-          <p dir="ltr" className="text-slate-500">
+          <p dir="ltr" className="text-ink-secondary">
             {renterEmail}
           </p>
         )}
         {!renterPhone && !renterEmail && (
-          <p className="text-slate-500">ما كاين حتى رقم ولا بريد مسجل فهاد الحساب.</p>
+          <p className="text-ink-secondary">ما كاين حتى رقم ولا بريد مسجل فهاد الحساب.</p>
         )}
       </div>
     </div>
@@ -366,8 +366,8 @@ function FinancialAnalytics({ bookings }: { bookings: OwnerBookingRow[] }) {
   const breakdown = useMemo(() => {
     const total = bookings.length || 1;
     return [
-      { key: "completed", label: "إيجارات مكتملة", count: confirmed.length, value: grossRevenue, pct: Math.round((confirmed.length / total) * 100), color: "bg-emerald-500" },
-      { key: "pending", label: "طلبات قيد الانتظار", count: pending.length, value: pendingEstimate, pct: Math.round((pending.length / total) * 100), color: "bg-amber-400" },
+      { key: "completed", label: "إيجارات مكتملة", count: confirmed.length, value: grossRevenue, pct: Math.round((confirmed.length / total) * 100), color: "bg-accent-green-soft" },
+      { key: "pending", label: "طلبات قيد الانتظار", count: pending.length, value: pendingEstimate, pct: Math.round((pending.length / total) * 100), color: "bg-ink-primary" },
     ];
   }, [bookings.length, confirmed.length, pending.length, grossRevenue, pendingEstimate]);
 
@@ -375,11 +375,11 @@ function FinancialAnalytics({ bookings }: { bookings: OwnerBookingRow[] }) {
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {[
-          { label: "إيرادات مؤكدة (إجمالي)", value: money(grossRevenue), icon: WalletCards, tone: "text-emerald-600" },
+          { label: "إيرادات مؤكدة (إجمالي)", value: money(grossRevenue), icon: WalletCards, tone: "text-accent-green" },
           { label: "صافي الإيرادات", value: money(netRevenue), icon: TrendingUp, tone: "text-ink-primary" },
-          { label: "حجوزات مؤكدة", value: String(confirmed.length), icon: BarChart3, tone: "text-sky-600" },
-          { label: "حجوزات نشطة (جارية)", value: String(activeRentals), icon: Car, tone: "text-violet-600" },
-          { label: "تقديرات قيد الانتظار", value: money(pendingEstimate), icon: CalendarDays, tone: "text-amber-600" },
+          { label: "حجوزات مؤكدة", value: String(confirmed.length), icon: BarChart3, tone: "text-accent-clay" },
+          { label: "حجوزات نشطة (جارية)", value: String(activeRentals), icon: Car, tone: "text-accent-clay" },
+          { label: "تقديرات قيد الانتظار", value: money(pendingEstimate), icon: CalendarDays, tone: "text-accent-amber" },
         ].map(({ label, value, icon: Icon, tone }) => (
           <div key={label} className="rounded-2xl border bg-card p-4 shadow-sm">
             <Icon className={`h-5 w-5 ${tone}`} />
@@ -392,7 +392,7 @@ function FinancialAnalytics({ bookings }: { bookings: OwnerBookingRow[] }) {
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-3xl border bg-card p-5 shadow-sm">
           <div className="mb-3 flex items-center gap-2">
-            <TrendingUp className="h-5 w-5 text-[#0e5b52]" />
+            <TrendingUp className="h-5 w-5 text-accent-green" />
             <div>
               <h3 className="font-bold">الإيرادات الشهرية (درهم)</h3>
               <p className="text-xs text-muted-foreground">آخر 6 أشهر حسب بداية فترة الحجز المؤكدة</p>
@@ -406,7 +406,7 @@ function FinancialAnalytics({ bookings }: { bookings: OwnerBookingRow[] }) {
                   <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
                   <YAxis tickLine={false} axisLine={false} tickFormatter={(value: number) => `${Math.round(Number(value) / 1000)}k`} width={40} />
                   <Tooltip formatter={(value: number) => [money(Number(value)), "الإيرادات"]} cursor={{ fill: "rgba(16,45,43,0.06)" }} />
-                  <Bar dataKey="revenue" fill="#0e5b52" radius={[6, 6, 0, 0]} maxBarSize={38} />
+                  <Bar dataKey="revenue" fill="var(--accent-green)" radius={[6, 6, 0, 0]} maxBarSize={38} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -419,7 +419,7 @@ function FinancialAnalytics({ bookings }: { bookings: OwnerBookingRow[] }) {
 
         <div className="rounded-3xl border bg-card p-5 shadow-sm">
           <div className="mb-3 flex items-center gap-2">
-            <BarChart3 className="h-5 w-5 text-[#0e5b52]" />
+            <BarChart3 className="h-5 w-5 text-accent-green" />
             <div>
               <h3 className="font-bold">مكتملة مقابل قيد الانتظار</h3>
               <p className="text-xs text-muted-foreground">تفصيل حسب حالة الطلب</p>
@@ -427,7 +427,7 @@ function FinancialAnalytics({ bookings }: { bookings: OwnerBookingRow[] }) {
           </div>
           <div className="space-y-4">
             {breakdown.map((item) => (
-              <div key={item.key} className="rounded-2xl border border-slate-100 p-4">
+              <div key={item.key} className="rounded-2xl border border-border-subtle p-4">
                 <div className="flex items-center justify-between gap-2 text-sm">
                   <span className="font-bold">{item.label}</span>
                   <span className="text-muted-foreground">{money(item.value)}</span>
@@ -436,7 +436,7 @@ function FinancialAnalytics({ bookings }: { bookings: OwnerBookingRow[] }) {
                   <span>{item.count} حجز</span>
                   <span>· {item.pct}%</span>
                 </div>
-                <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100">
+                <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-bg-muted">
                   <div className={`h-full rounded-full ${item.color}`} style={{ width: `${item.pct}%` }} />
                 </div>
               </div>
@@ -540,7 +540,7 @@ function ScheduleCalendar({
     <div className="rounded-3xl border bg-card p-5 shadow-sm">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <CalendarRange className="h-5 w-5 text-[#0e5b52]" />
+          <CalendarRange className="h-5 w-5 text-accent-green" />
           <div>
             <h3 className="font-bold">جدول الحجوزات التفاعلي</h3>
             <p className="text-xs text-muted-foreground">مؤكد (أخضر) · قيد الانتظار (كهرماني) · تعارض محتمل (أحمر) · صيانة محجوبة (بنفسجي) · محجوب من الوكالة (كهرماني فاتح)</p>
@@ -576,10 +576,10 @@ function ScheduleCalendar({
                     date.getDate() === today.getDate() && date.getMonth() === today.getMonth() && date.getFullYear() === today.getFullYear();
                   return (
                     <div key={`h-${dayKey(date)}`} className="py-0.5 text-center">
-                      <div className={`text-[11px] font-black ${weekend(date) ? "text-ink-secondary" : "text-slate-600"}`}>
+                      <div className={`text-[11px] font-black ${weekend(date) ? "text-ink-secondary" : "text-ink-secondary"}`}>
                         {date.getDate()}
                       </div>
-                      <div className={`text-[8px] leading-tight ${isTodayHeader ? "font-bold text-[#0e5b52]" : "text-slate-300"}`}>
+                      <div className={`text-[8px] leading-tight ${isTodayHeader ? "font-bold text-accent-green" : "text-ink-primary"}`}>
                         {WEEKDAY_SHORT[date.getDay()]}
                       </div>
                     </div>
@@ -596,12 +596,12 @@ function ScheduleCalendar({
                       const slot = coverage.get(row.id)?.get(dayKey(date));
                       const isToday = dayKey(date) === dayKey(today);
                       const isWeekend = weekend(date);
-                      let cellClass = "bg-slate-50 text-slate-500";
+                      let cellClass = "bg-bg-muted text-ink-secondary";
                       let titleText = "";
                       const isMaintenance = maintenanceIds.has(row.id);
                       const isAgencyBlocked = blockedByListing.get(row.id)?.has(isoDay(date)) ?? false;
                       if (isMaintenance) {
-                        cellClass = "bg-violet-200/80 text-violet-800";
+                        cellClass = "bg-accent-clay-soft text-accent-clay";
                         titleText = "في الصيانة — الفترة محجوبة تلقائياً";
                       } else if (slot) {
                         const activeList = activeBookings.filter(
@@ -614,19 +614,19 @@ function ScheduleCalendar({
                           .map((booking) => `BK-${booking.id} · ${booking.status === "Confirmed" ? "مؤكد" : "قيد الانتظار"} · ${new Date(booking.startDate).toLocaleDateString("ar-MA")} → ${new Date(booking.endDate).toLocaleDateString("ar-MA")}`)
                           .join("\n");
                         if (slot.count >= 2) {
-                          cellClass = "bg-rose-500 text-white font-black ring-2 ring-rose-300";
+                          cellClass = "bg-accent-red text-brand-panel-ink font-black ring-2 ring-accent-red";
                         } else if (slot.confirmed) {
-                          cellClass = "bg-emerald-500 text-white";
+                          cellClass = "bg-accent-green-soft text-brand-panel-ink";
                         } else {
-                          cellClass = "bg-amber-400 text-white";
+                          cellClass = "bg-ink-primary text-brand-panel-ink";
                         }
                       }
                       if (isAgencyBlocked && !slot && !isMaintenance) {
-                        cellClass = "bg-amber-100 text-amber-800 ring-1 ring-inset ring-amber-300";
+                        cellClass = "bg-accent-amber-soft text-accent-amber ring-1 ring-inset ring-accent-amber";
                         titleText = "محجوب من الوكالة — ما كاين حتى حجز، التاريخ محجوب بيد الوكالة";
                       }
-                      if (isWeekend && !slot && !isMaintenance && !isAgencyBlocked) cellClass = "bg-slate-100/60 text-slate-300";
-                      if (isToday) cellClass += " ring-2 ring-inset ring-[#0e5b52]/60";
+                      if (isWeekend && !slot && !isMaintenance && !isAgencyBlocked) cellClass = "bg-bg-muted/60 text-ink-primary";
+                      if (isToday) cellClass += " ring-2 ring-inset ring-accent-green/60";
                       return (
                         <div
                           key={dayKey(date)}
@@ -646,12 +646,12 @@ function ScheduleCalendar({
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-emerald-500" /> مؤكد</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-amber-400" /> قيد الانتظار</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-rose-500" /> تعارض (تداخل)</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-violet-400" /> في الصيانة (محجوب)</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-amber-100 ring-1 ring-amber-300" /> محجوب من الوكالة</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded border-2 border-[#0e5b52]/50" /> اليوم</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-accent-green-soft" /> مؤكد</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-ink-primary" /> قيد الانتظار</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-accent-red" /> تعارض (تداخل)</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-accent-clay" /> في الصيانة (محجوب)</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-accent-amber-soft ring-1 ring-accent-amber" /> محجوب من الوكالة</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded border-2 border-accent-green/50" /> اليوم</span>
       </div>
     </div>
   );
@@ -669,16 +669,16 @@ type ActivityItem = {
 };
 
 const activityMeta: Record<string, { label: string; icon: typeof Activity; cls: string }> = {
-  "booking.approved": { label: "قبول الحجز", icon: CheckCircle2, cls: "bg-emerald-100 text-emerald-700" },
-  "booking.rejected": { label: "رفض الحجز", icon: XCircle, cls: "bg-red-100 text-red-700" },
-  "listing.price_changed": { label: "تغيير سعر السيارة", icon: TrendingUp, cls: "bg-amber-100 text-amber-700" },
-  "listing.updated": { label: "تحديث بيانات السيارة", icon: Pencil, cls: "bg-slate-100 text-slate-700" },
-  "listing.created": { label: "إضافة سيارة جديدة", icon: Car, cls: "bg-emerald-100 text-emerald-700" },
-  "listing.availability.updated": { label: "تحديث حالة التوفر", icon: Wrench, cls: "bg-sky-100 text-sky-700" },
-  "listing.fleet_status.updated": { label: "تحديث حالة السيارة", icon: Wrench, cls: "bg-violet-100 text-violet-700" },
-  "listing.resubmitted": { label: "إعادة إرسال إعلان", icon: RefreshCw, cls: "bg-amber-100 text-amber-700" },
-  "listing.moderated": { label: "مراجعة الإعلان", icon: ShieldCheck, cls: "bg-slate-100 text-slate-700" },
-  "agency.settings.updated": { label: "تحديث بيانات الوكالة", icon: Building2, cls: "bg-slate-100 text-slate-700" },
+  "booking.approved": { label: "قبول الحجز", icon: CheckCircle2, cls: "bg-accent-green-soft text-accent-green" },
+  "booking.rejected": { label: "رفض الحجز", icon: XCircle, cls: "bg-accent-red-soft text-accent-red" },
+  "listing.price_changed": { label: "تغيير سعر السيارة", icon: TrendingUp, cls: "bg-accent-amber-soft text-accent-amber" },
+  "listing.updated": { label: "تحديث بيانات السيارة", icon: Pencil, cls: "bg-bg-muted text-ink-secondary" },
+  "listing.created": { label: "إضافة سيارة جديدة", icon: Car, cls: "bg-accent-green-soft text-accent-green" },
+  "listing.availability.updated": { label: "تحديث حالة التوفر", icon: Wrench, cls: "bg-accent-clay-soft text-accent-clay" },
+  "listing.fleet_status.updated": { label: "تحديث حالة السيارة", icon: Wrench, cls: "bg-accent-clay-soft text-accent-clay" },
+  "listing.resubmitted": { label: "إعادة إرسال إعلان", icon: RefreshCw, cls: "bg-accent-amber-soft text-accent-amber" },
+  "listing.moderated": { label: "مراجعة الإعلان", icon: ShieldCheck, cls: "bg-bg-muted text-ink-secondary" },
+  "agency.settings.updated": { label: "تحديث بيانات الوكالة", icon: Building2, cls: "bg-bg-muted text-ink-secondary" },
 };
 
 function ActivityLog({ items }: { items: ActivityItem[] }) {
@@ -703,7 +703,7 @@ function ActivityLog({ items }: { items: ActivityItem[] }) {
   return (
     <div className="rounded-3xl border bg-card p-5 shadow-sm">
       <div className="mb-4 flex items-center gap-2">
-        <Activity className="h-5 w-5 text-[#0e5b52]" />
+        <Activity className="h-5 w-5 text-accent-green" />
         <div>
           <h3 className="font-bold">سجل نشاط الوكالة</h3>
           <p className="text-xs text-muted-foreground">قرارات الحجوزات وتغييرات الأسعار ومراجعات الوثائق</p>
@@ -717,10 +717,10 @@ function ActivityLog({ items }: { items: ActivityItem[] }) {
       ) : (
         <ul className="max-h-[560px] space-y-2 overflow-y-auto pe-1">
           {items.slice(0, 40).map((item) => {
-            const meta = activityMeta[item.action] ?? { label: item.action, icon: Activity, cls: "bg-slate-100 text-slate-700" };
+            const meta = activityMeta[item.action] ?? { label: item.action, icon: Activity, cls: "bg-bg-muted text-ink-secondary" };
             const Icon = meta.icon;
             return (
-              <li key={item.id} className="flex items-start gap-3 rounded-2xl border border-slate-100 p-3">
+              <li key={item.id} className="flex items-start gap-3 rounded-2xl border border-border-subtle p-3">
                 <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${meta.cls}`}>
                   <Icon className="h-4 w-4" />
                 </span>
@@ -1319,7 +1319,7 @@ export default function AgencyDashboard() {
       </AlertDialog>
       <header className="flex flex-col gap-4 rounded-3xl bg-brand-panel p-6 text-brand-panel-ink shadow-xl sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <div className="mb-3 flex items-center gap-2 text-amber-400">
+          <div className="mb-3 flex items-center gap-2 text-brand-panel-accent">
             <Building2 className="h-4 w-4 shrink-0" />
             <span className="text-xs font-bold uppercase tracking-[0.2em]">ALTUSplace / AGENCY DESK</span>
           </div>
@@ -1333,7 +1333,7 @@ export default function AgencyDashboard() {
           >
             لوحة وكالة التأجير
           </h1>
-          <p className="mt-2 max-w-xl text-sm text-emerald-100/70">
+          <p className="mt-2 max-w-xl text-sm text-brand-panel-ink-2">
             تتبّع طلبات الحجز وراجع وثائق المستأجر (البيرمي وCIN/جواز السفر)، وأدر أسطول سياراتك وعقاراتك وأسعارها اليومية والشهرية.
           </p>
         </div>
@@ -1341,7 +1341,7 @@ export default function AgencyDashboard() {
           <Button
             type="button"
             variant="outline"
-            className="border-white/25 bg-transparent text-white hover:bg-white/10"
+            className="border-brand-panel-line bg-transparent text-brand-panel-ink hover:bg-brand-panel-alt"
             onClick={() => {
               bookings.refetch();
               fleet.refetch();
@@ -1351,7 +1351,7 @@ export default function AgencyDashboard() {
             تحديث
           </Button>
           <Link href="/host">
-            <Button variant="outline" className="border-white/25 bg-transparent text-white hover:bg-white/10">
+            <Button variant="outline" className="border-brand-panel-line bg-transparent text-brand-panel-ink hover:bg-brand-panel-alt">
               <ArrowRight className="ms-2 h-4 w-4" />
               لوحة المكاتب
             </Button>
@@ -1377,10 +1377,10 @@ export default function AgencyDashboard() {
         {isOwnerTier && <TabsContent value="bookings" className="space-y-6">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              { label: "حجوزات قيد الانتظار", value: String(pendingCount), icon: CalendarDays, tone: "text-amber-600" },
-              { label: "طلبات نشطة", value: String(activeCount), icon: ShieldCheck, tone: "text-sky-600" },
-              { label: "إيرادات مؤكدة", value: money(confirmedRevenue), icon: WalletCards, tone: "text-emerald-600" },
-              { label: "حجوزات مع وثائق", value: String(docsCount), icon: FileCheck2, tone: "text-violet-600" },
+              { label: "حجوزات قيد الانتظار", value: String(pendingCount), icon: CalendarDays, tone: "text-accent-amber" },
+              { label: "طلبات نشطة", value: String(activeCount), icon: ShieldCheck, tone: "text-accent-clay" },
+              { label: "إيرادات مؤكدة", value: money(confirmedRevenue), icon: WalletCards, tone: "text-accent-green" },
+              { label: "حجوزات مع وثائق", value: String(docsCount), icon: FileCheck2, tone: "text-accent-clay" },
             ].map(({ label, value, icon: Icon, tone }) => (
               <div key={label} className="rounded-2xl border bg-card p-4 shadow-sm">
                 <Icon className={`h-5 w-5 ${tone}`} />
@@ -1437,7 +1437,7 @@ export default function AgencyDashboard() {
                   </thead>
                   <tbody className="divide-y">
                     {filtered.map((booking) => (
-                      <tr key={booking.id} className="align-middle hover:bg-slate-50">
+                      <tr key={booking.id} className="align-middle hover:bg-bg-muted">
                         <td className="px-3 py-3 font-mono font-bold">BK-{booking.id}</td>
                         <td className="px-3 py-3">
                           <p className="font-bold">{booking.renterName ?? "مستأجر"}</p>
@@ -1450,7 +1450,7 @@ export default function AgencyDashboard() {
                             </p>
                           )}
                           {booking.flightNumber && (
-                            <p className="mt-1 inline-flex items-center gap-1 rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-800">
+                            <p className="mt-1 inline-flex items-center gap-1 rounded-full border border-accent-clay bg-accent-clay-soft px-2 py-0.5 text-[11px] font-semibold text-accent-clay">
                               <Plane className="h-3 w-3" />
                               {booking.flightNumber}
                               {booking.arrivalTime
@@ -1487,11 +1487,11 @@ export default function AgencyDashboard() {
                         <td className="px-3 py-3">
                           {booking.status === "Pending" ? (
                             <div className="flex gap-2">
-                              <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => setPendingBookingAction({ kind: "accept", bookingId: booking.id })} disabled={busyBookingId !== null}>
+                              <Button size="sm" className="bg-accent-green-soft hover:bg-accent-green-soft text-brand-panel-ink" onClick={() => setPendingBookingAction({ kind: "accept", bookingId: booking.id })} disabled={busyBookingId !== null}>
                                 {busyBookingId === booking.id ? <Loader2 className="ms-1 h-4 w-4 animate-spin" /> : <Check className="ms-1 h-4 w-4" />}
                                 {busyBookingId === booking.id ? "جارٍ التأكيد..." : "قبول"}
                               </Button>
-                              <Button size="sm" variant="outline" className="text-red-600 border-red-300 hover:bg-red-50" onClick={() => setPendingBookingAction({ kind: "decline", bookingId: booking.id })} disabled={busyBookingId !== null}>
+                              <Button size="sm" variant="outline" className="text-accent-red border-accent-red hover:bg-accent-red-soft" onClick={() => setPendingBookingAction({ kind: "decline", bookingId: booking.id })} disabled={busyBookingId !== null}>
                                 {busyBookingId === booking.id ? <Loader2 className="ms-1 h-4 w-4 animate-spin" /> : <X className="ms-1 h-4 w-4" />}
                                 {busyBookingId === booking.id ? "جارٍ..." : "رفض"}
                               </Button>
@@ -1506,7 +1506,7 @@ export default function AgencyDashboard() {
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  className="text-red-600 border-red-300 hover:bg-red-50"
+                                  className="text-accent-red border-accent-red hover:bg-accent-red-soft"
                                   onClick={() => setPendingBookingAction({ kind: "cancel", bookingId: booking.id })}
                                   disabled={busyBookingId !== null}
                                 >
@@ -1532,9 +1532,9 @@ export default function AgencyDashboard() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
               { label: "إجمالي السيارات", value: String(cars.length), icon: Car, tone: "text-ink-primary" },
-              { label: "متاحة الآن", value: String(fleetCounts.available), icon: ShieldCheck, tone: "text-emerald-600" },
-              { label: "محجوزة", value: String(fleetCounts.booked), icon: CalendarDays, tone: "text-sky-600" },
-              { label: "في الصيانة", value: String(fleetCounts.maintenance), icon: Wrench, tone: "text-amber-600" },
+              { label: "متاحة الآن", value: String(fleetCounts.available), icon: ShieldCheck, tone: "text-accent-green" },
+              { label: "محجوزة", value: String(fleetCounts.booked), icon: CalendarDays, tone: "text-accent-clay" },
+              { label: "في الصيانة", value: String(fleetCounts.maintenance), icon: Wrench, tone: "text-accent-amber" },
             ].map(({ label, value, icon: Icon, tone }) => (
               <div key={label} className="rounded-2xl border bg-card p-4 shadow-sm">
                 <Icon className={`h-5 w-5 ${tone}`} />
@@ -1588,16 +1588,16 @@ export default function AgencyDashboard() {
                         const carStats = analyticsByListing.get(car.id) ?? { views: 0, whatsappClicks: 0, contactClicks: 0 };
                         const carBookings = bookingsByListing.get(car.id) ?? { total: 0, confirmed: 0 };
                         return (
-                          <tr key={car.id} className="align-middle hover:bg-slate-50">
+                          <tr key={car.id} className="align-middle hover:bg-bg-muted">
                             <td className="px-3 py-3">
                               {car.imageUrl ? (
                                 <img
                                   src={car.imageUrl}
                                   alt={car.title ?? `سيارة ${car.id}`}
-                                  className="h-12 w-16 rounded-lg border border-slate-200 object-cover"
+                                  className="h-12 w-16 rounded-lg border border-border-subtle object-cover"
                                 />
                               ) : (
-                                <div className="flex h-12 w-16 items-center justify-center rounded-lg border border-dashed text-slate-300">
+                                <div className="flex h-12 w-16 items-center justify-center rounded-lg border border-dashed text-ink-primary">
                                   <Car className="h-5 w-5" />
                                 </div>
                               )}
@@ -1621,11 +1621,11 @@ export default function AgencyDashboard() {
                             <td className="px-3 py-3 font-bold">{money(car.pricePerDay)}</td>
                             <td className="px-3 py-3">
                               {status === "Booked" ? (
-                                <Badge className="bg-sky-600">{fleetStatusLabel[status]}</Badge>
+                                <Badge className="bg-accent-clay">{fleetStatusLabel[status]}</Badge>
                               ) : status === "Maintenance" ? (
-                                <Badge className="bg-amber-500 text-white">{fleetStatusLabel[status]}</Badge>
+                                <Badge className="bg-ink-primary text-brand-panel-ink">{fleetStatusLabel[status]}</Badge>
                               ) : (
-                                <Badge className="bg-emerald-600">{fleetStatusLabel[status]}</Badge>
+                                <Badge className="bg-accent-green-soft">{fleetStatusLabel[status]}</Badge>
                               )}
                             </td>
                             <td className="px-3 py-3 text-xs">
@@ -1691,10 +1691,10 @@ export default function AgencyDashboard() {
                             <img
                               src={car.imageUrl}
                               alt={car.title ?? `سيارة ${car.id}`}
-                              className="h-16 w-20 shrink-0 rounded-xl border border-slate-200 object-cover"
+                              className="h-16 w-20 shrink-0 rounded-xl border border-border-subtle object-cover"
                             />
                           ) : (
-                            <div className="flex h-16 w-20 shrink-0 items-center justify-center rounded-xl border border-dashed text-slate-300">
+                            <div className="flex h-16 w-20 shrink-0 items-center justify-center rounded-xl border border-dashed text-ink-primary">
                               <Car className="h-6 w-6" />
                             </div>
                           )}
@@ -1720,17 +1720,17 @@ export default function AgencyDashboard() {
                               <span className="font-black">{money(car.pricePerDay)}</span>
                               <span className="text-xs text-muted-foreground">/ يوم</span>
                               {status === "Booked" ? (
-                                <Badge className="bg-sky-600">{fleetStatusLabel[status]}</Badge>
+                                <Badge className="bg-accent-clay">{fleetStatusLabel[status]}</Badge>
                               ) : status === "Maintenance" ? (
-                                <Badge className="bg-amber-500 text-white">{fleetStatusLabel[status]}</Badge>
+                                <Badge className="bg-ink-primary text-brand-panel-ink">{fleetStatusLabel[status]}</Badge>
                               ) : (
-                                <Badge className="bg-emerald-600">{fleetStatusLabel[status]}</Badge>
+                                <Badge className="bg-accent-green-soft">{fleetStatusLabel[status]}</Badge>
                               )}
                             </div>
                           </div>
                         </div>
 
-                        <dl className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-2 text-center text-xs">
+                        <dl className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-bg-muted p-2 text-center text-xs">
                           <div>
                             <dt className="text-muted-foreground">مشاهدات</dt>
                             <dd className="font-bold">{carStats.views}</dd>
@@ -1786,9 +1786,9 @@ export default function AgencyDashboard() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
               { label: "إجمالي العقارات", value: String(properties.length), icon: Home, tone: "text-ink-primary" },
-              { label: "متاحة الآن", value: String(propertyCounts.available), icon: ShieldCheck, tone: "text-emerald-600" },
-              { label: "مؤجّرة", value: String(propertyCounts.rented), icon: CalendarDays, tone: "text-sky-600" },
-              { label: "في الصيانة", value: String(propertyCounts.maintenance), icon: Wrench, tone: "text-amber-600" },
+              { label: "متاحة الآن", value: String(propertyCounts.available), icon: ShieldCheck, tone: "text-accent-green" },
+              { label: "مؤجّرة", value: String(propertyCounts.rented), icon: CalendarDays, tone: "text-accent-clay" },
+              { label: "في الصيانة", value: String(propertyCounts.maintenance), icon: Wrench, tone: "text-accent-amber" },
             ].map(({ label, value, icon: Icon, tone }) => (
               <div key={label} className="rounded-2xl border bg-card p-4 shadow-sm">
                 <Icon className={`h-5 w-5 ${tone}`} />
@@ -1840,17 +1840,17 @@ export default function AgencyDashboard() {
                     {properties.map((property) => {
                       const status = toFleetStatus(property.status);
                       return (
-                        <tr key={property.id} className="align-middle hover:bg-slate-50">
+                        <tr key={property.id} className="align-middle hover:bg-bg-muted">
                           <td className="px-3 py-3">
                             <div className="flex items-center gap-3">
                               {property.imageUrl ? (
                                 <img
                                   src={property.imageUrl}
                                   alt={property.title ?? `عقار ${property.id}`}
-                                  className="h-12 w-16 rounded-lg border border-slate-200 object-cover"
+                                  className="h-12 w-16 rounded-lg border border-border-subtle object-cover"
                                 />
                               ) : (
-                                <div className="flex h-12 w-16 items-center justify-center rounded-lg border border-dashed text-slate-300">
+                                <div className="flex h-12 w-16 items-center justify-center rounded-lg border border-dashed text-ink-primary">
                                   <Home className="h-5 w-5" />
                                 </div>
                               )}
@@ -1873,11 +1873,11 @@ export default function AgencyDashboard() {
                           <td className="px-3 py-3 font-bold">{Number(property.pricePerMonth) > 0 ? money(property.pricePerMonth ?? 0) : <span className="text-ink-secondary">—</span>}</td>
                           <td className="px-3 py-3">
                             {status === "Booked" ? (
-                              <Badge className="bg-sky-600">{property.status === "Rented" ? "مؤجَّر" : fleetStatusLabel[status]}</Badge>
+                              <Badge className="bg-accent-clay">{property.status === "Rented" ? "مؤجَّر" : fleetStatusLabel[status]}</Badge>
                             ) : status === "Maintenance" ? (
-                              <Badge className="bg-amber-500 text-white">في الصيانة</Badge>
+                              <Badge className="bg-ink-primary text-brand-panel-ink">في الصيانة</Badge>
                             ) : (
-                              <Badge className="bg-emerald-600">متاح</Badge>
+                              <Badge className="bg-accent-green-soft">متاح</Badge>
                             )}
                           </td>
                           <td className="px-3 py-3">
@@ -1921,10 +1921,10 @@ export default function AgencyDashboard() {
                             <img
                               src={property.imageUrl}
                               alt={property.title ?? `عقار ${property.id}`}
-                              className="h-16 w-20 shrink-0 rounded-xl border border-slate-200 object-cover"
+                              className="h-16 w-20 shrink-0 rounded-xl border border-border-subtle object-cover"
                             />
                           ) : (
-                            <div className="flex h-16 w-20 shrink-0 items-center justify-center rounded-xl border border-dashed text-slate-300">
+                            <div className="flex h-16 w-20 shrink-0 items-center justify-center rounded-xl border border-dashed text-ink-primary">
                               <Home className="h-6 w-6" />
                             </div>
                           )}
@@ -1951,11 +1951,11 @@ export default function AgencyDashboard() {
                               <span className="font-black">{money(property.pricePerDay)}</span>
                               <span className="text-xs text-muted-foreground">/ يوم</span>
                               {status === "Booked" ? (
-                                <Badge className="bg-sky-600">{property.status === "Rented" ? "مؤجَّر" : fleetStatusLabel[status]}</Badge>
+                                <Badge className="bg-accent-clay">{property.status === "Rented" ? "مؤجَّر" : fleetStatusLabel[status]}</Badge>
                               ) : status === "Maintenance" ? (
-                                <Badge className="bg-amber-500 text-white">في الصيانة</Badge>
+                                <Badge className="bg-ink-primary text-brand-panel-ink">في الصيانة</Badge>
                               ) : (
-                                <Badge className="bg-emerald-600">متاح</Badge>
+                                <Badge className="bg-accent-green-soft">متاح</Badge>
                               )}
                             </div>
                             {monthly ? (
@@ -2020,7 +2020,7 @@ export default function AgencyDashboard() {
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <FileBadge className="h-5 w-5 text-amber-500" />
+              <FileBadge className="h-5 w-5 text-accent-amber" />
               وثائق الطلب #{docBooking?.id}
             </DialogTitle>
           </DialogHeader>
@@ -2040,7 +2040,7 @@ export default function AgencyDashboard() {
               </p>
 
               {docBooking.flightNumber && (
-                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs text-sky-800">
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-accent-clay bg-accent-clay-soft p-3 text-xs text-accent-clay">
                   <Plane className="h-4 w-4" />
                   <span className="font-bold">استلام من المطار:</span>
                   <span className="font-mono font-bold" dir="ltr">{docBooking.flightNumber}</span>
@@ -2069,7 +2069,7 @@ export default function AgencyDashboard() {
               />
 
               {docBooking.status === "Pending" && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
+                <div className="rounded-xl border border-accent-amber bg-accent-amber-soft p-3 text-xs leading-relaxed text-accent-amber">
                   <p className="font-bold">التحقق قبل التسليم</p>
                   <p className="mt-1">
                     تأكد من تطابق الاسم والصورة في البيرمي مع وثيقة الهوية (CIN للمقيمين / جواز السفر للأجانب) قبل تأكيد
@@ -2080,11 +2080,11 @@ export default function AgencyDashboard() {
 
               {docBooking.status === "Pending" && (
                 <DialogFooter className="flex flex-wrap gap-2 sm:justify-end">
-                  <Button variant="outline" className="text-red-600 border-red-300 hover:bg-red-50" onClick={() => setPendingBookingAction({ kind: "decline", bookingId: docBooking.id })} disabled={busyBookingId !== null}>
+                  <Button variant="outline" className="text-accent-red border-accent-red hover:bg-accent-red-soft" onClick={() => setPendingBookingAction({ kind: "decline", bookingId: docBooking.id })} disabled={busyBookingId !== null}>
                     {busyBookingId === docBooking.id ? <Loader2 className="ms-1 h-4 w-4 animate-spin" /> : <X className="ms-1 h-4 w-4" />}
                     {busyBookingId === docBooking.id ? "جارٍ الرفض..." : "رفض الطلب"}
                   </Button>
-                  <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => setPendingBookingAction({ kind: "accept", bookingId: docBooking.id })} disabled={busyBookingId !== null}>
+                  <Button className="bg-accent-green-soft hover:bg-accent-green-soft text-brand-panel-ink" onClick={() => setPendingBookingAction({ kind: "accept", bookingId: docBooking.id })} disabled={busyBookingId !== null}>
                     {busyBookingId === docBooking.id ? <Loader2 className="ms-1 h-4 w-4 animate-spin" /> : <Check className="ms-1 h-4 w-4" />}
                     {busyBookingId === docBooking.id ? "جارٍ التأكيد..." : "قبول وتأكيد الحجز"}
                   </Button>
@@ -2099,7 +2099,7 @@ export default function AgencyDashboard() {
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Car className="h-5 w-5 text-amber-500" />
+              <Car className="h-5 w-5 text-accent-amber" />
               {editingCar ? "تعديل السيارة" : "إضافة سيارة إلى الأسطول"}
             </DialogTitle>
           </DialogHeader>
@@ -2107,7 +2107,7 @@ export default function AgencyDashboard() {
           <form onSubmit={submitCar} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="space-y-1.5">
-                <span className="text-xs font-bold">موديل السيارة <span className="text-red-500">*</span></span>
+                <span className="text-xs font-bold">موديل السيارة <span className="text-accent-red">*</span></span>
                 <input
                   type="text"
                   required
@@ -2125,7 +2125,7 @@ export default function AgencyDashboard() {
 
             <div className="grid gap-4 sm:grid-cols-3">
               <label className="space-y-1.5">
-                <span className="text-xs font-bold">السعر اليومي (درهم) <span className="text-red-500">*</span></span>
+                <span className="text-xs font-bold">السعر اليومي (درهم) <span className="text-accent-red">*</span></span>
                 <input
                   type="number"
                   required
@@ -2311,7 +2311,7 @@ export default function AgencyDashboard() {
 
             {editingCar ? (
               <div className="space-y-3">
-                <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border-subtle bg-bg-muted p-3 text-xs text-muted-foreground">
                   <Car className="h-4 w-4" />
                   الصورة الحالية: {editingCar.imageUrl ? "مرفوعة سابقاً" : "بدون صورة"} — ارفع صورة جديدة فقط إذا أردت إعادة فحصها وتغييرها.
                 </div>
@@ -2327,7 +2327,7 @@ export default function AgencyDashboard() {
               </div>
             ) : (
               <div className="space-y-2">
-                <span className="text-xs font-bold">صورة السيارة الرئيسية <span className="text-red-500">*</span></span>
+                <span className="text-xs font-bold">صورة السيارة الرئيسية <span className="text-accent-red">*</span></span>
                 <AdvancedMediaUpload
                   onImagesUploaded={(images) =>
                     addUploadedPhotos(carImages, images, (photos) => {
@@ -2344,7 +2344,7 @@ export default function AgencyDashboard() {
               <Button type="button" variant="outline" onClick={closeCarForm}>
                 إلغاء
               </Button>
-              <Button type="submit" disabled={carBusy} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+              <Button type="submit" disabled={carBusy} className="bg-accent-green-soft hover:bg-accent-green-soft text-brand-panel-ink">
                 {carBusy ? <><Loader2 className="ms-1 h-4 w-4 animate-spin" />جارٍ الحفظ...</> : editingCar ? "حفظ التعديلات" : "فحص الصور وإضافة السيارة"}
               </Button>
             </DialogFooter>
@@ -2356,13 +2356,13 @@ export default function AgencyDashboard() {
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Home className="h-5 w-5 text-amber-500" />
+              <Home className="h-5 w-5 text-accent-amber" />
               {editingProperty ? "تعديل العقار" : "إضافة عقار جديد"}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={submitProperty} className="space-y-4">
             <label className="space-y-1.5">
-              <span className="text-xs font-bold">عنوان العقار <span className="text-red-500">*</span></span>
+              <span className="text-xs font-bold">عنوان العقار <span className="text-accent-red">*</span></span>
               <input
                 type="text"
                 required
@@ -2396,7 +2396,7 @@ export default function AgencyDashboard() {
 
             <div className="grid gap-4 sm:grid-cols-3">
               <label className="space-y-1.5">
-                <span className="text-xs font-bold">السعر اليومي (درهم) <span className="text-red-500">*</span></span>
+                <span className="text-xs font-bold">السعر اليومي (درهم) <span className="text-accent-red">*</span></span>
                 <input
                   type="number"
                   required
@@ -2444,7 +2444,7 @@ export default function AgencyDashboard() {
 
             {editingProperty ? (
               <div className="space-y-3">
-                <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border-subtle bg-bg-muted p-3 text-xs text-muted-foreground">
                   <Home className="h-4 w-4" />
                   الصورة الحالية: {editingProperty.imageUrl ? "مرفوعة سابقاً" : "بدون صورة"} — ارفع صورة جديدة فقط إذا أردت إعادة فحصها وتغييرها.
                 </div>
@@ -2460,7 +2460,7 @@ export default function AgencyDashboard() {
               </div>
             ) : (
               <div className="space-y-2">
-                <span className="text-xs font-bold">صورة العقار الرئيسية <span className="text-red-500">*</span></span>
+                <span className="text-xs font-bold">صورة العقار الرئيسية <span className="text-accent-red">*</span></span>
                 <AdvancedMediaUpload
                   onImagesUploaded={(images) =>
                     addUploadedPhotos(propertyImages, images, (photos) => {
@@ -2477,7 +2477,7 @@ export default function AgencyDashboard() {
               <Button type="button" variant="outline" onClick={closePropertyForm}>
                 إلغاء
               </Button>
-              <Button type="submit" disabled={propertyBusy} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+              <Button type="submit" disabled={propertyBusy} className="bg-accent-green-soft hover:bg-accent-green-soft text-brand-panel-ink">
                 {propertyBusy ? <><Loader2 className="ms-1 h-4 w-4 animate-spin" />جارٍ الحفظ...</> : editingProperty ? "حفظ التعديلات" : "فحص الصور وإضافة العقار"}
               </Button>
             </DialogFooter>
