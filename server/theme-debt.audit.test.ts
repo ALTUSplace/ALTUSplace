@@ -20,7 +20,6 @@ import { resolve } from "node:path";
 const FILES = [
   "client/src/pages/AgencyDashboard.tsx",
   "client/src/pages/Success.tsx",
-  "client/src/components/PaymentCheckoutModal.tsx",
   "client/src/pages/PartnerDashboard.tsx",
   "client/src/pages/Help.tsx",
   "client/src/components/admin/EscrowLedgerTable.tsx",
