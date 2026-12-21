@@ -327,13 +327,13 @@ function RoutePageView({ page, locale }: { page: RoutePage; locale: RouteLocale 
   // the app context never heard about the locale in the path. Runs once per
   // mount: the switcher navigates to the sibling URL rather than flipping the
   // context under the same URL, so this must not fight it.
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguageForVisit } = useLanguage();
   const languageApplied = useRef(false);
   useEffect(() => {
     if (languageApplied.current) return;
     languageApplied.current = true;
-    if (language !== locale) setLanguage(locale);
-  }, [language, locale, setLanguage]);
+    if (language !== locale) setLanguageForVisit(locale);
+  }, [language, locale, setLanguageForVisit]);
 
   // Read the browser's own language, not the app context: this page syncs the
   // context to `locale` on mount, so the context would always agree with the URL

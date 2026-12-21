@@ -127,7 +127,7 @@ export const LONG_TERM_RENTAL_COPY: Record<LongTermRentalLocale, LongTermRentalC
     cityPlaceholder: "مثال: الدار البيضاء",
     startLabel: "تاريخ البداية *",
     monthsLabel: "المدة بالأشهر *",
-    monthsHint: "من شهر إلى ٦٠ شهراً.",
+    monthsHint: "من شهر إلى 60 شهراً.",
     budgetLabel: "الميزانية الشهرية التي تفكر فيها (درهم)",
     budgetHint: "اختياري. تساعدنا على تقديم عروض قريبة من ميزانيتك.",
     nameLabel: "الاسم الكامل *",
@@ -148,7 +148,7 @@ export const LONG_TERM_RENTAL_COPY: Record<LongTermRentalLocale, LongTermRentalC
     errors: {
       required: "هذا الحقل ضروري.",
       email: "أدخل بريداً إلكترونياً صحيحاً.",
-      months: "أدخل مدة بين شهر و٦٠ شهراً.",
+      months: "أدخل مدة بين شهر و60 شهراً.",
       city: "أدخل المدينة.",
     },
     priceNote:

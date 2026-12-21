@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
+import { longTermRentalPath } from "@shared/longTermRental";
+import { localizedPathForSwitch } from "@/lib/localizedRoute";
 import { BRAND_NAME, readBrandPreference, writeBrandPreference } from "@/config/brand";
 import {
   Bell,
@@ -271,6 +273,12 @@ export default function Navbar() {
 
   const selectLanguage = (nextLanguage: Language) => {
     setLanguage(nextLanguage);
+    // A page whose URL carries the language has to be navigated, not just
+    // re-rendered: /long-term-rental and /route/<slug> take lang, dir, canonical
+    // and their alternates from the path. Without this, switching to French on
+    // /long-term-rental left the visitor on the Arabic URL reading French chrome.
+    const localizedTarget = localizedPathForSwitch(location, nextLanguage);
+    if (localizedTarget) navigate(localizedTarget);
     // The toast has to speak the language being switched TO, not the one being
     // left: `t` still closes over the old language for this render, so a switch
     // to French used to confirm itself in Arabic.
@@ -304,11 +312,12 @@ export default function Navbar() {
       })
       .map((link) => {
       const Icon = link.icon;
-      const active = isActiveLink(location, link.href);
+      const href = link.labelKey === "longTermRental" ? longTermRentalPath(language) : link.href;
+      const active = isActiveLink(location, href);
       return (
         <Link
           key={link.href}
-          href={link.href}
+          href={link.labelKey === "longTermRental" ? longTermRentalPath(language) : link.href}
           onClick={() => setMobileMenuOpen(false)}
           className={
             mobile
