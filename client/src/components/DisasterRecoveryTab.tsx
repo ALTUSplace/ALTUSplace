@@ -62,13 +62,13 @@ export const DisasterRecoveryTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-900/80 dark:bg-[#1C1C1E]/80 p-6 rounded-2xl border border-slate-800 dark:border-[#2C2C2E] shadow-xl">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-bg-surface p-6 rounded-2xl border border-border-default shadow-xl">
         <div>
-          <h2 className="text-xl font-bold text-amber-400 flex items-center gap-2">
-            <Database className="w-6 h-6 text-amber-500" />
+          <h2 className="text-xl font-bold text-accent-amber flex items-center gap-2">
+            <Database className="w-6 h-6 text-accent-amber" />
             نظام النسخ الاحتياطي التلقائي والتعافي من الكوارث (Disaster Recovery)
           </h2>
-          <p className="text-sm text-ink-secondary dark:text-[#B0B0B8] mt-1">
+          <p className="text-sm text-ink-secondary mt-1">
             إدارة النسخ الاحتياطية لبيانات السيارات، العقارات، المستخدمين، والحجوزات لضمان استمرارية العمل بنسبة 100%.
           </p>
         </div>
@@ -76,15 +76,15 @@ export const DisasterRecoveryTab: React.FC = () => {
           <Button
             onClick={() => setIsExportModalOpen(true)}
             variant="outline"
-            className="bg-slate-800 dark:bg-[#2C2C2E] border-slate-700 dark:border-[#48484D] text-slate-200 dark:text-[#E8E8EB] hover:bg-slate-700 dark:hover:bg-[#48484D]"
+            className="bg-bg-muted border-border-default text-ink-primary hover:bg-bg-elevated dark:hover:bg-bg-elevated"
           >
-            <FileSpreadsheet className="w-4 h-4 ms-2 text-emerald-400" />
+            <FileSpreadsheet className="w-4 h-4 ms-2 text-accent-green" />
             تصدير السجلات (CSV)
           </Button>
           <Button
             onClick={handleCreateBackup}
             disabled={isCreating}
-            className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-bold shadow-lg"
+            className="bg-gradient-to-r from-accent-amber to-accent-amber hover:from-accent-amber hover:bg-accent-warm text-bg-page font-bold shadow-lg"
           >
             {isCreating ? <RefreshCw className="w-4 h-4 ms-2 animate-spin" /> : <HardDrive className="w-4 h-4 ms-2" />}
             {isCreating ? 'جاري إنشاء النسخة...' : 'إنشاء نسخة احتياطية الآن'}
@@ -94,40 +94,40 @@ export const DisasterRecoveryTab: React.FC = () => {
 
       {/* Grid Status */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="bg-slate-900/60 dark:bg-[#1C1C1E]/60 border-slate-800 dark:border-[#2C2C2E] text-slate-100 dark:text-[#F1F1F3]">
+        <Card className="bg-bg-surface border-border-default text-ink-primary">
           <CardContent className="p-5 flex items-center justify-between">
             <div>
-              <p className="text-xs text-ink-secondary dark:text-[#B0B0B8]">حالة نظام الحماية</p>
-              <h3 className="text-lg font-bold text-emerald-400 mt-1 flex items-center gap-1.5">
-                <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+              <p className="text-xs text-ink-secondary">حالة نظام الحماية</p>
+              <h3 className="text-lg font-bold text-accent-green mt-1 flex items-center gap-1.5">
+                <CheckCircle2 className="w-5 h-5 text-accent-green" />
                 نشط وآمن 100%
               </h3>
             </div>
-            <div className="p-3 bg-emerald-500/10 rounded-xl text-emerald-400">
+            <div className="p-3 bg-accent-green-soft rounded-xl text-accent-green">
               <ShieldAlert className="w-6 h-6" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-slate-900/60 dark:bg-[#1C1C1E]/60 border-slate-800 dark:border-[#2C2C2E] text-slate-100 dark:text-[#F1F1F3]">
+        <Card className="bg-bg-surface border-border-default text-ink-primary">
           <CardContent className="p-5 flex items-center justify-between">
             <div>
-              <p className="text-xs text-ink-secondary dark:text-[#B0B0B8]">آخر نسخ تلقائي</p>
-              <h3 className="text-lg font-bold text-amber-400 mt-1 flex items-center gap-1.5">
-                <Clock className="w-5 h-5 text-amber-400" />
+              <p className="text-xs text-ink-secondary">آخر نسخ تلقائي</p>
+              <h3 className="text-lg font-bold text-accent-amber mt-1 flex items-center gap-1.5">
+                <Clock className="w-5 h-5 text-accent-amber" />
                 اليوم، 04:00 صباحاً
               </h3>
             </div>
-            <div className="p-3 bg-amber-500/10 rounded-xl text-amber-400">
+            <div className="p-3 bg-accent-amber-soft rounded-xl text-accent-amber">
               <Database className="w-6 h-6" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-slate-900/60 dark:bg-[#1C1C1E]/60 border-slate-800 dark:border-[#2C2C2E] text-slate-100 dark:text-[#F1F1F3]">
+        <Card className="bg-bg-surface border-border-default text-ink-primary">
           <CardContent className="p-5 flex items-center justify-between">
             <div>
-              <p className="text-xs text-ink-secondary dark:text-[#B0B0B8]">مساحة التخزين السحابي</p>
+              <p className="text-xs text-ink-secondary">مساحة التخزين السحابي</p>
               <h3 className="text-lg font-bold text-accent-clay mt-1">4.2 GB / 50 GB</h3>
             </div>
             <div className="p-3 bg-accent-clay-soft rounded-xl text-accent-clay dark:text-accent-clay-hover">
@@ -138,10 +138,10 @@ export const DisasterRecoveryTab: React.FC = () => {
       </div>
 
       {/* Backups Table */}
-      <Card className="bg-slate-900/80 dark:bg-[#1C1C1E]/80 border-slate-800 dark:border-[#2C2C2E] text-slate-100 dark:text-[#F1F1F3] shadow-xl">
+      <Card className="bg-bg-surface border-border-default text-ink-primary shadow-xl">
         <CardHeader>
-          <CardTitle className="text-base font-bold text-slate-200 dark:text-[#E8E8EB]">سجل النسخ الاحتياطية المتاحة للاستعادة</CardTitle>
-          <CardDescription className="text-xs text-ink-secondary dark:text-[#B0B0B8]">
+          <CardTitle className="text-base font-bold text-ink-primary">سجل النسخ الاحتياطية المتاحة للاستعادة</CardTitle>
+          <CardDescription className="text-xs text-ink-secondary">
             يمكنك تحميل أي نسخة سابقة بصيغة SQL أو استعادتها بضغطة زر واحدة في حالة الطوارئ.
           </CardDescription>
         </CardHeader>
@@ -149,7 +149,7 @@ export const DisasterRecoveryTab: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-end border-collapse">
               <thead>
-                <tr className="border-b border-slate-800 dark:border-[#2C2C2E] text-xs text-ink-secondary dark:text-[#B0B0B8]">
+                <tr className="border-b border-border-default text-xs text-ink-secondary">
                   <th className="py-3 px-4">اسم الملف</th>
                   <th className="py-3 px-4">نوع النسخ</th>
                   <th className="py-3 px-4">الحجم</th>
@@ -158,19 +158,19 @@ export const DisasterRecoveryTab: React.FC = () => {
                   <th className="py-3 px-4 text-center">الإجراءات</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800 dark:divide-[#2C2C2E] text-sm">
+              <tbody className="divide-y divide-border-default text-sm">
                 {backups.map((bk) => (
-                  <tr key={bk.id} className="hover:bg-slate-800/40 dark:hover:bg-[#2C2C2E]/40 transition-colors">
-                    <td className="py-3 px-4 font-mono text-xs text-amber-300">{bk.name}</td>
+                  <tr key={bk.id} className="hover:bg-bg-muted dark:hover:bg-bg-muted transition-colors">
+                    <td className="py-3 px-4 font-mono text-xs text-accent-amber">{bk.name}</td>
                     <td className="py-3 px-4">
-                      <span className={`text-xs px-2.5 py-1 rounded-full ${bk.type.includes('تلقائي') ? 'bg-accent-clay-soft text-accent-clay dark:text-accent-clay-hover border border-accent-clay/30' : 'bg-purple-500/10 text-purple-400 border border-purple-500/20'}`}>
+                      <span className={`text-xs px-2.5 py-1 rounded-full ${bk.type.includes('تلقائي') ? 'bg-accent-clay-soft text-accent-clay dark:text-accent-clay-hover border border-accent-clay/30' : 'bg-accent-clay-soft text-accent-clay border border-accent-clay'}`}>
                         {bk.type}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-slate-300 dark:text-[#D6D6DB]">{bk.size}</td>
-                    <td className="py-3 px-4 text-ink-secondary dark:text-[#B0B0B8] text-xs">{bk.time}</td>
+                    <td className="py-3 px-4 text-ink-secondary">{bk.size}</td>
+                    <td className="py-3 px-4 text-ink-secondary text-xs">{bk.time}</td>
                     <td className="py-3 px-4">
-                      <span className="text-xs text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md">
+                      <span className="text-xs text-accent-green bg-accent-green-soft px-2 py-0.5 rounded-md">
                         {bk.status}
                       </span>
                     </td>
@@ -178,7 +178,7 @@ export const DisasterRecoveryTab: React.FC = () => {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="bg-slate-800 dark:bg-[#2C2C2E] border-slate-700 dark:border-[#48484D] hover:bg-slate-700 dark:hover:bg-[#48484D] text-slate-200 dark:text-[#E8E8EB] text-xs"
+                        className="bg-bg-muted border-border-default hover:bg-bg-elevated dark:hover:bg-bg-elevated text-ink-primary text-xs"
                         onClick={() => toast.success(`جاري تحميل النسخة الاحتياطية: ${bk.name}`)}
                       >
                         <Download className="w-3.5 h-3.5 ms-1" />
@@ -186,7 +186,7 @@ export const DisasterRecoveryTab: React.FC = () => {
                       </Button>
                       <Button
                         size="sm"
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs"
+                        className="bg-accent-green-soft hover:bg-accent-green-soft text-ink-primary text-xs"
                         disabled={isRestoring}
                         onClick={() => handleRestore(bk.name)}
                       >
@@ -205,39 +205,39 @@ export const DisasterRecoveryTab: React.FC = () => {
       {/* Export Confirmation Modal */}
       {isExportModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-slate-900 dark:bg-[#1C1C1E] border border-slate-800 dark:border-[#2C2C2E] rounded-2xl max-w-md w-full p-6 shadow-2xl text-slate-100 dark:text-[#F1F1F3] space-y-4 animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-bg-surface border border-border-default rounded-2xl max-w-md w-full p-6 shadow-2xl text-ink-primary space-y-4 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center gap-3">
-              <div className="p-3 bg-emerald-500/10 rounded-xl text-emerald-400 border border-emerald-500/20">
+              <div className="p-3 bg-accent-green-soft rounded-xl text-accent-green border border-accent-green">
                 <FileSpreadsheet className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-slate-100 dark:text-[#F1F1F3]">تأكيد تصدير السجلات</h3>
-                <p className="text-xs text-ink-secondary dark:text-[#B0B0B8]">هل ترغب في تصدير سجلات النسخ الاحتياطي الحالية بصيغة CSV؟</p>
+                <h3 className="text-lg font-bold text-ink-primary">تأكيد تصدير السجلات</h3>
+                <p className="text-xs text-ink-secondary">هل ترغب في تصدير سجلات النسخ الاحتياطي الحالية بصيغة CSV؟</p>
               </div>
             </div>
 
-            <div className="bg-slate-950 dark:bg-[#111113] p-4 rounded-xl border border-slate-800 dark:border-[#2C2C2E] text-xs space-y-2 text-slate-300 dark:text-[#D6D6DB]">
+            <div className="bg-bg-surface p-4 rounded-xl border border-border-default text-xs space-y-2 text-ink-secondary">
               <div className="flex justify-between">
-                <span className="text-ink-secondary dark:text-[#B0B0B8]">عدد السجلات المشمولة:</span>
-                <span className="font-bold text-amber-400">{backups.length} نسخ مسجلة</span>
+                <span className="text-ink-secondary">عدد السجلات المشمولة:</span>
+                <span className="font-bold text-accent-amber">{backups.length} نسخ مسجلة</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-ink-secondary dark:text-[#B0B0B8]">صيغة الملف:</span>
-                <span className="font-mono text-emerald-400">.csv (Excel Compatible)</span>
+                <span className="text-ink-secondary">صيغة الملف:</span>
+                <span className="font-mono text-accent-green">.csv (Excel Compatible)</span>
               </div>
             </div>
 
             <div className="flex justify-end gap-3 pt-2">
               <Button
                 variant="outline"
-                className="bg-slate-800 dark:bg-[#2C2C2E] border-slate-700 dark:border-[#48484D] text-slate-300 dark:text-[#D6D6DB] hover:bg-slate-700 dark:hover:bg-[#48484D]"
+                className="bg-bg-muted border-border-default text-ink-secondary hover:bg-bg-elevated dark:hover:bg-bg-elevated"
                 onClick={() => setIsExportModalOpen(false)}
                 disabled={isExporting}
               >
                 إلغاء
               </Button>
               <Button
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
+                className="bg-accent-green-soft hover:bg-accent-green-soft text-ink-primary font-medium"
                 onClick={confirmExportCSV}
                 disabled={isExporting}
               >

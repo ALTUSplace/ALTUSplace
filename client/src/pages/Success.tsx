@@ -152,7 +152,7 @@ export default function Success() {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    ctx.strokeStyle = '#0f172a';
+    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--ink-primary').trim();
     ctx.lineWidth = 2.5;
     ctx.lineCap = 'round';
   }, []);
@@ -312,26 +312,26 @@ export default function Success() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 dark:bg-[#1C1C1E] text-slate-100 dark:text-[#F1F1F3] py-12 px-4 relative">
+    <div className="min-h-screen bg-bg-surface text-ink-primary py-12 px-4 relative">
       {voucherCode && !isPending && (
-        <div className="mx-auto mb-6 max-w-4xl rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-end shadow-sm">
+        <div className="mx-auto mb-6 max-w-4xl rounded-2xl border border-accent-green bg-accent-green-soft p-5 text-end shadow-sm">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div><p className="font-bold text-emerald-900">تذكرة الوصول الذكي جاهزة</p><p className="mt-1 text-sm text-emerald-800">تم إصدار تذكرة الوصول برمز QR بعد نجاح الدفع. احتفظ بها لإبراز تفاصيل الحجز عند الوصول.</p><p className="mt-2 font-mono text-sm font-bold text-emerald-900">{voucherCode}</p></div>
-            <Button onClick={() => setLocation(`/voucher/${voucherCode}`)} className="bg-emerald-700 text-white hover:bg-emerald-800">فتح التذكرة الذكية</Button>
+            <div><p className="font-bold text-accent-green">تذكرة الوصول الذكي جاهزة</p><p className="mt-1 text-sm text-accent-green">تم إصدار تذكرة الوصول برمز QR بعد نجاح الدفع. احتفظ بها لإبراز تفاصيل الحجز عند الوصول.</p><p className="mt-2 font-mono text-sm font-bold text-accent-green">{voucherCode}</p></div>
+            <Button onClick={() => setLocation(`/voucher/${voucherCode}`)} className="bg-accent-green-soft text-ink-primary hover:bg-accent-green-soft">فتح التذكرة الذكية</Button>
           </div>
         </div>
       )}
       <div className="container mx-auto px-4 max-w-2xl text-center space-y-8">
-        <div className="bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] p-8 rounded-3xl shadow-2xl space-y-6">
-          <div className="w-16 h-16 bg-emerald-500/20 border border-emerald-500/40 rounded-full flex items-center justify-center mx-auto text-emerald-400">
+        <div className="bg-bg-surface border border-border-default p-8 rounded-3xl shadow-2xl space-y-6">
+          <div className="w-16 h-16 bg-accent-green-soft border border-accent-green rounded-full flex items-center justify-center mx-auto text-accent-green">
             <CheckCircle2 className="w-8 h-8" />
           </div>
 
           <div className="space-y-2">
-            <span className="text-xs font-bold text-amber-400 uppercase tracking-widest">{isPending ? 'تم إرسال طلب الحجز' : 'تم تأكيد الحجز'}</span>
-            <h1 className="text-2xl font-extrabold text-white">شكراً لك، {name}!</h1>
-            <p className="text-ink-secondary dark:text-[#B0B0B8] text-xs max-w-md mx-auto">
-              رقم مرجع الحجز الخاص بك هو <span className="text-amber-400 font-bold">{bookingRef}</span>. {isPending ? 'الطلب الآن قيد مراجعة المالك، وسيصلك إشعار عند القبول أو الرفض.' : 'يمكنك توقيع العقد وتنزيل مستندات الحجز.'}
+            <span className="text-xs font-bold text-accent-amber uppercase tracking-widest">{isPending ? 'تم إرسال طلب الحجز' : 'تم تأكيد الحجز'}</span>
+            <h1 className="text-2xl font-extrabold text-ink-primary">شكراً لك، {name}!</h1>
+            <p className="text-ink-secondary text-xs max-w-md mx-auto">
+              رقم مرجع الحجز الخاص بك هو <span className="text-accent-amber font-bold">{bookingRef}</span>. {isPending ? 'الطلب الآن قيد مراجعة المالك، وسيصلك إشعار عند القبول أو الرفض.' : 'يمكنك توقيع العقد وتنزيل مستندات الحجز.'}
             </p>
           </div>
 
@@ -349,32 +349,32 @@ export default function Success() {
           </div>
 
           {isPending && (
-            <div className="bg-amber-500/10 border border-amber-500/30 p-4 rounded-2xl text-end text-xs text-amber-100">
+            <div className="bg-accent-amber-soft border border-accent-amber/30 p-4 rounded-2xl text-end text-xs text-accent-amber">
               <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-amber-400" />
-                <span>الحالة الحالية: <strong className="text-amber-300">قيد موافقة المالك</strong>. لا يتم إنشاء عقد الكراء أو اعتباره نهائياً قبل اعتماد الطلب.</span>
+                <Clock className="w-4 h-4 text-accent-amber" />
+                <span>الحالة الحالية: <strong className="text-accent-amber">قيد موافقة المالك</strong>. لا يتم إنشاء عقد الكراء أو اعتباره نهائياً قبل اعتماد الطلب.</span>
               </div>
             </div>
           )}
 
-          <div className="bg-slate-900 dark:bg-[#1C1C1E] border border-slate-800 dark:border-[#2C2C2E] p-6 rounded-2xl text-end space-y-3 text-xs">
-            <div className="flex justify-between border-b border-slate-800 dark:border-[#2C2C2E] pb-2">
-              <span className="text-ink-secondary dark:text-[#B0B0B8]">الرقم المرجعي:</span>
-              <span className="font-bold text-white">{bookingRef}</span>
+          <div className="bg-bg-surface border border-border-default p-6 rounded-2xl text-end space-y-3 text-xs">
+            <div className="flex justify-between border-b border-border-default pb-2">
+              <span className="text-ink-secondary">الرقم المرجعي:</span>
+              <span className="font-bold text-ink-primary">{bookingRef}</span>
             </div>
-            <div className="flex justify-between border-b border-slate-800 dark:border-[#2C2C2E] pb-2">
-              <span className="text-ink-secondary dark:text-[#B0B0B8]">فترة الإيجار:</span>
-              <span className="font-bold text-white">{start} إلى {end} ({days} أيام)</span>
+            <div className="flex justify-between border-b border-border-default pb-2">
+              <span className="text-ink-secondary">فترة الإيجار:</span>
+              <span className="font-bold text-ink-primary">{start} إلى {end} ({days} أيام)</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-ink-secondary dark:text-[#B0B0B8]">المبلغ الإجمالي:</span>
-              <span className="font-bold text-amber-400">{total} درهم</span>
+              <span className="text-ink-secondary">المبلغ الإجمالي:</span>
+              <span className="font-bold text-accent-amber">{total} درهم</span>
             </div>
           </div>
 
-          <div className="bg-slate-900 dark:bg-[#1C1C1E] border border-amber-500/30 p-5 rounded-2xl text-end space-y-3">
+          <div className="bg-bg-surface border border-accent-amber/30 p-5 rounded-2xl text-end space-y-3">
             <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2"><Receipt className="w-5 h-5 text-amber-400" /><span className="font-bold text-white">الفاتورة الإلكترونية</span></div>
+              <div className="flex items-center gap-2"><Receipt className="w-5 h-5 text-accent-amber" /><span className="font-bold text-ink-primary">الفاتورة الإلكترونية</span></div>
               {invoice && (
                 <PaymentStatusBadge 
                   status={invoice.paymentStatus as any} 
@@ -383,22 +383,22 @@ export default function Success() {
                 />
               )}
             </div>
-            {invoiceQuery.isLoading ? <p className="text-xs text-ink-secondary dark:text-[#B0B0B8]">جاري التحقق من الفاتورة المحفوظة...</p> : invoice ? (
+            {invoiceQuery.isLoading ? <p className="text-xs text-ink-secondary">جاري التحقق من الفاتورة المحفوظة...</p> : invoice ? (
               <>
-                <div className="grid grid-cols-2 gap-3 text-xs"><div><span className="text-ink-secondary dark:text-[#B0B0B8] block">رقم الفاتورة</span><strong className="text-white">{invoice.invoiceNumber}</strong></div><div><span className="text-ink-secondary dark:text-[#B0B0B8] block">حالة الدفع</span><strong className="text-white">{({ Succeeded: "تم الدفع", Pending: "قيد الانتظار", Issued: "صادرة", Cancelled: "ملغي", Failed: "فشل الدفع", Void: "ملغي" } as Record<string, string>)[invoice.paymentStatus] ?? invoice.paymentStatus}</strong></div><div><span className="text-ink-secondary dark:text-[#B0B0B8] block">الإجمالي الكلي</span><strong className="text-amber-300">{invoice.total} {invoice.currency}</strong></div></div>
-                <p className="text-[11px] text-ink-secondary dark:text-[#B0B0B8]">لا تأخذ ALTUSplace أي عمولة ولا أي رسوم. المبلغ المدفوع هو ثمن الوكالة.</p>
-                <Button type="button" onClick={handleInvoiceDownload} disabled={isGeneratingPDF} className="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold disabled:opacity-50 disabled:cursor-not-allowed">{isGeneratingPDF ? <><div className="w-4 h-4 border-2 border-slate-950 dark:border-[#111113] border-t-transparent rounded-full animate-spin ms-2" /> جاري إنشاء الفاتورة...</> : <><Download className="w-4 h-4 ms-2" /> تنزيل الفاتورة PDF</>}</Button>
+                <div className="grid grid-cols-2 gap-3 text-xs"><div><span className="text-ink-secondary block">رقم الفاتورة</span><strong className="text-ink-primary">{invoice.invoiceNumber}</strong></div><div><span className="text-ink-secondary block">حالة الدفع</span><strong className="text-ink-primary">{({ Succeeded: "تم الدفع", Pending: "قيد الانتظار", Issued: "صادرة", Cancelled: "ملغي", Failed: "فشل الدفع", Void: "ملغي" } as Record<string, string>)[invoice.paymentStatus] ?? invoice.paymentStatus}</strong></div><div><span className="text-ink-secondary block">الإجمالي الكلي</span><strong className="text-accent-amber">{invoice.total} {invoice.currency}</strong></div></div>
+                <p className="text-[11px] text-ink-secondary">لا تأخذ ALTUSplace أي عمولة ولا أي رسوم. المبلغ المدفوع هو ثمن الوكالة.</p>
+                <Button type="button" onClick={handleInvoiceDownload} disabled={isGeneratingPDF} className="w-full bg-ink-primary hover:bg-ink-primary/90 text-bg-surface font-bold disabled:opacity-50 disabled:cursor-not-allowed">{isGeneratingPDF ? <><div className="w-4 h-4 border-2 border-border-strong border-t-transparent rounded-full animate-spin ms-2" /> جاري إنشاء الفاتورة...</> : <><Download className="w-4 h-4 ms-2" /> تنزيل الفاتورة PDF</>}</Button>
               </>
-            ) : <p className="text-xs text-ink-secondary dark:text-[#B0B0B8]">{invoiceQuery.isError ? 'تعذر التحقق من الفاتورة لهذا الحجز. يمكنك مراجعة صفحة حجوزاتك.' : `تم تسجيل الدفع، رقم المبلغ المرجعي ${booking?.totalPrice ?? 0} درهم، وسيظهر المستند بعد اكتمال الحفظ.`}</p>}
+            ) : <p className="text-xs text-ink-secondary">{invoiceQuery.isError ? 'تعذر التحقق من الفاتورة لهذا الحجز. يمكنك مراجعة صفحة حجوزاتك.' : `تم تسجيل الدفع، رقم المبلغ المرجعي ${booking?.totalPrice ?? 0} درهم، وسيظهر المستند بعد اكتمال الحفظ.`}</p>}
           </div>
 
           {!isPending && (
-            <div className="bg-slate-900 dark:bg-[#1C1C1E] border border-slate-800 dark:border-[#2C2C2E] p-4 rounded-2xl flex items-center justify-between">
+            <div className="bg-bg-surface border border-border-default p-4 rounded-2xl flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <Stamp className="w-5 h-5 text-amber-400" />
+                <Stamp className="w-5 h-5 text-accent-amber" />
                 <div className="text-end">
-                  <div className="text-xs font-bold text-white">إدراج الختم الرقمي الرسمي للوكالة</div>
-                  <div className="text-[10px] text-ink-secondary dark:text-[#B0B0B8]">يثبت المصداقية القانونية والاعتماد الرسمي للوكالة</div>
+                  <div className="text-xs font-bold text-ink-primary">إدراج الختم الرقمي الرسمي للوكالة</div>
+                  <div className="text-[10px] text-ink-secondary">يثبت المصداقية القانونية والاعتماد الرسمي للوكالة</div>
                 </div>
               </div>
               <input
@@ -411,19 +411,19 @@ export default function Success() {
           )}
 
           {!isPending && (
-            <div className="bg-slate-900 dark:bg-[#1C1C1E] border border-slate-800 dark:border-[#2C2C2E] p-6 rounded-2xl space-y-3 text-end">
+            <div className="bg-bg-surface border border-border-default p-6 rounded-2xl space-y-3 text-end">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB] flex items-center gap-1.5">
-                  <Edit3 className="w-4 h-4 text-amber-400" /> التوقيع الإلكتروني (ارسم توقيعك في المربع أدناه):
+                <label className="text-xs font-bold text-ink-secondary flex items-center gap-1.5">
+                  <Edit3 className="w-4 h-4 text-accent-amber" /> التوقيع الإلكتروني (ارسم توقيعك في المربع أدناه):
                 </label>
                 {hasSigned && (
-                  <span className="text-[10px] text-emerald-400 flex items-center gap-1 font-semibold">
+                  <span className="text-[10px] text-accent-green flex items-center gap-1 font-semibold">
                     <Check className="w-3 h-3" /> تم التوقيع بنجاح
                   </span>
                 )}
               </div>
 
-              <div className="bg-white rounded-xl overflow-hidden border border-slate-700 dark:border-[#48484D] relative shadow-inner cursor-crosshair">
+              <div className="bg-bg-surface rounded-xl overflow-hidden border border-border-default relative shadow-inner cursor-crosshair">
                 <canvas
                   ref={canvasRef}
                   width={500}
@@ -438,20 +438,20 @@ export default function Success() {
                   onTouchEnd={stopDrawing}
                 />
                 {!hasSigned && (
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-ink-secondary dark:text-[#B0B0B8] text-xs">
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-ink-secondary text-xs">
                     ارسم توقيعك هنا بالإصبع أو الفأرة
                   </div>
                 )}
               </div>
 
               <div className="flex items-center justify-between pt-1">
-                <span className="text-[11px] text-ink-secondary dark:text-[#B0B0B8]">
+                <span className="text-[11px] text-ink-secondary">
                   {hasSigned ? 'التوقيع جاهز للاعتماد في العقد' : 'يرجى رسم التوقيع أعلاه'}
                 </span>
                 <button
                   onClick={clearSignature}
                   type="button"
-                  className="bg-slate-800 dark:bg-[#2C2C2E] hover:bg-slate-700 dark:hover:bg-[#48484D] text-amber-400 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors border border-amber-500/20"
+                  className="bg-bg-muted hover:bg-bg-elevated dark:hover:bg-bg-elevated text-accent-amber px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors border border-accent-amber/20"
                 >
                   <Eraser className="w-3.5 h-3.5" /> مسح وإعادة المحاولة
                 </button>
@@ -460,46 +460,46 @@ export default function Success() {
           )}
 
           {contractType && isPending && (
-            <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5 text-end space-y-2">
+            <div className="rounded-2xl border border-accent-amber/30 bg-accent-amber-soft p-5 text-end space-y-2">
               <div className="flex items-center gap-3">
-                <FileCheck className="h-6 w-6 text-amber-400" />
+                <FileCheck className="h-6 w-6 text-accent-amber" />
                 <div>
-                  <h2 className="text-sm font-bold text-white">عقد الكراء جاهز بعد الاعتماد</h2>
-                  <p className="text-[11px] text-slate-300 dark:text-[#D6D6DB]">سيتم إنشاء العقد تلقائياً عندما يقبل المالك طلب الحجز. لا يوجد عقد نهائي في هذه المرحلة.</p>
+                  <h2 className="text-sm font-bold text-ink-primary">عقد الكراء جاهز بعد الاعتماد</h2>
+                  <p className="text-[11px] text-ink-secondary">سيتم إنشاء العقد تلقائياً عندما يقبل المالك طلب الحجز. لا يوجد عقد نهائي في هذه المرحلة.</p>
                 </div>
               </div>
             </div>
           )}
 
           {contractType && !isPending && (
-            <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5 text-end space-y-3">
+            <div className="rounded-2xl border border-accent-amber/30 bg-accent-amber-soft p-5 text-end space-y-3">
               <div className="flex items-center gap-3">
-                <FileCheck className="h-6 w-6 text-amber-400" />
+                <FileCheck className="h-6 w-6 text-accent-amber" />
                 <div>
-                  <h2 className="text-sm font-bold text-white">عقد الكراء {contractType === 'commercial' ? 'التجاري' : 'المهني'}</h2>
-                  <p className="text-[11px] text-slate-300 dark:text-[#D6D6DB]">يتم توليد العقد تلقائياً بعد تأكيد الحجز، ويتضمن بيانات الطرفين والمحل والكراء والالتزامات.</p>
+                  <h2 className="text-sm font-bold text-ink-primary">عقد الكراء {contractType === 'commercial' ? 'التجاري' : 'المهني'}</h2>
+                  <p className="text-[11px] text-ink-secondary">يتم توليد العقد تلقائياً بعد تأكيد الحجز، ويتضمن بيانات الطرفين والمحل والكراء والالتزامات.</p>
                 </div>
               </div>
               {isCommercialContractGenerating ? (
-                <div className="flex items-center gap-2 text-xs text-amber-200" role="status">
-                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-amber-300 border-t-transparent" />
+                <div className="flex items-center gap-2 text-xs text-accent-amber" role="status">
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-accent-amber border-t-transparent" />
                   جاري تجهيز عقد PDF...
                 </div>
               ) : commercialContractUrl ? (
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <span className="text-[11px] text-emerald-300">جاهز للتحميل — المرجع: {commercialContractReference}</span>
+                  <span className="text-[11px] text-accent-green">جاهز للتحميل — المرجع: {commercialContractReference}</span>
                   <a
                     href={commercialContractUrl}
                     download={`ALTUSplace-${contractType}-lease-${commercialContractReference}.pdf`}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-amber-300"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-ink-primary px-4 py-2.5 text-xs font-bold text-bg-surface transition hover:bg-ink-primary/90"
                   >
                     <Download className="h-4 w-4" /> تحميل عقد الكراء PDF
                   </a>
                 </div>
               ) : (
-                <p className="text-xs text-rose-300">تعذر إنشاء العقد تلقائياً. يمكنك إعادة تحميل الصفحة للمحاولة مرة أخرى.</p>
+                <p className="text-xs text-accent-red">تعذر إنشاء العقد تلقائياً. يمكنك إعادة تحميل الصفحة للمحاولة مرة أخرى.</p>
               )}
-              <p className="text-[10px] leading-5 text-ink-secondary dark:text-[#B0B0B8]">تنبيه: هذا قالب تقني يجب مراجعته واعتماده من طرف محامٍ أو موثق مغربي قبل التوقيع أو الاستعمال الفعلي.</p>
+              <p className="text-[10px] leading-5 text-ink-secondary">تنبيه: هذا قالب تقني يجب مراجعته واعتماده من طرف محامٍ أو موثق مغربي قبل التوقيع أو الاستعمال الفعلي.</p>
             </div>
           )}
 
@@ -508,11 +508,11 @@ export default function Success() {
               onClick={handleDownloadPDF}
               disabled={isGeneratingPDF || isPending}
               type="button"
-              className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-4 rounded-xl text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer disabled:opacity-50"
+              className="w-full bg-ink-primary hover:bg-ink-primary/90 text-bg-surface font-bold py-4 rounded-xl text-sm flex items-center justify-center gap-2 shadow-lg shadow-accent-amber/20 cursor-pointer disabled:opacity-50"
             >
               {isGeneratingPDF ? (
                 <>
-                  <div className="w-5 h-5 border-2 border-slate-950 dark:border-[#111113] border-t-transparent rounded-full animate-spin" />
+                  <div className="w-5 h-5 border-2 border-border-strong border-t-transparent rounded-full animate-spin" />
                   <span>جاري توليد ملف الـ PDF وتجهيز الختم...</span>
                 </>
               ) : (
@@ -527,7 +527,7 @@ export default function Success() {
               <Button
                 type="button"
                 onClick={handleWhatsappContact}
-                className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white py-3.5 rounded-xl font-bold shadow-lg shadow-emerald-900/30 transition-all text-xs"
+                className="w-full flex items-center justify-center gap-2 bg-accent-green-soft hover:bg-accent-green-soft text-ink-primary py-3.5 rounded-xl font-bold shadow-lg shadow-accent-green transition-all text-xs"
               >
                 <WhatsAppIcon className="w-4 h-4" />
                 <span>تواصل عبر واتساب</span>
@@ -550,7 +550,7 @@ export default function Success() {
               onClick={() => setLocation('/')}
               type="button"
               variant="outline"
-              className="w-full border-slate-700 dark:border-[#48484D] text-slate-200 dark:text-[#E8E8EB] hover:bg-slate-800 dark:hover:bg-[#2C2C2E] py-3 rounded-xl flex items-center justify-center gap-2 text-xs"
+              className="w-full border-border-default text-ink-primary hover:bg-bg-muted dark:hover:bg-bg-muted py-3 rounded-xl flex items-center justify-center gap-2 text-xs"
             >
               <Home className="w-4 h-4" />
               <span>العودة إلى الصفحة الرئيسية</span>
@@ -562,33 +562,33 @@ export default function Success() {
       {/* نافذة التأكيد المرئية المنبثقة فور نجاح التحميل */}
       {showDownloadModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-slate-900 dark:bg-[#1C1C1E] border border-amber-500/40 p-8 rounded-3xl max-w-md w-full text-center space-y-6 shadow-2xl relative">
+          <div className="bg-bg-surface border border-accent-amber/40 p-8 rounded-3xl max-w-md w-full text-center space-y-6 shadow-2xl relative">
             <button
               onClick={() => setShowDownloadModal(false)}
               aria-label="Close"
-              className="absolute top-4 left-4 p-2 rounded-full bg-slate-800 dark:bg-[#2C2C2E] text-ink-secondary dark:text-[#B0B0B8] hover:text-white"
+              className="absolute top-4 left-4 p-2 rounded-full bg-bg-muted text-ink-secondary hover:text-ink-primary"
             >
               <X className="w-4 h-4" />
             </button>
 
-            <div className="w-20 h-20 bg-amber-500/20 border border-amber-500/40 rounded-full flex items-center justify-center mx-auto text-amber-400 animate-bounce">
+            <div className="w-20 h-20 bg-accent-amber-soft border border-accent-amber/40 rounded-full flex items-center justify-center mx-auto text-accent-amber animate-bounce">
               <FileCheck className="w-10 h-10" />
             </div>
 
             <div className="space-y-2">
-              <span className="bg-amber-500/15 text-amber-400 text-xs font-bold px-3 py-1 rounded-full border border-amber-500/30">
+              <span className="bg-accent-amber-soft text-accent-amber text-xs font-bold px-3 py-1 rounded-full border border-accent-amber/30">
                 عملية ناجحة 100%
               </span>
-              <h2 className="text-2xl font-extrabold text-white">تم تحميل عقد الإيجار بنجاح!</h2>
-              <p className="text-xs text-ink-secondary dark:text-[#B0B0B8] leading-relaxed">
-                تم حفظ وثيقة عقد الإيجار الرقمي المذيل بتوقيعك الإلكتروني والختم الرسمي للوكالة على جهازك بنجاح. رقم مرجع العقد: <span className="text-amber-400 font-bold">{bookingRef}</span>
+              <h2 className="text-2xl font-extrabold text-ink-primary">تم تحميل عقد الإيجار بنجاح!</h2>
+              <p className="text-xs text-ink-secondary leading-relaxed">
+                تم حفظ وثيقة عقد الإيجار الرقمي المذيل بتوقيعك الإلكتروني والختم الرسمي للوكالة على جهازك بنجاح. رقم مرجع العقد: <span className="text-accent-amber font-bold">{bookingRef}</span>
               </p>
             </div>
 
             <div className="space-y-3 pt-2">
               <Button
                 onClick={() => setShowDownloadModal(false)}
-                className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-3.5 rounded-xl text-xs"
+                className="w-full bg-ink-primary hover:bg-ink-primary/90 text-bg-surface font-bold py-3.5 rounded-xl text-xs"
               >
                 حسناً، متابعة التصفح
               </Button>
@@ -596,7 +596,7 @@ export default function Success() {
                 <Button
                   type="button"
                   onClick={handleWhatsappContact}
-                  className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl text-xs"
+                  className="w-full flex items-center justify-center gap-2 bg-accent-green-soft hover:bg-accent-green-soft text-ink-primary font-bold py-3.5 rounded-xl text-xs"
                 >
                   <WhatsAppIcon className="w-4 h-4" />
                   تواصل عبر واتساب

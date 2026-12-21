@@ -136,17 +136,17 @@ export default function PropertiesForRent({ citySlug }: { citySlug?: string } = 
   }, [properties, copy.listingsTitle]);
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-12" dir={isArabic ? "rtl" : "ltr"}>
+    <div className="min-h-screen bg-bg-muted px-4 py-12" dir={isArabic ? "rtl" : "ltr"}>
       <div className="mx-auto max-w-5xl space-y-8">
-        <section className="rounded-3xl bg-[#1C1C1E] p-8 text-white shadow-xl md:p-12">
-          <div className="mb-4 flex flex-wrap items-center gap-2 text-amber-300">
+        <section className="rounded-3xl bg-bg-surface p-8 text-ink-primary shadow-xl md:p-12">
+          <div className="mb-4 flex flex-wrap items-center gap-2 text-accent-amber">
             <Building2 className="h-5 w-5" aria-hidden="true" />
             <span>ALTUSplace Morocco</span>
           </div>
           {/* The colour is set on the heading itself, not inherited from the
               section. The unlayered `h1..h6 { color: var(--ink-primary) }` rule in
               index.css declares a colour on the element, and a declared colour
-              always beats an inherited one, so `text-white` on the section never
+              always beats an inherited one, so `text-ink-primary` on the section never
               reached this heading: it rendered rgb(26,26,26) on the card's
               rgb(28,28,30), about 1:1, in all three languages. /locations sets
               the same inline value for the same reason. */}
@@ -162,17 +162,17 @@ export default function PropertiesForRent({ citySlug }: { citySlug?: string } = 
                   : `Apartments and villas for rent in ${cityName}`
               : copy.h1}
           </h1>
-          <p className="mt-5 max-w-2xl text-base leading-8 text-slate-200">{copy.intro}</p>
+          <p className="mt-5 max-w-2xl text-base leading-8 text-ink-primary">{copy.intro}</p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <Link
               href="/search?type=property"
-              className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-3 font-bold text-slate-950 hover:bg-amber-400"
+              className="inline-flex items-center gap-2 rounded-xl bg-ink-primary px-5 py-3 font-bold text-bg-surface hover:bg-ink-primary/90"
             >
               {copy.cta}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
             {properties.length > 0 && (
-              <span className="rounded-xl bg-white/10 px-4 py-3 text-sm font-bold text-amber-200">
+              <span className="rounded-xl bg-bg-surface/10 px-4 py-3 text-sm font-bold text-accent-amber">
                 {properties.length} {isArabic ? "عقار متاح" : language === "fr" ? "biens disponibles" : "available properties"}
               </span>
             )}
@@ -227,11 +227,11 @@ export default function PropertiesForRent({ citySlug }: { citySlug?: string } = 
           </h2>
 
           {isLoading ? (
-            <p className="mt-4 rounded-2xl bg-white p-10 text-center text-sm text-muted-foreground">
+            <p className="mt-4 rounded-2xl bg-bg-surface p-10 text-center text-sm text-muted-foreground">
               {isArabic ? "جاري تحميل العقارات..." : language === "fr" ? "Chargement des biens…" : "Loading properties…"}
             </p>
           ) : isError ? (
-            <p className="mt-4 rounded-2xl bg-white p-10 text-center text-sm text-rose-600">
+            <p className="mt-4 rounded-2xl bg-bg-surface p-10 text-center text-sm text-accent-red">
               {isArabic ? "تعذر تحميل العقارات." : language === "fr" ? "Impossible de charger les biens." : "Could not load properties."}
             </p>
           ) : properties.length > 0 ? (
@@ -287,12 +287,12 @@ export default function PropertiesForRent({ citySlug }: { citySlug?: string } = 
             </>
           ) : (
             <div className="mt-4 rounded-2xl border border-dashed border-border-default bg-bg-surface p-10 text-center">
-              <Building2 className="mx-auto mb-3 h-8 w-8 text-slate-300" aria-hidden="true" />
+              <Building2 className="mx-auto mb-3 h-8 w-8 text-ink-secondary" aria-hidden="true" />
               <p className="font-bold text-ink-primary">{copy.emptyTitle}</p>
               <p className="mx-auto mt-2 max-w-md text-sm text-ink-secondary">{copy.emptyBody}</p>
               <Link
                 href="/search"
-                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#1C1C1E] px-5 py-3 text-sm font-bold text-white hover:opacity-90"
+                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-bg-surface px-5 py-3 text-sm font-bold text-ink-primary hover:opacity-90"
               >
                 {copy.browseAll}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />

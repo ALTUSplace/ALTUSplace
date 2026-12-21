@@ -84,46 +84,46 @@ export function TwoFactorAuthModal({ isOpen, onClose, onSuccess }: TwoFactorAuth
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" dir="rtl">
-      <div className="bg-slate-950 dark:bg-[#111113] border border-slate-800 dark:border-[#2C2C2E] rounded-3xl p-8 max-w-md w-full space-y-6 shadow-2xl text-slate-100 dark:text-[#F1F1F3]">
+      <div className="bg-bg-surface border border-border-default rounded-3xl p-8 max-w-md w-full space-y-6 shadow-2xl text-ink-primary">
         
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 dark:border-[#2C2C2E] pb-4">
+        <div className="flex items-center justify-between border-b border-border-default pb-4">
           <div className="flex items-center gap-2">
-            <div className="bg-amber-500/20 p-2 rounded-xl border border-amber-500/30 text-amber-400">
+            <div className="bg-accent-amber-soft p-2 rounded-xl border border-accent-amber/30 text-accent-amber">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-white">المصادقة الثنائية الأمنية (2FA)</h3>
-              <p className="text-[10px] text-ink-secondary dark:text-[#B0B0B8]">حماية متقدمة ورموز استرداد للطوارئ</p>
+              <h3 className="text-base font-extrabold text-ink-primary">المصادقة الثنائية الأمنية (2FA)</h3>
+              <p className="text-[10px] text-ink-secondary">حماية متقدمة ورموز استرداد للطوارئ</p>
             </div>
           </div>
-          <button onClick={onClose} aria-label="Close" className="text-ink-secondary dark:text-[#B0B0B8] hover:text-white text-sm font-bold">✕</button>
+          <button onClick={onClose} aria-label="Close" className="text-ink-secondary hover:text-ink-primary text-sm font-bold">✕</button>
         </div>
 
         {step === 'success' ? (
           <div className="py-10 text-center space-y-3">
-            <div className="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto border border-emerald-500/30 animate-bounce">
+            <div className="w-16 h-16 bg-accent-green-soft text-accent-green rounded-full flex items-center justify-center mx-auto border border-accent-green animate-bounce">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h4 className="text-lg font-bold text-white">تم تأمين الحساب وحفظ الرموز!</h4>
-            <p className="text-xs text-ink-secondary dark:text-[#B0B0B8]">أصبح حسابك الإداري محمياً بأعلى معايير الأمان.</p>
+            <h4 className="text-lg font-bold text-ink-primary">تم تأمين الحساب وحفظ الرموز!</h4>
+            <p className="text-xs text-ink-secondary">أصبح حسابك الإداري محمياً بأعلى معايير الأمان.</p>
           </div>
         ) : step === 'recovery' ? (
           <div className="space-y-4">
-            <div className="bg-amber-500/10 border border-amber-500/30 p-4 rounded-2xl flex items-start gap-3">
-              <Key className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
-              <div className="text-xs space-y-1 text-slate-300 dark:text-[#D6D6DB]">
-                <p className="font-bold text-white">احتفظ برمز الاسترداد (Recovery Codes):</p>
-                <p className="text-[11px] text-ink-secondary dark:text-[#B0B0B8]">يمكنك استخدام هذه الرموز لمرة واحدة في حال فقدان الوصول لهاتفك.</p>
+            <div className="bg-accent-amber-soft border border-accent-amber/30 p-4 rounded-2xl flex items-start gap-3">
+              <Key className="w-5 h-5 text-accent-amber shrink-0 mt-0.5" />
+              <div className="text-xs space-y-1 text-ink-secondary">
+                <p className="font-bold text-ink-primary">احتفظ برمز الاسترداد (Recovery Codes):</p>
+                <p className="text-[11px] text-ink-secondary">يمكنك استخدام هذه الرموز لمرة واحدة في حال فقدان الوصول لهاتفك.</p>
               </div>
             </div>
 
-            <div className="bg-slate-900 dark:bg-[#1C1C1E] border border-slate-800 dark:border-[#2C2C2E] rounded-2xl p-4 space-y-2">
-              <div className="grid grid-cols-1 gap-2 font-mono text-center text-xs text-amber-400">
+            <div className="bg-bg-surface border border-border-default rounded-2xl p-4 space-y-2">
+              <div className="grid grid-cols-1 gap-2 font-mono text-center text-xs text-accent-amber">
                 {recoveryCodes.map((rc, idx) => (
-                  <div key={idx} className="bg-slate-950 dark:bg-[#111113] py-2 px-3 rounded-xl border border-slate-800 dark:border-[#2C2C2E] tracking-wider flex items-center justify-between">
-                    <span className="text-slate-500 text-[10px]">#{idx + 1}</span>
-                    <span className="text-amber-400 font-bold">{rc}</span>
+                  <div key={idx} className="bg-bg-surface py-2 px-3 rounded-xl border border-border-default tracking-wider flex items-center justify-between">
+                    <span className="text-ink-secondary text-[10px]">#{idx + 1}</span>
+                    <span className="text-accent-amber font-bold">{rc}</span>
                     <span className="w-4" />
                   </div>
                 ))}
@@ -136,18 +136,18 @@ export function TwoFactorAuthModal({ isOpen, onClose, onSuccess }: TwoFactorAuth
                 onClick={handleCopyCodes}
                 className={`flex-1 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition-all ${
                   copied
-                    ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20'
-                    : 'bg-slate-800 dark:bg-[#2C2C2E] hover:bg-slate-700 dark:hover:bg-[#48484D] text-slate-200 dark:text-[#E8E8EB]'
+                    ? 'bg-accent-green-soft text-ink-primary shadow-lg shadow-accent-green'
+                    : 'bg-bg-muted hover:bg-bg-elevated dark:hover:bg-bg-elevated text-ink-primary'
                 }`}
               >
                 {copied ? (
                   <>
-                    <Check className="w-4 h-4 text-slate-950" />
+                    <Check className="w-4 h-4 text-ink-primary" />
                     <span>تم النسخ بنجاح! ✓</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5 text-amber-400" />
+                    <Copy className="w-3.5 h-3.5 text-accent-amber" />
                     <span>نسخ الرموز</span>
                   </>
                 )}
@@ -155,18 +155,18 @@ export function TwoFactorAuthModal({ isOpen, onClose, onSuccess }: TwoFactorAuth
               <Button
                 type="button"
                 onClick={handleDownloadCodes}
-                className="flex-1 bg-slate-800 dark:bg-[#2C2C2E] hover:bg-slate-700 dark:hover:bg-[#48484D] text-slate-200 dark:text-[#E8E8EB] font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2"
+                className="flex-1 bg-bg-muted hover:bg-bg-elevated dark:hover:bg-bg-elevated text-ink-primary font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2"
               >
-                <Download className="w-3.5 h-3.5 text-amber-400" />
+                <Download className="w-3.5 h-3.5 text-accent-amber" />
                 <span>تحميل كملف</span>
               </Button>
             </div>
 
-            <div className="pt-4 border-t border-slate-800 dark:border-[#2C2C2E] flex justify-end">
+            <div className="pt-4 border-t border-border-default flex justify-end">
               <Button
                 type="button"
                 onClick={handleFinish}
-                className="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-bold py-3 rounded-xl text-xs shadow-lg shadow-amber-500/20"
+                className="w-full bg-gradient-to-r from-accent-amber to-accent-amber hover:from-accent-amber hover:bg-accent-warm text-bg-page font-bold py-3 rounded-xl text-xs shadow-lg shadow-accent-amber/20"
               >
                 لقد قمت بحفظ الرموز - متابعة
               </Button>
@@ -174,48 +174,48 @@ export function TwoFactorAuthModal({ isOpen, onClose, onSuccess }: TwoFactorAuth
           </div>
         ) : (
           <form onSubmit={handleVerify} className="space-y-4">
-            <div className="bg-amber-500/10 border border-amber-500/30 p-4 rounded-2xl flex items-start gap-3">
-              <Smartphone className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
-              <div className="text-xs space-y-1 text-slate-300 dark:text-[#D6D6DB]">
-                <p className="font-bold text-white">تم إرسال رمز التحقق إلى هاتفك المرتبط:</p>
-                <p className="font-mono text-amber-400">{displayPhone} (Google Authenticator / SMS)</p>
+            <div className="bg-accent-amber-soft border border-accent-amber/30 p-4 rounded-2xl flex items-start gap-3">
+              <Smartphone className="w-5 h-5 text-accent-amber shrink-0 mt-0.5" />
+              <div className="text-xs space-y-1 text-ink-secondary">
+                <p className="font-bold text-ink-primary">تم إرسال رمز التحقق إلى هاتفك المرتبط:</p>
+                <p className="font-mono text-accent-amber">{displayPhone} (Google Authenticator / SMS)</p>
               </div>
             </div>
 
             <div className="space-y-1.5 text-end">
-              <label className="text-xs font-bold text-slate-300 dark:text-[#D6D6DB]">أدخل رمز التحقق (6 أرقام)</label>
+              <label className="text-xs font-bold text-ink-secondary">أدخل رمز التحقق (6 أرقام)</label>
               <input
                 type="text"
                 maxLength={6}
                 placeholder="123456"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                className="w-full bg-slate-900 dark:bg-[#1C1C1E] border border-slate-700 dark:border-[#48484D] rounded-xl px-4 py-3 text-center text-lg tracking-widest font-mono text-white focus:outline-none focus:border-amber-500"
+                className="w-full bg-bg-surface border border-border-default rounded-xl px-4 py-3 text-center text-lg tracking-widest font-mono text-ink-primary focus:outline-none focus:border-accent-amber"
                 required
               />
             </div>
 
-            <div className="flex items-center gap-2 text-[11px] on-dark-muted bg-slate-900/80 dark:bg-[#1C1C1E]/80 p-3 rounded-xl border border-slate-800 dark:border-[#2C2C2E]">
-              <Lock className="w-4 h-4 text-amber-400 shrink-0" />
+            <div className="flex items-center gap-2 text-[11px] on-dark-muted bg-bg-surface p-3 rounded-xl border border-border-default">
+              <Lock className="w-4 h-4 text-accent-amber shrink-0" />
               <span>هذه الخطوة إلزامية لضمان أمان العمليات المالية وتعديل الأسطول.</span>
             </div>
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-slate-800 dark:border-[#2C2C2E]">
+            <div className="flex justify-end gap-3 pt-4 border-t border-border-default">
               <Button
                 type="button"
                 onClick={onClose}
-                className="bg-slate-800 dark:bg-[#2C2C2E] hover:bg-slate-700 dark:hover:bg-[#48484D] text-slate-300 dark:text-[#D6D6DB] font-bold px-5 py-2.5 rounded-xl text-xs"
+                className="bg-bg-muted hover:bg-bg-elevated dark:hover:bg-bg-elevated text-ink-secondary font-bold px-5 py-2.5 rounded-xl text-xs"
               >
                 إلغاء
               </Button>
               <Button
                 type="submit"
                 disabled={loading}
-                className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-bold px-6 py-2.5 rounded-xl text-xs shadow-lg shadow-amber-500/20 flex items-center gap-2"
+                className="bg-gradient-to-r from-accent-amber to-accent-amber hover:from-accent-amber hover:bg-accent-warm text-bg-page font-bold px-6 py-2.5 rounded-xl text-xs shadow-lg shadow-accent-amber/20 flex items-center gap-2"
               >
                 {loading ? (
                   <>
-                    <div className="w-4 h-4 border-2 border-slate-950 dark:border-[#111113] border-t-transparent rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-border-strong border-t-transparent rounded-full animate-spin" />
                     <span>جاري التحقق...</span>
                   </>
                 ) : (

@@ -23,8 +23,8 @@ export default function MetricCards({ data }: { data: FinancialOverview }) {
       value: `${money(data.grossBookingValue)} MAD`,
       sub: `${data.confirmedBookings} حجز مؤكّد`,
       icon: Wallet,
-      accent: "text-cyan-400",
-      ring: "ring-cyan-400/30",
+      accent: "text-accent-clay",
+      ring: "ring-accent-clay",
     },
     {
       label: "صافي إيرادات المنصة",
@@ -32,8 +32,8 @@ export default function MetricCards({ data }: { data: FinancialOverview }) {
       value: `${money(data.netPlatformRevenue)} MAD`,
       sub: `عقارات ${money(data.propertyNet)} · سيارات ${money(data.carNet)}`,
       icon: CircleDollarSign,
-      accent: "text-emerald-400",
-      ring: "ring-emerald-400/30",
+      accent: "text-accent-green",
+      ring: "ring-accent-green",
     },
     {
       label: "رصيد الإسكرو النشط",
@@ -41,8 +41,8 @@ export default function MetricCards({ data }: { data: FinancialOverview }) {
       value: `${money(data.activeEscrowBalance)} MAD`,
       sub: `${data.activeEscrowEntries} عملية قيد الحجز`,
       icon: Landmark,
-      accent: "text-violet-400",
-      ring: "ring-violet-400/30",
+      accent: "text-accent-clay",
+      ring: "ring-accent-clay",
     },
     {
       label: "حجم الاستردادات",
@@ -50,24 +50,24 @@ export default function MetricCards({ data }: { data: FinancialOverview }) {
       value: `${money(data.totalRefundedVolume)} MAD`,
       sub: "طلبات موافق عليها / مدفوعة",
       icon: RotateCcw,
-      accent: "text-rose-400",
-      ring: "ring-rose-400/30",
+      accent: "text-accent-red",
+      ring: "ring-accent-red",
     },
   ] as const;
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {cards.map((card) => (
-        <div key={card.en} className="rounded-2xl border border-slate-800 dark:border-[#2C2C2E] bg-slate-900/70 dark:bg-[#1C1C1E]/70 p-5 shadow-lg shadow-black/20 ring-1 ring-inset ring-transparent transition hover:border-slate-700 dark:hover:border-[#48484D]">
+        <div key={card.en} className="rounded-2xl border border-border-default bg-bg-surface p-5 shadow-lg shadow-black/20 ring-1 ring-inset ring-transparent transition hover:border-border-strong">
           <div className="mb-4 flex items-center justify-between">
-            <span className={`grid h-10 w-10 place-items-center rounded-xl bg-slate-800/80 dark:bg-[#2C2C2E]/80 ring-1 ${card.ring}`}>
+            <span className={`grid h-10 w-10 place-items-center rounded-xl bg-bg-muted ring-1 ${card.ring}`}>
               <card.icon className={`h-5 w-5 ${card.accent}`} />
             </span>
-            <span className="rounded-full bg-slate-800/60 dark:bg-[#2C2C2E]/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ink-secondary dark:text-[#B0B0B8]">{card.en}</span>
+            <span className="rounded-full bg-bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ink-secondary">{card.en}</span>
           </div>
-          <p className="text-sm text-ink-secondary dark:text-[#B0B0B8]">{card.label}</p>
-          <p className="mt-1 text-2xl font-black tracking-tight text-slate-100 dark:text-[#F1F1F3]">{card.value}</p>
-          <p className="mt-2 text-[11px] text-slate-500">{card.sub}</p>
+          <p className="text-sm text-ink-secondary">{card.label}</p>
+          <p className="mt-1 text-2xl font-black tracking-tight text-ink-primary">{card.value}</p>
+          <p className="mt-2 text-[11px] text-ink-secondary">{card.sub}</p>
         </div>
       ))}
     </div>
