@@ -40,6 +40,10 @@ export type BlogPostCopy = {
   notesTitle?: string;
   notes?: readonly string[];
   askLabel?: string;
+  /** A caution the page prints under the body, e.g. "information, not legal advice". */
+  disclaimer?: string;
+  sourcesTitle?: string;
+  sources?: readonly { label: string; href: string }[];
   termsLabel?: string;
   ctaTitle: string;
   ctaBody: string;
@@ -53,7 +57,9 @@ export type BlogIndexCopy = {
   description: string;
   h1: string;
   intro: string;
-  cards: readonly { kicker: string; title: string; body: string }[];
+  // `href` is the article the card links to, so the prerendered index can hand
+  // a crawler the same link the page shows.
+  cards: readonly { kicker: string; title: string; body: string; href: string }[];
   note: string;
 };
 
@@ -64,6 +70,7 @@ export const BLOG_POSTS: readonly BlogPost[] = [
   { slug: "conditions-location-voiture-maroc", path: "/blog/conditions-location-voiture-maroc", publishedAt: "2026-12-13" },
   { slug: "reserver-voiture-en-ligne-maroc", path: "/blog/reserver-voiture-en-ligne-maroc", publishedAt: "2026-12-15" },
   { slug: "preparer-agence-location-altusplace", path: "/blog/preparer-agence-location-altusplace", publishedAt: "2026-12-16" },
+  { slug: "permis-etranger-location-voiture-maroc", path: "/blog/permis-etranger-location-voiture-maroc", publishedAt: "2026-12-17" },
 ];
 
 const COPY = {
@@ -77,17 +84,26 @@ const COPY = {
         {
           "kicker": "دليل الكراء",
           "title": "شنو تقرا فشروط الكراء قبل ما تحجز سيارة",
-          "body": "الضمان، الفرانشيز، الكيلومترات، الوقود، السن وسياسة الإلغاء: شنو كيعني كل بند فالعرض، وشنو خاصك تسول عليه قبل ما تخلص."
+          "body": "الضمان، الفرانشيز، الكيلومترات، الوقود، السن وسياسة الإلغاء: شنو كيعني كل بند فالعرض، وشنو خاصك تسول عليه قبل ما تخلص.",
+          "href": "/blog/conditions-location-voiture-maroc"
         },
         {
           "kicker": "دليل الحجز",
           "title": "كيفاش كتحجز سيارة: الخطوات واحدة بواحدة",
-          "body": "من اختيار المدينة والتواريخ، حتى التأكيد والوثائق اللي كتعرضها للوكالة فعين المكان والضمان: شنو كيتوقع منك فكل خطوة."
+          "body": "من اختيار المدينة والتواريخ، حتى التأكيد والوثائق اللي كتعرضها للوكالة فعين المكان والضمان: شنو كيتوقع منك فكل خطوة.",
+          "href": "/blog/reserver-voiture-en-ligne-maroc"
         },
         {
           "kicker": "دليل الوكالات",
           "title": "شنو خاصك تحضر قبل ما تسجل وكالتك",
-          "body": "المعلومات ديال الوكالة، وشنو خاصك لكل سيارة (الثمن، الضمان، الكيلومترات، الوقود، السن، الإلغاء)، وشنو كتلقى فلوحة الوكالة."
+          "body": "المعلومات ديال الوكالة، وشنو خاصك لكل سيارة (الثمن، الضمان، الكيلومترات، الوقود، السن، الإلغاء)، وشنو كتلقى فلوحة الوكالة.",
+          "href": "/blog/preparer-agence-location-altusplace"
+        },
+        {
+          "kicker": "دليل السواقة",
+          "title": "الرخصة الأجنبية وكراء السيارة فالمغرب",
+          "body": "المادة 2 من مدونة السير: الرخصة الأجنبية السارية كتسمح بالسواقة حتى سنة، وشنو كتزيد الوكالة فوق القانون.",
+          "href": "/blog/permis-etranger-location-voiture-maroc"
         }
       ],
       "note": "هنا كنجمعو الأدلة ديالنا. الصفحة كتكبر كل مرة كنزيدو دليل جديد، وما كاينش شي زر كيدق عليه وما كيوقع والو."
@@ -101,17 +117,26 @@ const COPY = {
         {
           "kicker": "Guide de location",
           "title": "Ce qu’il faut lire dans les conditions avant de réserver une voiture",
-          "body": "Dépôt de garantie, franchise, kilométrage, carburant, âge minimum et politique d’annulation : ce que veut dire chaque ligne de l’offre, et ce qu’il faut demander avant de payer."
+          "body": "Dépôt de garantie, franchise, kilométrage, carburant, âge minimum et politique d’annulation : ce que veut dire chaque ligne de l’offre, et ce qu’il faut demander avant de payer.",
+          "href": "/blog/conditions-location-voiture-maroc"
         },
         {
           "kicker": "Guide de réservation",
           "title": "Réserver une voiture : les étapes, une par une",
-          "body": "Du choix de la ville et des dates à la confirmation, aux documents présentés à l’agence en personne et au dépôt de garantie : ce qui est attendu de vous à chaque étape."
+          "body": "Du choix de la ville et des dates à la confirmation, aux documents présentés à l’agence en personne et au dépôt de garantie : ce qui est attendu de vous à chaque étape.",
+          "href": "/blog/reserver-voiture-en-ligne-maroc"
         },
         {
           "kicker": "Guide des agences",
           "title": "Ce qu’il faut préparer avant d’inscrire votre agence",
-          "body": "Les informations de l’agence, ce qu’il faut pour chaque voiture (prix, garantie, kilométrage, carburant, âge, annulation), et ce que vous trouverez dans l’espace agence."
+          "body": "Les informations de l’agence, ce qu’il faut pour chaque voiture (prix, garantie, kilométrage, carburant, âge, annulation), et ce que vous trouverez dans l’espace agence.",
+          "href": "/blog/preparer-agence-location-altusplace"
+        },
+        {
+          "kicker": "Guide conduite",
+          "title": "Permis étranger et location de voiture au Maroc",
+          "body": "Article 2 du code de la route : un permis étranger en cours de validité permet de conduire un an au plus, et ce que l’agence ajoute.",
+          "href": "/blog/permis-etranger-location-voiture-maroc"
         }
       ],
       "note": "Nous rassemblons nos guides ici. La page grandit à chaque nouveau guide, et il n’y a aucun bouton qui ne fait rien."
@@ -125,17 +150,26 @@ const COPY = {
         {
           "kicker": "Rental guide",
           "title": "What to read in the rental terms before you book a car",
-          "body": "Deposit, excess, mileage, fuel, minimum age and cancellation policy: what each line of the offer means, and what to ask before you pay."
+          "body": "Deposit, excess, mileage, fuel, minimum age and cancellation policy: what each line of the offer means, and what to ask before you pay.",
+          "href": "/blog/conditions-location-voiture-maroc"
         },
         {
           "kicker": "Booking guide",
           "title": "Booking a car: the steps, one at a time",
-          "body": "From choosing the city and the dates to the confirmation, the documents you show the agency in person, and the deposit: what is expected of you at each step."
+          "body": "From choosing the city and the dates to the confirmation, the documents you show the agency in person, and the deposit: what is expected of you at each step.",
+          "href": "/blog/reserver-voiture-en-ligne-maroc"
         },
         {
           "kicker": "Agency guide",
           "title": "What to prepare before you register your agency",
-          "body": "The agency details, what you need for each car (price, deposit, mileage, fuel, age, cancellation), and what you will find in the agency dashboard."
+          "body": "The agency details, what you need for each car (price, deposit, mileage, fuel, age, cancellation), and what you will find in the agency dashboard.",
+          "href": "/blog/preparer-agence-location-altusplace"
+        },
+        {
+          "kicker": "Driving guide",
+          "title": "Foreign licence and renting a car in Morocco",
+          "body": "Article 2 of the road code: a valid foreign licence lets you drive for one year at most, and what the agency adds on top.",
+          "href": "/blog/permis-etranger-location-voiture-maroc"
         }
       ],
       "note": "We collect our guides here. The page grows with each new guide, and there is no button that does nothing."
@@ -638,6 +672,176 @@ const COPY = {
       "ctaTitle": "Ready to start?",
       "ctaBody": "Registration happens on the Become a partner page; you then add your cars from the agency dashboard.",
       "ctaLabel": "Register my agency",
+      "backLabel": "Back to the blog",
+      "publishedLabel": "Published"
+    }
+  },
+  "permis-etranger-location-voiture-maroc": {
+    "ar": {
+      "title": "الرخصة الأجنبية وكراء السيارة فالمغرب: شنو كيقول القانون",
+      "description": "المادة 2 من مدونة السير (القانون 52.05): الرخصة الوطنية الأجنبية السارية كتسمح بالسواقة فالمغرب حتى سنة، وشروطها للمغاربة القاطنين بالخارج وللسواق الأجانب، وشنو كتزيد الوكالة من عندها.",
+      "kicker": "دليل السواقة",
+      "heading": "الرخصة الأجنبية وكراء السيارة فالمغرب",
+      "intro": "سؤال كيتسولو السواح والمغاربة القاطنين بالخارج قبل ما يحجزو: واش الرخصة ديالي كافية؟ الجواب كاين فمدونة السير، وهاد الصفحة كتنقل ليك النص وشنو كتزيد الوكالة فوقو.",
+      "blocks": [
+        {
+          "heading": "شنو كتقول المادة 2 من مدونة السير",
+          "body": "القانون رقم 52.05 (مدونة السير على الطرق) كيعطي استثناء من القاعدة العامة: الرخصة الأجنبية السارية كتسمح بالسواقة فالمغرب، ولكن بمدة محددة:",
+          "items": [
+            "المغاربة القاطنين بالخارج: حتى سنة واحدة كحد أقصى ابتداء من إقامتهم بالمغرب، برخصة مسلمة بالخارج وسارية الصلاحية.",
+            "السواق من جنسية أجنبية: برخصة مسلمة بالخارج وسارية الصلاحية، ولكن فقط حتى سنة من تاريخ إقامتهم المؤقتة بالمغرب كما هي محددة فالنصوص ديال الدخول والإقامة."
+          ]
+        },
+        {
+          "heading": "من بعد هاد المدة",
+          "body": "المادة 3 كتبين بلي السواق اللي عندهم رخصة مسلمة بالخارج، من بعد ما تنتهي المدة اللي فالمادة 2، خاصهم يتقدمو لامتحانات الحصول على رخصة السياقة المغربية. يعني المدة ماشي غير شكل: هي حد كيتحسب من الإقامة."
+        },
+        {
+          "heading": "الرخصة الدولية ديال السواقة",
+          "body": "المادة 4 كتشير للرخصة الدولية اللي كتتسلم وفق الاتفاقية الدولية للسير على الطرق. هي وثيقة أخرى، ماشي بديل للرخصة الوطنية. إلا كانت الوكالة كتطلبها ولا كتطلب ترجمة، هادشي كيبان فالشروط ديالها — سول قبل ما تحجز."
+        },
+        {
+          "heading": "شنو كتزيد الوكالة فوق القانون",
+          "body": "القانون كيحط الحد العام، والوكالة كتحط شروطها: السن الأدنى للسواق، عدد سنوات الرخصة، والوثائق اللي كتطلب. هاد الشروط كتبان فصفحة كل سيارة قبل ما تحجز:",
+          "items": [
+            "السن الأدنى للسائق وأقدمية الرخصة بالسنين — مكتوبين فصفحة السيارة.",
+            "الوثائق اللي كتعرضها للوكالة فعين المكان قبل التسليم: رخصة السياقة وبطاقة التعريف الوطنية ولا جواز السفر.",
+            "إلا كانت الرخصة ديالك ماشي بالحروف اللاتينية، سول الوكالة واش كتطلب ترجمة ولا رخصة دولية."
+          ]
+        },
+        {
+          "heading": "قبل ما تحجز: أربع نقط",
+          "body": "باش ما تتفاجأش فالتسليم، تأكد من هادشي قبل ما تصيفط الطلب: الرخصة سارية الصلاحية، والصنف ديالها كيغطي السيارة، والسن ديالك كيدخل فالشرط، والمدة ديال الإقامة ديالك مازال ما فاتتش السنة إلا كنت كتسوق برخصة أجنبية."
+        }
+      ],
+      "disclaimer": "هادشي معلومات عامة على النص القانوني، ماشي استشارة قانونية. النص الرسمي هو المرجع، وإلا كانت الحالة ديالك خاصة (إقامة، تحويل رخصة، صنف خاص) سول السلطة المختصة.",
+      "sourcesTitle": "المصادر",
+      "sources": [
+        {
+          "label": "مادة 2 من القانون 52.05 (نص محين، 11 غشت 2016)",
+          "href": "https://madda.ma/ar/loi-52-05/2"
+        },
+        {
+          "label": "مدونة السير على الطرق — النسخة الرسمية (PDF)",
+          "href": "https://adala.justice.gov.ma/api/uploads/2024/02/07/%D9%85%D8%AF%D9%88%D9%86%D8%A9%20%D8%A7%D9%84%D8%B3%D9%8A%D8%B1%20%D8%B9%D9%84%D9%89%20%D8%A7%D9%84%D8%B7%D8%B1%D9%82_compressed%20%281%29-1707298759783.pdf"
+        }
+      ],
+      "ctaTitle": "شوف السيارات المتاحة",
+      "ctaBody": "كل صفحة سيارة كتبين السن الأدنى وأقدمية الرخصة، والوثائق كتعرضها للوكالة فحين الاستلام.",
+      "ctaLabel": "شوف السيارات",
+      "termsLabel": "دليل شروط الكراء",
+      "backLabel": "رجع للمدونة",
+      "publishedLabel": "نشر فـ"
+    },
+    "fr": {
+      "title": "Permis étranger et location de voiture au Maroc : ce que dit la loi",
+      "description": "Article 2 du code de la route (loi 52.05) : un permis national étranger en cours de validité permet de conduire au Maroc pendant un an au plus, pour les Marocains résidant à l'étranger comme pour les conducteurs étrangers, et ce que l'agence ajoute.",
+      "kicker": "Guide conduite",
+      "heading": "Permis étranger et location de voiture au Maroc",
+      "intro": "C'est la question que posent les visiteurs et les Marocains résidant à l'étranger avant de réserver : mon permis suffit-il ? La réponse est dans le code de la route ; cette page cite le texte et dit ce que l'agence ajoute par-dessus.",
+      "blocks": [
+        {
+          "heading": "Ce que dit l'article 2 du code de la route",
+          "body": "La loi 52.05 (code de la route) prévoit une exception à la règle générale : un permis étranger en cours de validité permet de conduire au Maroc, mais pour une durée limitée :",
+          "items": [
+            "Marocains résidant à l'étranger : un an au maximum à compter de leur résidence au Maroc, avec un permis délivré à l'étranger et en cours de validité.",
+            "Conducteurs de nationalité étrangère : avec un permis délivré à l'étranger et en cours de validité, mais seulement pendant un an à compter de leur résidence temporaire au Maroc, telle que définie par les textes sur l'entrée et le séjour des étrangers."
+          ]
+        },
+        {
+          "heading": "Après ce délai",
+          "body": "L'article 3 prévoit que les conducteurs titulaires d'un permis délivré à l'étranger doivent, une fois la durée de l'article 2 écoulée, se présenter aux examens du permis marocain. La durée n'est donc pas une formalité : elle se compte à partir de la résidence."
+        },
+        {
+          "heading": "Le permis international",
+          "body": "L'article 4 vise le permis international délivré conformément à la convention internationale sur la circulation routière. C'est un document distinct, pas un remplacement du permis national. Si l'agence l'exige, ou exige une traduction, cela figure dans ses conditions : demandez avant de réserver."
+        },
+        {
+          "heading": "Ce que l'agence ajoute",
+          "body": "La loi fixe le cadre général ; l'agence fixe ses conditions : âge minimum du conducteur, ancienneté du permis, documents demandés. Ces conditions figurent sur la page de chaque voiture avant la réservation :",
+          "items": [
+            "L'âge minimum et l'ancienneté du permis sont indiqués sur la page du véhicule.",
+            "Les documents se présentent à l'agence en personne avant la remise : permis de conduire et carte d'identité ou passeport.",
+            "Si votre permis n'est pas en caractères latins, demandez à l'agence si elle exige une traduction ou un permis international."
+          ]
+        },
+        {
+          "heading": "Avant de réserver : quatre points",
+          "body": "Pour éviter la mauvaise surprise à la remise : vérifiez que le permis est en cours de validité, que sa catégorie couvre le véhicule, que votre âge respecte la condition, et que votre séjour n'a pas dépassé l'année si vous conduisez avec un permis étranger."
+        }
+      ],
+      "disclaimer": "Ceci est une information générale sur le texte de loi, pas un conseil juridique. Le texte officiel fait foi ; pour une situation particulière (séjour, échange de permis, catégorie spécifique), adressez-vous à l'autorité compétente.",
+      "sourcesTitle": "Sources",
+      "sources": [
+        {
+          "label": "Article 2 de la loi 52.05 (texte consolidé, 11 août 2016)",
+          "href": "https://madda.ma/ar/loi-52-05/2"
+        },
+        {
+          "label": "Code de la route — version officielle (PDF)",
+          "href": "https://adala.justice.gov.ma/api/uploads/2024/02/07/%D9%85%D8%AF%D9%88%D9%86%D8%A9%20%D8%A7%D9%84%D8%B3%D9%8A%D8%B1%20%D8%B9%D9%84%D9%89%20%D8%A7%D9%84%D8%B7%D8%B1%D9%82_compressed%20%281%29-1707298759783.pdf"
+        }
+      ],
+      "ctaTitle": "Voir les voitures disponibles",
+      "ctaBody": "Chaque page de voiture indique l'âge minimum et l'ancienneté du permis ; les documents se présentent à l'agence à la remise.",
+      "ctaLabel": "Voir les voitures",
+      "termsLabel": "Guide des conditions",
+      "backLabel": "Retour au blog",
+      "publishedLabel": "Publié le"
+    },
+    "en": {
+      "title": "Driving on a foreign licence and renting a car in Morocco",
+      "description": "Article 2 of the Moroccan road code (law 52.05): a valid foreign national licence allows driving in Morocco for up to one year, for Moroccans living abroad and for foreign drivers, plus what the agency adds on top.",
+      "kicker": "Driving guide",
+      "heading": "Foreign licence and renting a car in Morocco",
+      "intro": "It is the question visitors and Moroccans living abroad ask before booking: is my licence enough? The answer is in the road code; this page quotes the text and says what the agency adds on top of it.",
+      "blocks": [
+        {
+          "heading": "What article 2 of the road code says",
+          "body": "Law 52.05 (road code) makes an exception to the general rule: a valid foreign licence allows you to drive in Morocco, but for a limited period:",
+          "items": [
+            "Moroccans living abroad: up to one year from their residence in Morocco, with a licence issued abroad and valid.",
+            "Drivers of foreign nationality: with a licence issued abroad and valid, but only for one year from their temporary residence in Morocco as defined by the rules on entry and stay of foreigners."
+          ]
+        },
+        {
+          "heading": "After that period",
+          "body": "Article 3 provides that drivers holding a licence issued abroad must, once the period in article 2 has run, sit the Moroccan licence exams. The period is not a formality: it runs from residence."
+        },
+        {
+          "heading": "The international permit",
+          "body": "Article 4 refers to the international driving permit issued under the international convention on road traffic. It is a separate document, not a replacement for the national licence. If the agency requires it, or requires a translation, that is in its conditions: ask before booking."
+        },
+        {
+          "heading": "What the agency adds",
+          "body": "The law sets the general frame; the agency sets its conditions: minimum driver age, how long the licence must have been held, and which documents it wants. Those are on each car page before you book:",
+          "items": [
+            "Minimum age and licence years are stated on the vehicle's page.",
+            "The documents are shown to the agency in person before handover: driving licence, and ID card or passport.",
+            "If your licence is not in Latin characters, ask the agency whether it needs a translation or an international permit."
+          ]
+        },
+        {
+          "heading": "Before you book: four checks",
+          "body": "To avoid a surprise at handover: the licence is valid, its category covers the car, your age meets the condition, and your stay has not passed the one-year mark if you are driving on a foreign licence."
+        }
+      ],
+      "disclaimer": "This is general information about the legal text, not legal advice. The official text governs; for a particular situation (residence, exchanging a licence, a specific category) ask the competent authority.",
+      "sourcesTitle": "Sources",
+      "sources": [
+        {
+          "label": "Article 2 of law 52.05 (consolidated text, 11 August 2016)",
+          "href": "https://madda.ma/ar/loi-52-05/2"
+        },
+        {
+          "label": "Road code — official version (PDF)",
+          "href": "https://adala.justice.gov.ma/api/uploads/2024/02/07/%D9%85%D8%AF%D9%88%D9%86%D8%A9%20%D8%A7%D9%84%D8%B3%D9%8A%D8%B1%20%D8%B9%D9%84%D9%89%20%D8%A7%D9%84%D8%B7%D8%B1%D9%82_compressed%20%281%29-1707298759783.pdf"
+        }
+      ],
+      "ctaTitle": "See the available cars",
+      "ctaBody": "Every car page states the minimum age and the licence years; the documents are shown to the agency at handover.",
+      "ctaLabel": "See the cars",
+      "termsLabel": "Terms guide",
       "backLabel": "Back to the blog",
       "publishedLabel": "Published"
     }
