@@ -18,6 +18,7 @@ import { resolve } from "node:path";
  * bg-accent-green(-soft) / bg-accent-red(-soft), border-border-subtle|default|strong.
  */
 const FILES = [
+  "client/src/pages/AgencyDashboard.tsx",
   "client/src/pages/Success.tsx",
   "client/src/components/PaymentCheckoutModal.tsx",
   "client/src/pages/PartnerDashboard.tsx",
