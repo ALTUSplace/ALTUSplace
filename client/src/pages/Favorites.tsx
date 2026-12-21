@@ -65,19 +65,19 @@ export default function Favorites() {
 
   if (authLoading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center bg-slate-50" dir={direction}>
-        <p className="text-slate-500">{t('loadingPage')}</p>
+      <div className="flex min-h-[50vh] items-center justify-center bg-bg-muted" dir={direction}>
+        <p className="text-ink-secondary">{t('loadingPage')}</p>
       </div>
     );
   }
 
   if (!isAuthenticated || !user) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 bg-slate-50 px-4" dir={direction}>
-        <Heart className="h-12 w-12 text-slate-300" />
-        <h1 className="text-xl font-black text-slate-900">{t('favoritesTitle')}</h1>
-        <p className="max-w-md text-center text-sm text-slate-500">{t('loginRequiredDesc')}</p>
-        <Button type="button" onClick={startLogin} className="bg-amber-500 font-bold text-slate-950 hover:bg-amber-400">
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 bg-bg-muted px-4" dir={direction}>
+        <Heart className="h-12 w-12 text-ink-secondary" />
+        <h1 className="text-xl font-black text-ink-primary">{t('favoritesTitle')}</h1>
+        <p className="max-w-md text-center text-sm text-ink-secondary">{t('loginRequiredDesc')}</p>
+        <Button type="button" onClick={startLogin} className="bg-ink-primary font-bold text-bg-surface hover:bg-ink-primary/90">
           {t('loginAction')}
         </Button>
       </div>
@@ -85,11 +85,11 @@ export default function Favorites() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 py-6 sm:py-10 px-4 sm:px-6" dir={direction}>
+    <div className="min-h-screen bg-bg-muted py-6 sm:py-10 px-4 sm:px-6" dir={direction}>
       <div className="mx-auto max-w-6xl space-y-6">
         <header className="space-y-1">
-          <h1 className="text-2xl font-black text-slate-900 sm:text-3xl">{t('favoritesTitle')}</h1>
-          <p className="text-sm text-slate-500">{t('favoritesSubtitle')}</p>
+          <h1 className="text-2xl font-black text-ink-primary sm:text-3xl">{t('favoritesTitle')}</h1>
+          <p className="text-sm text-ink-secondary">{t('favoritesSubtitle')}</p>
         </header>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -100,26 +100,26 @@ export default function Favorites() {
               onClick={() => setFilterType(type)}
               className={`rounded-full px-4 py-1.5 text-sm font-bold transition-colors ${
                 filterType === type
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100'
+                  ? 'bg-bg-surface text-ink-primary'
+                  : 'bg-bg-surface text-ink-secondary ring-1 ring-border-subtle hover:bg-bg-muted'
               }`}
             >
               {t(type === 'all' ? 'favoritesTypeAll' : type === 'car' ? 'favoritesTypeCars' : 'favoritesTypeProperties')}
             </button>
           ))}
-          <span className="me-auto text-sm font-bold text-slate-500">{rows.length}</span>
+          <span className="me-auto text-sm font-bold text-ink-secondary">{rows.length}</span>
         </div>
 
         {isLoading && favorites === undefined && (
-          <p className="py-10 text-center text-sm text-slate-500">{t('loadingPage')}</p>
+          <p className="py-10 text-center text-sm text-ink-secondary">{t('loadingPage')}</p>
         )}
 
         {!isLoading && rows.length === 0 && (
-          <div className="flex flex-col items-center justify-center gap-4 rounded-3xl border border-dashed border-slate-200 bg-white py-16" dir={direction}>
-            <ListX className="h-12 w-12 text-slate-300" />
-            <h2 className="text-lg font-black text-slate-900">{t('favoritesEmptyTitle')}</h2>
-            <p className="max-w-md text-center text-sm text-slate-500">{t('favoritesEmptyDesc')}</p>
-            <Link href="/search" className="inline-flex items-center rounded-xl bg-amber-500 px-5 py-2.5 font-bold text-slate-950 hover:bg-amber-400">
+          <div className="flex flex-col items-center justify-center gap-4 rounded-3xl border border-dashed border-border-subtle bg-bg-surface py-16" dir={direction}>
+            <ListX className="h-12 w-12 text-ink-secondary" />
+            <h2 className="text-lg font-black text-ink-primary">{t('favoritesEmptyTitle')}</h2>
+            <p className="max-w-md text-center text-sm text-ink-secondary">{t('favoritesEmptyDesc')}</p>
+            <Link href="/search" className="inline-flex items-center rounded-xl bg-ink-primary px-5 py-2.5 font-bold text-bg-surface hover:bg-ink-primary/90">
               {t('favoritesBrowse')}
             </Link>
           </div>

@@ -112,7 +112,7 @@ export default function Profile() {
         <section className="bg-bg-surface text-ink-primary border border-border-subtle rounded-3xl p-6 md:p-8 shadow-sm">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="flex items-center gap-4">
-              <div className="w-20 h-20 rounded-2xl bg-accent-warm-soft text-accent-amber ring-1 ring-accent-warm/30 flex items-center justify-center font-black text-2xl">{initials}</div>
+              <div className="w-20 h-20 rounded-2xl bg-accent-warm-soft text-ink-primary ring-1 ring-accent-warm/30 flex items-center justify-center font-black text-2xl">{initials}</div>
               <div>
                 <h1 className="text-2xl font-black">{displayName}</h1>
                 <p className="text-sm text-ink-secondary flex items-center gap-2 mt-1"><Mail className="w-4 h-4 text-accent-amber" />{user.email || copy.emailMissing}</p>
@@ -148,7 +148,7 @@ export default function Profile() {
               </label>
               <label className="space-y-2 text-sm">
                 <span className="font-bold">{copy.emailLabel}</span>
-                <input value={user.email || ""} readOnly className="w-full rounded-xl border border-border bg-muted px-3 py-3 text-muted-foreground" />
+                <input value={user.email || ""} readOnly className="w-full rounded-xl border border-border bg-muted px-3 py-3 text-ink-secondary" />
               </label>
               <label className="space-y-2 text-sm">
                 <span className="font-bold">{copy.whatsappLabel}</span>
