@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { toListingItem } from "./listingMappers";
 
-const base = {
+const base: Parameters<typeof toListingItem>[0] = {
   id: 7,
   ownerId: 1928,
   title: "Dacia Duster",

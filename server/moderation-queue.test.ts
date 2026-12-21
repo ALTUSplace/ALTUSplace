@@ -10,6 +10,7 @@ import { getDb } from "./db";
 import { appRouter } from "./routers";
 import { listings, partnerApplications, refundRequests, kycSubmissions } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
+import { userFixture } from "./testSupport/userFixture";
 
 type Projection = Record<string, unknown>;
 type Kind = "listing" | "kyc" | "partner" | "refund";
@@ -231,7 +232,7 @@ function useDb(fake: ReturnType<typeof makeFakeDb>) {
 
 function context(role: "renter" | "owner" | "admin" | "SUPER_ADMIN"): TrpcContext {
   return {
-    user: {
+    user: userFixture({
       id: role === "admin" || role === "SUPER_ADMIN" ? ADMIN_ID : 42,
       openId: `moderation-queue-test-${role}`,
       email: null,
@@ -242,7 +243,8 @@ function context(role: "renter" | "owner" | "admin" | "SUPER_ADMIN"): TrpcContex
       createdAt: new Date(),
       updatedAt: new Date(),
       lastSignedIn: new Date(),
-    },
+
+    }),
     req: { protocol: "https", headers: {} } as TrpcContext["req"],
     res: {} as TrpcContext["res"],
   };
@@ -477,7 +479,7 @@ describe("admin.moderationQueue items", () => {
     );
 
     expect(rowReads(fake.reads).every((read) => read.orderText.toLowerCase().includes("asc"))).toBe(true);
-    expect(result.items.map((item) => item.title)).toEqual(["الأقدم", "الأوسط"]);
+    expect(result.items.map((item) => ("title" in item ? item.title : ""))).toEqual(["الأقدم", "الأوسط"]);
   });
 
   it("asks every per-kind query for a capped ascending read", async () => {

@@ -17,6 +17,7 @@ import { safeNotifyUser } from "./notificationService";
 import { appRouter } from "./routers";
 import { auditLogs, bookings, listings } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
+import { userFixture } from "./testSupport/userFixture";
 
 type RecordedWrite = { table: unknown; values: Record<string, unknown> };
 type Projection = Record<string, unknown>;
@@ -111,7 +112,7 @@ function auditProjection(projections: Projection[]) {
 
 function context(role: "owner" | "admin" | "SUPER_ADMIN"): TrpcContext {
   return {
-    user: {
+    user: userFixture({
       id: role === "owner" ? OWNER_ID : 9,
       openId: `${role}-audit-notes-test`,
       email: null,
@@ -122,7 +123,8 @@ function context(role: "owner" | "admin" | "SUPER_ADMIN"): TrpcContext {
       createdAt: new Date(),
       updatedAt: new Date(),
       lastSignedIn: new Date(),
-    },
+
+    }),
     req: { protocol: "https", headers: {} } as TrpcContext["req"],
     res: {} as TrpcContext["res"],
   };

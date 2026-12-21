@@ -13,6 +13,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
+import { userFixture } from "./testSupport/userFixture";
 import {
   PLATFORM_SETTINGS_PUBLIC_KEYS,
   PLATFORM_SETTINGS_SECRET_KEYS,
@@ -40,17 +41,14 @@ const RAW_ROW: Record<string, unknown> = {
 
 function adminContext(): TrpcContext {
   return {
-    user: {
+    user: userFixture({
       id: 1,
       openId: "admin-user",
       email: "admin@example.com",
       name: "admin",
       loginMethod: "test",
       role: "admin",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      lastSignedIn: new Date(),
-    },
+    }),
     req: { protocol: "https", headers: {} } as TrpcContext["req"],
     res: {} as TrpcContext["res"],
   };

@@ -24,6 +24,7 @@ import { createImageVerificationProof } from "./imageVerification";
 import { appRouter } from "./routers";
 import { listings } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
+import { userFixture } from "./testSupport/userFixture";
 
 type Predicate = { column: string; value: unknown };
 
@@ -99,7 +100,7 @@ function makeFakeDb(selectRows: SelectHandler) {
     select: () => {
       let table: unknown = null;
       let predicates: Predicate[] = [];
-      const chain: Record<string, unknown> = {};
+      const chain = {} as Record<string, unknown>;
       chain.from = (t: unknown) => {
         table = t;
         return chain;
@@ -129,7 +130,7 @@ const IMAGE_URL = "https://example.com/duster.jpg";
 
 function context(role: "owner" | "admin" | "SUPER_ADMIN"): TrpcContext {
   return {
-    user: {
+    user: userFixture({
       id: OWNER_ID,
       openId: `${role}-moderation-flow-test`,
       // null keeps listings.create off the email branch, so no test can reach
@@ -142,7 +143,8 @@ function context(role: "owner" | "admin" | "SUPER_ADMIN"): TrpcContext {
       createdAt: new Date(),
       updatedAt: new Date(),
       lastSignedIn: new Date(),
-    },
+
+    }),
     req: { protocol: "https", headers: {} } as TrpcContext["req"],
     res: {} as TrpcContext["res"],
   };

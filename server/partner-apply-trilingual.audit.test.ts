@@ -36,7 +36,7 @@ describe("agency application form is trilingual", () => {
     }
     for (const language of ["fr", "en"] as const) {
       for (const [key, value] of Object.entries(PARTNER_APPLY_COPY[language])) {
-        const text = typeof value === "function" ? String(value(1, 1)) : String(value);
+        const text = typeof value === "function" ? String((value as (a: number, b: number) => string)(1, 1)) : String(value);
         expect(ARABIC.test(text), `${language}.${key} still has Arabic`).toBe(false);
         expect(text.trim().length, `${language}.${key} is empty`).toBeGreaterThan(0);
       }

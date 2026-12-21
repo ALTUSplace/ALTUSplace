@@ -202,7 +202,9 @@ describe("queueItemTitle", () => {
       { kind: "partner" },
       { kind: "refund" },
       { kind: "" },
-      {},
+      // A row with no `kind` at all: the type says one is always there, the
+      // wire does not guarantee it, and the title must still not be empty.
+      {} as QueueItemLike,
     ];
     hostile.forEach((item) => {
       expect(queueItemTitle(item).trim().length).toBeGreaterThan(0);

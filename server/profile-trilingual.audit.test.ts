@@ -34,7 +34,7 @@ describe("/profile is trilingual", () => {
       for (const key of keys) {
         const value = PROFILE_COPY[language][key];
         if (typeof value === "function") {
-          expect(String(value(1)).length, `${language}.${key}`).toBeGreaterThan(0);
+          expect(String((value as (n: number) => string)(1)).length, `${language}.${key}`).toBeGreaterThan(0);
         } else if (key === "status") {
           for (const status of Object.keys(PROFILE_COPY.ar.status)) {
             expect((value as Record<string, string>)[status], `${language}.status.${status}`).toBeTruthy();

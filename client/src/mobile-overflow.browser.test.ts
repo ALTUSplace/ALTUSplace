@@ -21,7 +21,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  * chromium is unavailable.
  */
 
-const MIME = {
+const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".mjs": "text/javascript; charset=utf-8",
@@ -46,7 +46,7 @@ const indexPath = join(ROOT, "index.html");
 // instead of launching Chromium only to skip every test.
 const hasBuild = existsSync(indexPath);
 
-async function resolveFile(urlPath) {
+async function resolveFile(urlPath: string) {
   const clean = new URL(urlPath, "http://localhost").pathname.replace(/^\//, "") || "/";
   const candidate = resolve(join(ROOT, normalize(clean)));
   if (!candidate.startsWith(ROOT)) return null;
@@ -74,10 +74,17 @@ async function resolveFile(urlPath) {
 
 // Playwright availability is resolved at module load so `it.skipIf` can see it
 // during collection (beforeAll runs too late for that).
-const { chromium = undefined } = await import("playwright").catch(() => ({}));
-let browser;
-let server;
-let port;
+// Typed from the module itself rather than destructured: the catch branch is an
+// empty object, and a destructure of a union loses `chromium` entirely.
+type PlaywrightModule = typeof import("playwright");
+const playwright: Partial<PlaywrightModule> = await import("playwright").catch(
+  (): Partial<PlaywrightModule> => ({}),
+);
+const chromium = playwright.chromium;
+type Browser = Awaited<ReturnType<NonNullable<typeof chromium>["launch"]>>;
+let browser: Browser | undefined;
+let server: ReturnType<typeof createServer> | undefined;
+let port: number | undefined;
 
 beforeAll(async () => {
   if (!chromium || !hasBuild) return;
@@ -101,22 +108,23 @@ beforeAll(async () => {
       res.end("read error");
     }
   });
-  await new Promise((resolveListen) => server.listen(0, resolveListen));
-  port = server.address().port;
-  browser = await chromium.launch();
+  await new Promise<void>((resolveListen) => server!.listen(0, () => resolveListen()));
+  const address = server!.address();
+  port = typeof address === "object" && address ? address.port : 0;
+  browser = await chromium!.launch();
   // Chromium launch + first paint can exceed Vitest's 10s default on Windows.
 }, 60_000);
 
 afterAll(async () => {
   await browser?.close();
-  await new Promise((resolveClose) => server?.close(resolveClose));
+  await new Promise<void>((resolveClose) => server?.close(() => resolveClose()));
 }, 60_000);
 
 describe("mobile horizontal overflow at 375px (H2)", () => {
   it.skipIf(!hasBuild || !chromium)(
     "documents have no horizontal page overflow while the pill rail stays scrollable",
     async () => {
-      const ctx = await browser.newContext({
+      const ctx = await browser!.newContext({
         viewport: { width: 375, height: 720 },
         deviceScaleFactor: 1,
       });
@@ -155,9 +163,9 @@ describe("mobile horizontal overflow at 375px (H2)", () => {
           ).toBeLessThanOrEqual(1);
 
           // Containment must not have disabled the rail's horizontal scrolling.
-          expect(m.railScroll).toBeGreaterThan(0);
-          expect(m.railClient).toBeGreaterThan(0);
-          expect(m.railScroll).toBeGreaterThanOrEqual(m.railClient);
+          expect(m.railScroll ?? 0).toBeGreaterThan(0);
+          expect(m.railClient ?? 0).toBeGreaterThan(0);
+          expect(m.railScroll ?? 0).toBeGreaterThanOrEqual(m.railClient ?? 0);
           expect(m.railContain).toContain("paint");
         }
       } finally {

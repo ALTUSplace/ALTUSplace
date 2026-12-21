@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
+import { userFixture } from "./testSupport/userFixture";
+import { contextFixture } from "./testSupport/contextFixture";
 
 describe("agency dashboard authorization", () => {
   it("keeps analytics and listing controls owner-only", async () => {
-    const ctx: TrpcContext = {
-      user: {
+    const ctx = contextFixture(userFixture({
         id: 44,
         openId: "renter-dashboard-test",
         email: "renter-dashboard@example.com",
@@ -15,10 +16,7 @@ describe("agency dashboard authorization", () => {
         createdAt: new Date(),
         updatedAt: new Date(),
         lastSignedIn: new Date(),
-      },
-      req: { protocol: "https", headers: {} } as TrpcContext["req"],
-      res: {} as TrpcContext["res"],
-    };
+    }));
 
     const caller = appRouter.createCaller(ctx);
     await expect(caller.agency.overview()).rejects.toMatchObject({ code: "FORBIDDEN" });

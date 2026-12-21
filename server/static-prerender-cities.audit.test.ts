@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 // this build script, not by the runtime renderer in server/_core/prerender.ts.
 // Two renderers exist on this site; a change to one proves nothing about the
 // other, so this test reads the one that writes dist/public.
-// @ts-expect-error - plain .mjs build script, no types
 import { PRERENDER_ROUTES, buildRouteShell } from "../scripts/prerender.mjs";
 
 const TEMPLATE = `<!doctype html><html lang="ar" dir="rtl"><head><title>old</title></head><body><div id="root"></div></body></html>`;

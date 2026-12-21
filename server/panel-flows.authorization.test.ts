@@ -1,22 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
+import { userFixture } from "./testSupport/userFixture";
 
 type Role = "admin" | "owner" | "renter";
 
 function ctx(role: Role): TrpcContext {
   return {
-    user: {
+    user: userFixture({
       id: role === "admin" ? 1 : role === "owner" ? 2 : 3,
       openId: `${role}-integration`,
       email: `${role}@integration.test`,
       name: role,
       loginMethod: "test",
       role,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      lastSignedIn: new Date(),
-    },
+    }),
     req: { protocol: "https", headers: {} } as TrpcContext["req"],
     res: {} as TrpcContext["res"],
   };
@@ -42,8 +40,12 @@ describe("Admin/Host panel flow authorization", () => {
   it("blocks a renter from owner-only workflows", async () => {
     const caller = appRouter.createCaller(ctx("renter"));
     await expect(caller.listings.setAvailability({ listingId: 1, blockedRanges: [] })).rejects.toMatchObject({ code: "FORBIDDEN" });
-    await expect(caller.payouts.request({ amount: 1, method: "BankTransfer" })).rejects.toMatchObject({ code: "FORBIDDEN" });
-    await expect(caller.listings.create({ title: "Unauthorized", category: "Office", city: "Casablanca", pricePerDay: 1 })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.payouts.request({ amount: 1, method: "bank_transfer" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    // The point is the authorization refusal, not input validation, so the
+    // payload is typed as the procedure's own input rather than completed.
+    await expect(
+      caller.listings.create({ title: "Unauthorized", category: "Office", city: "Casablanca", pricePerDay: 1 } as Parameters<typeof caller.listings.create>[0]),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 });
 
