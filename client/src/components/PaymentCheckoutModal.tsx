@@ -439,9 +439,12 @@ export function PaymentCheckoutModal({
               </div>
               <div>
                 <h3 className="text-lg font-extrabold text-ink-primary">الدفع الآمن</h3>
-                <p className="text-[11px] text-ink-secondary flex items-center gap-1">
-                  <Lock className="w-3 h-3" />
-                  مشفرة بمعيار PCI-DSS عبر بوابة دفع مغربية
+                {/* The lock is its own flex item with shrink-0 and the sentence is
+                    one span, so at 390 the glyph can never land in the middle of
+                    the sentence: the text wraps inside its own box instead. */}
+                <p className="text-[11px] text-ink-secondary flex items-start justify-center gap-1">
+                  <Lock className="w-3 h-3 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>مشفرة بمعيار PCI-DSS عبر بوابة دفع مغربية</span>
                 </p>
               </div>
             </div>
