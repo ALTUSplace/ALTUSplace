@@ -96,12 +96,12 @@ export default function Profile() {
   if (!isAuthenticated || !user) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 p-6 text-center" dir={direction}>
-        <div className="w-16 h-16 rounded-2xl bg-amber-500/15 flex items-center justify-center text-amber-600"><LockKeyhole className="w-8 h-8" /></div>
+        <div className="w-16 h-16 rounded-2xl bg-accent-warm-soft flex items-center justify-center text-accent-amber"><LockKeyhole className="w-8 h-8" /></div>
         <div className="space-y-1">
           <h1 className="text-xl font-black text-foreground">{copy.authTitle}</h1>
           <p className="text-sm text-muted-foreground">{copy.authBody}</p>
         </div>
-        <Button type="button" onClick={startLogin} className="bg-amber-500 text-slate-950 hover:bg-amber-400 font-bold">{copy.authCta}</Button>
+        <Button type="button" onClick={startLogin} className="font-bold">{copy.authCta}</Button>
       </div>
     );
   }
@@ -109,13 +109,13 @@ export default function Profile() {
   return (
     <div className="min-h-screen bg-background text-foreground py-8 px-4" dir={direction}>
       <div className="container max-w-5xl mx-auto space-y-6">
-        <section className="bg-slate-900 dark:bg-[#1C1C1E] text-white rounded-3xl p-6 md:p-8 shadow-xl">
+        <section className="bg-bg-surface text-ink-primary border border-border-subtle rounded-3xl p-6 md:p-8 shadow-sm">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="flex items-center gap-4">
-              <div className="w-20 h-20 rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center font-black text-2xl">{initials}</div>
+              <div className="w-20 h-20 rounded-2xl bg-accent-warm-soft text-accent-amber ring-1 ring-accent-warm/30 flex items-center justify-center font-black text-2xl">{initials}</div>
               <div>
                 <h1 className="text-2xl font-black">{displayName}</h1>
-                <p className="text-sm text-slate-300 dark:text-[#D6D6DB] flex items-center gap-2 mt-1"><Mail className="w-4 h-4 text-amber-400" />{user.email || copy.emailMissing}</p>
+                <p className="text-sm text-ink-secondary flex items-center gap-2 mt-1"><Mail className="w-4 h-4 text-accent-amber" />{user.email || copy.emailMissing}</p>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -124,11 +124,11 @@ export default function Profile() {
                 ["bookings", copy.tabBookings(bookingsQuery.data?.length ?? 0), Calendar],
                 ["invoices", copy.tabInvoices(invoicesQuery.data?.length ?? 0), Receipt],
               ] as const).map(([tab, label, Icon]) => (
-                <button key={tab} type="button" onClick={() => setActiveTab(tab)} className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 ${activeTab === tab ? "bg-amber-500 text-slate-950" : "bg-slate-800 dark:bg-[#2C2C2E] text-slate-300 dark:text-[#D6D6DB] hover:text-white"}`}>
+                <button key={tab} type="button" onClick={() => setActiveTab(tab)} className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 ${activeTab === tab ? "bg-ink-primary text-bg-surface" : "bg-bg-muted text-ink-secondary hover:text-ink-primary"}`}>
                   <Icon className="w-3.5 h-3.5" /> {label}
                 </button>
               ))}
-              <button type="button" onClick={handleLogout} className="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-slate-800 dark:bg-[#2C2C2E] text-slate-300 dark:text-[#D6D6DB] hover:text-white">
+              <button type="button" onClick={handleLogout} className="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-bg-muted text-ink-secondary hover:text-ink-primary">
                 <LogOut className="w-3.5 h-3.5" /> {copy.logout}
               </button>
             </div>
@@ -138,7 +138,7 @@ export default function Profile() {
         {activeTab === "info" && (
           <section className="bg-card border border-border rounded-3xl p-6 md:p-8 space-y-8">
             <div>
-              <h2 className="text-lg font-black flex items-center gap-2"><UserRound className="w-5 h-5 text-amber-500" /> {copy.accountTitle}</h2>
+              <h2 className="text-lg font-black flex items-center gap-2"><UserRound className="w-5 h-5 text-accent-amber" /> {copy.accountTitle}</h2>
               <p className="text-sm text-muted-foreground mt-2">{copy.accountHint}</p>
             </div>
             <form onSubmit={saveProfile} className="grid md:grid-cols-2 gap-5">
@@ -161,12 +161,12 @@ export default function Profile() {
                 <span className="text-xs text-muted-foreground">{copy.rcHint}</span>
               </label>
               <div className="md:col-span-2 flex justify-end">
-                <Button type="submit" disabled={profileMutation.isPending} className="bg-amber-500 text-slate-950 hover:bg-amber-400 font-bold"><Save className="w-4 h-4 ms-2" /> {profileMutation.isPending ? copy.saving : copy.save}</Button>
+                <Button type="submit" disabled={profileMutation.isPending} className="font-bold"><Save className="w-4 h-4 ms-2" /> {profileMutation.isPending ? copy.saving : copy.save}</Button>
               </div>
             </form>
             <div className="border-t border-border pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
-                <h3 className="font-bold flex items-center gap-2">{theme === "dark" ? <Moon className="w-4 h-4 text-amber-500" /> : <Sun className="w-4 h-4 text-amber-500" />} {copy.themeTitle}</h3>
+                <h3 className="font-bold flex items-center gap-2">{theme === "dark" ? <Moon className="w-4 h-4 text-accent-amber" /> : <Sun className="w-4 h-4 text-accent-amber" />} {copy.themeTitle}</h3>
                 <p className="text-sm text-muted-foreground mt-1">{copy.themeCurrent(theme === "dark")}</p>
               </div>
               <Button type="button" variant="outline" onClick={toggleTheme}>{copy.themeToggle}</Button>
@@ -176,12 +176,12 @@ export default function Profile() {
 
         {activeTab === "bookings" && (
           <section className="space-y-4">
-            <h2 className="text-lg font-black flex items-center gap-2"><Calendar className="w-5 h-5 text-amber-500" /> {copy.bookingsTitle}</h2>
+            <h2 className="text-lg font-black flex items-center gap-2"><Calendar className="w-5 h-5 text-accent-amber" /> {copy.bookingsTitle}</h2>
             {bookingsQuery.isError ? <EmptyState text={copy.bookingsLoadError} /> : bookingsQuery.data?.length ? bookingsQuery.data.map(booking => {
               const invoice = invoicesByBooking.get(booking.id);
               return <div key={booking.id} className="bg-card border border-border rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                  <div className="flex items-center gap-2 mb-2"><span className="text-xs font-bold text-amber-600">BK-{booking.id}</span><span className="text-xs rounded-full px-2 py-1 bg-muted">{copy.status[booking.status] || booking.status}</span></div>
+                  <div className="flex items-center gap-2 mb-2"><span className="text-xs font-bold text-accent-amber">BK-{booking.id}</span><span className="text-xs rounded-full px-2 py-1 bg-muted">{copy.status[booking.status] || booking.status}</span></div>
                   {/* The vehicle or property, not the number: a renter with two
                       bookings could not tell them apart when every card read
                       "Booking for listing 22". The reference is the small line
@@ -190,7 +190,7 @@ export default function Profile() {
                   <p className="text-sm text-muted-foreground">{date(booking.startDate)} — {date(booking.endDate)}</p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <strong className="text-amber-600">{money(booking.totalPrice, language)}</strong>
+                  <strong className="text-accent-amber">{money(booking.totalPrice, language)}</strong>
                   {invoice && <Button type="button" size="sm" variant="outline" onClick={() => downloadInvoice(invoice)}><Download className="w-4 h-4 ms-1" /> {copy.invoiceButton}</Button>}
                 </div>
               </div>;
@@ -200,14 +200,14 @@ export default function Profile() {
 
         {activeTab === "invoices" && (
           <section className="space-y-4">
-            <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-black flex items-center gap-2"><Receipt className="w-5 h-5 text-amber-500" /> {copy.invoicesTitle}</h2><span className="text-xs text-muted-foreground">{copy.invoicesHint}</span></div>
+            <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-black flex items-center gap-2"><Receipt className="w-5 h-5 text-accent-amber" /> {copy.invoicesTitle}</h2><span className="text-xs text-muted-foreground">{copy.invoicesHint}</span></div>
             {invoicesQuery.isError ? <EmptyState text={copy.invoicesLoadError} /> : invoicesQuery.data?.length ? invoicesQuery.data.map(invoice => <div key={invoice.id} className="bg-card border border-border rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <div className="flex items-center gap-2 mb-2"><span className="font-bold text-amber-600">{invoice.invoiceNumber}</span><span className={`text-xs rounded-full px-2 py-1 ${invoice.status === "Issued" ? "bg-emerald-500/10 text-emerald-700" : "bg-amber-500/10 text-amber-700"}`}>{copy.status[invoice.status] || invoice.status}</span></div>
+                <div className="flex items-center gap-2 mb-2"><span className="font-bold text-accent-amber">{invoice.invoiceNumber}</span><span className={`text-xs rounded-full px-2 py-1 ${invoice.status === "Issued" ? "bg-accent-green-soft text-accent-green" : "bg-accent-amber-soft text-accent-amber"}`}>{copy.status[invoice.status] || invoice.status}</span></div>
                 <p className="text-sm">{copy.invoiceBooking(invoice.bookingId)} · {invoice.listingTitle || copy.listingFallback}</p>
                 <p className="text-xs text-muted-foreground mt-1">{copy.paymentPrefix} {copy.status[invoice.paymentStatus] || invoice.paymentStatus} · {date(invoice.issuedAt)}</p>
               </div>
-              <div className="flex items-center gap-4"><strong className="text-lg">{money(invoice.total, language, invoice.currency)}</strong><Button type="button" className="bg-amber-500 text-slate-950 hover:bg-amber-400 font-bold" onClick={() => downloadInvoice(invoice)}><Download className="w-4 h-4 ms-1" /> {copy.downloadPdf}</Button></div>
+              <div className="flex items-center gap-4"><strong className="text-lg">{money(invoice.total, language, invoice.currency)}</strong><Button type="button" className="font-bold" onClick={() => downloadInvoice(invoice)}><Download className="w-4 h-4 ms-1" /> {copy.downloadPdf}</Button></div>
             </div>) : <EmptyState text={copy.noInvoices} />}
           </section>
         )}
@@ -217,5 +217,5 @@ export default function Profile() {
 }
 
 function EmptyState({ text }: { text: string }) {
-  return <div className="bg-card border border-dashed border-border rounded-2xl p-10 text-center text-muted-foreground text-sm"><FileText className="w-8 h-8 mx-auto mb-3 text-amber-500" />{text}</div>;
+  return <div className="bg-card border border-dashed border-border rounded-2xl p-10 text-center text-muted-foreground text-sm"><FileText className="w-8 h-8 mx-auto mb-3 text-accent-amber" />{text}</div>;
 }
