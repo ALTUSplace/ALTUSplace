@@ -19,6 +19,7 @@ import { filterMarketplaceListings } from "../../client/src/lib/listingFilters";
 import { listingOwnerFlags } from "../listingOwnerFlags";
 import { MOROCCO_REGIONS, POPULAR_MOROCCO_CITIES, cityFromSlug, cityLabelFr, matchListingCity, slugForCity } from "../../client/src/data/moroccoCities";
 import { cityPageCopyFor } from "../../client/src/data/cityPageCopy";
+import { ORGANIZATION_SOCIAL_PROFILES } from "../../shared/organization";
 import { cityCopySlugFor } from "../../shared/citySlugs";
 import { aboutCopy } from "../../shared/aboutCopy";
 import { BLOG_POSTS, blogIndexCopyFor, blogPostCopyFor, blogBlocks, type BlogPostCopy, type BlogIndexCopy } from "../../shared/blogCopy";
@@ -1589,6 +1590,22 @@ export function renderSearchBody(): string {
  * missing from the other: `CITY_SITEMAP_SLUGS`, the route pages in their three
  * locales, the blog index and its posts, and the static marketing pages.
  */
+/**
+ * The five social profiles as real anchors, in the prerendered body.
+ *
+ * They are `rel="me"` links: the link-side half of "these accounts are this
+ * organisation", which the Organization node's `sameAs` states in structured
+ * data. Injected here rather than only in the React footer because a crawler
+ * reads this HTML before hydration.
+ */
+export function renderSocialLinks(): string {
+  const esc = escapeHtml;
+  const items = ORGANIZATION_SOCIAL_PROFILES.map(
+    (profile) => `<li><a href="${esc(profile.url)}" rel="me noopener" target="_blank">${esc(profile.network)}</a></li>`,
+  ).join("");
+  return `<nav aria-label="ALTUSplace on social platforms"><h2>ALTUSplace على الشبكات الاجتماعية</h2><ul>${items}</ul></nav>`;
+}
+
 export function renderSiteLinks(): string {
   const esc = escapeHtml;
   const cityLinks = CITY_SITEMAP_SLUGS.map((slug) => {
@@ -1741,7 +1758,7 @@ export function applyPrerenderMetadata(template: string, metadata: RouteMetadata
   const withHead = withLang.replace("</head>", `${tags}</head>`);
   // The site's own links, in the raw HTML, on every page that is a real document.
   // A 404 has nothing to navigate to and must not gain a sitemap-shaped block.
-  const siteLinks = metadata.notFound ? "" : renderSiteLinks();
+  const siteLinks = metadata.notFound ? "" : `${renderSiteLinks()}${renderSocialLinks()}`;
   return setRootContent(withHead, `${metadata.bodyHtml ?? ""}${siteLinks}`);
 }
 
