@@ -14,10 +14,14 @@ const read = (relativePath: string) => readFileSync(resolve(root, relativePath),
  * not run under the production CSP.
  */
 describe("locale batch contracts", () => {
-  it("the route page adopts its URL's language into the app context", () => {
+  it("the route page adopts its URL's language into the app context, for the visit only", () => {
     const page = read("client/src/pages/RouteLanding.tsx");
-    expect(page).toContain("const { language, setLanguage } = useLanguage();");
-    expect(page).toContain("if (language !== locale) setLanguage(locale);");
+    // The page shows the URL's language, but reading one page in French must not
+    // rewrite an Arabic visitor's saved choice: one visit to an Arabic route URL
+    // used to leave a French visitor's stored preference at `ar`.
+    expect(page).toContain("const { language, setLanguageForVisit } = useLanguage();");
+    expect(page).toContain("if (language !== locale) setLanguageForVisit(locale);");
+    expect(page, "the persisting setter must not be used for the URL locale").not.toMatch(/[^t]setLanguage\(locale\)/);
     // once per mount, so it cannot fight the switcher's sibling navigation
     expect(page).toContain("const languageApplied = useRef(false);");
   });
