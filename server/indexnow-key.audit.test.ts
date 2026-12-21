@@ -22,7 +22,7 @@ function matcherPattern(): RegExp {
   const source = readFileSync(join(root, "middleware.ts"), "utf8");
   const raw = source.match(/matcher:\s*\n?\s*"((?:[^"\\]|\\.)*)"/)?.[1];
   expect(raw, "middleware.ts has no matcher").toBeTruthy();
-  return new RegExp(`^${raw.replace(/\\\\/g, "\\")}$`);
+  return new RegExp(`^${(raw ?? "").replace(/\\\\/g, "\\")}$`);
 }
 
 describe("the IndexNow key", () => {

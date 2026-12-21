@@ -1,24 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
+import { userFixture } from "./testSupport/userFixture";
 
 type User = NonNullable<TrpcContext["user"]>;
 
 function contextFor(user: Partial<User> = {}): TrpcContext {
   const now = new Date();
   return {
-    user: {
+    user: userFixture({
       id: 42,
       openId: "test-user",
       email: "test@example.com",
       name: "Test User",
       loginMethod: "manus",
       role: "user",
-      createdAt: now,
-      updatedAt: now,
-      lastSignedIn: now,
       ...user,
-    },
+    }),
     req: { protocol: "https", headers: {} } as TrpcContext["req"],
     res: {} as TrpcContext["res"],
   };

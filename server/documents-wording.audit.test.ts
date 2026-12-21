@@ -51,7 +51,7 @@ describe("nothing tells the customer to send documents", () => {
   it.each(LANGUAGES)("the documents section still says they are shown in person, %s", (language) => {
     const copy = blogPostCopyFor("conditions-location-voiture-maroc", language);
     expect(copy, language).toBeTruthy();
-    const section = blogBlocks(copy!).find((block) => /الوثائق|documents/i.test(block.heading));
+    const section = blogBlocks(copy!).find((block) => /الوثائق|documents/i.test(block.heading ?? ""));
     expect(section, `no documents section in ${language}`).toBeTruthy();
     expect(section!.body, `${language} does not say where the documents go`).toMatch(
       /عين المكان|en personne|in person/i,

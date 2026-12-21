@@ -30,7 +30,7 @@ describe("a refused email is reported as refused", () => {
     vi.stubEnv("RESEND_FROM_EMAIL", "no-reply@altusplace.test");
     vi.stubGlobal("fetch", vi.fn(async () => new Response("domain is not verified", { status: 403 })));
 
-    const result = await sendTransactionalEmail({ to: "someone@example.com", subject: "s", html: "<p>x</p>" });
+    const result = await sendTransactionalEmail({ to: "someone@example.com", subject: "s", html: "<p>x</p>", text: "x" });
 
     expect(result.status).toBe("failed");
     if (result.status === "failed") expect(result.reason).toContain("domain is not verified");
@@ -41,7 +41,7 @@ describe("a refused email is reported as refused", () => {
     vi.stubEnv("RESEND_FROM_EMAIL", "no-reply@altusplace.test");
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("ECONNRESET"); }));
 
-    const result = await sendTransactionalEmail({ to: "someone@example.com", subject: "s", html: "<p>x</p>" });
+    const result = await sendTransactionalEmail({ to: "someone@example.com", subject: "s", html: "<p>x</p>", text: "x" });
 
     expect(result.status).toBe("failed");
   });

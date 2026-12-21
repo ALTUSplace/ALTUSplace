@@ -26,7 +26,7 @@ describe("evaluateBecomeAgencyAccess policy", () => {
     // Only an explicit `approved` flag can reach this function as `true`;
     // pending/rejected both map to `hasApprovedApplication: false`.
     for (const status of ["pending", "rejected"] as const) {
-      const decision = evaluateBecomeAgencyAccess({ role: "user", hasApprovedApplication: status === "approved" });
+      const decision = evaluateBecomeAgencyAccess({ role: "user", hasApprovedApplication: false });
       expect(decision.allowed).toBe(false);
       if (!decision.allowed) expect(decision.code).toBe("FORBIDDEN");
     }

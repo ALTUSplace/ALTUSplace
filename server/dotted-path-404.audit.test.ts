@@ -27,7 +27,7 @@ function matcherPattern(): RegExp {
   // The matcher is a plain regex source held in a JavaScript string, so the only
   // escape in it is the doubled backslash; undoing that pair is what the runtime
   // does when it compiles the pattern.
-  return new RegExp(`^${raw.replace(/\\\\/g, "\\")}$`);
+  return new RegExp(`^${(raw ?? "").replace(/\\\\/g, "\\")}$`);
 }
 
 describe("the middleware matcher", () => {

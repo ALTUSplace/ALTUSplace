@@ -3,13 +3,13 @@
     "client/src/**/*",
     "shared/**/*",
     "server/**/*",
-    "types/**/*"
+    "types/**/*",
+    "tests/**/*"
   ],
   "exclude": [
     "node_modules",
     "build",
-    "dist",
-    "**/*.test.ts"
+    "dist"
   ],
   "compilerOptions": {
     "target": "ES2022",

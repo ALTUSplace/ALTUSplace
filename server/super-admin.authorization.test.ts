@@ -1,22 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { appRouter } from './routers';
 import type { TrpcContext } from './_core/context';
+import { userFixture } from './testSupport/userFixture';
 
 type UserRole = 'renter' | 'owner' | 'admin' | 'user' | 'SUPER_ADMIN';
 
 function context(role: UserRole): TrpcContext {
   return {
-    user: {
+    user: userFixture({
       id: role === 'SUPER_ADMIN' ? 99 : 2,
       openId: `${role}-user`,
       email: `${role}@example.com`,
       name: role,
       loginMethod: 'test',
       role,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      lastSignedIn: new Date(),
-    },
+    }),
     req: { protocol: 'https', headers: {} } as TrpcContext['req'],
     res: {} as TrpcContext['res'],
   };

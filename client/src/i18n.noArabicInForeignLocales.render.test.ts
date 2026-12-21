@@ -226,15 +226,14 @@ function renderIn(language: Language, node: ReactNode): string {
     h(
       QueryClientProvider,
       { client: queryClient },
-      h(
-        ThemeProvider,
-        { defaultTheme: "light" },
-        h(
+      h(ThemeProvider, {
+        defaultTheme: "light",
+        children: h(
           RoleProvider,
           null,
-          h(CurrencyProvider, null, h(LanguageProvider, { initialLanguage: language }, h(TooltipProvider, null, node))),
+          h(CurrencyProvider, null, h(LanguageProvider, { initialLanguage: language, children: h(TooltipProvider, null, node) })),
         ),
-      ),
+      }),
     ),
   ));
 }

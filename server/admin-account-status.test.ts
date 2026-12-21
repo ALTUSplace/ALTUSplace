@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
+import { userFixture } from "./testSupport/userFixture";
 
 /**
  * The admin and super-admin tiers used to compose straight off `t.procedure`,
@@ -17,20 +18,18 @@ type UserRole = "admin" | "SUPER_ADMIN";
 
 function context(role: UserRole, accountStatus?: AccountStatus): TrpcContext {
   return {
-    user: {
+    user: userFixture({
       id: role === "SUPER_ADMIN" ? 99 : 1,
       openId: `${role}-user`,
       email: `${role}@example.com`,
       name: role,
       loginMethod: "test",
       role,
-      // `undefined` models a row written before the column existed; the server
-      // treats a falsy status as "not restricted".
-      accountStatus,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      lastSignedIn: new Date(),
-    },
+      // `undefined` models a row written before the column existed, which the
+      // row type cannot express; the server treats a falsy status as "not
+      // restricted", and this cast is what lets the test prove it.
+      accountStatus: accountStatus as NonNullable<TrpcContext["user"]>["accountStatus"],
+    }),
     req: { protocol: "https", headers: {} } as TrpcContext["req"],
     res: {} as TrpcContext["res"],
   };

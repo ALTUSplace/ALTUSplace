@@ -163,9 +163,9 @@ describe("mobile horizontal overflow at 375px (H2)", () => {
           ).toBeLessThanOrEqual(1);
 
           // Containment must not have disabled the rail's horizontal scrolling.
-          expect(m.railScroll).toBeGreaterThan(0);
-          expect(m.railClient).toBeGreaterThan(0);
-          expect(m.railScroll).toBeGreaterThanOrEqual(m.railClient);
+          expect(m.railScroll ?? 0).toBeGreaterThan(0);
+          expect(m.railClient ?? 0).toBeGreaterThan(0);
+          expect(m.railScroll ?? 0).toBeGreaterThanOrEqual(m.railClient ?? 0);
           expect(m.railContain).toContain("paint");
         }
       } finally {

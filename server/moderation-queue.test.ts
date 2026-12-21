@@ -479,7 +479,7 @@ describe("admin.moderationQueue items", () => {
     );
 
     expect(rowReads(fake.reads).every((read) => read.orderText.toLowerCase().includes("asc"))).toBe(true);
-    expect(result.items.map((item) => item.title)).toEqual(["الأقدم", "الأوسط"]);
+    expect(result.items.map((item) => ("title" in item ? item.title : ""))).toEqual(["الأقدم", "الأوسط"]);
   });
 
   it("asks every per-kind query for a capped ascending read", async () => {

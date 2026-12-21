@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { appRouter } from "./routers";
+import { userFixture } from "./testSupport/userFixture";
 
 const root = resolve(import.meta.dirname, "..");
 const read = (relativePath: string) => readFileSync(resolve(root, relativePath), "utf8");
@@ -65,17 +66,14 @@ describe("multi-agency isolation audit", () => {
     expect(partnerTier).toContain("!['owner', 'admin', 'partner', 'SUPER_ADMIN'].includes(ctx.user!.role)");
 
     const partnerCaller = appRouter.createCaller({
-      user: {
+      user: userFixture({
         id: 902,
         openId: "self-registered-partner",
         email: "partner@example.com",
         name: "Partenaire",
         loginMethod: "manus",
         role: "partner",
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        lastSignedIn: new Date(),
-      },
+      }),
       req: { protocol: "https", headers: {} } as never,
       res: {} as never,
     });
@@ -97,17 +95,14 @@ describe("multi-agency isolation audit", () => {
 
   it("blocks cross-agency booking access for a regular renter", async () => {
     const caller = appRouter.createCaller({
-      user: {
+      user: userFixture({
         id: 901,
         openId: "isolated-renter",
         email: "renter@example.com",
         name: "Renter",
         loginMethod: "manus",
         role: "user",
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        lastSignedIn: new Date(),
-      },
+      }),
       req: { protocol: "https", headers: {} } as never,
       res: {} as never,
     });
