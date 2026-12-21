@@ -114,7 +114,7 @@ export default function BlogArticleBookingStepsPage() {
     >
       <div className="container mx-auto max-w-3xl space-y-8">
         <article className="space-y-8">
-          <header className="relative overflow-hidden rounded-3xl bg-bg-surface p-8 text-ink-primary shadow-2xl md:p-12">
+          <header className="relative overflow-hidden rounded-3xl bg-brand-panel p-8 text-brand-panel-ink shadow-2xl md:p-12">
             <div className="pointer-events-none absolute bottom-0 left-0 h-96 w-96 rounded-full bg-accent-clay-soft blur-3xl" />
             <div className="relative z-10 space-y-4">
               <span className="inline-block rounded-full bg-accent-clay px-3 py-1 text-xs font-bold uppercase tracking-widest text-[var(--primary-ink)]">
