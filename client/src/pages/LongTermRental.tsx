@@ -6,8 +6,10 @@ import { useBreadcrumbLabel } from "@/lib/breadcrumbLabel";
 import { getLocaleForLanguage, useLanguage } from "@/contexts/LanguageContext";
 import { trpc } from "@/lib/trpc";
 import { useSEO } from "@/lib/seo";
+import { Link } from "wouter";
 import {
   LONG_TERM_RENTAL_COPY,
+  LONG_TERM_RENTAL_LOCALES,
   longTermRentalAlternates,
   longTermRentalPath,
   type LongTermRentalKind,
@@ -184,6 +186,22 @@ export default function LongTermRental({ locale }: { locale: LongTermRentalLocal
             {copy.heading}
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-200 sm:text-base">{copy.intro}</p>
+          {/* This page exists once per language and the URL decides which, so a
+              visitor who lands on the Arabic URL in a French or English browser
+              has no way out except the navbar. These are the sibling URLs, the
+              same affordance the route pages carry. */}
+          <nav aria-label={copy.heading} className="mt-6 flex flex-wrap items-center gap-2">
+            {LONG_TERM_RENTAL_LOCALES.filter((other) => other !== locale).map((other) => (
+              <Link
+                key={other}
+                href={longTermRentalPath(other)}
+                hrefLang={getLocaleForLanguage(other)}
+                className="rounded-full border border-brand-panel-line px-3 py-1.5 text-xs font-bold text-brand-panel-ink transition-colors hover:bg-brand-panel-alt"
+              >
+                {LONG_TERM_RENTAL_COPY[other].heading}
+              </Link>
+            ))}
+          </nav>
         </div>
       </section>
 

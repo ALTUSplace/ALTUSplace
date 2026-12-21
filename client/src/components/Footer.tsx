@@ -1,4 +1,5 @@
 import { useLanguage } from "@/contexts/LanguageContext";
+import { longTermRentalPath } from "@shared/longTermRental";
 import { Link } from "wouter";
 import { Mail, MapPin, ShieldCheck } from "lucide-react";
 import { cityLabel } from "@/data/moroccoCities";
@@ -84,7 +85,7 @@ export default function Footer() {
           <nav className="flex flex-wrap items-center justify-center gap-5 pt-1" aria-label="Host">
             <Link href="/add-car" className="text-ink-secondary hover:text-accent-clay transition-colors font-semibold">{t("addCar")}</Link>
             <Link href="/partner" className="text-ink-secondary hover:text-accent-clay transition-colors font-semibold">{t("partnerPortal")}</Link>
-            <Link href="/long-term-rental" className="text-ink-secondary hover:text-accent-clay transition-colors font-semibold">{t("longTermRental")}</Link>
+            <Link href={longTermRentalPath(language === "fr" ? "fr" : language === "en" ? "en" : "ar")} className="text-ink-secondary hover:text-accent-clay transition-colors font-semibold">{t("longTermRental")}</Link>
           </nav>
           <nav className="flex flex-wrap items-center justify-center gap-5 pt-1" aria-label="Legal">
             <Link href="/conditions-utilisation" className="text-ink-secondary hover:text-accent-clay transition-colors font-semibold">{t("termsOfService")}</Link>

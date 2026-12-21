@@ -1,4 +1,4 @@
-import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { readBrandPreference, writeBrandPreference } from "@/config/brand";
 import { translations, getTranslation as getSharedTranslation } from "@shared/translations";
 
@@ -35,6 +35,8 @@ interface LanguageContextType {
   language: Language;
   direction: "rtl" | "ltr";
   setLanguage: (language: Language) => void;
+  /** Set the language for this visit only; the stored preference is left alone. */
+  setLanguageForVisit: (language: Language) => void;
   t: (key: string) => string;
 }
 
@@ -81,6 +83,18 @@ export function LanguageProvider({ children, initialLanguage }: { children: Reac
     writeBrandPreference("language", lang);
   };
 
+  /**
+   * Set the language for this visit without touching the stored preference.
+   *
+   * A page whose URL carries the language (/route/<slug>, /long-term-rental)
+   * shows that language, but reading one page in French must not rewrite an
+   * Arabic visitor's saved choice: one visit to /route/casablanca-marrakech with
+   * a stored French preference used to leave the preference at `ar`.
+   */
+  const setLanguageForVisit = useCallback((lang: Language) => {
+    setLanguageState(lang);
+  }, []);
+
   const direction = getDirectionForLanguage(language);
 
   useEffect(() => {
@@ -92,7 +106,7 @@ export function LanguageProvider({ children, initialLanguage }: { children: Reac
     return getTranslation(language, key);
   };
 
-  const value = useMemo(() => ({ language, direction, setLanguage, t }), [language, direction]);
+  const value = useMemo(() => ({ language, direction, setLanguage, setLanguageForVisit, t }), [language, direction, setLanguage, setLanguageForVisit]);
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
@@ -138,6 +152,7 @@ export function useOptionalLanguage(): LanguageContextType {
     language: "ar",
     direction: "rtl",
     setLanguage: () => {},
+    setLanguageForVisit: () => {},
     t: (key: string) => getTranslation("ar", key),
   };
 }
