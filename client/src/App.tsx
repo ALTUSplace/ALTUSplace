@@ -42,6 +42,9 @@ const FaqPage = lazy(() => import('./pages/Faq'));
 const BlogArticleForeignLicencePage = lazy(() =>
   import("./pages/BlogArticleForeignLicence")
 );
+const BlogArticleLongTermLeasePage = lazy(() =>
+  import("./pages/BlogArticleLongTermLease")
+);
 const ContactPage = lazy(() => import('./pages/Contact'));
 const AddCarPage = lazy(() => import("./pages/AddCar"));
 const MyBookingsPage = lazy(() => import("./pages/MyBookings"));
@@ -301,6 +304,9 @@ function Router({ location }: { location: string }) {
       </Route>
       <Route path={"/blog/permis-etranger-location-voiture-maroc"}>
         <BlogArticleForeignLicencePage />
+      </Route>
+      <Route path={"/blog/location-longue-duree-maroc"}>
+        <BlogArticleLongTermLeasePage />
       </Route>
       <Route component={NotFound} />
       </Switch>

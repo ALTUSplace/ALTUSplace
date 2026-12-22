@@ -393,6 +393,25 @@ function foreignLicenceJsonLd() {
   };
 }
 
+/** Structured data for the long-term lease article (fifth post). */
+function longTermLeaseJsonLd() {
+  const url = `${SITE_URL}/blog/location-longue-duree-maroc`;
+  const copy = BLOG.blogPostCopyFor("location-longue-duree-maroc", "ar");
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: copy.heading,
+    description: copy.description,
+    inLanguage: "ar-MA",
+    datePublished: "2026-12-22",
+    dateModified: "2026-12-22",
+    author: { "@type": "Organization", name: "ALTUSplace", url: `${SITE_URL}/` },
+    publisher: { "@id": `${SITE_URL}/#organization` },
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
+    url,
+  };
+}
+
 function agencyPrepJsonLd() {
   const url = `${SITE_URL}/blog/preparer-agence-location-altusplace`;
   return {
@@ -574,6 +593,14 @@ const STATIC_ROUTES = [
     description: BLOG.blogPostCopyFor("permis-etranger-location-voiture-maroc", "ar").description,
     bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("permis-etranger-location-voiture-maroc", "ar")),
     jsonLd: foreignLicenceJsonLd(),
+  },
+  {
+    path: "/blog/location-longue-duree-maroc",
+    file: "blog/location-longue-duree-maroc/index.html",
+    title: withBrand(BLOG.blogPostCopyFor("location-longue-duree-maroc", "ar").title),
+    description: BLOG.blogPostCopyFor("location-longue-duree-maroc", "ar").description,
+    bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("location-longue-duree-maroc", "ar")),
+    jsonLd: longTermLeaseJsonLd(),
   },
   {
     path: "/blog/preparer-agence-location-altusplace",
