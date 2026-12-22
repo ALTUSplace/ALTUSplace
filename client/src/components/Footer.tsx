@@ -5,6 +5,7 @@ import { Mail, MapPin, ShieldCheck } from "lucide-react";
 import { cityLabel } from "@/data/moroccoCities";
 import { BrandMark } from "@/components/BrandMark";
 import { BRAND_NAME, SUPPORT_EMAIL } from "@/config/brand";
+import { ORGANIZATION_SOCIAL_PROFILES } from "@shared/organization";
 
 export default function Footer() {
   const { t, language } = useLanguage();
@@ -30,6 +31,22 @@ export default function Footer() {
               <ShieldCheck className="h-4 w-4 text-accent-clay" />
               {t("trustTitle1")}
             </p>
+            <nav aria-label="ALTUSplace on social platforms" className="mt-5">
+              <ul className="flex flex-wrap items-center gap-3">
+                {ORGANIZATION_SOCIAL_PROFILES.map((profile) => (
+                  <li key={profile.url}>
+                    <a
+                      href={profile.url}
+                      rel="me noopener"
+                      target="_blank"
+                      className="text-xs font-bold text-ink-secondary underline decoration-border-default underline-offset-4 transition-colors hover:text-accent-clay"
+                    >
+                      {profile.network}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
             {/* The one support address, on every page. */}
             <p className="mt-4 flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
               <Mail className="h-4 w-4 text-accent-clay" aria-hidden="true" />
