@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { trpc } from '@/lib/trpc';
 import { toast } from 'sonner';
 import { useLanguage, getLocaleForLanguage } from "@/contexts/LanguageContext";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { TICKET_CATEGORY_VALUES, supportTicketsCopy, ticketCategoryLabel } from '@/lib/supportTicketsCopy';
 
 type TicketStatus = 'Open' | 'InProgress' | 'Resolved';
@@ -45,6 +46,10 @@ export default function SupportTickets() {
   const [newSubject, setNewSubject] = useState('');
   const [newCategory, setNewCategory] = useState<string>(TICKET_CATEGORY_VALUES[0]);
   const [newDescription, setNewDescription] = useState('');
+  // The reply address: the account's own by default, editable, required. The page
+  // promises an answer, and an answer needs somewhere to go.
+  const { user } = useAuth();
+  const [contactEmail, setContactEmail] = useState(user?.email ?? '');
   const [isCreating, setIsCreating] = useState(false);
 
   const handleCreateTicket = (event: React.FormEvent) => {
@@ -53,10 +58,15 @@ export default function SupportTickets() {
       toast.error(copy.toastMissingFields);
       return;
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim())) {
+      toast.error(copy.toastMissingEmail);
+      return;
+    }
     createTicket.mutate({
       subject: newSubject.trim(),
       category: newCategory,
       description: newDescription.trim(),
+      contactEmail: contactEmail.trim(),
     });
   };
 
@@ -116,6 +126,20 @@ export default function SupportTickets() {
                 </select>
               </label>
             </div>
+            <label className="space-y-2 block">
+              <span className="text-xs font-bold text-ink-secondary">{copy.replyEmail}</span>
+              <input
+                type="email"
+                value={contactEmail}
+                onChange={(event) => setContactEmail(event.target.value)}
+                placeholder={copy.replyEmailPlaceholder}
+                className="w-full bg-bg-surface border border-border-default rounded-xl px-4 py-3 text-xs text-ink-primary focus:outline-none focus:border-accent-warm"
+                dir="ltr"
+                maxLength={255}
+                required
+              />
+              <span className="block text-[11px] text-ink-tertiary">{copy.replyEmailHint}</span>
+            </label>
             <label className="space-y-2 block">
               <span className="text-xs font-bold text-ink-secondary">{copy.description}</span>
               <textarea

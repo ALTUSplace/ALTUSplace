@@ -20,6 +20,12 @@ type EmailInput = {
   subject: string;
   html: string;
   text: string;
+  /**
+   * Where a reply should go. A support ticket carries the visitor's own address
+   * here, so the person reading the alert can answer it with one click instead of
+   * opening the admin screen to find out who wrote.
+   */
+  replyTo?: string;
 };
 
 type NotificationInput = {
@@ -75,6 +81,7 @@ export async function sendTransactionalEmail(input: EmailInput): Promise<EmailDe
         subject: input.subject,
         html: input.html,
         text: input.text,
+        ...(input.replyTo && isValidEmail(input.replyTo) ? { reply_to: input.replyTo.trim() } : {}),
       }),
     });
 
@@ -205,6 +212,8 @@ export type AdminAlertInput = {
   title: string;
   message: string;
   href?: string;
+  /** Reply-To for the email, when the alert is about a person who expects an answer. */
+  replyTo?: string;
   type?: NotificationType;
   entityType?: string;
   entityId?: number;
@@ -223,6 +232,7 @@ export async function alertAdmins(input: AdminAlertInput): Promise<void> {
       to: adminAlertEmail(),
       subject: input.title,
       ...buildEmailContent(input.title, input.message, input.href),
+      replyTo: input.replyTo,
     });
 
     const db = await getDb();

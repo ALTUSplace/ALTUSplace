@@ -51,6 +51,10 @@ type Block = {
   toastCreated: string;
   toastCreateFailed: string;
   toastMissingFields: string;
+  toastMissingEmail: string;
+  replyEmail: string;
+  replyEmailPlaceholder: string;
+  replyEmailHint: string;
 };
 
 const ar: Block = {
@@ -82,6 +86,10 @@ const ar: Block = {
   toastCreated: "تم فتح تذكرة الدعم بنجاح وتم إشعار فريق العمل",
   toastCreateFailed: "تعذر فتح التذكرة حالياً.",
   toastMissingFields: "يرجى ملء كافة الحقول المطلوبة لفتح التذكرة",
+  toastMissingEmail: "دخل بريد إلكتروني صحيح باش نقدرو نجاوبوك",
+  replyEmail: "البريد الإلكتروني للرد",
+  replyEmailPlaceholder: "you@example.com",
+  replyEmailHint: "الجواب كيوصل لهذا العنوان. بدلو إذا بغيتي نجاوبوك على بريد آخر.",
 };
 
 const fr: Block = {
@@ -118,6 +126,10 @@ const fr: Block = {
   toastCreated: "Ticket ouvert, l'équipe a été prévenue",
   toastCreateFailed: "Impossible d'ouvrir le ticket pour le moment.",
   toastMissingFields: "Remplissez tous les champs obligatoires pour ouvrir le ticket",
+  toastMissingEmail: "Indiquez une adresse e-mail valide pour recevoir la réponse",
+  replyEmail: "E-mail pour la réponse",
+  replyEmailPlaceholder: "vous@exemple.com",
+  replyEmailHint: "La réponse arrive à cette adresse. Changez-la si vous préférez être joint ailleurs.",
 };
 
 const en: Block = {
@@ -154,6 +166,10 @@ const en: Block = {
   toastCreated: "Ticket opened and the team has been notified",
   toastCreateFailed: "Could not open the ticket right now.",
   toastMissingFields: "Fill in every required field to open the ticket",
+  toastMissingEmail: "Enter a valid e-mail address so we can answer you",
+  replyEmail: "Reply e-mail",
+  replyEmailPlaceholder: "you@example.com",
+  replyEmailHint: "The answer goes to this address. Change it if you would rather be reached elsewhere.",
 };
 
 export const SUPPORT_TICKETS_COPY: Record<SupportTicketsLanguage, Block> = { ar, fr, en };
