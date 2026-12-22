@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import NotFound from "@/pages/NotFound";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { trpc } from "@/lib/trpc";
-import { StoredValue } from "@/components/StoredValue";
+import { StoredValue, StoredValueChip } from "@/components/StoredValue";
 import { formatAmount, formatDate, formatMad } from "@/lib/format";
 import DateInputDMY from "@/components/ui/DateInputDMY";
 import { calculateRentalDays, calculateRentalSubtotal, formatPriceAmount, hasValidPrice, PRICE_UNIT_LABEL_KEY, resolvePriceUnit } from "@/lib/pricing";
@@ -752,7 +752,12 @@ export default function PropertyDetailWithVideo() {
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h1 className="text-3xl font-bold text-ink-primary sm:text-4xl lg:text-5xl"><StoredValue value={title} language={language} /></h1>
+            <h1 className="text-3xl font-bold text-ink-primary sm:text-4xl lg:text-5xl">
+              <StoredValue value={title} language={language} withChip={false} />
+            </h1>
+            {/* Outside the heading: the label used to be glued into the title,
+                which read «… — كليز In Arabic». */}
+            <StoredValueChip value={title} language={language} />
             {listing?.providerVerified === true && <PartnerVerifiedBadge />}
             {listing?.isDemo === true && <DemoListingBadge />}
           </div>
