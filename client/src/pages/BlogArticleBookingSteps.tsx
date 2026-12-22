@@ -126,10 +126,10 @@ export default function BlogArticleBookingStepsPage() {
               >
                 {copy.heading}
               </h1>
-              <p className="text-sm leading-8 text-ink-primary md:text-base">
+              <p className="text-sm leading-8 text-brand-panel-ink-2 md:text-base">
                 {copy.intro}
               </p>
-              <p className="text-xs text-ink-secondary">
+              <p className="text-xs text-brand-panel-ink-2">
                 {copy.publishedLabel} {BOOKING_STEPS_ARTICLE_PUBLISHED_AT}
               </p>
             </div>
