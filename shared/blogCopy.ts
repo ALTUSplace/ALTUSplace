@@ -907,6 +907,10 @@ const COPY = {
         {
           "label": "القانون 67.12 — النص الكامل (ترجمة غير رسمية، PDF)",
           "href": "https://aute.gov.ma/s/a/library/2023-11-01/b941f00c-28f5-4a1c-8a0c-dcba0d7d0987.pdf"
+        },
+        {
+          "label": "القانون 67.12 — النص العربي الرسمي، الجريدة الرسمية عدد 6208 (28 نونبر 2013)، صيغة محينة بتاريخ 21 فبراير 2019",
+          "href": "https://adala.justice.gov.ma/api/uploads/2024/06/21/%D8%A7%D9%84%D9%85%D8%AD%D9%84%D8%A7%D8%AA%20%20%D8%A7%D9%84%D9%85%D9%87%D9%86%D9%8A%20(1)-1718975154075.pdf"
         }
       ],
       "ctaTitle": "عندك طلب كراء طويل؟",
@@ -957,6 +961,10 @@ const COPY = {
         {
           "label": "Loi 67.12 — texte intégral (traduction non officielle, PDF)",
           "href": "https://aute.gov.ma/s/a/library/2023-11-01/b941f00c-28f5-4a1c-8a0c-dcba0d7d0987.pdf"
+        },
+        {
+          "label": "Loi 67.12 — texte officiel arabe, Bulletin officiel n° 6208 du 28 novembre 2013 (version consolidée au 21 février 2019)",
+          "href": "https://adala.justice.gov.ma/api/uploads/2024/06/21/%D8%A7%D9%84%D9%85%D8%AD%D9%84%D8%A7%D8%AA%20%20%D8%A7%D9%84%D9%85%D9%87%D9%86%D9%8A%20(1)-1718975154075.pdf"
         }
       ],
       "ctaTitle": "Vous cherchez une location longue durée ?",
@@ -1007,6 +1015,10 @@ const COPY = {
         {
           "label": "Law 67.12 — full text (unofficial translation, PDF)",
           "href": "https://aute.gov.ma/s/a/library/2023-11-01/b941f00c-28f5-4a1c-8a0c-dcba0d7d0987.pdf"
+        },
+        {
+          "label": "Law 67.12 — official Arabic text, Official Bulletin no. 6208 of 28 November 2013 (consolidated 21 February 2019)",
+          "href": "https://adala.justice.gov.ma/api/uploads/2024/06/21/%D8%A7%D9%84%D9%85%D8%AD%D9%84%D8%A7%D8%AA%20%20%D8%A7%D9%84%D9%85%D9%87%D9%86%D9%8A%20(1)-1718975154075.pdf"
         }
       ],
       "ctaTitle": "Looking for a long-term rental?",
