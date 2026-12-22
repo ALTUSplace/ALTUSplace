@@ -166,6 +166,8 @@ const { cityCopySlugFor } = await import(
 
 const BLOG_TS_SOURCE = readFileSync(resolve(ROOT, "shared", "blogCopy.ts"), "utf8");
 const BLOG_TS_JS = transformSync(BLOG_TS_SOURCE, { loader: "ts", format: "esm" }).code;
+const { ORGANIZATION_ALTERNATE_NAMES, ORGANIZATION_CONTACT_EMAIL, ORGANIZATION_SOCIAL_PROFILES } =
+  await import(pathToFileURL(resolve(import.meta.dirname, "..", "shared", "organization.ts")).href);
 const BLOG = await import(
   `data:text/javascript;base64,${Buffer.from(BLOG_TS_JS, "utf8").toString("base64")}`
 );
@@ -229,6 +231,51 @@ function faqJsonLd() {
   };
 }
 
+/**
+ * The five social profiles as real anchors in the prerendered body.
+ *
+ * A crawler reads this HTML before hydration, so the React footer alone would not
+ * put these links in front of it. `rel="me"` states that the accounts belong to
+ * this organisation, the same claim the Organization node makes with `sameAs`.
+ */
+/** The Organization node, on every page: sameAs, alternate names, contact address. */
+function organizationJsonLd() {
+  return {
+    "@type": "Organization",
+    "@id": `${SITE_URL}/#organization`,
+    name: "ALTUSplace",
+    alternateName: [...ORGANIZATION_ALTERNATE_NAMES],
+    url: `${SITE_URL}/`,
+    logo: LOGO_URL,
+    areaServed: { "@type": "Country", name: "Morocco" },
+    knowsLanguage: ["ar", "fr", "en"],
+    sameAs: ORGANIZATION_SOCIAL_PROFILES.map((profile) => profile.url),
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "customer support",
+      email: ORGANIZATION_CONTACT_EMAIL,
+      availableLanguage: ["ar", "fr", "en"],
+    },
+  };
+}
+
+/** A page's JSON-LD with the Organization node present, once. */
+function withOrganizationNode(jsonLd) {
+  const graph = jsonLd["@graph"];
+  if (!Array.isArray(graph)) {
+    return { "@context": "https://schema.org", "@graph": [organizationJsonLd(), jsonLd] };
+  }
+  const hasOrganization = graph.some((node) => node && node["@type"] === "Organization");
+  return hasOrganization ? jsonLd : { ...jsonLd, "@graph": [organizationJsonLd(), ...graph] };
+}
+
+function renderSocialLinksHtml() {
+  const items = ORGANIZATION_SOCIAL_PROFILES.map(
+    (profile) => `<li><a href="${escapeHtml(profile.url)}" rel="me noopener" target="_blank">${escapeHtml(profile.network)}</a></li>`,
+  ).join("");
+  return `<nav aria-label="ALTUSplace on social platforms"><h2>ALTUSplace على الشبكات الاجتماعية</h2><ul>${items}</ul></nav>`;
+}
+
 function websiteJsonLd() {
   return {
     "@context": "https://schema.org",
@@ -245,15 +292,7 @@ function websiteJsonLd() {
           "query-input": "required name=search_term_string",
         },
       },
-      {
-        "@type": "Organization",
-        "@id": `${SITE_URL}/#organization`,
-        name: "ALTUSplace",
-        url: `${SITE_URL}/`,
-        logo: LOGO_URL,
-        areaServed: { "@type": "Country", name: "Morocco" },
-        knowsLanguage: ["ar", "fr", "en"],
-      },
+      organizationJsonLd(),
     ],
   };
 }
@@ -287,7 +326,10 @@ export function buildRouteShell(template, route) {
     : template;
   const withHead = localized.replace("</head>", `${renderHead(route)}</head>`);
   if (!route.bodyHtml) return withHead;
-  return withHead.replace(/<div id="root"><\/div>/, `<div id="root">${route.bodyHtml}</div>`);
+  return withHead.replace(
+    /<div id="root"><\/div>/,
+    `<div id="root">${route.bodyHtml}${renderSocialLinksHtml()}</div>`,
+  );
 }
 
 function cityJsonLd(city) {
@@ -900,7 +942,7 @@ export function renderHead(route) {
     `<meta name="twitter:description" content="${escapeHtml(route.description)}">`,
     `<meta name="twitter:image" content="${escapeHtml(OG_IMAGE_URL)}">`,
     route.jsonLd
-      ? `<script type="application/ld+json">${JSON.stringify(route.jsonLd).replace(/</g, "\\u003c")}</script>`
+      ? `<script type="application/ld+json">${JSON.stringify(withOrganizationNode(route.jsonLd)).replace(/</g, "\\u003c")}</script>`
       : "",
   ].filter(Boolean);
   return tags.join("");

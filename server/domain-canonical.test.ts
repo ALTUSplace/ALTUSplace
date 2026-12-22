@@ -30,7 +30,9 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 
 const ORIGIN = "https://altusplace.vercel.app";
-const DEAD_DOMAIN = "altusplace.ma";
+// The dead domain as a host. A substring match also caught a social handle
+// ("@altusplace.ma" on TikTok), which is a name, not an origin this site serves.
+const DEAD_DOMAIN = /(?:^|[^\w@.-])altusplace\.ma(?:[:/]|["'\s]|$)/;
 
 describe("the site has exactly one origin", () => {
   it("keeps the origin literal in client/src only in seo.ts", () => {
@@ -48,7 +50,7 @@ describe("the site has exactly one origin", () => {
       resolve(root, "vercel.json"),
     ].filter((file) => !file.endsWith(".test.ts"));
     const offenders = shipped
-      .filter((file) => readFileSync(file, "utf8").includes(DEAD_DOMAIN))
+      .filter((file) => DEAD_DOMAIN.test(readFileSync(file, "utf8")))
       .map((file) => file.replace(`${root}/`, ""));
     expect(offenders).toEqual([]);
   });
@@ -60,7 +62,7 @@ describe("the site has exactly one origin", () => {
     const hosts = (config.redirects ?? []).flatMap((rule) =>
       (rule.has ?? []).map((condition) => condition.value ?? ""),
     );
-    expect(hosts.some((host) => host.includes(DEAD_DOMAIN))).toBe(false);
+    expect(hosts.some((host) => DEAD_DOMAIN.test(host))).toBe(false);
   });
 
   it("falls back to the live origin when VITE_SITE_URL is unset", () => {

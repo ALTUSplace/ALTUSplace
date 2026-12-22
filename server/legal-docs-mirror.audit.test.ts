@@ -21,6 +21,9 @@ import { PRERENDER_ROUTES, buildRouteShell } from "../scripts/prerender.mjs";
 const root = join(process.cwd());
 const TEMPLATE = `<!doctype html><html lang="ar" dir="rtl"><head></head><body><div id="root"></div></body></html>`;
 const visible = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+
+/** The crawler-only social nav is shell furniture, not this page's copy. */
+const withoutSocialNav = (html: string) => html.replace(/<nav aria-label="ALTUSplace on social platforms">[\s\S]*?<\/nav>/, "");
 const PAGES = ["/faq", "/conditions-utilisation", "/politique-confidentialite", "/mentions-legales"];
 
 describe("the legal documents", () => {
@@ -39,7 +42,7 @@ describe("the legal documents", () => {
     expect(route?.bodyHtml, `${path} has no static body`).toBeTruthy();
     const shell = buildRouteShell(TEMPLATE, route);
     const root = shell.slice(shell.indexOf('<div id="root">'), shell.indexOf("</body>"));
-    expect(visible(root)).toBe(visible(body));
+    expect(visible(withoutSocialNav(root))).toBe(visible(body));
   });
 
   it("carries every document in three languages", () => {

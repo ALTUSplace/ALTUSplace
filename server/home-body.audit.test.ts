@@ -21,6 +21,9 @@ import { PRERENDER_ROUTES, buildRouteShell } from "../scripts/prerender.mjs";
 const TEMPLATE = `<!doctype html><html lang="ar" dir="rtl"><head></head><body><div id="root"></div></body></html>`;
 const visible = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
+/** The crawler-only social nav is shell furniture, not this page's copy. */
+const withoutSocialNav = (html: string) => html.replace(/<nav aria-label="ALTUSplace on social platforms">[\s\S]*?<\/nav>/, "");
+
 const CITIES = [
   "casablanca",
   "marrakech",
@@ -56,7 +59,7 @@ describe("the home page renders for a crawler", () => {
     const shell = buildRouteShell(TEMPLATE, route);
     const root = shell.slice(shell.indexOf('<div id="root">'), shell.indexOf("</body>"));
     const metadata = await resolveRouteMetadata("/");
-    expect(visible(root)).toBe(visible(metadata.bodyHtml ?? ""));
+    expect(visible(withoutSocialNav(root))).toBe(visible(metadata.bodyHtml ?? ""));
   });
 
   it("the dictionary lives in one file the server can import", () => {
