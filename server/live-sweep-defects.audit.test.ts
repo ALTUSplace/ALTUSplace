@@ -116,7 +116,20 @@ describe("a stored value is labelled whichever way the language gap runs", () =>
   });
 });
 
-describe("the un-prefixed Arabic long-term-rental page keeps an Arabic footer", () => {
+describe("the un-prefixed Arabic long-term-rental page keeps Arabic chrome", () => {
+  /**
+   * The sweep's second symptom: with the visitor's stored language set to French
+   * and nobody signed in, `/long-term-rental` rendered an Arabic h1 and a French
+   * header ("Voitures", "Immobilier") and footer. The page pinned `lang`/`dir` on
+   * the document but not the UI language, so every shared component followed the
+   * stored preference. Verified on the built output with a real browser: the
+   * Arabic URL now renders Arabic chrome with a stored French preference, and the
+   * French and English URLs render their own with a stored Arabic one.
+   *
+   * There is no DOM test environment in this repo (no jsdom, no testing-library),
+   * so the chain is pinned at its two ends instead: the page pins the context, and
+   * the chrome reads the context and nothing else.
+   */
   it("pins the UI language to the page's locale, like the route pages", () => {
     const page = code("client/src/pages/LongTermRental.tsx");
     expect(page, "the chrome follows the visitor's saved language without this").toContain(
@@ -124,6 +137,25 @@ describe("the un-prefixed Arabic long-term-rental page keeps an Arabic footer", 
     );
     // The same rule the route pages already apply, so the two cannot drift.
     expect(code("client/src/pages/RouteLanding.tsx")).toContain("setLanguageForVisit(locale)");
+  });
+
+  it("gives each URL its own locale, so the pin follows the URL", () => {
+    const app = code("client/src/App.tsx");
+    expect(app).toMatch(/path="\/long-term-rental"[\s\S]{0,200}locale="ar"/);
+    expect(app).toMatch(/path="\/fr\/long-term-rental"[\s\S]{0,200}locale="fr"/);
+    expect(app).toMatch(/path="\/en\/long-term-rental"[\s\S]{0,200}locale="en"/);
+  });
+
+  it("has a header and a footer that read the pinned language", () => {
+    for (const path of ["client/src/components/Navbar.tsx", "client/src/components/Footer.tsx"]) {
+      const source = code(path);
+      expect(source, `${path} does not read the language context`).toContain("useLanguage()");
+      // The failure mode: chrome that reads the stored preference directly, so it
+      // ignores whatever the page pinned.
+      expect(source, `${path} reads the stored language preference`).not.toMatch(
+        /readBrandPreference\(\s*["']language["']/,
+      );
+    }
   });
 });
 
