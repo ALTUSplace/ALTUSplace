@@ -2421,22 +2421,46 @@ export const appRouter = router({
     }),
     create: protectedProcedure
       .use(spamGuard("supportTicket"))
-      .input(z.object({ subject: z.string().trim().min(3).max(255), category: z.string().trim().min(2).max(120), description: z.string().trim().min(5).max(5000) }))
+      .input(z.object({
+        subject: z.string().trim().min(3).max(255),
+        category: z.string().trim().min(2).max(120),
+        description: z.string().trim().min(5).max(5000),
+        /**
+         * Where the answer goes. Required: the page promises a reply, and a reply
+         * needs an address. It is the account's own address by default, but the
+         * visitor can give a different one, so it travels with the alert as
+         * Reply-To instead of being assumed from the account.
+         */
+        contactEmail: z.string().trim().email().max(255),
+        contactName: z.string().trim().max(120).optional(),
+      }))
       .mutation(async ({ ctx, input }) => {
         const db = await getDb();
         if (!db) throw new Error("Database unavailable");
         const [inserted] = await db.insert(supportTickets).values({ userId: ctx.user!.id, subject: input.subject, category: input.category, description: input.description, status: "Open" }).returning({ insertId: supportTickets.id });
         const ticketId = Number(inserted.insertId);
-        const admins = await db.select({ id: users.id }).from(users).where(eq(users.role, "admin")).limit(20);
-        await Promise.all(admins.filter(admin => admin.id !== ctx.user!.id).map(admin => safeNotifyUser({
-          userId: admin.id,
-          type: "system",
-          title: "تذكرة دعم جديدة / Nouveau ticket / New support ticket",
-          message: `تم فتح تذكرة دعم جديدة: ${input.subject}\nNouveau ticket d'assistance : ${input.subject}\nNew support ticket: ${input.subject}`,
+        // The alert is what makes the promise on the page true: until this
+        // existed, a submitted ticket reached nobody's inbox at all.
+        await alertAdmins({
+          title: `[TCK-${ticketId}] ${input.subject}`,
+          replyTo: input.contactEmail,
+          message: [
+            `تذكرة دعم جديدة TCK-${ticketId}`,
+            `الموضوع: ${input.subject}`,
+            `القسم: ${input.category}`,
+            `البريد للرد: ${input.contactEmail}`,
+            input.contactName ? `الاسم: ${input.contactName}` : "",
+            `الحساب: ${ctx.user!.email ?? ctx.user!.id}`,
+            "",
+            input.description,
+            "",
+            "— أجب على هذه الرسالة مباشرة للوصول إلى صاحب التذكرة.",
+          ].filter(Boolean).join("\n"),
           href: "/admin",
           entityType: "support_ticket",
           entityId: ticketId,
-        })));
+          type: "system",
+        });
         return { success: true, ticketId };
       }),
   }),
