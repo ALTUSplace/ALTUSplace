@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { formatAmount } from "@/lib/format";
 import { Button } from '@/components/ui/button';
 import { ShieldCheck, CreditCard, Lock, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -56,7 +57,7 @@ export function CMIPaymentModal({ isOpen, onClose, onSuccess, amount }: CMIPayme
 
         <div className="bg-accent-amber-soft border border-accent-amber/30 p-4 rounded-2xl flex items-center justify-between">
           <span className="text-xs text-ink-secondary font-semibold">المبلغ الإجمالي للدفع:</span>
-          <span className="text-lg font-black text-accent-amber">{amount.toLocaleString()} درهم</span>
+          <span className="text-lg font-black text-accent-amber">{formatAmount(amount)} درهم</span>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -149,7 +150,7 @@ export function CMIPaymentModal({ isOpen, onClose, onSuccess, amount }: CMIPayme
               ) : (
                 <>
                   <ShieldCheck className="w-4 h-4" />
-                  <span>تأكيد دفع {amount.toLocaleString()} درهم</span>
+                  <span>تأكيد دفع {formatAmount(amount)} درهم</span>
                 </>
               )}
             </Button>
