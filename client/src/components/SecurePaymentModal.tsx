@@ -3,6 +3,7 @@
  * Provides a professional checkout experience with CMI card payment simulation
  */
 import { useState, useRef } from 'react';
+import { formatAmount } from "@/lib/format";
 import { Button } from '@/components/ui/button';
 import { ShieldCheck, CreditCard, Lock, CheckCircle2, Loader2, Building2, Smartphone, ChevronLeft } from 'lucide-react';
 import { toast } from 'sonner';
@@ -197,7 +198,7 @@ export function SecurePaymentModal({
               <p className="text-xs text-ink-secondary mb-1">المبلغ الإجمالي للدفع</p>
               {description && <p className="text-[11px] text-ink-secondary">{description}</p>}
             </div>
-            <span className="text-2xl font-black text-accent-amber">{amount.toLocaleString()} <span className="text-sm font-bold">{currency}</span></span>
+            <span className="text-2xl font-black text-accent-amber">{formatAmount(amount)} <span className="text-sm font-bold">{currency}</span></span>
           </div>
         </div>
 
@@ -267,7 +268,7 @@ export function SecurePaymentModal({
               </div>
               <div className="flex gap-3 pt-2">
                 <Button type="button" onClick={() => setStep('method')} className="flex-1 bg-bg-muted hover:bg-bg-elevated dark:hover:bg-bg-elevated text-ink-secondary font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2"><ChevronLeft className="w-4 h-4" />رجوع</Button>
-                <Button type="submit" disabled={loading} className="flex-[2] bg-gradient-to-r from-accent-amber to-accent-amber hover:from-accent-amber hover:bg-accent-warm text-bg-page font-bold py-3 rounded-xl text-sm shadow-lg shadow-accent-amber/20 flex items-center justify-center gap-2"><ShieldCheck className="w-4 h-4" />تأكيد دفع {amount.toLocaleString()} {currency}</Button>
+                <Button type="submit" disabled={loading} className="flex-[2] bg-gradient-to-r from-accent-amber to-accent-amber hover:from-accent-amber hover:bg-accent-warm text-bg-page font-bold py-3 rounded-xl text-sm shadow-lg shadow-accent-amber/20 flex items-center justify-center gap-2"><ShieldCheck className="w-4 h-4" />تأكيد دفع {formatAmount(amount)} {currency}</Button>
               </div>
             </form>
           )}
@@ -280,7 +281,7 @@ export function SecurePaymentModal({
                   <div className="flex justify-between py-2 border-b border-border-default"><span className="text-ink-secondary">اسم البنك:</span><span className="font-bold text-ink-primary">BMCE Bank</span></div>
                   <div className="flex justify-between py-2 border-b border-border-default"><span className="text-ink-secondary">IBAN:</span><span className="font-mono text-ink-primary text-xs">MA 0023 4456 7890 1234 5678 9012</span></div>
                   <div className="flex justify-between py-2 border-b border-border-default"><span className="text-ink-secondary">BIC/SWIFT:</span><span className="font-mono text-ink-primary">BMCEMAMC</span></div>
-                  <div className="flex justify-between py-2"><span className="text-ink-secondary">المبلغ:</span><span className="font-bold text-accent-amber">{amount.toLocaleString()} {currency}</span></div>
+                  <div className="flex justify-between py-2"><span className="text-ink-secondary">المبلغ:</span><span className="font-bold text-accent-amber">{formatAmount(amount)} {currency}</span></div>
                 </div>
               </div>
               <div className="bg-accent-amber-soft border border-accent-amber/20 rounded-xl p-3 text-[11px] text-accent-amber">يرجى إرسال إيصال التحويل عبر واتساب أو البريد الإلكتروني لتأكيد الحجز.</div>
@@ -327,7 +328,7 @@ export function SecurePaymentModal({
             <div className="py-8 flex flex-col items-center justify-center space-y-6">
               <div className="w-20 h-20 bg-accent-green-soft border-2 border-accent-green rounded-full flex items-center justify-center"><CheckCircle2 className="w-10 h-10 text-accent-green" /></div>
               <div className="text-center space-y-2"><p className="text-xl font-extrabold text-ink-primary">تمت عملية الدفع بنجاح!</p><p className="text-sm text-ink-secondary">رقم المعاملة: <span className="text-accent-amber font-mono font-bold">{transactionId}</span></p></div>
-              <div className="bg-bg-surface border border-border-default rounded-xl p-4 w-full"><div className="flex justify-between text-sm"><span className="text-ink-secondary">المبلغ المدفوع:</span><span className="font-bold text-accent-green">{amount.toLocaleString()} {currency}</span></div></div>
+              <div className="bg-bg-surface border border-border-default rounded-xl p-4 w-full"><div className="flex justify-between text-sm"><span className="text-ink-secondary">المبلغ المدفوع:</span><span className="font-bold text-accent-green">{formatAmount(amount)} {currency}</span></div></div>
               <Button onClick={handleSuccessClose} className="w-full bg-gradient-to-r from-accent-green from-accent-green hover:from-accent-green hover:from-accent-green text-ink-primary font-bold py-3.5 rounded-xl text-sm shadow-lg shadow-accent-green flex items-center justify-center gap-2"><CheckCircle2 className="w-4 h-4" />متابعة إلى تفاصيل الحجز</Button>
             </div>
           )}

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { formatAmount } from "@/lib/format";
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -109,11 +110,11 @@ export const DigitalContractModal: React.FC<ContractProps> = ({
               </div>
               <div className="flex justify-between border-t border-border-default pt-2">
                 <span className="text-ink-secondary">المبلغ الإجمالي:</span>
-                <span className="font-bold text-accent-amber print:text-accent-amber">{totalPrice.toLocaleString()} درهم مغربي</span>
+                <span className="font-bold text-accent-amber print:text-accent-amber">{formatAmount(totalPrice)} درهم مغربي</span>
               </div>
               <div className="flex justify-between text-xs text-ink-secondary">
                 <span>عمولة المنصة:</span>
-                <span>{commission > 0 ? `${commission.toLocaleString()} درهم` : 'لا عمولة'}</span>
+                <span>{commission > 0 ? `${formatAmount(commission)} درهم` : 'لا عمولة'}</span>
               </div>
             </div>
           </div>

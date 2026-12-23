@@ -10,6 +10,7 @@
  * falls back to the legacy in-browser simulation.
  */
 import { useState, useRef, useEffect } from 'react';
+import { formatAmount } from "@/lib/format";
 import { Button } from '@/components/ui/button';
 import { ShieldCheck, CreditCard, Lock, CheckCircle2, Loader2, Building2, Smartphone, ChevronLeft, X, AlertCircle, BadgeCheck, Fingerprint, Landmark, Banknote, Copy, ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
@@ -458,7 +459,7 @@ export function PaymentCheckoutModal({
                 <p className="text-xs text-ink-secondary dark:text-[#B0B0B8] mb-1">المبلغ الإجمالي</p>
                 {description && <p className="text-[11px] text-slate-500">{description}</p>}
               </div>
-              <span className="text-2xl font-black text-amber-400">{amount.toLocaleString()} <span className="text-sm font-bold">{currency}</span></span>
+              <span className="text-2xl font-black text-amber-400">{formatAmount(amount)} <span className="text-sm font-bold">{currency}</span></span>
             </div>
             {bookingDetails && (
               <div className="mt-3 pt-3 border-t border-slate-800 dark:border-[#2C2C2E] text-xs text-ink-secondary dark:text-[#B0B0B8]">
@@ -539,7 +540,7 @@ export function PaymentCheckoutModal({
               </div>
               <div className="flex gap-3 pt-2">
                 <Button type="button" onClick={() => setStep('method')} className="flex-1 bg-slate-800 dark:bg-[#2C2C2E] hover:bg-slate-700 dark:hover:bg-[#48484D] text-slate-300 dark:text-[#D6D6DB] font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2"><ChevronLeft className="w-4 h-4" />رجوع</Button>
-                <Button type="submit" className="flex-[2] bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-bold py-3 rounded-xl text-sm shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2"><ShieldCheck className="w-4 h-4" />تأكيد دفع {amount.toLocaleString()} {currency}</Button>
+                <Button type="submit" className="flex-[2] bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-bold py-3 rounded-xl text-sm shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2"><ShieldCheck className="w-4 h-4" />تأكيد دفع {formatAmount(amount)} {currency}</Button>
               </div>
             </form>
           )}
@@ -558,7 +559,7 @@ export function PaymentCheckoutModal({
                 </ol>
                 <div className="flex justify-between py-2 border-t border-slate-800 dark:border-[#2C2C2E] text-sm">
                   <span className="text-ink-secondary dark:text-[#B0B0B8]">المبلغ:</span>
-                  <span className="font-bold text-amber-400">{amount.toLocaleString()} {currency}</span>
+                  <span className="font-bold text-amber-400">{formatAmount(amount)} {currency}</span>
                 </div>
                 <div className="bg-amber-500/5 border border-amber-500/20 rounded-xl p-3 text-[11px] text-amber-300">سنتولّد لك رقم مرجع نقدياً صالحاً لمدة 24 ساعة بعد تأكيد الحجز.</div>
               </div>
@@ -576,7 +577,7 @@ export function PaymentCheckoutModal({
                 <p className="text-sm text-ink-secondary dark:text-[#B0B0B8] leading-relaxed">سيتم تأكيد حجزك فوراً ويدفع المبلغ نقداً عند استلام الخدمة. لا يُطلب أي تحويل مسبق.</p>
                 <div className="flex justify-between py-2 border-t border-slate-800 dark:border-[#2C2C2E] text-sm">
                   <span className="text-ink-secondary dark:text-[#B0B0B8]">المبلغ المستحق:</span>
-                  <span className="font-bold text-amber-400">{amount.toLocaleString()} {currency}</span>
+                  <span className="font-bold text-amber-400">{formatAmount(amount)} {currency}</span>
                 </div>
               </div>
               <div className="flex gap-3 pt-2">
@@ -593,7 +594,7 @@ export function PaymentCheckoutModal({
                 <div className="space-y-3 text-sm">
                   <div className="flex justify-between py-2 border-b border-slate-800 dark:border-[#2C2C2E]"><span className="text-ink-secondary dark:text-[#B0B0B8]">اسم البنك:</span><span className="font-bold text-white">BMCE Bank</span></div>
                   <div className="flex justify-between py-2 border-b border-slate-800 dark:border-[#2C2C2E]"><span className="text-ink-secondary dark:text-[#B0B0B8]">IBAN:</span><span className="font-mono text-white text-xs">MA 0023 4456 7890 1234 5678 9012</span></div>
-                  <div className="flex justify-between py-2"><span className="text-ink-secondary dark:text-[#B0B0B8]">المبلغ:</span><span className="font-bold text-amber-400">{amount.toLocaleString()} {currency}</span></div>
+                  <div className="flex justify-between py-2"><span className="text-ink-secondary dark:text-[#B0B0B8]">المبلغ:</span><span className="font-bold text-amber-400">{formatAmount(amount)} {currency}</span></div>
                 </div>
               </div>
               <div className="bg-amber-500/5 border border-amber-500/20 rounded-xl p-3 text-[11px] text-amber-300">يرجى إرسال إيصال التحويل عبر واتساب أو البريد الإلكتروني لتأكيد الحجز.</div>
@@ -629,7 +630,7 @@ export function PaymentCheckoutModal({
               <div className="bg-blue-500/5 border border-blue-500/20 rounded-2xl p-5 space-y-4">
                 <div className="flex items-center gap-3"><Fingerprint className="w-5 h-5 text-blue-400" /><p className="font-bold text-sm text-blue-300">الدفع عبر PayPal</p></div>
                 <p className="text-sm text-ink-secondary dark:text-[#B0B0B8] leading-relaxed">سيتم تحويلك إلى بوابة PayPal الآمنة لإتمام الدفع بحسابك. سيتم احتساب المبلغ بالعملة المختارة مع التحويل التلقائي.</p>
-                <div className="flex justify-between py-2 border-t border-slate-800 dark:border-[#2C2C2E] text-sm"><span className="text-ink-secondary dark:text-[#B0B0B8]">المبلغ:</span><span className="font-bold text-amber-400">{amount.toLocaleString()} {currency}</span></div>
+                <div className="flex justify-between py-2 border-t border-slate-800 dark:border-[#2C2C2E] text-sm"><span className="text-ink-secondary dark:text-[#B0B0B8]">المبلغ:</span><span className="font-bold text-amber-400">{formatAmount(amount)} {currency}</span></div>
               </div>
               <div className="flex items-center gap-2 text-[11px] text-emerald-400 bg-emerald-500/10 p-3 rounded-xl border border-emerald-500/20">
                 <Lock className="w-4 h-4 shrink-0" /><span>معاملة مشفرة ومحمية بسياسة حماية المشتري من PayPal</span>
@@ -714,7 +715,7 @@ export function PaymentCheckoutModal({
             <div className="py-8 flex flex-col items-center justify-center space-y-6">
               <div className="w-20 h-20 bg-emerald-500/20 border-2 border-emerald-500/40 rounded-full flex items-center justify-center"><CheckCircle2 className="w-10 h-10 text-emerald-400" /></div>
               <div className="text-center space-y-2"><p className="text-xl font-extrabold text-white">تمت عملية الدفع بنجاح!</p><p className="text-sm text-ink-secondary dark:text-[#B0B0B8]">رقم المعاملة: <span className="text-amber-400 font-mono font-bold">{transactionId}</span></p></div>
-              <div className="bg-slate-900 dark:bg-[#1C1C1E] border border-slate-700 dark:border-[#48484D] rounded-xl p-4 w-full"><div className="flex justify-between text-sm"><span className="on-dark-muted">المبلغ المدفوع:</span><span className="font-bold text-emerald-400">{amount.toLocaleString()} {currency}</span></div></div>
+              <div className="bg-slate-900 dark:bg-[#1C1C1E] border border-slate-700 dark:border-[#48484D] rounded-xl p-4 w-full"><div className="flex justify-between text-sm"><span className="on-dark-muted">المبلغ المدفوع:</span><span className="font-bold text-emerald-400">{formatAmount(amount)} {currency}</span></div></div>
               <Button onClick={handleSuccessClose} className="w-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-bold py-3.5 rounded-xl text-sm shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2"><CheckCircle2 className="w-4 h-4" />متابعة إلى تفاصيل الحجز</Button>
             </div>
           )}
