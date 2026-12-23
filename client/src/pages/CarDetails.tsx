@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { trpc } from '@/lib/trpc';
 import { LISTINGS } from '@/data/altusplace';
 import { OptimizedImage } from '@/components/OptimizedImage';
-import { StoredValue } from '@/components/StoredValue';
+import { StoredValue, StoredValueChip } from '@/components/StoredValue';
 import { getLocaleForLanguage, useLanguage } from '@/contexts/LanguageContext';
 import { useSEO, SITE_URL, serializeJsonLd } from '@/lib/seo';
 import { trackEvent } from '@/lib/analytics';
@@ -658,7 +658,12 @@ export default function CarDetails() {
                     {providerVerified && <PartnerVerifiedBadge />}
                     {isDemo && <DemoListingBadge />}
                   </div>
-                  <h1 className="text-3xl font-black text-ink-primary"><StoredValue value={car.name} language={language} /></h1>
+                  <h1 className="text-3xl font-black text-ink-primary">
+                    <StoredValue value={car.name} language={language} withChip={false} />
+                  </h1>
+                  {/* The chip says whose words these are, outside the heading so
+                      it never becomes part of the title a screen reader reads. */}
+                  <StoredValueChip value={car.name} language={language} />
                   <p className="text-ink-secondary text-sm leading-relaxed">{copy.carSummary}</p>
                 </div>
 

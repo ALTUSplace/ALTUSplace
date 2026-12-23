@@ -23,15 +23,17 @@ describe("money and dates are formatted per language", () => {
   it("writes thousands the way each language does", () => {
     expect(formatAmount(2250, "fr")).toBe("2.250");
     expect(formatAmount(2250, "ar")).toBe("2.250");
-    expect(formatAmount(2250, "en")).toBe("2,250");
+    // The digits do not change with the language (see `formatAmount`): an English
+    // page reads 2.250 like every other page, and only the word differs.
+    expect(formatAmount(2250, "en")).toBe("2.250");
     expect(formatMoney(7000, "fr")).toBe("7.000 MAD");
-    expect(formatMoney(7000, "en")).toBe("7,000 MAD");
+    expect(formatMoney(7000, "en")).toBe("7.000 MAD");
   });
 
   it("formats a price through the same formatter, not a fixed locale", () => {
     // The old implementation returned "7,000" for every language.
     expect(formatPriceAmount(7000, "fr")).toBe("7.000");
-    expect(formatPriceAmount(7000, "en")).toBe("7,000");
+    expect(formatPriceAmount(7000, "en")).toBe("7.000");
   });
 
   it("writes dates day-first in all three languages", () => {

@@ -204,19 +204,19 @@ describe("price integrity — never render a misleading 0 MAD", () => {
     }
   });
 
-  it("groups thousands the way each language does", () => {
-    // This test used to assert "1,200" for every language, because
-    // `formatPriceAmount` was hardcoded to `en-US`. That is the behaviour that
-    // put "7,000 MAD" beside "2.250 MAD" on the same French page: one helper
-    // formatted with en-US, the page's own total with fr-MA. The grouping now
-    // follows the page's language, so the expectation does too - Arabic and
-    // French use a dot, English uses a comma. Nothing about the *value* changed.
+  it("groups thousands one way, in every language", () => {
+    // Two conventions lived here at once. `formatPriceAmount` was once hardcoded
+    // to `en-US` ("1,200" everywhere, which put "7,000 MAD" beside "2.250 MAD" on
+    // one French page); it then followed the page language, which put "1,250 MAD"
+    // beside "5.000 MAD" on one English page. Kamal settled it on 19 December: the
+    // digits do not change with the language, the currency word does. So every
+    // language groups with a dot, and nothing about the *value* changed.
     expect(formatPriceAmount(1200, "ar")).toBe("1.200");
     expect(formatPriceAmount(1200, "fr")).toBe("1.200");
-    expect(formatPriceAmount(1200, "en")).toBe("1,200");
+    expect(formatPriceAmount(1200, "en")).toBe("1.200");
     expect(formatPriceAmount(999, "fr")).toBe("999");
     expect(formatPriceAmount(1_200_000, "fr")).toBe("1.200.000");
-    expect(formatPriceAmount(1_200_000, "en")).toBe("1,200,000");
+    expect(formatPriceAmount(1_200_000, "en")).toBe("1.200.000");
     expect(formatPriceAmount(Number.NaN, "fr")).toBe("0");
   });
 
