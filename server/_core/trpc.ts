@@ -217,7 +217,16 @@ const requireUser = t.middleware(async opts => {
   });
 });
 
-export const protectedProcedure = t.procedure.use(requireUser);
+/**
+ * Signed-in procedures carry the browse-only guard too.
+ *
+ * The guard used to sit on `publicProcedure` only, and `protectedProcedure` is
+ * its own base - so with READ_ONLY_MODE on, every public write was refused and
+ * every write that needed a session (a booking, a review, a comment, a support
+ * ticket, an upload) still went through. Browse-only means nothing is written,
+ * whoever is asking.
+ */
+export const protectedProcedure = t.procedure.use(readOnlyGuard).use(requireUser);
 
 // Owner tier: FULL rental-operator capabilities. `partner` accounts are
 // self-registered and never admin-vetted (POSTing the partner signup form is
