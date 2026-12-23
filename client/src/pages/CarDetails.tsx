@@ -630,7 +630,7 @@ export default function CarDetails() {
                     <span className="text-xs font-semibold">{copy.noPhoto}</span>
                   </div>
                 )}
-                <div className="absolute top-4 right-4 rtl:right-auto rtl:left-4 bg-bg-surface/90 backdrop-blur-md text-accent-amber font-bold px-4 py-1.5 rounded-2xl text-xs border border-border-default">
+                <div className="absolute top-4 right-4 rtl:right-auto rtl:left-4 bg-bg-surface/90 backdrop-blur-md text-accent-amber font-bold px-4 py-1.5 rounded-2xl text-xs border border-border-default" dir="auto">
                   {car.cityName}
                 </div>
                 {reviews.length > 0 && (
@@ -692,7 +692,7 @@ export default function CarDetails() {
                   <div className="bg-bg-muted border border-border-subtle p-4 rounded-2xl text-center space-y-1">
                     <MapPin className="w-5 h-5 text-accent-clay mx-auto" aria-hidden="true" />
                     <div className="text-[10px] text-ink-tertiary">{t("city")}</div>
-                    <div className="text-xs font-bold text-ink-primary">{car.cityName}</div>
+                    <div className="text-xs font-bold text-ink-primary" dir="auto">{car.cityName}</div>
                   </div>
                 </div>
 

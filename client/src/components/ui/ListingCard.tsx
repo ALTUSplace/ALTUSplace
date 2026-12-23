@@ -217,7 +217,7 @@ export function ListingCard(props: ListingCardProps) {
             {t("originalLanguageTag")}
           </span>
         )}
-        <div className="flex items-center gap-1 text-xs text-ink-secondary"><MapPin className="h-3 w-3 text-ink-tertiary" /><span className="line-clamp-1">{displayCity}</span></div>
+        <div className="flex items-center gap-1 text-xs text-ink-secondary"><MapPin className="h-3 w-3 text-ink-tertiary" /><span className="line-clamp-1" dir="auto">{displayCity}</span></div>
         {/* The car columns exist on every listing row (the schema gives them
             defaults), so a property card used to advertise "أوتوماتيك ديزل".
             Each card now shows only the specs that belong to its own type. */}
