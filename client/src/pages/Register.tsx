@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Link } from "wouter";
+import { Link, Redirect } from "wouter";
 import { ArrowLeft, CheckCircle2, FileText, ShieldCheck, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useReadOnlyMode } from "@/hooks/useReadOnlyMode";
 import { startOwnerLogin } from "@/const";
 import { legalDisclosure, persistLegalConsent, LEGAL_CONSENT_VERSION } from "@/lib/legalDisclosure";
 import { trackEvent } from "@/lib/analytics";
@@ -24,6 +25,7 @@ async function readJson(response: Response): Promise<RegisterPayload | null> {
 
 export default function Register() {
   const { language, direction, t } = useLanguage();
+  const readOnly = useReadOnlyMode();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -157,6 +159,10 @@ export default function Register() {
       setLoading(false);
     }
   };
+
+  // Browse-only: there is no account to create and no login to make. The page
+  // would only offer a form the server refuses, so it goes home instead.
+  if (readOnly) return <Redirect to="/" />;
 
   return (
     <div className="min-h-[70vh] bg-slate-50 px-4 py-10 sm:px-6" dir={direction}>

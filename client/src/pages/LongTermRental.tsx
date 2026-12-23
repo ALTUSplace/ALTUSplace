@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useBreadcrumbLabel } from "@/lib/breadcrumbLabel";
 import { getLocaleForLanguage, useLanguage } from "@/contexts/LanguageContext";
+import { useReadOnlyMode } from "@/hooks/useReadOnlyMode";
 import { trpc } from "@/lib/trpc";
 import { useSEO } from "@/lib/seo";
 import { Link } from "wouter";
@@ -90,6 +91,7 @@ export default function LongTermRental({ locale }: { locale: LongTermRentalLocal
   // back to `lang="ar-MA" dir="rtl"` the moment React mounts. The UI language is
   // restored on the way out, so every other page keeps behaving as before.
   const { language, direction, setLanguageForVisit } = useLanguage();
+  const readOnly = useReadOnlyMode();
   /**
    * The page's language is the URL's language, and the chrome has to follow it.
    *
@@ -259,7 +261,8 @@ export default function LongTermRental({ locale }: { locale: LongTermRentalLocal
                 <h2 className="text-xl font-bold text-ink-primary">{copy.formHeading}</h2>
                 <p className="mt-1 text-sm text-ink-secondary">{copy.formIntro}</p>
 
-                <form onSubmit={onSubmit} className="mt-5 space-y-4" noValidate>
+{/* Browse-only: this request form collects a name, an email and a phone number, so it does not render at all. */}
+{!readOnly && (                <form onSubmit={onSubmit} className="mt-5 space-y-4" noValidate>
                   <fieldset>
                     <legend className="text-sm font-medium text-ink-primary">{copy.kindLabel}</legend>
                     <div className="mt-2 grid grid-cols-2 gap-2">
@@ -405,6 +408,7 @@ export default function LongTermRental({ locale }: { locale: LongTermRentalLocal
                   </Button>
                   <p className="text-xs text-ink-tertiary">{copy.requiredNote}</p>
                 </form>
+)}
               </>
             )}
           </section>
