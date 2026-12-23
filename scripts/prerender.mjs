@@ -172,6 +172,43 @@ const BLOG = await import(
   `data:text/javascript;base64,${Buffer.from(BLOG_TS_JS, "utf8").toString("base64")}`
 );
 
+/**
+ * /about and /contact, from the modules the pages themselves import.
+ *
+ * Both pages had a body in the runtime renderer (`server/_core/prerender.ts`)
+ * and none in the static shell. A crawler whose user-agent the edge middleware
+ * matches gets the runtime body, so Google already saw these pages; the static
+ * file is what any other client receives, and there it was a title over an
+ * empty `#root` - the same defect the legal and blog pages had, in the one
+ * place nobody looked: the build script.
+ */
+const STATIC_PAGE_MODULES = await Promise.all(
+  ["shared/aboutCopy.ts", "client/src/lib/contactCopy.ts"].map(async (relative) => {
+    const code = transformSync(readFileSync(resolve(ROOT, relative), "utf8"), { loader: "ts", format: "esm" }).code;
+    return import(`data:text/javascript;base64,${Buffer.from(code, "utf8").toString("base64")}`);
+  }),
+);
+const ABOUT_COPY_MODULE = STATIC_PAGE_MODULES[0];
+const CONTACT_COPY_MODULE = STATIC_PAGE_MODULES[1];
+
+function renderAboutBody() {
+  const copy = ABOUT_COPY_MODULE.aboutCopy("ar");
+  const cards = copy.cards
+    .map((card) => `<h2>${escapeHtml(card.title)}</h2><p>${escapeHtml(card.body)}</p>`)
+    .join("");
+  return `<article><p>${escapeHtml(copy.kicker)}</p><h1>${escapeHtml(copy.heading)}</h1><p>${escapeHtml(copy.intro)}</p>${cards}</article>`;
+}
+
+function renderContactBody() {
+  const copy = CONTACT_COPY_MODULE.contactCopy("ar");
+  return [
+    `<article><h1>${escapeHtml(copy.heading)}</h1><p>${escapeHtml(copy.intro)}</p>`,
+    `<h2>${escapeHtml(copy.emailLabel)}</h2><p>${escapeHtml(copy.emailCta)}</p>`,
+    `<h2>${escapeHtml(copy.formLead)}</h2><p>${escapeHtml(copy.formCta)}</p>`,
+    `</article>`,
+  ].join("");
+}
+
 /** The prerendered city marketing pages, Arabic-default copy. */
 const CITIES = [
   { slug: "casablanca", ar: "الدار البيضاء" },
@@ -537,6 +574,7 @@ const STATIC_ROUTES = [
     file: "contact/index.html",
     title: "اتصل بنا | ALTUSplace",
     description: "كيفاش تتواصل مع ALTUSplace: البريد الإلكتروني للدعم ونموذج الدعم من حسابك.",
+    bodyHtml: renderContactBody(),
   },
   {
     path: "/refunds-cancellations",
@@ -592,6 +630,7 @@ const STATIC_ROUTES = [
     title: "عن ALTUSplace: منصة كراء السيارات والعقارات في المغرب",
     description:
       "ALTUSplace كتجمع وكالات كراء السيارات والعقارات في المغرب في مكان واحد: أسعار واضحة، وكالات محلية، وتواصل مباشر بلا عمولة.",
+    bodyHtml: renderAboutBody(),
   },
 ];
 
