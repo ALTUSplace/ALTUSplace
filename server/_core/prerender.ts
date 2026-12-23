@@ -23,6 +23,7 @@ import { ORGANIZATION_SOCIAL_PROFILES } from "../../shared/organization";
 import { cityCopySlugFor } from "../../shared/citySlugs";
 import { aboutCopy } from "../../shared/aboutCopy";
 import { BLOG_POSTS, blogIndexCopyFor, blogPostCopyFor, blogBlocks, type BlogPostCopy, type BlogIndexCopy } from "../../shared/blogCopy";
+import { articleJsonLd } from "../../shared/articleJsonLd";
 import { getTranslation } from "../../shared/translations";
 import { legalDocFor } from "../../shared/legalDocs";
 import { LEGAL_PENDING_TOKEN, LEGAL_STRAY_TOKEN, legalPendingNotice } from "../../shared/legalPending";
@@ -1375,6 +1376,10 @@ async function resolveRouteMetadataForPath(
       title: formatTitle(copy.title),
       description: copy.description,
       bodyHtml: renderBlogBody(copy),
+      // The article's own structured data. Without it a crawler got the site's
+      // WebSite and Organization nodes and nothing that says this URL is an
+      // article, with a headline, a date and a publisher.
+      jsonLd: articleJsonLd({ path, origin }) ?? undefined,
     };
   }
 

@@ -37,6 +37,7 @@ import {
 // client pages and the runtime prerenderer read too. No copy of them here.
 import { SITE_ROUTE_COPY } from "../shared/siteRouteCopy.ts";
 import { formatTitle } from "../shared/pageTitle.ts";
+import { articleJsonLd } from "../shared/articleJsonLd.ts";
 // The long-term rental page's words and URLs, from the module the client page
 // and the runtime prerenderer read too. Like the two above it, it imports
 // nothing itself, which is what lets Node load it directly.
@@ -411,122 +412,11 @@ function propertiesHubJsonLd() {
 }
 
 /** Structured data for the agency-prep article (third post). */
-/** Structured data for the foreign-licence article (fourth post). */
-function foreignLicenceJsonLd() {
-  const url = `${SITE_URL}/blog/permis-etranger-location-voiture-maroc`;
-  return {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    headline: "الرخصة الأجنبية وكراء السيارة فالمغرب",
-    description:
-      "المادة 2 من مدونة السير على الطرق (القانون 52.05): الرخصة الأجنبية السارية كتسمح بالسواقة حتى سنة، وشنو كتزيد الوكالة فوق القانون.",
-    inLanguage: "ar-MA",
-    datePublished: "2026-12-17",
-    dateModified: "2026-12-18",
-    author: { "@type": "Organization", name: "ALTUSplace", url: `${SITE_URL}/` },
-    publisher: { "@id": `${SITE_URL}/#organization` },
-    mainEntityOfPage: { "@type": "WebPage", "@id": url },
-    url,
-  };
-}
 
-/** Structured data for the long-term lease article (fifth post). */
-function longTermLeaseJsonLd() {
-  const url = `${SITE_URL}/blog/location-longue-duree-maroc`;
-  const copy = BLOG.blogPostCopyFor("location-longue-duree-maroc", "ar");
-  return {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    headline: copy.heading,
-    description: copy.description,
-    inLanguage: "ar-MA",
-    datePublished: "2026-12-22",
-    dateModified: "2026-12-22",
-    author: { "@type": "Organization", name: "ALTUSplace", url: `${SITE_URL}/` },
-    publisher: { "@id": `${SITE_URL}/#organization` },
-    mainEntityOfPage: { "@type": "WebPage", "@id": url },
-    url,
-  };
-}
 
-/** Structured data for the no-deposit article (fifth post). */
-function noDepositJsonLd() {
-  const url = `${SITE_URL}/blog/location-voiture-sans-caution`;
-  return {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    headline: "كراء سيارة بلا ضمانة: كيفاش كتخدم الضمانة وشنو تسول",
-    description:
-      "الضمانة فكراء السيارة بالمغرب: شنو كيتم حبسه، امتى كتقدر الوكالة تنقصو ولا تسقطو، وشنو خاص يكون مكتوب فالعقد قبل ما تسيني.",
-    inLanguage: "ar-MA",
-    datePublished: "2026-12-22",
-    dateModified: "2026-12-22",
-    author: { "@type": "Organization", name: "ALTUSplace", url: `${SITE_URL}/` },
-    publisher: { "@id": `${SITE_URL}/#organization` },
-    mainEntityOfPage: { "@type": "WebPage", "@id": url },
-    url,
-  };
-}
 
-function agencyPrepJsonLd() {
-  const url = `${SITE_URL}/blog/preparer-agence-location-altusplace`;
-  return {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    headline: "شنو خاصك تحضر قبل ما تسجل وكالتك",
-    description:
-      "المعلومات اللي خاص الوكالة تحضرها قبل التسجيل: معلومات الوكالة، شروط كل سيارة، وأدوات لوحة الوكالة.",
-    inLanguage: "ar-MA",
-    datePublished: "2026-12-16",
-    dateModified: "2026-12-16",
-    author: { "@type": "Organization", name: "ALTUSplace", url: `${SITE_URL}/` },
-    publisher: { "@id": `${SITE_URL}/#organization` },
-    mainEntityOfPage: { "@type": "WebPage", "@id": url },
-    url,
-  };
-}
 
-/** Structured data for the booking-steps article (second post). */
-function bookingStepsJsonLd() {
-  const url = `${SITE_URL}/blog/reserver-voiture-en-ligne-maroc`;
-  return {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    headline: "كيفاش كتحجز سيارة: الخطوات واحدة بواحدة",
-    description:
-      "خطوات الحجز فـ ALTUSplace: اختيار السيارة والتواريخ، الشروط، الوثائق، التأكيد، والضمان عند الوكالة.",
-    inLanguage: "ar-MA",
-    datePublished: "2026-12-15",
-    dateModified: "2026-12-15",
-    author: { "@type": "Organization", name: "ALTUSplace", url: `${SITE_URL}/` },
-    publisher: { "@id": `${SITE_URL}/#organization` },
-    mainEntityOfPage: { "@type": "WebPage", "@id": url },
-    url,
-  };
-}
 
-/**
- * Structured data for the first blog article. A real `Article` (not a
- * `BlogPosting` stub) because the page has a body, a date and a publisher;
- * the author is the organization, since no individual byline is claimed.
- */
-function articleJsonLd() {
-  const url = `${SITE_URL}/blog/conditions-location-voiture-maroc`;
-  return {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    headline: "شنو تقرا فشروط الكراء قبل ما تحجز سيارة",
-    description:
-      "الضمان، الفرانشيز، الكيلومترات، الوقود، السن وسياسة الإلغاء: شنو كيعني كل بند فشروط كراء السيارة بالمغرب، وشنو خاصك تسول عليه قبل ما تحجز.",
-    inLanguage: "ar-MA",
-    datePublished: "2026-12-13",
-    dateModified: "2026-12-13",
-    author: { "@type": "Organization", name: "ALTUSplace", url: `${SITE_URL}/` },
-    publisher: { "@id": `${SITE_URL}/#organization` },
-    mainEntityOfPage: { "@type": "WebPage", "@id": url },
-    url,
-  };
-}
 
 /** Static + city routes in a stable order. `file` is relative to dist/public. */
 const STATIC_ROUTES = [
@@ -633,7 +523,7 @@ const STATIC_ROUTES = [
     title: withBrand(BLOG.blogPostCopyFor("conditions-location-voiture-maroc", "ar").title),
     description: BLOG.blogPostCopyFor("conditions-location-voiture-maroc", "ar").description,
     bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("conditions-location-voiture-maroc", "ar")),
-    jsonLd: articleJsonLd(),
+    jsonLd: articleJsonLd({ path: "/blog/conditions-location-voiture-maroc", origin: SITE_URL }),
   },
   {
     path: "/blog/reserver-voiture-en-ligne-maroc",
@@ -641,7 +531,7 @@ const STATIC_ROUTES = [
     title: withBrand(BLOG.blogPostCopyFor("reserver-voiture-en-ligne-maroc", "ar").title),
     description: BLOG.blogPostCopyFor("reserver-voiture-en-ligne-maroc", "ar").description,
     bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("reserver-voiture-en-ligne-maroc", "ar")),
-    jsonLd: bookingStepsJsonLd(),
+    jsonLd: articleJsonLd({ path: "/blog/reserver-voiture-en-ligne-maroc", origin: SITE_URL }),
   },
   {
     path: "/blog/permis-etranger-location-voiture-maroc",
@@ -649,7 +539,7 @@ const STATIC_ROUTES = [
     title: withBrand(BLOG.blogPostCopyFor("permis-etranger-location-voiture-maroc", "ar").title),
     description: BLOG.blogPostCopyFor("permis-etranger-location-voiture-maroc", "ar").description,
     bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("permis-etranger-location-voiture-maroc", "ar")),
-    jsonLd: foreignLicenceJsonLd(),
+    jsonLd: articleJsonLd({ path: "/blog/permis-etranger-location-voiture-maroc", origin: SITE_URL }),
   },
   {
     path: "/blog/location-longue-duree-maroc",
@@ -657,7 +547,7 @@ const STATIC_ROUTES = [
     title: withBrand(BLOG.blogPostCopyFor("location-longue-duree-maroc", "ar").title),
     description: BLOG.blogPostCopyFor("location-longue-duree-maroc", "ar").description,
     bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("location-longue-duree-maroc", "ar")),
-    jsonLd: longTermLeaseJsonLd(),
+    jsonLd: articleJsonLd({ path: "/blog/location-longue-duree-maroc", origin: SITE_URL }),
   },
   {
     path: "/blog/location-voiture-sans-caution",
@@ -665,7 +555,7 @@ const STATIC_ROUTES = [
     title: withBrand(BLOG.blogPostCopyFor("location-voiture-sans-caution", "ar").title),
     description: BLOG.blogPostCopyFor("location-voiture-sans-caution", "ar").description,
     bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("location-voiture-sans-caution", "ar")),
-    jsonLd: noDepositJsonLd(),
+    jsonLd: articleJsonLd({ path: "/blog/location-voiture-sans-caution", origin: SITE_URL }),
   },
   {
     path: "/blog/preparer-agence-location-altusplace",
@@ -673,7 +563,7 @@ const STATIC_ROUTES = [
     title: withBrand(BLOG.blogPostCopyFor("preparer-agence-location-altusplace", "ar").title),
     description: BLOG.blogPostCopyFor("preparer-agence-location-altusplace", "ar").description,
     bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("preparer-agence-location-altusplace", "ar")),
-    jsonLd: agencyPrepJsonLd(),
+    jsonLd: articleJsonLd({ path: "/blog/preparer-agence-location-altusplace", origin: SITE_URL }),
   },
   {
     // A browser used to get the homepage title on /about because no shell
