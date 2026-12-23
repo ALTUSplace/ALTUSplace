@@ -67,10 +67,10 @@ const NOT_FOUND_HEADERS: Record<string, string> = {
  */
 async function notFoundResponse(origin: string): Promise<Response> {
   try {
-    // `/index.html` carries a dot, so the matcher above never re-enters this
-    // middleware for it.
+    // The shell fetch carries SHELL_FETCH_USER_AGENT, so it does not re-enter
+    // the 404 path above and loop.
     const shell = await fetch(new URL("/index.html", origin), {
-      headers: { "user-agent": "ALTUSplace-NotFoundShell" },
+      headers: { "user-agent": SHELL_FETCH_USER_AGENT },
     });
     if (shell.ok) {
       return new Response(await shell.text(), { status: 404, headers: NOT_FOUND_HEADERS });
@@ -81,8 +81,23 @@ async function notFoundResponse(origin: string): Promise<Response> {
   return new Response(NOT_FOUND_HTML, { status: 404, headers: NOT_FOUND_HEADERS });
 }
 
+/**
+ * The UA the 404 handler uses to fetch the shell for itself.
+ *
+ * That fetch has to leave this middleware alone. `/index.html` is not in the
+ * matcher's file-extension list, so the request comes back through here, is
+ * classified as an undeclared path, and calls `notFoundResponse` again — a
+ * recursion Vercel cuts off, which made the fetch fail and every 404 fall back
+ * to the bare document. Measured on 2026-12-23: `/this-page-does-not-exist`
+ * returned three unstyled lines in Arabic.
+ */
+const SHELL_FETCH_USER_AGENT = "ALTUSplace-NotFoundShell";
+
 export default async function middleware(request: Request): Promise<Response | undefined> {
   const userAgent = request.headers.get("user-agent") || "";
+
+  // The internal shell fetch passes straight through to the static file.
+  if (userAgent === SHELL_FETCH_USER_AGENT) return undefined;
   const isBot = BOT_USER_AGENT.test(userAgent);
 
   const url = new URL(request.url);
