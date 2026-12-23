@@ -89,7 +89,20 @@ export default function LongTermRental({ locale }: { locale: LongTermRentalLocal
   // hydrated document on the visitor's saved UI language would flip a French page
   // back to `lang="ar-MA" dir="rtl"` the moment React mounts. The UI language is
   // restored on the way out, so every other page keeps behaving as before.
-  const { language, direction } = useLanguage();
+  const { language, direction, setLanguageForVisit } = useLanguage();
+  /**
+   * The page's language is the URL's language, and the chrome has to follow it.
+   *
+   * Setting `lang`/`dir` on the document was only half of it: the footer and
+   * every other shared component read the context, which follows the visitor's
+   * saved preference. So `/long-term-rental` - the un-prefixed Arabic page -
+   * answered with an Arabic h1 and an English footer whenever the visitor had
+   * chosen English before. The route pages have pinned the context to their
+   * locale since they were written; this page now does the same.
+   */
+  useEffect(() => {
+    if (language !== locale) setLanguageForVisit(locale);
+  }, [language, locale, setLanguageForVisit]);
   useEffect(() => {
     const root = document.documentElement;
     root.lang = getLocaleForLanguage(locale);
