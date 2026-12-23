@@ -21,7 +21,7 @@ import { blogPostCopyFor } from "@shared/blogCopy";
 export const RENTAL_TERMS_ARTICLE_PATH = "/blog/conditions-location-voiture-maroc";
 export const RENTAL_TERMS_ARTICLE_PUBLISHED_AT = "2026-12-13";
 
-type Section = { heading: string; body: string; ask?: string };
+type Section = { heading: string; body: string; ask?: string; related?: { label: string; href: string } };
 
 type ArticleCopy = {
   title: string;
@@ -119,6 +119,17 @@ export default function BlogArticleRentalTermsPage() {
                 <p className="mt-3 text-sm leading-7 text-ink-secondary">
                   {section.body}
                 </p>
+                {section.related ? (
+                  <p className="mt-3 text-sm leading-6">
+                    <Link
+                      href={section.related.href}
+                      className="inline-flex items-center gap-1.5 font-bold text-ink-primary underline"
+                    >
+                      {section.related.label}
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </p>
+                ) : null}
                 {section.ask ? (
                   <p className="mt-4 flex items-start gap-2 rounded-xl bg-bg-muted p-4 text-xs leading-6 text-ink-secondary">
                     <HelpCircle

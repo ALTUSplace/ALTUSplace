@@ -23,6 +23,8 @@ export type BlogBlock = {
   body: string;
   /** The question the section tells the reader to ask. */
   ask?: string;
+  /** A link to a sibling article, rendered under the section it belongs to. */
+  related?: { label: string; href: string };
   items?: readonly string[];
 };
 
@@ -224,7 +226,8 @@ const COPY = {
         {
           "heading": "الضمان (الكوسيون)",
           "body": "مبلغ مسترد كيتخلص عند الوكالة، وكيرجع ليك من بعد ما ترجع السيارة بلا ضرر. المبلغ مكتوب بالدرهم فصفحة السيارة، حتى قبل ما تدخل للحجز.",
-          "ask": "واش الضمان كيتخلص كاش ولا بالكارت؟ وشحال كيبقى الوقت باش يرجع ليك من بعد الإرجاع؟"
+          "ask": "واش الضمان كيتخلص كاش ولا بالكارت؟ وشحال كيبقى الوقت باش يرجع ليك من بعد الإرجاع؟",
+          "related": {"label": "كراء سيارة بلا ضمانة: كيفاش كتخدم الضمانة", "href": "/blog/location-voiture-sans-caution"}
         },
         {
           "heading": "الفرانشيز (التحمل)",
@@ -286,7 +289,8 @@ const COPY = {
         {
           "heading": "La caution",
           "body": "Un montant remboursable, réglé à l'agence et restitué après le retour du véhicule sans dommage. Le montant est affiché en dirhams sur la page de la voiture, avant même d'entrer dans la réservation.",
-          "ask": "La caution se règle en espèces ou par carte ? Combien de temps met-elle à revenir après le retour ?"
+          "ask": "La caution se règle en espèces ou par carte ? Combien de temps met-elle à revenir après le retour ?",
+          "related": {"label": "Location sans caution : comment fonctionne le dépôt", "href": "/blog/location-voiture-sans-caution"}
         },
         {
           "heading": "La franchise",
@@ -348,7 +352,8 @@ const COPY = {
         {
           "heading": "The deposit",
           "body": "A refundable amount, paid at the agency and returned after the car comes back with no damage. The amount is shown in dirhams on the car page, before you even start booking.",
-          "ask": "Is the deposit paid in cash or by card? How long does it take to come back after the return?"
+          "ask": "Is the deposit paid in cash or by card? How long does it take to come back after the return?",
+          "related": {"label": "Renting without a deposit: how the hold works", "href": "/blog/location-voiture-sans-caution"}
         },
         {
           "heading": "The excess",
