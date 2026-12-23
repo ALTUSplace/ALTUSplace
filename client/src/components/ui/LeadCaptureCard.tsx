@@ -4,6 +4,7 @@ import { nanoid } from "nanoid";
 import { trpc } from "@/lib/trpc";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Button } from "@/components/ui/button";
+import { useReadOnlyMode } from "@/hooks/useReadOnlyMode";
 import {
   Dialog,
   DialogContent,
@@ -59,6 +60,11 @@ export function LeadCaptureCard({
   const requestIdRef = useRef<string | null>(null);
 
   const isVehicleRequest = variant === "car";
+  // Browse-only: the request form collects a name and a phone number, so it does
+  // not render at all. A form that only failed on submit would collect the
+  // person's details and then throw them away. Read after every hook, so the
+  // hook order never changes.
+  const readOnly = useReadOnlyMode();
 
   const heading = isVehicleRequest ? t("leadGenCarHeading") : t("leadGenPropertyHeading");
   const subtext = isVehicleRequest ? t("leadGenCarSubtext") : t("leadGenPropertySubtext");
@@ -112,6 +118,8 @@ export function LeadCaptureCard({
       requestId,
     });
   };
+
+  if (readOnly) return null;
 
   return (
     <div

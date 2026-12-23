@@ -33,6 +33,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/contexts/ThemeContext";
 import { Language, getTranslation, useLanguage } from "@/contexts/LanguageContext";
+import { useReadOnlyMode } from "@/hooks/useReadOnlyMode";
 import { useCurrency, Currency } from "@/contexts/CurrencyContext";
 import { NavbarCitySelect } from "@/components/NavbarCitySelect";
 import { NavbarMobileCitySelect } from "@/components/NavbarMobileCitySelect";
@@ -95,6 +96,9 @@ export default function Navbar() {
 
   const { theme, toggleTheme } = useTheme();
   const { direction, language, setLanguage, t } = useLanguage();
+  // Browse-only: there is no login to offer, because there is no account to
+  // create. A signed-in visitor keeps their profile link.
+  const readOnly = useReadOnlyMode();
   const { currency, setCurrency } = useCurrency();
   const { isAuthenticated, user, logout } = useAuth();
   // A session needs a way out. Signing out clears the cookie server-side and
@@ -377,14 +381,16 @@ export default function Navbar() {
                 the wrapper carries notificationRef, so the outside-click
                 handler below closes settings and notifications together. */}
             <div className="relative" ref={notificationRef}>
-              <Link
-                href={isAuthenticated ? "/profile" : "/login"}
-                className="b2-icon-button border border-border-subtle bg-bg-surface text-ink-secondary hover:bg-bg-muted hover:text-ink-primary"
-                aria-label={isAuthenticated ? t("profile") : t("login")}
-                title={isAuthenticated ? t("profile") : t("login")}
-              >
-                <UserRound className="h-4 w-4 text-accent-clay" aria-hidden="true" />
-              </Link>
+              {!(readOnly && !isAuthenticated) && (
+                <Link
+                  href={isAuthenticated ? "/profile" : "/login"}
+                  className="b2-icon-button border border-border-subtle bg-bg-surface text-ink-secondary hover:bg-bg-muted hover:text-ink-primary"
+                  aria-label={isAuthenticated ? t("profile") : t("login")}
+                  title={isAuthenticated ? t("profile") : t("login")}
+                >
+                  <UserRound className="h-4 w-4 text-accent-clay" aria-hidden="true" />
+                </Link>
+              )}
 
               <button
                 type="button"
