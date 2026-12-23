@@ -76,6 +76,30 @@ describe("one money format on a page, in every language", () => {
   });
 });
 
+describe("the search price filter speaks the same money language as the page", () => {
+  /**
+   * The sweep found one more separator: on an English page the /search max-price
+   * filter read "4,000 MAD" while every other price on the site grouped with a
+   * dot. It was formatting through `formatNumber`, which follows the page's
+   * locale, instead of the money formatter, which does not change the digits with
+   * the language.
+   */
+  const PRICE_FILTER_SURFACES = ["client/src/pages/Search.tsx", "client/src/components/FilterBottomSheet.tsx"];
+
+  it("prints the cap the way every other price is printed", () => {
+    expect(formatMad(4000, "en")).toBe("4.000 MAD");
+    expect(formatMad(4000, "ar")).toBe("4.000 درهم");
+    expect(formatMad(4000, "fr")).toBe("4.000 dh");
+  });
+
+  it.each(PRICE_FILTER_SURFACES)("%s formats the cap with the money formatter", (path) => {
+    const source = code(path);
+    expect(source, `${path} does not use the money formatter`).toContain("formatMad(maxPrice");
+    // The locale number formatter is for counts and areas, not money.
+    expect(source, `${path} still formats a price with formatNumber`).not.toMatch(/formatNumber\(\s*maxPrice/);
+  });
+});
+
 describe("a stored value is labelled whichever way the language gap runs", () => {
   it("labels Arabic on a French or English page, as it always did", () => {
     expect(foreignLanguage("شقة مفروشة", "en")).toBe("ar");

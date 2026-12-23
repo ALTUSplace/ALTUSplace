@@ -5,7 +5,7 @@ import { SlidersHorizontal, MapPin, Car, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { MOROCCAN_CITIES, cityLabel } from '@/data/moroccoCities';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { formatNumber } from '@/lib/i18n/format';
+import { formatMad } from '@/lib/format';
 
 /**
  * Mobile filter sheet.
@@ -107,7 +107,9 @@ export default function FilterBottomSheet({ onApplyFilters }: { onApplyFilters?:
             <div className="flex justify-between items-center text-sm font-semibold">
               <span>{t('filterMaxDailyPrice')}</span>
               <span className="text-primary font-bold">
-                {formatNumber(maxPrice, language)} {t('madUnit')} {t('unitPerDay')}
+                {/* One money formatter: a dot between thousands, the word per
+                    language. This read "4,000 MAD" on an English page. */}
+                {formatMad(maxPrice, language)} {t('unitPerDay')}
               </span>
             </div>
             <input
