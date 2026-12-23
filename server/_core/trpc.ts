@@ -6,6 +6,7 @@ import type { SpamGuardSurface } from "./security";
 import type { TrpcContext } from "./context";
 import { logger } from "./logger";
 import { assertDatabaseReachable } from "../db";
+import { ENV } from "./env";
 
 /**
  * Generic client-facing message for unexpected (INTERNAL_SERVER_ERROR)
@@ -150,7 +151,30 @@ const connectionGuard = t.middleware(async (opts) => {
   return opts.next();
 });
 
-export const publicProcedure = t.procedure.use(queryDeadline).use(connectionGuard);
+/**
+ * Browse-only mode: refuse every write.
+ *
+ * Placed on the base procedure so it covers every mutation the app mounts,
+ * including the listing view event (`listings.trackEvent`) - a browse-only site
+ * must write nothing at all, not even analytics rows. `auth.logout` stays
+ * allowed so a signed-in visitor can still leave.
+ *
+ * The message is the one a person sees, so it says what they can do, not what
+ * the server is doing.
+ */
+export const READ_ONLY_MESSAGE =
+  "الموقع في وضع التصفح فقط حالياً: يمكنك تصفح كل الإعلانات، لكن إرسال الطلبات وإنشاء الحسابات متوقف مؤقتاً. الموقع في وضع القراءة فقط: التصفح متاح، والإرسال متوقف مؤقتاً. Browse only for now: you can look at every listing, but sending requests and creating accounts is paused.";
+
+const READ_ONLY_ALLOWED_MUTATIONS = new Set(["auth.logout"]);
+
+export const readOnlyGuard = t.middleware(async (opts) => {
+  if (ENV.readOnlyMode && opts.type === "mutation" && !READ_ONLY_ALLOWED_MUTATIONS.has(opts.path)) {
+    throw new TRPCError({ code: "FORBIDDEN", message: READ_ONLY_MESSAGE });
+  }
+  return opts.next();
+});
+
+export const publicProcedure = t.procedure.use(queryDeadline).use(connectionGuard).use(readOnlyGuard);
 
 /**
  * M-6: per-IP guard for public, abuse-prone mutations. The HTTP tier

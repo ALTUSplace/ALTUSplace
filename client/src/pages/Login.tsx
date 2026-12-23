@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { ArrowLeft, KeyRound, ShieldCheck, UserRound } from "lucide-react";
-import { Link } from "wouter";
+import { Link, Redirect } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useReadOnlyMode } from "@/hooks/useReadOnlyMode";
 import { startOwnerLogin } from "@/const";
 
 type LoginPayload = { reason?: string; redirectTo?: string };
@@ -22,6 +23,7 @@ import { useSEO } from "@/lib/seo";
 
 export default function Login() {
   const { direction, language, t } = useLanguage();
+  const readOnly = useReadOnlyMode();
   useSEO({
     title: t("loginSeoTitle"),
     description: t("loginSeoDescription"),
@@ -164,6 +166,10 @@ export default function Login() {
       setLoading(false);
     }
   };
+
+  // Browse-only: there is no account to create and no login to make. The page
+  // would only offer a form the server refuses, so it goes home instead.
+  if (readOnly) return <Redirect to="/" />;
 
   return (
     <div className="min-h-[70vh] bg-slate-50 px-4 py-10 sm:px-6" dir={direction}>

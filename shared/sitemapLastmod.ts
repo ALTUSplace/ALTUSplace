@@ -30,9 +30,9 @@ export type SitemapPageContent = {
 export const SITEMAP_LASTMOD: Readonly<Record<string, SitemapPageContent>> = {
   "/": { sources: ["client/src/pages/Home.tsx"], date: "2026-12-20", hash: "76bd3e277b6b11d4" },
   "/properties/for-rent": { sources: ["client/src/pages/PropertiesForRent.tsx", "client/src/lib/propertiesForRentCopy.ts"], date: "2026-12-21", hash: "d533462c5bd61f6c" },
-  "/long-term-rental": { sources: ["shared/longTermRental.ts", "client/src/pages/LongTermRental.tsx"], date: "2026-12-22", hash: "5e431bf0394e7cc3" },
-  "/fr/long-term-rental": { sources: ["shared/longTermRental.ts", "client/src/pages/LongTermRental.tsx"], date: "2026-12-22", hash: "5e431bf0394e7cc3" },
-  "/en/long-term-rental": { sources: ["shared/longTermRental.ts", "client/src/pages/LongTermRental.tsx"], date: "2026-12-22", hash: "5e431bf0394e7cc3" },
+  "/long-term-rental": { sources: ["shared/longTermRental.ts", "client/src/pages/LongTermRental.tsx"], date: "2026-12-23", hash: "7361c3c1ae9c5c49" },
+  "/fr/long-term-rental": { sources: ["shared/longTermRental.ts", "client/src/pages/LongTermRental.tsx"], date: "2026-12-23", hash: "7361c3c1ae9c5c49" },
+  "/en/long-term-rental": { sources: ["shared/longTermRental.ts", "client/src/pages/LongTermRental.tsx"], date: "2026-12-23", hash: "7361c3c1ae9c5c49" },
   "/locations": { sources: ["client/src/pages/LocationLanding.tsx", "client/src/lib/locationsHubCopy.ts", "client/src/data/cityPageCopy.json"], date: "2026-12-20", hash: "337a22cae90f43a7" },
   "/route/casablanca-marrakech": { sources: ["shared/routes/routePages.ts", "client/src/pages/RouteLanding.tsx"], date: "2026-12-21", hash: "b691ed2d14828704" },
   "/fr/route/casablanca-marrakech": { sources: ["shared/routes/routePages.ts", "client/src/pages/RouteLanding.tsx"], date: "2026-12-21", hash: "b691ed2d14828704" },

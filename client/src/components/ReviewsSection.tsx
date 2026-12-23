@@ -6,6 +6,7 @@ import { Star, MessageSquare, CheckCircle2, User, Loader2, ShieldCheck } from 'l
 import { toast } from 'sonner';
 import { trpc } from '@/lib/trpc';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useReadOnlyMode } from "@/hooks/useReadOnlyMode";
 import { formatDate } from '@/lib/i18n/format';
 
 type ReviewsSectionProps = {
@@ -15,6 +16,7 @@ type ReviewsSectionProps = {
 
 export default function ReviewsSection({ listingId, bookingId }: ReviewsSectionProps) {
   const { t, direction, language } = useLanguage();
+  const readOnly = useReadOnlyMode();
   const [newRating, setNewRating] = useState(0);
   const [newComment, setNewComment] = useState('');
   const reviewsQuery = trpc.reviews.listByListing.useQuery(
@@ -126,7 +128,8 @@ export default function ReviewsSection({ listingId, bookingId }: ReviewsSectionP
           <h4 className="mb-4 flex items-center gap-2 text-lg font-bold">
             <MessageSquare className="h-5 w-5 text-primary" /> {t("reviewCta")}
           </h4>
-          <form onSubmit={handleAddReview} className="space-y-4">
+{/* Browse-only: no review form; a review is a write. */}
+{!readOnly && (          <form onSubmit={handleAddReview} className="space-y-4">
             <div>
               <label htmlFor="review-rating" className="mb-1 block text-sm font-medium">{t("reviewRatingLabel")}</label>
               <select id="review-rating" value={newRating} onChange={(event) => setNewRating(Number(event.target.value))} className="w-full rounded-xl border border-border bg-background p-3 text-sm" required>
@@ -149,6 +152,7 @@ export default function ReviewsSection({ listingId, bookingId }: ReviewsSectionP
             </Button>
             <p className="text-[11px] leading-5 text-muted-foreground">{t("reviewsOnlyConfirmedNote")}</p>
           </form>
+)}
         </Card>
       </div>
     </div>

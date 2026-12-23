@@ -452,6 +452,12 @@ const ONLINE_PAYMENT_ENABLED: boolean = false;
 export const appRouter = router({
   system: systemRouter,
   auth: router({
+    /**
+     * Whether the site is browsable only. Public and cache-free so the client
+     * can hide the write entry points instead of letting people fill a form
+     * that the server will refuse.
+     */
+    readOnlyStatus: publicProcedure.query(() => ({ readOnly: ENV.readOnlyMode })),
     me: publicProcedure.query(({ ctx }) => {
       const user = ctx.user;
       if (!user) return null;

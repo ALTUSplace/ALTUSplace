@@ -13,6 +13,14 @@ export function resolveDatabaseUrlFromEnv(
   return env.DATABASE_URL?.trim() || env.SUPABASE_DB_URL?.trim() || "";
 }
 
+/**
+ * READ_ONLY_MODE parsing, exported so the switch can be tested without
+ * reloading the module.
+ */
+export function readOnlyModeFromEnv(raw: string | undefined): boolean {
+  return (raw ?? "").trim().toLowerCase() === "true";
+}
+
 export const ENV = {
   appId: process.env.VITE_APP_ID ?? "",
   // Session-signing secret. STRICTLY JWT_SECRET (M-2): the old
@@ -69,6 +77,19 @@ export const ENV = {
   googleTranslateApiKey: process.env.GOOGLE_TRANSLATE_API_KEY ?? "",
   deeplApiKey: process.env.DEEPL_API_KEY ?? "",
   translationEnabled: process.env.TRANSLATION_ENABLED !== "false",
+  /**
+   * Browse-only mode. Off unless READ_ONLY_MODE is exactly "true".
+   *
+   * While the legal gates are open the site can still be shown to people, but
+   * nothing may be collected. In this mode every tRPC mutation is refused, the
+   * four raw /api/auth write endpoints are refused, and the client hides the
+   * entry points (register, login, booking, the lead and request forms, review
+   * and comment boxes, uploads). Queries keep working, so every page renders.
+   *
+   * It is a switch, not a policy: unset the variable, redeploy, and the site
+   * behaves exactly as it does today.
+   */
+  readOnlyMode: readOnlyModeFromEnv(process.env.READ_ONLY_MODE),
 };
 
 // M-2: cookieSecret is no longer derived from DIRECT_LOGIN_PASSWORD. A

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLocaleForLanguage, useLanguage } from "@/contexts/LanguageContext";
+import { useReadOnlyMode } from "@/hooks/useReadOnlyMode";
 import { startLogin } from "@/const";
 
 const MAX_COMMENT_LENGTH = 2000;
@@ -47,6 +48,7 @@ function formatCommentDate(value: string | Date, locale: string): string {
  */
 export default function CommentSection({ listingId }: { listingId?: number }) {
   const { direction, language, t } = useLanguage();
+  const readOnly = useReadOnlyMode();
   const { user, isAuthenticated } = useAuth();
   const [body, setBody] = useState("");
   const [replyTarget, setReplyTarget] = useState<number | null>(null);
@@ -145,7 +147,8 @@ export default function CommentSection({ listingId }: { listingId?: number }) {
       {isAuthenticated ? (
         <Card className="border-border shadow-sm">
           <CardContent className="p-4">
-            <form
+{/* Browse-only: no comment box, because a comment would be a write. */}
+{!readOnly && (            <form
               onSubmit={(event) => handleSubmit(event, null)}
               className="space-y-3"
               aria-label={t("writeCommentPlaceholder")}
@@ -172,6 +175,7 @@ export default function CommentSection({ listingId }: { listingId?: number }) {
                 </Button>
               </div>
             </form>
+)}
           </CardContent>
         </Card>
       ) : (

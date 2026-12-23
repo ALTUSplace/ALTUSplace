@@ -1,4 +1,4 @@
-import express, { type Request } from "express";
+import express, { type NextFunction, type Request, type Response } from "express";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { registerDirectAuthRoutes } from "./directAuth";
@@ -21,6 +21,7 @@ import {
   webhookResponder,
 } from "../payments/webhooks";
 import { ENV } from "./env";
+import { READ_ONLY_MESSAGE } from "./trpc";
 import { registerStorageProxy } from "./storageProxy";
 import { registerSitemapRoutes, SEO_SITE_URL } from "./sitemap";
 import { renderSpaDocument } from "./prerender";
@@ -157,6 +158,18 @@ export function createApp() {
   // must be throttled explicitly — every request mints a Supabase signed URL.
   app.use("/storage/", storageProxyLimiter);
   registerStorageProxy(app);
+  // Browse-only mode: the four raw auth endpoints write to the database
+  // outside tRPC, so the tRPC guard cannot see them. /api/auth/owner-status is
+  // a GET and stays reachable.
+  if (ENV.readOnlyMode) {
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      if (req.method === "POST" && req.path.startsWith("/api/auth/")) {
+        res.status(403).json({ error: READ_ONLY_MESSAGE });
+        return;
+      }
+      next();
+    });
+  }
   registerOAuthRoutes(app);
   registerDirectAuthRoutes(app);
   registerPartnerAuthRoutes(app);

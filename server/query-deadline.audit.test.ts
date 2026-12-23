@@ -14,7 +14,13 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
 describe("a query that cannot answer fails loudly", () => {
   it("wraps every procedure in a query deadline", () => {
     const trpc = read("server/_core/trpc.ts");
-    expect(trpc).toContain("export const publicProcedure = t.procedure.use(queryDeadline).use(connectionGuard);");
+    // The chain may carry more middleware after these two, but the deadline and
+    // the connection guard must still be the first two, in that order: a
+    // procedure that answers must answer inside its deadline, and a mutation
+    // must prove the pool before it writes anything.
+    expect(trpc).toContain(
+      "export const publicProcedure = t.procedure.use(queryDeadline).use(connectionGuard).use(readOnlyGuard);",
+    );
     expect(trpc).toContain("export const QUERY_DEADLINE_MS");
     expect(trpc).toContain('if (opts.type !== "query") return opts.next();');
     expect(trpc).toContain('code: "TIMEOUT"');
