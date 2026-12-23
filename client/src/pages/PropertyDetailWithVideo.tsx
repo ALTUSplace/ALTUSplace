@@ -821,6 +821,7 @@ export default function PropertyDetailWithVideo() {
                     ? "text-sm leading-7 text-ink-secondary"
                     : "line-clamp-3 text-sm leading-7 text-ink-secondary"
                 }
+                dir="auto"
               >
                 {description}
               </p>

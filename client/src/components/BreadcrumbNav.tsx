@@ -147,7 +147,7 @@ export default function BreadcrumbNav() {
               {isLast || !item.path ? (
                 <span className="font-semibold text-primary flex items-center gap-1">
                   {index === 0 && <Home className="w-3.5 h-3.5" />}
-                  {item.label}
+                  <span dir="auto">{item.label}</span>
                 </span>
               ) : (
                 <Link href={CRUMB_LINK_OVERRIDES[item.path] ?? item.path} className="hover:text-primary transition-colors flex items-center gap-1">

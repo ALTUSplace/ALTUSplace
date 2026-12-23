@@ -864,12 +864,12 @@ export default function Search() {
                             />
                             <div className="flex-1 min-w-0 space-y-1">
                               <div className="flex items-center gap-1.5">
-                                <h3 className="text-xs font-bold text-ink-primary line-clamp-1 flex-1">{li.title}</h3>
+                                <h3 className="text-xs font-bold text-ink-primary line-clamp-1 flex-1" dir="auto">{li.title}</h3>
                                 {li.providerVerified && <PartnerVerifiedBadge className="shrink-0 px-2 py-0.5 text-[9px]" />}
                                 {li.isDemo && <DemoListingBadge className="shrink-0 px-2 py-0.5 text-[9px]" />}
                               </div>
                               <p className="text-[11px] text-ink-secondary flex items-center gap-1">
-                                <MapPin className="w-3 h-3" /> {li.city}
+                                <MapPin className="w-3 h-3" /> <span dir="auto">{li.city}</span>
                               </p>
                               <div className="text-xs font-extrabold text-accent-clay">{priceText(li)}</div>
                             </div>
@@ -916,7 +916,7 @@ export default function Search() {
                 height={512}
                 className="w-full h-full object-cover"
               />
-              <div className="absolute top-4 right-4 bg-accent-clay text-[var(--primary-ink)] px-3 py-1 rounded-full text-xs font-bold">
+              <div className="absolute top-4 right-4 bg-accent-clay text-[var(--primary-ink)] px-3 py-1 rounded-full text-xs font-bold" dir="auto">
                 {cityLabel(quickViewItem.city, language)}
               </div>
             </div>
