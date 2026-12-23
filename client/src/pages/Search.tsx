@@ -22,7 +22,7 @@ import { bookingDateMessage, validateBookingDates } from '@shared/bookingDates';
 import { toListingItem, type MappedListingItem } from '@/lib/listingMappers';
 import { cityLabel, matchListingCity, nearbyCitiesFor, resolveCitySlug } from '@/data/moroccoCities';
 import { localizedTitle, localizedDescription, originalLanguageProps } from '@/lib/i18n/listingContent';
-import { formatNumber } from '@/lib/i18n/format';
+import { formatMad } from '@/lib/format';
 import { buildSupportWhatsAppUrl } from '@/lib/whatsapp';
 import { useSEO } from '@/lib/seo';
 import { filterMarketplaceListings } from '@/lib/listingFilters';
@@ -587,7 +587,11 @@ export default function Search() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-semibold text-ink-secondary">{t('maxPrice')}</span>
-                  <span className="text-accent-clay font-bold">{formatNumber(maxPrice, language)} {t('madUnit')}</span>
+                  {/* The money formatter, not the locale number formatter: an
+                      English page printed "4,000 MAD" here while every other
+                      price on the site grouped with a dot. Digits do not change
+                      with the language, the currency word does. */}
+                  <span className="text-accent-clay font-bold">{formatMad(maxPrice, language)}</span>
                 </div>
                 <input
                   type="range"
