@@ -39,6 +39,19 @@ describe("read-only mode refuses every write", () => {
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
+  it("refuses a write from a signed-in user", async () => {
+    // The guard used to sit on publicProcedure only, and protectedProcedure is
+    // its own base - so a session could still write with the flag on.
+    const caller = appRouter.createCaller({
+      user: { id: 1, openId: "test-user", role: "admin", name: "Test", email: null },
+      req: { headers: {}, socket: {} },
+    } as never);
+    await expect(caller.notifications.markAllRead()).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: READ_ONLY_MESSAGE,
+    });
+  });
+
   it("still answers queries", async () => {
     const caller = appRouter.createCaller(anon);
     const status = await caller.auth.readOnlyStatus();
