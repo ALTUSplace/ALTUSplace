@@ -4,7 +4,7 @@ import { localizeTaxonomyValue } from "@/lib/i18n/taxonomy";
 import { formatDate, formatMad } from "@/lib/format";
 import { Link, useRoute, useLocation, useSearch } from 'wouter';
 import { Button } from '@/components/ui/button';
-import NotFound from '@/pages/NotFound';
+import ListingUnavailable from '@/components/ListingUnavailable';
 import { Star, ShieldCheck, Users, Car as CarIcon, Fuel, MapPin, MessageCircle, CheckCircle2, Calendar, ChevronRight, Share2, Copy, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { trpc } from '@/lib/trpc';
@@ -456,8 +456,10 @@ export default function CarDetails() {
     );
   }
 
+  // A removed listing is not an unknown URL: say the listing is gone and show
+  // others, instead of the generic "this page does not exist".
   if (!car) {
-    return <NotFound />;
+    return <ListingUnavailable type="car" />;
   }
 
   const daysCount = calculateRentalDays(startDate, endDate) || 1;
