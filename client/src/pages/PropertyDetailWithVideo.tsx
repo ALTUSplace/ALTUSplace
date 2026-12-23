@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import NotFound from "@/pages/NotFound";
+import ListingUnavailable from "@/components/ListingUnavailable";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { trpc } from "@/lib/trpc";
 import { StoredValue, StoredValueChip } from "@/components/StoredValue";
@@ -357,7 +357,7 @@ export default function PropertyDetailWithVideo() {
   // A property that does not exist is a 404, not a loading failure: the query
   // above already renders the retry state for a genuine error.
   if (!listing) {
-    return <NotFound />;
+    return <ListingUnavailable type="property" />;
   }
 
   const schemaType = RESIDENTIAL_SCHEMA_TYPE[String(listing.propertyType ?? "").toLowerCase()] ?? "RealEstateListing";
