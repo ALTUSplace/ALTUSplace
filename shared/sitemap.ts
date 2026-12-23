@@ -12,6 +12,9 @@ import {
   longTermRentalAlternates,
   longTermRentalPath,
 } from "./longTermRental.ts";
+// One real content date per URL. Pure data, no `fs`, so the serverless bundle can
+// import it: the runtime sitemap route emits the same dates the build does.
+import { pageLastmod } from "./sitemapLastmod.ts";
 
 /** A `hreflang` alternate for one URL: the language and the URL it lives at. */
 export type SitemapAlternate = { hreflang: string; href: string };
@@ -140,6 +143,11 @@ export const STATIC_PAGES: ReadonlyArray<StaticPage> = [
     priority: "0.6",
   },
   {
+    path: "/blog/location-longue-duree-maroc",
+    changefreq: "monthly",
+    priority: "0.6",
+  },
+  {
     path: "/blog/location-voiture-sans-caution",
     changefreq: "monthly",
     priority: "0.6",
@@ -199,6 +207,25 @@ export function normalizeSiteUrl(siteUrl: string): string {
   return siteUrl.replace(/\/+$/, "");
 }
 
+/**
+ * The `lastmod` for one page: its own content date, never the build time.
+ *
+ * A blanket `lastmod` for every URL is what a build timestamp looks like from
+ * the outside, and a timestamp that moves on every deploy teaches Google to
+ * ignore the element. A page with no date in `SITEMAP_LASTMOD` throws instead of
+ * being published undated: an entry with no lastmod is the state this replaced.
+ */
+function lastmodFor(path: string, override?: string): string {
+  if (override) return override;
+  const date = pageLastmod(path);
+  if (!date) {
+    throw new Error(
+      `[sitemap] no lastmod for ${path}: add it to shared/sitemapLastmod.ts and run \`node scripts/sitemap.mjs --refresh-lastmod\``,
+    );
+  }
+  return date;
+}
+
 export function buildStaticSitemap(siteUrl: string, lastmod?: string): string {
   const base = normalizeSiteUrl(siteUrl);
   return buildUrlset(
@@ -208,7 +235,7 @@ export function buildStaticSitemap(siteUrl: string, lastmod?: string): string {
         hreflang: alternate.hreflang,
         href: `${base}${alternate.path}`,
       })),
-      lastmod,
+      lastmod: lastmodFor(page.path, lastmod),
       changefreq: page.changefreq,
       priority: page.priority,
     })),
@@ -246,7 +273,7 @@ export function buildCitiesSitemap(siteUrl: string, citySlugs: readonly string[]
   return buildUrlset(
     paths.map((path) => ({
       loc: `${base}${path}`,
-      lastmod,
+      lastmod: lastmodFor(path, lastmod),
       changefreq: "weekly",
       priority: "0.7",
     })),

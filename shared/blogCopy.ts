@@ -71,6 +71,7 @@ export const BLOG_POSTS: readonly BlogPost[] = [
   { slug: "reserver-voiture-en-ligne-maroc", path: "/blog/reserver-voiture-en-ligne-maroc", publishedAt: "2026-12-15" },
   { slug: "preparer-agence-location-altusplace", path: "/blog/preparer-agence-location-altusplace", publishedAt: "2026-12-16" },
   { slug: "permis-etranger-location-voiture-maroc", path: "/blog/permis-etranger-location-voiture-maroc", publishedAt: "2026-12-17" },
+  { slug: "location-longue-duree-maroc", path: "/blog/location-longue-duree-maroc", publishedAt: "2026-12-22" },
   { slug: "location-voiture-sans-caution", path: "/blog/location-voiture-sans-caution", publishedAt: "2026-12-22" },
 ];
 
@@ -105,6 +106,12 @@ const COPY = {
           "title": "الرخصة الأجنبية وكراء السيارة فالمغرب",
           "body": "المادة 2 من مدونة السير: الرخصة الأجنبية السارية كتسمح بالسواقة حتى سنة، وشنو كتزيد الوكالة فوق القانون.",
           "href": "/blog/permis-etranger-location-voiture-maroc"
+        },
+        {
+          "kicker": "دليل الكراء الطويل",
+          "title": "الكراء الطويل ديال العقار: شنو كيقول القانون 67.12",
+          "body": "العقد المكتوب وشنو خاصو يذكر، الكوسيون ما يفوقش شهرين وكيرجع فشهر، محضر الحالة، والإشعار بجوج شهور: ملخص القانون 67.12 قبل ما تسيني.",
+          "href": "/blog/location-longue-duree-maroc"
         },
         {
           "kicker": "دليل الضمانة",
@@ -146,6 +153,12 @@ const COPY = {
           "href": "/blog/permis-etranger-location-voiture-maroc"
         },
         {
+          "kicker": "Guide location longue durée",
+          "title": "Location longue durée : ce que dit la loi 67.12",
+          "body": "Le contrat écrit et ses mentions, la caution plafonnée à deux mois et rendue sous un mois, l’état des lieux, le préavis de deux mois : l’essentiel avant de signer.",
+          "href": "/blog/location-longue-duree-maroc"
+        },
+        {
           "kicker": "Guide de la caution",
           "title": "Location de voiture sans caution au Maroc",
           "body": "Ce qui est immobilisé exactement, la différence entre la caution et la franchise, quand une agence la réduit ou la lève, et ce qui doit être écrit avant de signer.",
@@ -183,6 +196,12 @@ const COPY = {
           "title": "Foreign licence and renting a car in Morocco",
           "body": "Article 2 of the road code: a valid foreign licence lets you drive for one year at most, and what the agency adds on top.",
           "href": "/blog/permis-etranger-location-voiture-maroc"
+        },
+        {
+          "kicker": "Long-term rental guide",
+          "title": "Long-term rental: what law 67.12 says",
+          "body": "The written contract and what it must contain, the deposit capped at two months and returned within one, the inventory, the two-month notice: what to know before you sign.",
+          "href": "/blog/location-longue-duree-maroc"
         },
         {
           "kicker": "Deposit guide",
@@ -865,6 +884,170 @@ const COPY = {
       "publishedLabel": "Published"
     }
   },
+  "location-longue-duree-maroc": {
+    "ar": {
+      "title": "الكراء الطويل ديال العقار فالمغرب: شنو كيقول القانون 67.12",
+      "description": "القانون 67.12 على الكراء السكني: العقد المكتوب وشنو خاصو يذكر، الكوسيون ما يفوقش شهرين وكيرجع فشهر، محضر الحالة، والإشعار بجوج شهور.",
+      "kicker": "دليل الكراء الطويل",
+      "heading": "الكراء الطويل ديال العقار: شنو كيقول القانون 67.12",
+      "intro": "إلا كنت كتكري دار ولا شقة لمدة شهر ولا أكثر، القانون 67.12 هو اللي كينظم العلاقة بين المكري والمكتري. هاد الصفحة كتلخص النقط اللي كتهمك قبل ما تسيني، على أساس النص.",
+      "blocks": [
+        {
+          "heading": "واش القانون 67.12 كيغطي الكراء ديالك؟",
+          "body": "المادة 1 كتحدد المجال: القانون كيسري على كراء المحلات المعدة للسكن ولا للاستعمال المهني، مفروشة ولا غير مفروشة، إلا كانت مدة الكراء كتفوق 30 يوم. يعني الكراء ديال شهر ولا أكثر داخل فيه، والكراء ديال ليلتين ماشي داخل فيه."
+        },
+        {
+          "heading": "العقد خاصو يكون مكتوب وبتاريخ ثابت",
+          "body": "المادة 3 كتفرض عقد مكتوب بتاريخ ثابت، وكتحدد شنو خاصو يذكر بالخصوص:",
+          "items": [
+            "الاسم والعنوان وبطاقة التعريف ديال المكري والمكتري، ومعلومات الممثل إلا كان كاين.",
+            "الاسم الكامل والعنوان ديال الشركة إلا كان واحد منهم شركة.",
+            "وصف المحل والملحقات ديالو، والغرض من الكراء، والتجهيزات اللي كتستعمل من طرف المكتري.",
+            "مبلغ الكراء وتاريخ الأداء، ونوع التكاليف اللي كيتحملها المكتري، وكيفاش كيتخلص الكراء والتكاليف.",
+            "الالتزامات الخاصة ديال كل طرف."
+          ]
+        },
+        {
+          "heading": "الكوسيون: ما يفوقش شهرين وكيرجع فشهر",
+          "body": "المادة 20 كتسمح للمكري يطلب كوسيون كضمانة، ولكن بحد: المبلغ ما يقدرش يفوق جوج شهور ديال الكراء. الكوسيون كيرجع فمدة شهر واحد من تاريخ تسليم المفاتيح، بعد ما كيتخصم اللي باقي على المكتري بشرط يكون مثبت. والطرفين يقدرو يتفقو باش الكوسيون يغطي كراء الشهور الأخيرة."
+        },
+        {
+          "heading": "محضر الحالة: مكتوب ومفصل",
+          "body": "المادة 7 كتطلب محضر حالة وقت التسليم ووقت الإرجاع، ويكون ملحق بالعقد. المادة 8 كتزيد: المحضر خاصو يكون مكتوب وبتاريخ ثابت، وفيه وصف مفصل ودقيق، بلا عبارات بحال «فأحسن حالة» ولا «حالة متوسطة». وإلا ما كانش المحضر، المكتري اللي سينا العقد كيتعبر باللي خاد المحل فحالة جيدة."
+        },
+        {
+          "heading": "الإشعار بالخروج، والبيع",
+          "body": "المادة 46 كتشترط على الإشعار اللي كيعطيه المكري: يذكر الأسباب، ويخص المحل كامل بملحقاتو، ويكون فيه إشعار مسبق بجوج شهور على الأقل. وفي حالة بيع العقار، المادة 4 كتقول باللي العقد كيبقى ساري بنفس الشروط، وخاص المكتري يتعلم بالبيع."
+        }
+      ],
+      "disclaimer": "هادشي ملخص للمعلومات العامة على النص القانوني، ماشي استشارة قانونية. النص الرسمي المنشور فالجريدة الرسمية هو المرجع.",
+      "sourcesTitle": "المصادر",
+      "sources": [
+        {
+          "label": "القانون 67.12 — النص الكامل (ترجمة غير رسمية، PDF)",
+          "href": "https://aute.gov.ma/s/a/library/2023-11-01/b941f00c-28f5-4a1c-8a0c-dcba0d7d0987.pdf"
+        },
+        {
+          "label": "القانون 67.12 — النص العربي الرسمي، الجريدة الرسمية عدد 6208 (28 نونبر 2013)، صيغة محينة بتاريخ 21 فبراير 2019",
+          "href": "https://adala.justice.gov.ma/api/uploads/2024/06/21/%D8%A7%D9%84%D9%85%D8%AD%D9%84%D8%A7%D8%AA%20%20%D8%A7%D9%84%D9%85%D9%87%D9%86%D9%8A%20(1)-1718975154075.pdf"
+        }
+      ],
+      "ctaTitle": "عندك طلب كراء طويل؟",
+      "ctaBody": "صيفط طلب واحد: نوع الكراء، المدينة، تاريخ البداية، المدة والميزانية. الطلب كيوصل لـ ALTUSplace اللي كتقلب ليك على عروض من الوكالات.",
+      "ctaLabel": "صيفط طلب كراء طويل",
+      "termsLabel": "دليل شروط الكراء",
+      "backLabel": "رجع للمدونة",
+      "publishedLabel": "نشر فـ"
+    },
+    "fr": {
+      "title": "Location longue durée au Maroc : ce que dit la loi 67.12",
+      "description": "Loi 67.12 sur les baux d'habitation : le contrat écrit et ses mentions obligatoires, la caution plafonnée à deux mois de loyer et rendue sous un mois, l'état des lieux, le préavis de deux mois.",
+      "kicker": "Guide location longue durée",
+      "heading": "Location longue durée : ce que dit la loi 67.12",
+      "intro": "Si vous louez une maison ou un appartement pour un mois ou plus, c'est la loi 67.12 qui organise la relation entre bailleur et locataire. Cette page résume les points qui comptent avant de signer, d'après le texte.",
+      "blocks": [
+        {
+          "heading": "La loi 67.12 couvre-t-elle votre location ?",
+          "body": "L'article 1 délimite le champ : la loi s'applique aux baux de locaux à usage d'habitation ou professionnel, meublés ou non, dont la durée dépasse trente jours. Une location d'un mois ou plus entre dans le champ ; une location de deux nuits n'y entre pas."
+        },
+        {
+          "heading": "Le contrat doit être écrit et daté",
+          "body": "L'article 3 impose un acte écrit à date certaine, mentionnant notamment :",
+          "items": [
+            "Les nom, adresse et pièce d'identité du bailleur et du locataire, et les informations sur le mandataire s'il y en a un.",
+            "La dénomination et le siège social lorsque l'une des parties est une personne morale.",
+            "La désignation des locaux et de leurs dépendances, leur destination, et les équipements destinés à l'usage du locataire.",
+            "Le montant du loyer et son échéance, la nature des charges supportées par le locataire, et le mode de paiement du loyer et des charges.",
+            "Les obligations spécifiques de chaque partie."
+          ]
+        },
+        {
+          "heading": "La caution : deux mois au maximum, rendue sous un mois",
+          "body": "L'article 20 permet au bailleur d'exiger une caution, avec un plafond : elle ne peut pas dépasser deux mois de loyer. Elle est restituée dans le mois qui suit la remise des clés, déduction faite des sommes encore dues et dûment établies. Les parties peuvent convenir de l'affecter aux derniers mois de loyer."
+        },
+        {
+          "heading": "L'état des lieux : écrit et détaillé",
+          "body": "L'article 7 exige un état des lieux à la remise et à la restitution, annexé au contrat. L'article 8 précise : écrit, à date certaine, avec une description détaillée et précise, sans formules comme « en excellent état » ou « état moyen ». À défaut d'état des lieux, le locataire qui signe le contrat est réputé avoir reçu les lieux en bon état d'usage."
+        },
+        {
+          "heading": "Le congé, et la vente du bien",
+          "body": "L'article 46 impose au congé donné par le bailleur d'indiquer les motifs, de porter sur l'ensemble des lieux loués et de leurs dépendances, et de comporter un préavis de deux mois au moins. En cas de vente, l'article 4 maintient le bail aux mêmes conditions, et le locataire doit être informé du transfert."
+        }
+      ],
+      "disclaimer": "Résumé d'information générale sur un texte de loi, pas un conseil juridique. Le texte publié au Bulletin officiel fait foi.",
+      "sourcesTitle": "Sources",
+      "sources": [
+        {
+          "label": "Loi 67.12 — texte intégral (traduction non officielle, PDF)",
+          "href": "https://aute.gov.ma/s/a/library/2023-11-01/b941f00c-28f5-4a1c-8a0c-dcba0d7d0987.pdf"
+        },
+        {
+          "label": "Loi 67.12 — texte officiel arabe, Bulletin officiel n° 6208 du 28 novembre 2013 (version consolidée au 21 février 2019)",
+          "href": "https://adala.justice.gov.ma/api/uploads/2024/06/21/%D8%A7%D9%84%D9%85%D8%AD%D9%84%D8%A7%D8%AA%20%20%D8%A7%D9%84%D9%85%D9%87%D9%86%D9%8A%20(1)-1718975154075.pdf"
+        }
+      ],
+      "ctaTitle": "Vous cherchez une location longue durée ?",
+      "ctaBody": "Une seule demande : type de location, ville, date de début, durée et budget. Elle arrive à ALTUSplace, qui cherche des offres auprès des agences.",
+      "ctaLabel": "Envoyer une demande",
+      "termsLabel": "Guide des conditions",
+      "backLabel": "Retour au blog",
+      "publishedLabel": "Publié le"
+    },
+    "en": {
+      "title": "Long-term rental in Morocco: what law 67.12 says",
+      "description": "Law 67.12 on housing leases: the written contract and what it must contain, the deposit capped at two months' rent and returned within one month, the inventory, and the two-month notice.",
+      "kicker": "Long-term rental guide",
+      "heading": "Long-term rental: what law 67.12 says",
+      "intro": "If you rent a house or a flat for a month or more, law 67.12 governs the relationship between landlord and tenant. This page sums up what matters before you sign, from the text itself.",
+      "blocks": [
+        {
+          "heading": "Does law 67.12 cover your rental?",
+          "body": "Article 1 sets the scope: the law applies to leases of premises for housing or professional use, furnished or unfurnished, whose duration exceeds thirty days. A rental of a month or more is covered; a two-night stay is not."
+        },
+        {
+          "heading": "The contract has to be written and dated",
+          "body": "Article 3 requires a written deed with a certain date, stating in particular:",
+          "items": [
+            "The full name, address and identity document of the landlord and the tenant, plus the agent's details where there is one.",
+            "The company name and registered office where either party is a company.",
+            "A description of the premises and their dependencies, what they are used for, and the equipment for the tenant's use.",
+            "The rent and when it falls due, the charges the tenant bears, and how rent and charges are paid.",
+            "Each party's specific obligations."
+          ]
+        },
+        {
+          "heading": "The deposit: two months at most, back within one month",
+          "body": "Article 20 lets the landlord ask for a deposit, with a cap: it cannot exceed two months' rent. It is returned within one month of the keys being handed back, less any sums still owed and properly established. The parties can agree to apply it to the last months' rent."
+        },
+        {
+          "heading": "The inventory: written and detailed",
+          "body": "Article 7 requires an inventory at handover and at return, attached to the contract. Article 8 adds: written, with a certain date, and a detailed, precise description, avoiding formulas like \"in excellent condition\" or \"average condition\". Without an inventory, a tenant who signs the contract is taken to have received the premises in good working order."
+        },
+        {
+          "heading": "Notice, and selling the property",
+          "body": "Article 46 requires the landlord's notice to state the reasons, to cover all the rented premises and their dependencies, and to give at least two months. If the property is sold, article 4 keeps the lease in force on the same terms, and the tenant has to be told about the transfer."
+        }
+      ],
+      "disclaimer": "A summary of general information about a legal text, not legal advice. The text published in the Official Bulletin governs.",
+      "sourcesTitle": "Sources",
+      "sources": [
+        {
+          "label": "Law 67.12 — full text (unofficial translation, PDF)",
+          "href": "https://aute.gov.ma/s/a/library/2023-11-01/b941f00c-28f5-4a1c-8a0c-dcba0d7d0987.pdf"
+        },
+        {
+          "label": "Law 67.12 — official Arabic text, Official Bulletin no. 6208 of 28 November 2013 (consolidated 21 February 2019)",
+          "href": "https://adala.justice.gov.ma/api/uploads/2024/06/21/%D8%A7%D9%84%D9%85%D8%AD%D9%84%D8%A7%D8%AA%20%20%D8%A7%D9%84%D9%85%D9%87%D9%86%D9%8A%20(1)-1718975154075.pdf"
+        }
+      ],
+      "ctaTitle": "Looking for a long-term rental?",
+      "ctaBody": "One request: what you want to rent, the city, the start date, the duration and your budget. It reaches ALTUSplace, which looks for offers from agencies.",
+      "ctaLabel": "Send a request",
+      "termsLabel": "Terms guide",
+      "backLabel": "Back to the blog",
+      "publishedLabel": "Published"
+    }
+  },
   "location-voiture-sans-caution": {
     "ar": {
     "title": "كراء سيارة بلا ضمانة فالمغرب: كيفاش كتخدم الضمانة وشنو تسول",
@@ -1042,7 +1225,7 @@ const COPY = {
     "termsLabel": "Terms guide",
     "backLabel": "Back to the blog",
     "publishedLabel": "Published"
-}
+    }
   }
 } as unknown as Record<string, Record<BlogLanguage, unknown>>;
 

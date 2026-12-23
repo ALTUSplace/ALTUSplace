@@ -172,6 +172,43 @@ const BLOG = await import(
   `data:text/javascript;base64,${Buffer.from(BLOG_TS_JS, "utf8").toString("base64")}`
 );
 
+/**
+ * /about and /contact, from the modules the pages themselves import.
+ *
+ * Both pages had a body in the runtime renderer (`server/_core/prerender.ts`)
+ * and none in the static shell. A crawler whose user-agent the edge middleware
+ * matches gets the runtime body, so Google already saw these pages; the static
+ * file is what any other client receives, and there it was a title over an
+ * empty `#root` - the same defect the legal and blog pages had, in the one
+ * place nobody looked: the build script.
+ */
+const STATIC_PAGE_MODULES = await Promise.all(
+  ["shared/aboutCopy.ts", "client/src/lib/contactCopy.ts"].map(async (relative) => {
+    const code = transformSync(readFileSync(resolve(ROOT, relative), "utf8"), { loader: "ts", format: "esm" }).code;
+    return import(`data:text/javascript;base64,${Buffer.from(code, "utf8").toString("base64")}`);
+  }),
+);
+const ABOUT_COPY_MODULE = STATIC_PAGE_MODULES[0];
+const CONTACT_COPY_MODULE = STATIC_PAGE_MODULES[1];
+
+function renderAboutBody() {
+  const copy = ABOUT_COPY_MODULE.aboutCopy("ar");
+  const cards = copy.cards
+    .map((card) => `<h2>${escapeHtml(card.title)}</h2><p>${escapeHtml(card.body)}</p>`)
+    .join("");
+  return `<article><p>${escapeHtml(copy.kicker)}</p><h1>${escapeHtml(copy.heading)}</h1><p>${escapeHtml(copy.intro)}</p>${cards}</article>`;
+}
+
+function renderContactBody() {
+  const copy = CONTACT_COPY_MODULE.contactCopy("ar");
+  return [
+    `<article><h1>${escapeHtml(copy.heading)}</h1><p>${escapeHtml(copy.intro)}</p>`,
+    `<h2>${escapeHtml(copy.emailLabel)}</h2><p>${escapeHtml(copy.emailCta)}</p>`,
+    `<h2>${escapeHtml(copy.formLead)}</h2><p>${escapeHtml(copy.formCta)}</p>`,
+    `</article>`,
+  ].join("");
+}
+
 /** The prerendered city marketing pages, Arabic-default copy. */
 const CITIES = [
   { slug: "casablanca", ar: "الدار البيضاء" },
@@ -393,6 +430,25 @@ function foreignLicenceJsonLd() {
   };
 }
 
+/** Structured data for the long-term lease article (fifth post). */
+function longTermLeaseJsonLd() {
+  const url = `${SITE_URL}/blog/location-longue-duree-maroc`;
+  const copy = BLOG.blogPostCopyFor("location-longue-duree-maroc", "ar");
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: copy.heading,
+    description: copy.description,
+    inLanguage: "ar-MA",
+    datePublished: "2026-12-22",
+    dateModified: "2026-12-22",
+    author: { "@type": "Organization", name: "ALTUSplace", url: `${SITE_URL}/` },
+    publisher: { "@id": `${SITE_URL}/#organization` },
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
+    url,
+  };
+}
+
 /** Structured data for the no-deposit article (fifth post). */
 function noDepositJsonLd() {
   const url = `${SITE_URL}/blog/location-voiture-sans-caution`;
@@ -556,6 +612,7 @@ const STATIC_ROUTES = [
     file: "contact/index.html",
     title: "اتصل بنا | ALTUSplace",
     description: "كيفاش تتواصل مع ALTUSplace: البريد الإلكتروني للدعم ونموذج الدعم من حسابك.",
+    bodyHtml: renderContactBody(),
   },
   {
     path: "/refunds-cancellations",
@@ -595,6 +652,14 @@ const STATIC_ROUTES = [
     jsonLd: foreignLicenceJsonLd(),
   },
   {
+    path: "/blog/location-longue-duree-maroc",
+    file: "blog/location-longue-duree-maroc/index.html",
+    title: withBrand(BLOG.blogPostCopyFor("location-longue-duree-maroc", "ar").title),
+    description: BLOG.blogPostCopyFor("location-longue-duree-maroc", "ar").description,
+    bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("location-longue-duree-maroc", "ar")),
+    jsonLd: longTermLeaseJsonLd(),
+  },
+  {
     path: "/blog/location-voiture-sans-caution",
     file: "blog/location-voiture-sans-caution/index.html",
     title: withBrand(BLOG.blogPostCopyFor("location-voiture-sans-caution", "ar").title),
@@ -619,6 +684,7 @@ const STATIC_ROUTES = [
     title: "عن ALTUSplace: منصة كراء السيارات والعقارات في المغرب",
     description:
       "ALTUSplace كتجمع وكالات كراء السيارات والعقارات في المغرب في مكان واحد: أسعار واضحة، وكالات محلية، وتواصل مباشر بلا عمولة.",
+    bodyHtml: renderAboutBody(),
   },
 ];
 

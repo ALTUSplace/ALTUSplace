@@ -270,7 +270,8 @@ describe("queueItemMeta", () => {
 
   it("summarises a refund with its amount and stated reason", () => {
     const meta = queueItemMeta({ kind: "refund", amount: 1200, reason: "إلغاء من طرف المستأجر" });
-    expect(meta).toContain("1,200");
+    // Money groups with a dot in every language (see `formatAmount`).
+    expect(meta).toContain("1.200");
     expect(meta).toContain("إلغاء من طرف المستأجر");
   });
 
@@ -288,7 +289,7 @@ describe("queueItemMeta", () => {
 
 describe("formatMad", () => {
   it("groups thousands and appends the currency", () => {
-    expect(formatMad(1200)).toBe("1,200 د.م.");
+    expect(formatMad(1200)).toBe("1.200 د.م.");
   });
 
   it("rounds rather than truncating", () => {
@@ -300,10 +301,11 @@ describe("formatMad", () => {
   });
 
   it("does not depend on the host ICU build", () => {
-    // Pinned to en-US so a server built with small-icu cannot render a queue row
-    // differently from the browser. Guarded by asserting the separator.
-    expect(formatMad(1000000)).toContain(",");
-    expect(formatMad(1000000)).toBe("1,000,000 د.م.");
+    // The grouping is written out, so a server built with small-icu cannot render
+    // a queue row differently from the browser. Guarded by asserting the
+    // separator, which is the site's dot rather than en-US's comma.
+    expect(formatMad(1000000)).toContain(".");
+    expect(formatMad(1000000)).toBe("1.000.000 د.م.");
   });
 });
 
