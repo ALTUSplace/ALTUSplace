@@ -26,10 +26,24 @@ export const LOCALE_FOR_LANGUAGE: Record<Language, string> = {
 
 const stripBidi = (value: string) => value.replace(/[\u200e\u200f\u061c]/g, "");
 
-/** A number with the thousands separator the page's language uses. */
-export function formatAmount(amount: number, language: Language = "ar"): string {
+/**
+ * The grouping every money amount on the site uses: a dot between thousands.
+ *
+ * Kamal settled this on 19 December: the digits do not change with the language -
+ * "1.250" everywhere - and only the currency word does. `fr-MA` is the locale
+ * that writes it that way, and it is pinned here rather than following the page
+ * language, because following the page language is exactly how an English page
+ * came to print "5.000 MAD" in one block and "1,250 MAD" in the next.
+ *
+ * Dates are not money: `formatDate` keeps `LOCALE_FOR_LANGUAGE`, so English still
+ * reads 20/12/2026.
+ */
+const MONEY_LOCALE = "fr-MA";
+
+/** A money amount's digits, grouped the one way the site groups them. */
+export function formatAmount(amount: number, _language: Language = "ar"): string {
   if (!Number.isFinite(amount)) return "0";
-  return stripBidi(Math.round(amount).toLocaleString(LOCALE_FOR_LANGUAGE[language] ?? LOCALE_FOR_LANGUAGE.ar));
+  return stripBidi(Math.round(amount).toLocaleString(MONEY_LOCALE));
 }
 
 /** An amount and its currency, in the page's language. */
@@ -38,13 +52,12 @@ export function formatMoney(amount: number, language: Language = "ar", currency 
 }
 
 /**
- * The site's money: one grouping everywhere, and the currency word in the page's
- * language.
+ * The currency word, one per language.
  *
- * Kamal settled this on 19 December, after the sweep found the same amount written
- * two ways on one screen: the digits do not change with the language - a dot
- * between thousands, "1.250" - and the word does: «درهم» in Arabic, "dh" in
- * French, "MAD" in English.
+ * Kamal settled the word on 19 December, after the sweep found the same amount
+ * written two ways on one screen: the word changes with the language - «درهم» in
+ * Arabic, "dh" in French, "MAD" in English - and it is read from here, never
+ * passed around as a prop.
  */
 export const CURRENCY_WORD: Record<Language, string> = { ar: "درهم", fr: "dh", en: "MAD" };
 
@@ -57,9 +70,16 @@ export function currencyWord(language: Language = "ar"): string {
   return CURRENCY_WORD[language] ?? CURRENCY_WORD.ar;
 }
 
+/**
+ * An amount and the currency word, in the page's language.
+ *
+ * It groups the digits through `formatAmount`, the one money grouping on the
+ * site, so the car page's agency-terms block and the booking widget beside it
+ * cannot print the same amount two ways: "5.000 MAD" beside "1,250 MAD" was the
+ * live defect that made this a rule instead of a habit.
+ */
 export function formatMad(amount: number, language: Language = "ar"): string {
-  const digits = Number.isFinite(amount) ? Math.round(amount).toLocaleString(LOCALE_FOR_LANGUAGE.fr) : "0";
-  return `${stripBidi(digits)} ${CURRENCY_WORD[language] ?? CURRENCY_WORD.ar}`;
+  return `${formatAmount(amount, language)} ${CURRENCY_WORD[language] ?? CURRENCY_WORD.ar}`;
 }
 
 /**

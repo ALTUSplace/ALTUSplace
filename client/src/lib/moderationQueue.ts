@@ -137,14 +137,18 @@ export function isActionable(kind: string): boolean {
 }
 
 /**
- * Formats a dirham amount. Uses a fixed grouping separator rather than
- * `toLocaleString`, whose output depends on the host ICU build -- a queue row
- * should not render differently on a server that happens to be built with
- * small-icu.
+ * Formats a dirham amount for a queue row.
+ *
+ * The grouping is written out rather than taken from `toLocaleString`, whose
+ * output depends on the host ICU build -- a queue row should not render
+ * differently on a server built with small-icu. It is a dot, the site's one money
+ * grouping (see `formatAmount` in `format.ts`): this row used to print "1,200"
+ * while every page printed "1.200".
  */
 export function formatMad(value: number): string {
   const rounded = Math.round(value);
-  return `${rounded.toLocaleString("en-US")} د.م.`;
+  const digits = String(Math.abs(rounded)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `${rounded < 0 ? "-" : ""}${digits} د.م.`;
 }
 
 /**
