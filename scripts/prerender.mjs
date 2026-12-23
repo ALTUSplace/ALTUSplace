@@ -176,9 +176,11 @@ const BLOG = await import(
  * /about and /contact, from the modules the pages themselves import.
  *
  * Both pages had a body in the runtime renderer (`server/_core/prerender.ts`)
- * and none in the static shell, so a crawler that fetched the file Google
- * actually receives got a title and an empty `#root` - the same defect the
- * legal and blog pages had, in the one place nobody looked: the build script.
+ * and none in the static shell. A crawler whose user-agent the edge middleware
+ * matches gets the runtime body, so Google already saw these pages; the static
+ * file is what any other client receives, and there it was a title over an
+ * empty `#root` - the same defect the legal and blog pages had, in the one
+ * place nobody looked: the build script.
  */
 const STATIC_PAGE_MODULES = await Promise.all(
   ["shared/aboutCopy.ts", "client/src/lib/contactCopy.ts"].map(async (relative) => {
