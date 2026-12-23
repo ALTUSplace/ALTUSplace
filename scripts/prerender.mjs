@@ -745,7 +745,12 @@ function renderBlogBody(copy) {
         ? `<ul>${block.items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
         : "";
       const ask = block.ask ? `<p>${escapeHtml(copy.askLabel ?? "")} ${escapeHtml(block.ask)}</p>` : "";
-      return `<h2>${escapeHtml(heading)}</h2><p>${escapeHtml(block.body)}</p>${items}${ask}`;
+      // A section that points at a sibling article has to hand the crawler the
+      // same link the page shows, or the link only exists after JavaScript.
+      const related = block.related
+        ? `<p><a href="${escapeHtml(block.related.href)}">${escapeHtml(block.related.label)}</a></p>`
+        : "";
+      return `<h2>${escapeHtml(heading)}</h2><p>${escapeHtml(block.body)}</p>${items}${related}${ask}`;
     })
     .join("");
   const list = (title, items) =>
