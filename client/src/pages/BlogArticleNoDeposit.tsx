@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { ArrowRight, AlertTriangle, ExternalLink } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { renderJsonLd, useSEO, SITE_URL } from "@/lib/seo";
+import { articleJsonLd } from "@shared/articleJsonLd";
 import { useBreadcrumbLabel } from "@/lib/breadcrumbLabel";
 import { RENTAL_TERMS_ARTICLE_PATH } from "./BlogArticleRentalTerms";
 import { blogPostCopyFor, type BlogPostCopy } from "@shared/blogCopy";
@@ -66,39 +67,10 @@ export default function BlogArticleNoDepositPage() {
   });
 
   useEffect(() => {
-    const url = `${SITE_URL}${NO_DEPOSIT_ARTICLE_PATH}`;
-    renderJsonLd("blog-no-deposit-jsonld", {
-      "@context": "https://schema.org",
-      "@type": "Article",
-      headline: copy.heading,
-      description: copy.description,
-      inLanguage: lang === "ar" ? "ar-MA" : lang === "fr" ? "fr" : "en",
-      datePublished: NO_DEPOSIT_ARTICLE_PUBLISHED_AT,
-      dateModified: NO_DEPOSIT_ARTICLE_PUBLISHED_AT,
-      author: {
-        "@type": "Organization",
-        name: "ALTUSplace",
-        url: `${SITE_URL}/`,
-      },
-      publisher: { "@id": `${SITE_URL}/#organization` },
-      mainEntityOfPage: { "@type": "WebPage", "@id": url },
-      url,
-    });
-    renderJsonLd("blog-no-deposit-breadcrumb-jsonld", {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        {
-          "@type": "ListItem",
-          position: 1,
-          name: "ALTUSplace",
-          item: `${SITE_URL}/`,
-        },
-        { "@type": "ListItem", position: 2, name: "Blog", item: `${SITE_URL}/blog` },
-        { "@type": "ListItem", position: 3, name: copy.heading, item: url },
-      ],
-    });
-  }, [copy, lang]);
+    // One builder for all three renderers: shared/articleJsonLd.ts.
+    const payload = articleJsonLd({ path: NO_DEPOSIT_ARTICLE_PATH, origin: SITE_URL });
+    if (payload) renderJsonLd("blog-article-jsonld", payload);
+  }, [lang]);
 
   return (
     <div
