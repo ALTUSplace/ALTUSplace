@@ -72,6 +72,7 @@ export const BLOG_POSTS: readonly BlogPost[] = [
   { slug: "preparer-agence-location-altusplace", path: "/blog/preparer-agence-location-altusplace", publishedAt: "2026-12-16" },
   { slug: "permis-etranger-location-voiture-maroc", path: "/blog/permis-etranger-location-voiture-maroc", publishedAt: "2026-12-17" },
   { slug: "location-longue-duree-maroc", path: "/blog/location-longue-duree-maroc", publishedAt: "2026-12-22" },
+  { slug: "location-voiture-sans-caution", path: "/blog/location-voiture-sans-caution", publishedAt: "2026-12-22" },
 ];
 
 const COPY = {
@@ -111,6 +112,12 @@ const COPY = {
           "title": "الكراء الطويل ديال العقار: شنو كيقول القانون 67.12",
           "body": "العقد المكتوب وشنو خاصو يذكر، الكوسيون ما يفوقش شهرين وكيرجع فشهر، محضر الحالة، والإشعار بجوج شهور: ملخص القانون 67.12 قبل ما تسيني.",
           "href": "/blog/location-longue-duree-maroc"
+        },
+        {
+          "kicker": "دليل الضمانة",
+          "title": "كراء سيارة بلا ضمانة فالمغرب",
+          "body": "شنو كيتم حبسه بالضبط، الفرق بين الضمانة والفرانشيز، امتى كتقدر الوكالة تنقصها ولا تسقطها، وشنو خاص يكون مكتوب قبل ما تسيني.",
+          "href": "/blog/location-voiture-sans-caution"
         }
       ],
       "note": "هنا كنجمعو الأدلة ديالنا. الصفحة كتكبر كل مرة كنزيدو دليل جديد، وما كاينش شي زر كيدق عليه وما كيوقع والو."
@@ -150,6 +157,12 @@ const COPY = {
           "title": "Location longue durée : ce que dit la loi 67.12",
           "body": "Le contrat écrit et ses mentions, la caution plafonnée à deux mois et rendue sous un mois, l’état des lieux, le préavis de deux mois : l’essentiel avant de signer.",
           "href": "/blog/location-longue-duree-maroc"
+        },
+        {
+          "kicker": "Guide de la caution",
+          "title": "Location de voiture sans caution au Maroc",
+          "body": "Ce qui est immobilisé exactement, la différence entre la caution et la franchise, quand une agence la réduit ou la lève, et ce qui doit être écrit avant de signer.",
+          "href": "/blog/location-voiture-sans-caution"
         }
       ],
       "note": "Nous rassemblons nos guides ici. La page grandit à chaque nouveau guide, et il n’y a aucun bouton qui ne fait rien."
@@ -189,6 +202,12 @@ const COPY = {
           "title": "Long-term rental: what law 67.12 says",
           "body": "The written contract and what it must contain, the deposit capped at two months and returned within one, the inventory, the two-month notice: what to know before you sign.",
           "href": "/blog/location-longue-duree-maroc"
+        },
+        {
+          "kicker": "Deposit guide",
+          "title": "Renting a car in Morocco without a deposit",
+          "body": "What is actually held, the difference between a deposit and an excess, when an agency lowers or waives it, and what has to be written before you sign.",
+          "href": "/blog/location-voiture-sans-caution"
         }
       ],
       "note": "We collect our guides here. The page grows with each new guide, and there is no button that does nothing."
@@ -1027,6 +1046,185 @@ const COPY = {
       "termsLabel": "Terms guide",
       "backLabel": "Back to the blog",
       "publishedLabel": "Published"
+    }
+  },
+  "location-voiture-sans-caution": {
+    "ar": {
+    "title": "كراء سيارة بلا ضمانة فالمغرب: كيفاش كتخدم الضمانة وشنو تسول",
+    "description": "الضمانة فكراء السيارة بالمغرب: شنو كيتم حبسه، امتى كتقدر الوكالة تنقصو ولا تسقطو، وشنو خاص يكون مكتوب فالعقد قبل ما تسيني.",
+    "kicker": "دليل الضمانة",
+    "heading": "كراء سيارة بلا ضمانة: كيفاش كتخدم الضمانة وشنو تسول",
+    "intro": "الضمانة هي الفلوس اللي كتحبسها الوكالة من أول نهار كتاخد فيه السيارة، وكترجع ليك من بعد ما ترجعها فالحالة اللي اتفقتم عليها. واش كتحبس كاش ولا كتحبس على الكارت، وواش كاين شي وكالة كتسقطها، هادشي كيتبدل من وكالة لوكالة وكيتبع التأمين اللي كتختار. هاد الصفحة كتفسر شنو كيتم حبسه، وامتى الوكالة كتقدر تنقص منو، وشنو خاص يكون مكتوب قبل ما تسيني.",
+    "blocks": [
+        {
+            "heading": "الضمانة ماشي هي الفرانشيز",
+            "body": "الضمانة مبلغ كيتحبس وكيرجع، ماشي أداء. الفرانشيز حاجة أخرى: هو أقصى مبلغ كيبقى عليك فحالة ضرر، حتى إلا كان التأمين شامل. سول الوكالة هاد السؤال بجوج أطراف: هاد المبلغ اللي غادي نخلي، واش ضمانة كترجع ليا، ولا فرانشيز كيتخصم منو؟ وواش غادي يتحبس كاش ولا على الكارت بلا ما يتخصم؟"
+        },
+        {
+            "heading": "امتى كتقدر الوكالة تنقص الضمانة ولا تسقطها",
+            "body": "ما كاين حتى نص كيلزم الوكالة تسقط الضمانة، وكاين وكالات كتطلبها فكل كراء. الوكالة كتقدر تنقص منها ولا تسقطها إلى كان الخطر مغطي بطريقة أخرى: ملي كتشري رفع الفرانشيز، ولا ملي الكراء كيتخلص على حساب شركة، ولا ملي كيتحبس المبلغ على كارت بدل الكاش. القرار ديال الوكالة وحدها، وهاد الصفحة ما كتقولش بلي شي وكالة فـ ALTUSplace كتسلم سيارة بلا ضمانة."
+        },
+        {
+            "heading": "شنو خاص يكون مكتوب قبل ما تسيني",
+            "body": "قبل ما تسيني، تأكد بلي هادشي مكتوب فالعقد ولا فورقة الوكالة. القانون 31.08 كيلزم المورد يعلمك بتعريفات الخدمة وشروطها، ومنها مدة الضمان وشروطو (المادة 3)، وكيعطيك نسخة من العقد إلى كان مكتوب (المادة 8):",
+            "items": [
+                "المبلغ بالدرهم، وواش كاش ولا حبس على الكارت.",
+                "امتى كيترجع ليك المبلغ، وشنو كيتخصم منو.",
+                "تقرير حالة السيارة عند الاستلام وعند الإرجاع.",
+                "نسخة من العقد كتبقى عندك أنت."
+            ]
+        },
+        {
+            "heading": "أربع أسئلة قبل ما تصيفط الطلب",
+            "body": "الأسئلة هادي كتوضح ليك الصورة كاملة قبل الحجز:",
+            "items": [
+                "واش المبلغ اللي غادي نخلي ضمانة كترجع، ولا فرانشيز كيتخصم منو؟",
+                "واش كيتحبس كاش ولا على الكارت بلا ما يتخصم؟",
+                "امتى كيرجع، وواش الوكالة كتحبس شي مدة من بعد الإرجاع؟",
+                "شنو كيغطي التأمين، وشنو كيبقى عليا إلا وقع ضرر؟"
+            ]
+        },
+        {
+            "heading": "من بعد ما ترجع السيارة",
+            "body": "الضمانة كترجع من بعد ما كتشوف الوكالة السيارة. إلا كان شي ضرر، ولا نقص فالوقود، ولا كيلومترات زايدة على اللي مكتوب، الوكالة كتقدر تخصم، ولكن خاصها تبرر الخصم بالعقد وبتقرير الإرجاع. إلا ما فهمتيش شي خصم، طلب التفاصيل مكتوبة قبل ما تمشي."
+        }
+    ],
+    "disclaimer": "هادشي معلومات عامة على كيفاش كتخدم الضمانة، ماشي استشارة قانونية، وماشي ضمانة بلي شي وكالة كتسلم سيارة بلا ضمانة: القرار ديال الوكالة. النص الرسمي للقانون 31.08 هو المرجع.",
+    "sourcesTitle": "المصادر",
+    "sources": [
+        {
+            "label": "القانون 31.08 لحماية المستهلك — النص الكامل (صيغة محينة، 22 ماي 2025)",
+            "href": "https://documentationjuridiquemarocaine.gov.ma/telecharger-gratuitement/48"
+        },
+        {
+            "label": "القانون 31.08 — النص الفرنسي (PDF)",
+            "href": "https://www.dgssi.gov.ma/sites/default/files/legislative/brochure/2024-07/law%2031-08%20in%20french.pdf"
+        }
+    ],
+    "ctaTitle": "شوف السيارات المتاحة",
+    "ctaBody": "كل صفحة سيارة كتبين شروط الوكالة قبل الحجز: الضمان، الفرانشيز، الكيلومترات، الوقود، السن والإلغاء. سول الوكالة على الضمانة قبل ما تأكد.",
+    "ctaLabel": "شوف السيارات",
+    "termsLabel": "دليل شروط الكراء",
+    "backLabel": "رجع للمدونة",
+    "publishedLabel": "نشر فـ"
+},
+    "fr": {
+    "title": "Location de voiture sans caution au Maroc : comment ça marche",
+    "description": "La caution dans la location de voiture au Maroc : ce qui est immobilisé, quand une agence la réduit ou la lève, et ce qui doit figurer au contrat avant de signer.",
+    "kicker": "Guide de la caution",
+    "heading": "Location de voiture sans caution : comment ça marche et quoi demander",
+    "intro": "La caution est la somme que l'agence immobilise le jour où vous prenez la voiture, et qu'elle vous rend quand vous la rapportez dans l'état convenu. Qu'elle soit demandée en espèces ou bloquée sur une carte, et qu'une agence accepte ou non de la lever, dépend de l'agence et de l'assurance que vous choisissez. Cette page explique ce qui est immobilisé, dans quels cas une agence accepte de le réduire, et ce qui doit être écrit avant de signer.",
+    "blocks": [
+        {
+            "heading": "La caution n'est pas la franchise",
+            "body": "La caution est une somme immobilisée puis rendue : ce n'est pas un paiement. La franchise est autre chose, c'est le montant maximal qui reste à votre charge en cas de dommage, même avec une assurance tous risques. Posez la question à l'agence en deux parties : la somme que je laisse, est-ce une caution qui me revient, ou une franchise qui sera retenue ? Et sera-t-elle prise en espèces ou bloquée sur la carte sans être débitée ?"
+        },
+        {
+            "heading": "Quand une agence réduit la caution ou la lève",
+            "body": "Aucun texte n'oblige une agence à renoncer à la caution, et certaines la demandent à chaque location. Une agence peut la réduire ou la lever quand le risque est couvert autrement : lorsqu'elle vend un rachat de franchise, lorsque la location passe par un compte d'entreprise, ou lorsqu'un blocage sur carte remplace les espèces. C'est l'agence qui décide seule. Cette page ne dit pas qu'une agence présente sur ALTUSplace laisse partir une voiture sans caution."
+        },
+        {
+            "heading": "Ce qui doit être écrit avant de signer",
+            "body": "Avant de signer, vérifiez que ces quatre points figurent au contrat ou sur le document de l'agence. La loi 31-08 oblige le fournisseur à vous informer des tarifs et des conditions du service, y compris la durée de la garantie et ses conditions (article 3), et à vous remettre un exemplaire du contrat lorsqu'il est écrit (article 8) :",
+            "items": [
+                "Le montant en dirhams, et s'il est pris en espèces ou bloqué sur la carte.",
+                "La date à laquelle il est rendu, et ce qui peut être retenu dessus.",
+                "L'état de la voiture au départ et au retour.",
+                "Un exemplaire du contrat qui reste entre vos mains."
+            ]
+        },
+        {
+            "heading": "Quatre questions avant d'envoyer la demande",
+            "body": "Ces questions donnent la vue complète avant de réserver :",
+            "items": [
+                "La somme que je laisse, c'est une caution qui revient ou une franchise qui sera retenue ?",
+                "Est-elle prise en espèces ou bloquée sur la carte sans être débitée ?",
+                "Quand est-elle rendue, et l'agence garde-t-elle un délai après la restitution ?",
+                "Que couvre l'assurance, et que reste-t-il à ma charge en cas de dommage ?"
+            ]
+        },
+        {
+            "heading": "Après la restitution de la voiture",
+            "body": "La caution revient une fois que l'agence a vu la voiture. S'il y a un dommage, un manque de carburant ou des kilomètres au-delà de ce qui est écrit, l'agence peut retenir une somme, mais elle doit justifier cette retenue par le contrat et par l'état des lieux de retour. Si une retenue n'est pas claire, demandez-en le détail par écrit avant de partir."
+        }
+    ],
+    "disclaimer": "Une explication du fonctionnement de la caution, pas un conseil juridique, et pas la promesse qu'une agence laisse partir une voiture sans caution : c'est l'agence qui décide. Le texte officiel de la loi 31-08 fait foi.",
+    "sourcesTitle": "Sources",
+    "sources": [
+        {
+            "label": "Loi 31-08 sur la protection du consommateur — texte consolidé (22 mai 2025)",
+            "href": "https://documentationjuridiquemarocaine.gov.ma/telecharger-gratuitement/48"
+        },
+        {
+            "label": "Loi 31-08 — texte français (PDF)",
+            "href": "https://www.dgssi.gov.ma/sites/default/files/legislative/brochure/2024-07/law%2031-08%20in%20french.pdf"
+        }
+    ],
+    "ctaTitle": "Voir les voitures disponibles",
+    "ctaBody": "Chaque page de voiture indique les conditions de l'agence avant la réservation : dépôt, franchise, kilométrage, carburant, âge et annulation. Demandez le montant de la caution à l'agence avant de confirmer.",
+    "ctaLabel": "Voir les voitures",
+    "termsLabel": "Guide des conditions",
+    "backLabel": "Retour au blog",
+    "publishedLabel": "Publié le"
+},
+    "en": {
+    "title": "Renting a car in Morocco without a deposit: how it works",
+    "description": "The security deposit in Moroccan car rental: what gets held, when an agency lowers or waives it, and what has to be in the contract before you sign.",
+    "kicker": "Deposit guide",
+    "heading": "Renting a car without a deposit: how it works and what to ask",
+    "intro": "The deposit is the sum an agency holds from the day you take the car, and returns when you bring it back in the agreed condition. Whether it is taken in cash or blocked on a card, and whether an agency will agree to drop it, depends on the agency and on the insurance you choose. This page explains what is being held, when an agency will reduce it, and what has to be written before you sign.",
+    "blocks": [
+        {
+            "heading": "The deposit is not the excess",
+            "body": "A deposit is money held and then returned; it is not a payment. The excess is a different thing: the maximum that stays your responsibility after damage, even with comprehensive cover. Ask the agency in two parts: the sum I leave behind, is it a deposit that comes back to me, or an excess that will be deducted? And will it be taken in cash, or blocked on the card without being charged?"
+        },
+        {
+            "heading": "When an agency reduces or waives the deposit",
+            "body": "No rule obliges an agency to give up the deposit, and some ask for it on every rental. An agency may reduce or waive it when the risk is covered another way: when it sells excess buy-back, when the rental is billed to a company account, or when a card hold replaces cash. The agency decides on its own. This page does not say that any agency on ALTUSplace lets a car leave without a deposit."
+        },
+        {
+            "heading": "What has to be written before you sign",
+            "body": "Before you sign, check that these four points are in the contract or on the agency's form. Law 31-08 requires the supplier to inform you of the tariffs and conditions of the service, including the duration of the guarantee and its terms (article 3), and to give you a copy of the contract where it is in writing (article 8):",
+            "items": [
+                "The amount in dirhams, and whether it is taken in cash or held on the card.",
+                "When it is returned, and what can be deducted from it.",
+                "The condition of the car at pickup and at return.",
+                "A copy of the contract that stays with you."
+            ]
+        },
+        {
+            "heading": "Four questions before you send the request",
+            "body": "These questions give you the full picture before you book:",
+            "items": [
+                "Is the sum I leave a deposit that comes back, or an excess that will be deducted?",
+                "Is it taken in cash, or held on the card without being charged?",
+                "When is it returned, and does the agency keep a period after the car comes back?",
+                "What does the insurance cover, and what stays with me after damage?"
+            ]
+        },
+        {
+            "heading": "After the car comes back",
+            "body": "The deposit is returned once the agency has seen the car. If there is damage, a fuel shortfall or mileage beyond what is written, the agency may keep part of it, but it has to justify that by the contract and by the return inspection. If a deduction is not clear, ask for the breakdown in writing before you leave."
+        }
+    ],
+    "disclaimer": "An explanation of how the deposit works, not legal advice, and not a promise that an agency lets a car go without one: the agency decides. The official text of law 31-08 governs.",
+    "sourcesTitle": "Sources",
+    "sources": [
+        {
+            "label": "Law 31-08 on consumer protection — consolidated text (22 May 2025)",
+            "href": "https://documentationjuridiquemarocaine.gov.ma/telecharger-gratuitement/48"
+        },
+        {
+            "label": "Law 31-08 — French text (PDF)",
+            "href": "https://www.dgssi.gov.ma/sites/default/files/legislative/brochure/2024-07/law%2031-08%20in%20french.pdf"
+        }
+    ],
+    "ctaTitle": "See the available cars",
+    "ctaBody": "Every car page states the agency's terms before the booking: deposit, excess, mileage, fuel, age and cancellation. Ask the agency for the deposit amount before you confirm.",
+    "ctaLabel": "See the cars",
+    "termsLabel": "Terms guide",
+    "backLabel": "Back to the blog",
+    "publishedLabel": "Published"
     }
   }
 } as unknown as Record<string, Record<BlogLanguage, unknown>>;

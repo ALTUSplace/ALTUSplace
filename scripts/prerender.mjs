@@ -449,6 +449,25 @@ function longTermLeaseJsonLd() {
   };
 }
 
+/** Structured data for the no-deposit article (fifth post). */
+function noDepositJsonLd() {
+  const url = `${SITE_URL}/blog/location-voiture-sans-caution`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: "كراء سيارة بلا ضمانة: كيفاش كتخدم الضمانة وشنو تسول",
+    description:
+      "الضمانة فكراء السيارة بالمغرب: شنو كيتم حبسه، امتى كتقدر الوكالة تنقصو ولا تسقطو، وشنو خاص يكون مكتوب فالعقد قبل ما تسيني.",
+    inLanguage: "ar-MA",
+    datePublished: "2026-12-22",
+    dateModified: "2026-12-22",
+    author: { "@type": "Organization", name: "ALTUSplace", url: `${SITE_URL}/` },
+    publisher: { "@id": `${SITE_URL}/#organization` },
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
+    url,
+  };
+}
+
 function agencyPrepJsonLd() {
   const url = `${SITE_URL}/blog/preparer-agence-location-altusplace`;
   return {
@@ -639,6 +658,14 @@ const STATIC_ROUTES = [
     description: BLOG.blogPostCopyFor("location-longue-duree-maroc", "ar").description,
     bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("location-longue-duree-maroc", "ar")),
     jsonLd: longTermLeaseJsonLd(),
+  },
+  {
+    path: "/blog/location-voiture-sans-caution",
+    file: "blog/location-voiture-sans-caution/index.html",
+    title: withBrand(BLOG.blogPostCopyFor("location-voiture-sans-caution", "ar").title),
+    description: BLOG.blogPostCopyFor("location-voiture-sans-caution", "ar").description,
+    bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("location-voiture-sans-caution", "ar")),
+    jsonLd: noDepositJsonLd(),
   },
   {
     path: "/blog/preparer-agence-location-altusplace",

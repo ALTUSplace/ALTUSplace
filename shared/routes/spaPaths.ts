@@ -83,6 +83,7 @@ export const SPA_STATIC_ROUTES: readonly string[] = [
   "/blog/preparer-agence-location-altusplace",
   "/blog/permis-etranger-location-voiture-maroc",
   "/blog/location-longue-duree-maroc",
+  "/blog/location-voiture-sans-caution",
 ];
 
 /**
