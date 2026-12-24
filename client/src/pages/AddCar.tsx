@@ -28,7 +28,7 @@ export default function AddCar() {
   const createListing = trpc.listings.create.useMutation({
     onSuccess: () => {
       setSubmitted(true);
-      toast.success('تم نشر السيارة مباشرة بعد اجتياز فحص الصور بنجاح!');
+      toast.success('تم إرسال السيارة للمراجعة. تظهر للزوار بعد موافقة الإدارة، وستصلك رسالة بالقرار.');
       window.setTimeout(() => setLocation('/host'), 1500);
     },
     onError: (error) => toast.error(error.message),
@@ -118,17 +118,30 @@ export default function AddCar() {
             <span className="text-xs font-bold text-accent-amber uppercase tracking-widest flex items-center gap-1.5">
               <Car className="w-4 h-4" /> إدارة السيارات والإعلانات
             </span>
+<<<<<<< ours
             <h1 className="text-3xl font-black text-ink-primary">إضافة سيارة جديدة إلى إعلاناتك</h1>
             <p className="text-ink-secondary text-xs leading-relaxed">
               أدخل تفاصيل المركبة والمواصفات والسعر. سيُنشر الإعلان مباشرة بعد اجتياز فحص الصور الأصلية والواقعية.
+=======
+            <h1 className="text-3xl font-black text-white">إضافة سيارة جديدة إلى إعلاناتك</h1>
+            <p className="text-ink-secondary dark:text-[#B0B0B8] text-xs leading-relaxed">
+              أدخل تفاصيل المركبة والمواصفات والسعر. يُرسل الإعلان للمراجعة بعد اجتياز فحص الصور الأصلية، وينشر بعد موافقة الإدارة.
+>>>>>>> theirs
             </p>
           </div>
 
           {submitted ? (
+<<<<<<< ours
             <div className="bg-accent-green-soft border border-accent-green p-8 rounded-2xl text-center space-y-4">
               <CheckCircle2 className="w-12 h-12 text-accent-green mx-auto animate-bounce" />
               <h2 className="text-xl font-bold text-ink-primary">تم نشر المركبة مباشرة بنجاح!</h2>
               <p className="text-ink-secondary text-xs">جاري تحويلك إلى لوحة تحكم المالك...</p>
+=======
+            <div className="bg-emerald-500/15 border border-emerald-500/30 p-8 rounded-2xl text-center space-y-4">
+              <CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto animate-bounce" />
+              <h2 className="text-xl font-bold text-white">تم إرسال المركبة للمراجعة</h2>
+              <p className="text-slate-300 dark:text-[#D6D6DB] text-xs">ستظهر في الكتالوج بعد موافقة الإدارة. جاري تحويلك إلى لوحة الوكالة...</p>
+>>>>>>> theirs
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-6">

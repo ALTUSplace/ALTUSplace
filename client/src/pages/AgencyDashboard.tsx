@@ -12,6 +12,7 @@ import {
   Car,
   Check,
   CheckCircle2,
+  Clock,
   Eye,
   FileBadge,
   FileCheck2,
@@ -36,7 +37,13 @@ import {
 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
+<<<<<<< ours
 import { MAX_LISTING_PHOTOS, mergeListingPhotos } from "@shared/listingPhotoRules";
+=======
+import { ListingReviewTracker, type ReviewFilter } from "@/components/listing-review/ListingReviewTracker";
+import { ReviewStatusBadge } from "@/components/listing-review/ReviewStatusBadge";
+import { describeListingStatus } from "@shared/listingReview";
+>>>>>>> theirs
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -762,6 +769,9 @@ export default function AgencyDashboard() {
   const bookings = trpc.bookings.ownerList.useQuery(undefined, { enabled: isOwnerTier });
   const overview = trpc.agency.overview.useQuery(undefined, { enabled: !!user });
   const fleet = trpc.listings.mine.useQuery(undefined, { enabled: !!user });
+  // The review summary is a separate query because it also carries the measured
+  // review time; `mine` is the raw row set the fleet tables render.
+  const reviewSummary = trpc.agency.statusSummary.useQuery(undefined, { enabled: !!user });
   const activity = trpc.agency.recentActivity.useQuery(undefined, { enabled: !!user });
   const updateStatus = trpc.bookings.ownerUpdateStatus.useMutation({
     onSuccess: (data) => {
@@ -786,20 +796,23 @@ export default function AgencyDashboard() {
   const createCar = trpc.listings.create.useMutation({
     onSuccess: () => {
       fleet.refetch();
+      reviewSummary.refetch();
       closeActiveForm();
-      toast.success("تم نشر الإعلان بعد اجتياز فحص الصور.");
+      toast.success("تم إرسال الإعلان للمراجعة. يظهر للزوار بعد موافقة الإدارة، وستصلك رسالة بالقرار.");
     },
   });
   const updateCar = trpc.listings.update.useMutation({
     onSuccess: () => {
       fleet.refetch();
+      reviewSummary.refetch();
       closeActiveForm();
-      toast.success("تم تحديث بيانات الإعلان.");
+      toast.success("تم حفظ التعديلات. حالة المراجعة لم تتغير.");
     },
   });
   const setFleetStatus = trpc.listings.setFleetStatus.useMutation({
     onSuccess: () => {
       fleet.refetch();
+      reviewSummary.refetch();
       toast.success("تم تحديث حالة الإعلان.");
     },
   });
@@ -821,6 +834,7 @@ export default function AgencyDashboard() {
   const [busyContractId, setBusyContractId] = useState<number | null>(null);
   const [busyStatusId, setBusyStatusId] = useState<number | null>(null);
   const [busyForm, setBusyForm] = useState<"car" | "property" | null>(null);
+  const [reviewFilter, setReviewFilter] = useState<ReviewFilter>("all");
 
   const [docBooking, setDocBooking] = useState<OwnerBookingRow | null>(null);
   const [statusFilter, setStatusFilter] = useState<"all" | "Pending" | "Confirmed" | "Cancelled">("all");
@@ -907,11 +921,18 @@ export default function AgencyDashboard() {
     () => (fleet.data ?? []).filter((item) => isPropertyCategory(item.category)).map((item) => ({ ...item })),
     [fleet.data],
   );
+  // Counted from the review descriptor, not from the raw status: "available
+  // now" must mean a visitor can see and book it. Counting a submission that is
+  // still waiting for the owner as "available" is the same lie as the green
+  // badge, one level up.
   const propertyCounts = useMemo(() => {
-    const counts = { available: 0, rented: 0, maintenance: 0 };
+    const counts = { available: 0, rented: 0, maintenance: 0, pending: 0, rejected: 0 };
     for (const property of properties) {
-      if (property.status === "Maintenance") counts.maintenance += 1;
-      else if (property.status === "Rented") counts.rented += 1;
+      const review = describeListingStatus(property.status);
+      if (review.review === "pending") counts.pending += 1;
+      else if (review.review === "rejected") counts.rejected += 1;
+      else if (review.availability === "booked") counts.rented += 1;
+      else if (review.availability === "maintenance") counts.maintenance += 1;
       else counts.available += 1;
     }
     return counts;
@@ -928,11 +949,13 @@ export default function AgencyDashboard() {
     [properties],
   );
   const fleetCounts = useMemo(() => {
-    const counts = { available: 0, booked: 0, maintenance: 0 };
+    const counts = { available: 0, booked: 0, maintenance: 0, pending: 0, rejected: 0 };
     for (const car of cars) {
-      const status = toFleetStatus(car.status);
-      if (status === "Maintenance") counts.maintenance += 1;
-      else if (status === "Booked") counts.booked += 1;
+      const review = describeListingStatus(car.status);
+      if (review.review === "pending") counts.pending += 1;
+      else if (review.review === "rejected") counts.rejected += 1;
+      else if (review.availability === "booked") counts.booked += 1;
+      else if (review.availability === "maintenance") counts.maintenance += 1;
       else counts.available += 1;
     }
     return counts;
@@ -1096,6 +1119,9 @@ export default function AgencyDashboard() {
       if (editingCar) {
         await withTimeout(updateCar.mutateAsync({
           id: editingCar.id,
+          // Editing a rejected listing is the "fix it" step; sending it back is
+          // an explicit request, so the server only re-queues it when asked.
+          resubmit: describeListingStatus(editingCar.status).review === "rejected",
           title: carForm.title.trim(),
           city: carForm.city,
           pricePerDay: numericPrice,
@@ -1221,6 +1247,7 @@ export default function AgencyDashboard() {
       if (editingProperty) {
         await withTimeout(updateCar.mutateAsync({
           id: editingProperty.id,
+          resubmit: describeListingStatus(editingProperty.status).review === "rejected",
           title: propertyForm.title.trim(),
           city: propertyForm.city,
           pricePerDay: numericPrice,
@@ -1359,6 +1386,29 @@ export default function AgencyDashboard() {
         </div>
       </header>
 
+      <ListingReviewTracker
+        summary={reviewSummary.data}
+        isLoading={reviewSummary.isLoading}
+        isError={reviewSummary.isError}
+        filter={reviewFilter}
+        onFilterChange={setReviewFilter}
+        onFix={(listingId) => {
+          const car = cars.find((item) => item.id === listingId);
+          if (car) {
+            openEditCar(car);
+            setCarFormOpen(true);
+            return;
+          }
+          const property = properties.find((item) => item.id === listingId);
+          if (property) {
+            openEditProperty(property);
+            setPropertyFormOpen(true);
+          }
+        }}
+        title="حالة إعلاناتي عند الإدارة"
+        subtitle="قيد المراجعة، منشورة، أو مرفوضة مع السبب — وكيف أصلحها."
+      />
+
       <Tabs defaultValue={isOwnerTier ? "bookings" : "fleet"} dir="rtl">
         <TabsList className="w-full justify-start rounded-2xl border bg-card p-1 sm:w-auto">
           {isOwnerTier && <TabsTrigger value="bookings">الحجوزات والتحقق من الوثائق</TabsTrigger>}
@@ -1375,7 +1425,7 @@ export default function AgencyDashboard() {
         )}
 
         {isOwnerTier && <TabsContent value="bookings" className="space-y-6">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {[
               { label: "حجوزات قيد الانتظار", value: String(pendingCount), icon: CalendarDays, tone: "text-accent-amber" },
               { label: "طلبات نشطة", value: String(activeCount), icon: ShieldCheck, tone: "text-accent-clay" },
@@ -1529,12 +1579,20 @@ export default function AgencyDashboard() {
         </TabsContent>}
 
         <TabsContent value="fleet" className="space-y-6">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {[
               { label: "إجمالي السيارات", value: String(cars.length), icon: Car, tone: "text-ink-primary" },
+<<<<<<< ours
               { label: "متاحة الآن", value: String(fleetCounts.available), icon: ShieldCheck, tone: "text-accent-green" },
               { label: "محجوزة", value: String(fleetCounts.booked), icon: CalendarDays, tone: "text-accent-clay" },
               { label: "في الصيانة", value: String(fleetCounts.maintenance), icon: Wrench, tone: "text-accent-amber" },
+=======
+              { label: "متاحة الآن", value: String(fleetCounts.available), icon: ShieldCheck, tone: "text-emerald-600" },
+              { label: "محجوزة", value: String(fleetCounts.booked), icon: CalendarDays, tone: "text-sky-600" },
+              { label: "في الصيانة", value: String(fleetCounts.maintenance), icon: Wrench, tone: "text-amber-600" },
+              { label: "قيد المراجعة", value: String(fleetCounts.pending), icon: Clock, tone: "text-amber-700" },
+              { label: "مرفوضة", value: String(fleetCounts.rejected), icon: X, tone: "text-rose-600" },
+>>>>>>> theirs
             ].map(({ label, value, icon: Icon, tone }) => (
               <div key={label} className="rounded-2xl border bg-card p-4 shadow-sm">
                 <Icon className={`h-5 w-5 ${tone}`} />
@@ -1585,6 +1643,8 @@ export default function AgencyDashboard() {
                     <tbody className="divide-y">
                       {cars.map((car) => {
                         const status = toFleetStatus(car.status);
+                        const review = describeListingStatus(car.status);
+                        const canChangeStatus = review.review === "approved";
                         const carStats = analyticsByListing.get(car.id) ?? { views: 0, whatsappClicks: 0, contactClicks: 0 };
                         const carBookings = bookingsByListing.get(car.id) ?? { total: 0, confirmed: 0 };
                         return (
@@ -1620,6 +1680,7 @@ export default function AgencyDashboard() {
                             </td>
                             <td className="px-3 py-3 font-bold">{money(car.pricePerDay)}</td>
                             <td className="px-3 py-3">
+<<<<<<< ours
                               {status === "Booked" ? (
                                 <Badge className="bg-accent-clay">{fleetStatusLabel[status]}</Badge>
                               ) : status === "Maintenance" ? (
@@ -1627,6 +1688,9 @@ export default function AgencyDashboard() {
                               ) : (
                                 <Badge className="bg-accent-green-soft">{fleetStatusLabel[status]}</Badge>
                               )}
+=======
+                              <ReviewStatusBadge status={car.status} />
+>>>>>>> theirs
                             </td>
                             <td className="px-3 py-3 text-xs">
                               <div className="flex flex-col gap-0.5 whitespace-nowrap">
@@ -1651,7 +1715,7 @@ export default function AgencyDashboard() {
                                   value={status}
                                   onChange={(event) => changeCarStatus(car, event.target.value as FleetStatus)}
                                   className="rounded-lg border bg-background px-2.5 py-1.5 text-xs font-semibold"
-                                  disabled={busyStatusId !== null}
+                                  disabled={busyStatusId !== null || !canChangeStatus}
                                 >
                                   {(Object.keys(fleetStatusLabel) as FleetStatus[]).map((option) => (
                                     <option key={option} value={option}>
@@ -1682,6 +1746,8 @@ export default function AgencyDashboard() {
                 <ul className="space-y-3 lg:hidden">
                   {cars.map((car) => {
                     const status = toFleetStatus(car.status);
+                    const review = describeListingStatus(car.status);
+                    const canChangeStatus = review.review === "approved";
                     const carStats = analyticsByListing.get(car.id) ?? { views: 0, whatsappClicks: 0, contactClicks: 0 };
                     const carBookings = bookingsByListing.get(car.id) ?? { total: 0, confirmed: 0 };
                     return (
@@ -1719,6 +1785,7 @@ export default function AgencyDashboard() {
                             <div className="mt-2 flex flex-wrap items-center gap-2">
                               <span className="font-black">{money(car.pricePerDay)}</span>
                               <span className="text-xs text-muted-foreground">/ يوم</span>
+<<<<<<< ours
                               {status === "Booked" ? (
                                 <Badge className="bg-accent-clay">{fleetStatusLabel[status]}</Badge>
                               ) : status === "Maintenance" ? (
@@ -1726,6 +1793,9 @@ export default function AgencyDashboard() {
                               ) : (
                                 <Badge className="bg-accent-green-soft">{fleetStatusLabel[status]}</Badge>
                               )}
+=======
+                              <ReviewStatusBadge status={car.status} />
+>>>>>>> theirs
                             </div>
                           </div>
                         </div>
@@ -1752,7 +1822,7 @@ export default function AgencyDashboard() {
                               value={status}
                               onChange={(event) => changeCarStatus(car, event.target.value as FleetStatus)}
                               className="w-full rounded-lg border bg-background px-2.5 py-2 text-xs font-semibold"
-                              disabled={busyStatusId !== null}
+                              disabled={busyStatusId !== null || !canChangeStatus}
                             >
                               {(Object.keys(fleetStatusLabel) as FleetStatus[]).map((option) => (
                                 <option key={option} value={option}>
@@ -1783,12 +1853,20 @@ export default function AgencyDashboard() {
         </TabsContent>
 
         <TabsContent value="properties" className="space-y-6">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {[
               { label: "إجمالي العقارات", value: String(properties.length), icon: Home, tone: "text-ink-primary" },
+<<<<<<< ours
               { label: "متاحة الآن", value: String(propertyCounts.available), icon: ShieldCheck, tone: "text-accent-green" },
               { label: "مؤجّرة", value: String(propertyCounts.rented), icon: CalendarDays, tone: "text-accent-clay" },
               { label: "في الصيانة", value: String(propertyCounts.maintenance), icon: Wrench, tone: "text-accent-amber" },
+=======
+              { label: "متاحة الآن", value: String(propertyCounts.available), icon: ShieldCheck, tone: "text-emerald-600" },
+              { label: "مؤجّرة", value: String(propertyCounts.rented), icon: CalendarDays, tone: "text-sky-600" },
+              { label: "في الصيانة", value: String(propertyCounts.maintenance), icon: Wrench, tone: "text-amber-600" },
+              { label: "قيد المراجعة", value: String(propertyCounts.pending), icon: Clock, tone: "text-amber-700" },
+              { label: "مرفوضة", value: String(propertyCounts.rejected), icon: X, tone: "text-rose-600" },
+>>>>>>> theirs
             ].map(({ label, value, icon: Icon, tone }) => (
               <div key={label} className="rounded-2xl border bg-card p-4 shadow-sm">
                 <Icon className={`h-5 w-5 ${tone}`} />
@@ -1839,6 +1917,8 @@ export default function AgencyDashboard() {
                   <tbody className="divide-y">
                     {properties.map((property) => {
                       const status = toFleetStatus(property.status);
+                      const review = describeListingStatus(property.status);
+                      const canChangeStatus = review.review === "approved";
                       return (
                         <tr key={property.id} className="align-middle hover:bg-bg-muted">
                           <td className="px-3 py-3">
@@ -1872,6 +1952,7 @@ export default function AgencyDashboard() {
                           <td className="px-3 py-3 font-bold">{money(property.pricePerDay)}</td>
                           <td className="px-3 py-3 font-bold">{Number(property.pricePerMonth) > 0 ? money(property.pricePerMonth ?? 0) : <span className="text-ink-secondary">—</span>}</td>
                           <td className="px-3 py-3">
+<<<<<<< ours
                             {status === "Booked" ? (
                               <Badge className="bg-accent-clay">{property.status === "Rented" ? "مؤجَّر" : fleetStatusLabel[status]}</Badge>
                             ) : status === "Maintenance" ? (
@@ -1879,6 +1960,9 @@ export default function AgencyDashboard() {
                             ) : (
                               <Badge className="bg-accent-green-soft">متاح</Badge>
                             )}
+=======
+                            <ReviewStatusBadge status={property.status} />
+>>>>>>> theirs
                           </td>
                           <td className="px-3 py-3">
                             <div className="flex flex-wrap items-center gap-2">
@@ -1887,7 +1971,7 @@ export default function AgencyDashboard() {
                                 value={status}
                                 onChange={(event) => changePropertyStatus(property, event.target.value as FleetStatus)}
                                 className="rounded-lg border bg-background px-2.5 py-1.5 text-xs font-semibold"
-                                disabled={busyStatusId !== null}
+                                disabled={busyStatusId !== null || !canChangeStatus}
                               >
                                 {(Object.keys(fleetStatusLabel) as FleetStatus[]).map((option) => (
                                   <option key={option} value={option}>
@@ -1913,6 +1997,8 @@ export default function AgencyDashboard() {
                 <ul className="space-y-3 lg:hidden">
                   {properties.map((property) => {
                     const status = toFleetStatus(property.status);
+                    const review = describeListingStatus(property.status);
+                    const canChangeStatus = review.review === "approved";
                     const monthly = Number(property.pricePerMonth) > 0;
                     return (
                       <li key={property.id} className="rounded-2xl border bg-card p-4 shadow-sm">
@@ -1950,6 +2036,7 @@ export default function AgencyDashboard() {
                             <div className="mt-2 flex flex-wrap items-center gap-2">
                               <span className="font-black">{money(property.pricePerDay)}</span>
                               <span className="text-xs text-muted-foreground">/ يوم</span>
+<<<<<<< ours
                               {status === "Booked" ? (
                                 <Badge className="bg-accent-clay">{property.status === "Rented" ? "مؤجَّر" : fleetStatusLabel[status]}</Badge>
                               ) : status === "Maintenance" ? (
@@ -1957,6 +2044,9 @@ export default function AgencyDashboard() {
                               ) : (
                                 <Badge className="bg-accent-green-soft">متاح</Badge>
                               )}
+=======
+                              <ReviewStatusBadge status={property.status} />
+>>>>>>> theirs
                             </div>
                             {monthly ? (
                               <p className="mt-1 text-xs text-muted-foreground">
@@ -1973,7 +2063,7 @@ export default function AgencyDashboard() {
                               value={status}
                               onChange={(event) => changePropertyStatus(property, event.target.value as FleetStatus)}
                               className="w-full rounded-lg border bg-background px-2.5 py-2 text-xs font-semibold"
-                              disabled={busyStatusId !== null}
+                              disabled={busyStatusId !== null || !canChangeStatus}
                             >
                               {(Object.keys(fleetStatusLabel) as FleetStatus[]).map((option) => (
                                 <option key={option} value={option}>
@@ -2099,8 +2189,13 @@ export default function AgencyDashboard() {
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
+<<<<<<< ours
               <Car className="h-5 w-5 text-accent-amber" />
               {editingCar ? "تعديل السيارة" : "إضافة سيارة إلى الأسطول"}
+=======
+              <Car className="h-5 w-5 text-amber-500" />
+              {editingCar ? (describeListingStatus(editingCar.status).review === "rejected" ? "تصحيح السيارة وإعادة إرسالها" : "تعديل السيارة") : "إضافة سيارة إلى الأسطول"}
+>>>>>>> theirs
             </DialogTitle>
           </DialogHeader>
 
@@ -2344,8 +2439,13 @@ export default function AgencyDashboard() {
               <Button type="button" variant="outline" onClick={closeCarForm}>
                 إلغاء
               </Button>
+<<<<<<< ours
               <Button type="submit" disabled={carBusy} className="bg-accent-green-soft hover:bg-accent-green-soft text-brand-panel-ink">
                 {carBusy ? <><Loader2 className="ms-1 h-4 w-4 animate-spin" />جارٍ الحفظ...</> : editingCar ? "حفظ التعديلات" : "فحص الصور وإضافة السيارة"}
+=======
+              <Button type="submit" disabled={carBusy} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+                {carBusy ? <><Loader2 className="ms-1 h-4 w-4 animate-spin" />جارٍ الحفظ...</> : editingCar ? (describeListingStatus(editingCar.status).review === "rejected" ? "حفظ وإعادة الإرسال للمراجعة" : "حفظ التعديلات") : "فحص الصور وإضافة السيارة"}
+>>>>>>> theirs
               </Button>
             </DialogFooter>
           </form>
@@ -2356,8 +2456,13 @@ export default function AgencyDashboard() {
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
+<<<<<<< ours
               <Home className="h-5 w-5 text-accent-amber" />
               {editingProperty ? "تعديل العقار" : "إضافة عقار جديد"}
+=======
+              <Home className="h-5 w-5 text-amber-500" />
+              {editingProperty ? (describeListingStatus(editingProperty.status).review === "rejected" ? "تصحيح العقار وإعادة إرساله" : "تعديل العقار") : "إضافة عقار جديد"}
+>>>>>>> theirs
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={submitProperty} className="space-y-4">
@@ -2477,8 +2582,13 @@ export default function AgencyDashboard() {
               <Button type="button" variant="outline" onClick={closePropertyForm}>
                 إلغاء
               </Button>
+<<<<<<< ours
               <Button type="submit" disabled={propertyBusy} className="bg-accent-green-soft hover:bg-accent-green-soft text-brand-panel-ink">
                 {propertyBusy ? <><Loader2 className="ms-1 h-4 w-4 animate-spin" />جارٍ الحفظ...</> : editingProperty ? "حفظ التعديلات" : "فحص الصور وإضافة العقار"}
+=======
+              <Button type="submit" disabled={propertyBusy} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+                {propertyBusy ? <><Loader2 className="ms-1 h-4 w-4 animate-spin" />جارٍ الحفظ...</> : editingProperty ? (describeListingStatus(editingProperty.status).review === "rejected" ? "حفظ وإعادة الإرسال للمراجعة" : "حفظ التعديلات") : "فحص الصور وإضافة العقار"}
+>>>>>>> theirs
               </Button>
             </DialogFooter>
           </form>

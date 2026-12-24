@@ -71,6 +71,7 @@ const AgencyProfilePage = lazy(() => import("./pages/AgencyProfile"));
 const SuccessPage = lazy(() => import("./pages/Success"));
 const AdminDashboardPage = lazy(() => import("./pages/AdminDashboard"));
 const AdminModerationPage = lazy(() => import("./pages/AdminModeration"));
+const AdminListingReviewPage = lazy(() => import("./pages/AdminListingReview"));
 const SuperDashboardPage = lazy(() => import("./pages/SuperDashboard"));
 const SuperAdminDashboardPage = lazy(() => import("./pages/SuperAdminDashboard"));
 const AdminLeadsPage = lazy(() => import("./pages/AdminLeads"));
@@ -236,6 +237,10 @@ function Router({ location }: { location: string }) {
           one query and eight mutations, and the batched link stalls on Supabase's
           transaction-mode pooler once a request carries 3+ procedures. */}
       <Route path="/admin/moderation">{() => <AccessGuard area="admin"><Suspense fallback={<PageLoader />}><TrpcUnbatchedProvider><AdminModerationPage /></TrpcUnbatchedProvider></Suspense></AccessGuard>}</Route>
+      {/* The owner's listing review queue: the photos at a size that can be judged,
+          the agency's registration details, and the two decisions. Admin tier,
+          which includes SUPER_ADMIN. */}
+      <Route path="/admin/review">{() => <AccessGuard area="admin"><Suspense fallback={<PageLoader />}><TrpcUnbatchedProvider><AdminListingReviewPage /></TrpcUnbatchedProvider></Suspense></AccessGuard>}</Route>
       <Route path="/admin/super">{() => <AccessGuard area="superadmin"><Suspense fallback={<PageLoader />}><SuperDashboardPage /></Suspense></AccessGuard>}</Route>
       {/* Unbatched for the same reason /admin and /admin/moderation are: one
           procedure that hangs must not take the others down with it. On this page

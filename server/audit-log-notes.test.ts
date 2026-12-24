@@ -167,9 +167,16 @@ describe("audit_logs.notes — the moderation reason is a first-class column", (
     expect(auditInsert(fake.inserts).notes).toBeNull();
   });
 
-  it("writes SQL NULL for a rejection that carries no reason", async () => {
-    const fake = await reject();
-    expect(auditInsert(fake.inserts).notes).toBeNull();
+  it("refuses a rejection that carries no reason, because the agency has to be told what to fix", async () => {
+    // Contract change: a rejection used to be accepted with notes = NULL, which
+    // reached the agency as "refused" with nothing to act on. The reason is now
+    // required on both moderation paths.
+    const fake = makeFakeDb(() => [queueRow]);
+    useDb(fake);
+
+    await expect(reject()).rejects.toBeTruthy();
+    expect(fake.inserts).toHaveLength(0);
+    expect(fake.updates).toHaveLength(0);
   });
 
   it("keeps the reason out of the notification path it used to share", async () => {
