@@ -118,15 +118,9 @@ export default function AddCar() {
             <span className="text-xs font-bold text-accent-amber uppercase tracking-widest flex items-center gap-1.5">
               <Car className="w-4 h-4" /> إدارة السيارات والإعلانات
             </span>
-<<<<<<< ours
             <h1 className="text-3xl font-black text-ink-primary">إضافة سيارة جديدة إلى إعلاناتك</h1>
             <p className="text-ink-secondary text-xs leading-relaxed">
               أدخل تفاصيل المركبة والمواصفات والسعر. سيُنشر الإعلان مباشرة بعد اجتياز فحص الصور الأصلية والواقعية.
-=======
-            <h1 className="text-3xl font-black text-white">إضافة سيارة جديدة إلى إعلاناتك</h1>
-            <p className="text-ink-secondary dark:text-[#B0B0B8] text-xs leading-relaxed">
-              أدخل تفاصيل المركبة والمواصفات والسعر. يُرسل الإعلان للمراجعة بعد اجتياز فحص الصور الأصلية، وينشر بعد موافقة الإدارة.
->>>>>>> theirs
             </p>
           </div>
 
