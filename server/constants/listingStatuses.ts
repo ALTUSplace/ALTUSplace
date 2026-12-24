@@ -37,7 +37,6 @@ type EnumStatus = (typeof listingStatusEnum.enumValues)[number];
 type Assert<T extends true> = T;
 
 /**
-<<<<<<< ours
  * The set SEO output uses. It is deliberately the SAME array as the public
  * catalogue, not a narrower copy.
  *
@@ -49,7 +48,8 @@ type Assert<T extends true> = T;
  * (isDemoSitemapRow), because that one IS a policy choice.
  */
 export const SEO_LISTING_STATUSES: readonly ListingStatus[] = PUBLIC_LISTING_STATUSES;
-=======
+
+/**
  * Compile-time proof that the shared union and the Drizzle enum are the same
  * set of values. If someone adds a status to the enum and forgets the shared
  * list (or the reverse), `tsc` fails here instead of the catalog quietly
@@ -60,4 +60,3 @@ export type SharedStatusMatchesEnum = Assert<SameUnion<ListingStatus, EnumStatus
 
 /** Runtime mirror of the assertion above, for callers that want a value. */
 export const LISTING_STATUS_VALUES: readonly ListingStatus[] = LISTING_STATUSES;
->>>>>>> theirs
