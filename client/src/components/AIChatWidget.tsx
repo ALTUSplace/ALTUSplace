@@ -59,6 +59,23 @@ const COPY: Record<Language, {
 const CAR_WORDS = ['سيارة', 'طوموبيل', 'car', 'voiture', 'véhicule', 'vehicule'];
 const PROPERTY_WORDS = ['عقار', 'شقة', 'فيلا', 'appartement', 'maison', 'villa', 'property', 'bien'];
 
+/**
+ * Pages built around a form: the floating assistant hides there so it cannot
+ * cover a field, a label or a value on a phone.
+ */
+const FORM_PATHS: RegExp[] = [
+  /^\/add-car$/,
+  /^\/host(\/|$)/,
+  /^\/host-dashboard$/,
+  /^\/agency-dashboard$/,
+  /^\/dashboard$/,
+  /^\/partner(-dashboard|-login)?$/,
+  /^\/agency\/(login|register)$/,
+  /^\/checkout(\/|$)/,
+  /^\/messages\//,
+  /^\/become-(agency|partner)(\/|$)/,
+];
+
 export default function AIChatWidget() {
   const { t, language } = useLanguage();
   const [location] = useLocation();
@@ -92,8 +109,14 @@ export default function AIChatWidget() {
   // Detail pages render BookingWidget's own fixed mobile CTA bar. A second
   // floating control stacked above it covered page content, so the assistant
   // steps aside there (the same rule BottomNavGate applies to the bottom nav).
-  const path = location.split('?')[0];
+  //
+  // Form pages get the same treatment. The bubble is anchored to the inline
+  // edge, which on a form is the column the fields are in: at 390px it sat on
+  // top of the «السعر اليومي» label on `/add-car` (measured 2026-12-24). A page
+  // whose whole job is one form does not need a floating assistant over it.
+  const path = location.split('?')[0].replace(/\/+$/, '');
   if (/^\/(car|property)\//.test(path)) return null;
+  if (FORM_PATHS.some((pattern) => pattern.test(path))) return null;
 
   const handleSend = (textToSend?: string) => {
     const text = textToSend || inputVal;
