@@ -59,6 +59,8 @@ export const SPA_STATIC_ROUTES: readonly string[] = [
   "/become-partner/car-rental",
   "/become-partner/real-estate",
   "/become-agency",
+  "/fr/become-agency",
+  "/en/become-agency",
   "/agency/register",
   "/agency/login",
   "/privacy",

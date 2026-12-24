@@ -111,10 +111,11 @@ function AccessGuard({ area, children }: { area: 'authenticated' | 'admin' | 'su
   const { t } = useLanguage();
   useNoIndex();
   if (loading) return <div className="min-h-[50vh] flex items-center justify-center">{t("accessChecking")}</div>;
-  // An anonymous visitor gets sent to the login page, the way /profile already
-  // behaves. Rendering a "login required" heading in place of the page they
-  // asked for left /partner and /add-car as dead ends with one button.
-  if (!user) return <Redirect to="/login" replace />;
+  // An anonymous visitor gets sent to the door that fits the area: the partner
+  // login for an agency route, the renter login otherwise. Sending a partner to
+  // /login showed them "Renter login" right after they had signed in, which
+  // reads as a failed sign-in and makes them try again.
+  if (!user) return <Redirect to={area === 'host' ? '/partner-login' : '/login'} replace />;
   if (user.accountStatus && user.accountStatus !== 'active') return <div className="min-h-[50vh] flex flex-col items-center justify-center gap-3 p-6 text-center"><h1 className="text-2xl font-bold">{t("accountInactive")}</h1><p className="text-muted-foreground">{t("accountInactiveDesc")}</p></div>;
   const allowed = area === 'admin'
     ? user.role === 'admin' || user.role === 'SUPER_ADMIN'
@@ -276,6 +277,10 @@ function Router({ location }: { location: string }) {
       <Route path="/become-partner/car-rental">{() => <Suspense fallback={<PageLoader />}><PartnerApplyPage /></Suspense>}</Route>
       <Route path="/become-partner/real-estate">{() => <Suspense fallback={<PageLoader />}><PartnerApplyPage /></Suspense>}</Route>
       <Route path="/become-agency">{() => <Suspense fallback={<PageLoader />}><AgencyOnboardingPage /></Suspense>}</Route>
+      {/* One URL per language, like the blog articles: an agency that shares or
+          finds the French page must not land on a 404. */}
+      <Route path="/fr/become-agency">{() => <Suspense fallback={<PageLoader />}><AgencyOnboardingPage locale="fr" /></Suspense>}</Route>
+      <Route path="/en/become-agency">{() => <Suspense fallback={<PageLoader />}><AgencyOnboardingPage locale="en" /></Suspense>}</Route>
       <Route path="/privacy" component={PrivacyPage} />
       <Route path="/host">{() => <AccessGuard area="host"><HostDashboard /></AccessGuard>}</Route>
       <Route path="/host-dashboard">{() => <AccessGuard area="host"><HostDashboard /></AccessGuard>}</Route>
