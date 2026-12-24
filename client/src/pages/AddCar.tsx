@@ -42,10 +42,9 @@ export default function AddCar() {
   const [category, setCategory] = useState('SUV / سيارة رباعية');
   const [price, setPrice] = useState('800');
   const [city, setCity] = useState('مراكش');
-  // The server refuses a car without a plate (plateIsMissing), and the form had
-  // no field for it: every agency filled the whole page and got "رقم لوحة
-  // الترقيم مطلوب للسيارة" with nothing to fill in. The plate is also what the
-  // rental contract prints to identify the car.
+  // Optional, like everywhere else: a car can be listed without a plate. When
+  // the agency does enter one, the rental contract prints it to identify the
+  // car; when it does not, the contract is generated without that line.
   const [plateNumber, setPlateNumber] = useState('');
   const [transmission, setTransmission] = useState('أوتوماتيك');
   const [seats, setSeats] = useState('5 مقاعد');
@@ -82,11 +81,6 @@ export default function AddCar() {
 
     if (!imageUrl || !imageVerificationProof) {
       toast.error('يرجى رفع صورة أصلية واجتياز الفحص قبل نشر العرض');
-      return;
-    }
-
-    if (!plateNumber.trim()) {
-      toast.error('رقم لوحة الترقيم مطلوب للسيارة');
       return;
     }
 
@@ -199,7 +193,7 @@ export default function AddCar() {
                 </div>
 
                 <div className="space-y-2 text-end">
-                  <label className="text-xs font-bold text-ink-secondary">رقم لوحة الترقيم <span className="text-accent-amber">*</span></label>
+                  <label className="text-xs font-bold text-ink-secondary">رقم لوحة الترقيم <span className="font-normal text-ink-tertiary">(اختياري)</span></label>
                   <input
                     type="text"
                     value={plateNumber}
@@ -208,7 +202,7 @@ export default function AddCar() {
                     dir="ltr"
                     className="w-full bg-bg-surface border border-border-default rounded-xl px-4 py-3 text-xs text-ink-primary focus:outline-none focus:border-accent-amber"
                   />
-                  <p className="text-[11px] text-ink-tertiary">كيتطبع فـعقد الكراء، وكيحدد السيارة.</p>
+                  <p className="text-[11px] text-ink-tertiary">اختياري. إلا دخّلتيها كتطبع فـعقد الكراء وكيحدد بيها السيارة؛ إلا ما دخّلتيها، العقد كيتولد بلاها.</p>
                 </div>
 
                 <div className="space-y-2 text-end">
