@@ -31,7 +31,7 @@ export const PROPERTIES_FOR_RENT_COPY: Record<Language, PropertiesForRentCopy> =
     h1: "شقق للكراء في المغرب",
     ...SITE_ROUTE_COPY.propertiesForRent.ar,
     intro:
-      "قارن شقق للكراء في جميع مدن المغرب من منصة واحدة. كل إعلان يعرض السعر الشهري والمساحة وعدد الغرف والصور، والدفع يتم مباشرة مع الوكالة.",
+      "قارن شقق للكراء في مدن المغرب من منصة واحدة. كل إعلان يعرض السعر الشهري والمساحة وعدد الغرف والصور، والدفع يتم مباشرة مع الوكالة.",
     citiesTitle: "شقق للكراء حسب المدينة",
     listingsTitle: "أحدث الشقق للعقد",
     typesTitle: "أنواع العقارات المتوفرة للكراء",
@@ -45,7 +45,7 @@ export const PROPERTIES_FOR_RENT_COPY: Record<Language, PropertiesForRentCopy> =
     h1: "Appartements à louer au Maroc",
     ...SITE_ROUTE_COPY.propertiesForRent.fr,
     intro:
-      "Comparez les appartements à louer dans toutes les villes du Maroc depuis une seule plateforme. Chaque annonce affiche le prix mensuel, la surface et le nombre de chambres.",
+      "Comparez les appartements à louer dans les villes du Maroc depuis une seule plateforme. Chaque annonce affiche le prix mensuel, la surface et le nombre de chambres.",
     citiesTitle: "Appartements à louer par ville",
     listingsTitle: "Derniers appartements disponibles",
     typesTitle: "Types de biens disponibles à la location",
@@ -59,7 +59,7 @@ export const PROPERTIES_FOR_RENT_COPY: Record<Language, PropertiesForRentCopy> =
     h1: "Apartments for rent in Morocco",
     ...SITE_ROUTE_COPY.propertiesForRent.en,
     intro:
-      "Compare apartments for rent across every Moroccan city on one platform. Each listing shows the monthly price, floor area and room count; you pay the agency directly.",
+      "Compare apartments for rent across Morocco's cities on one platform. Each listing shows the monthly price, floor area and room count; you pay the agency directly.",
     citiesTitle: "Apartments for rent by city",
     listingsTitle: "Latest apartments available",
     typesTitle: "Property types available to rent",

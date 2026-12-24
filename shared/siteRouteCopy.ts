@@ -68,19 +68,19 @@ export const SITE_ROUTE_COPY: Record<SiteRouteKey, Record<SiteRouteLocale, SiteR
     ar: {
       title: "كراء سيارات في المغرب: أسعار واضحة وحجز آمن",
       description:
-        "قارن سيارات الكراء المتاحة في المغرب من وكالات محلية موثوقة: السعر باليوم، التأمين، ومكان الاستلام، مع حجز آمن عبر ALTUSplace.",
+        "قارن سيارات الكراء المتاحة في المغرب من وكالات محلية: السعر باليوم، التأمين، ومكان الاستلام، مع حجز آمن عبر ALTUSplace.",
       h1: "كراء السيارات المتاحة في المغرب",
     },
     fr: {
       title: "Location de voitures au Maroc : prix clairs",
       description:
-        "Comparez les voitures en location au Maroc chez des agences locales de confiance : prix par jour, assurance et lieu de prise en charge, avec réservation sécurisée sur ALTUSplace.",
+        "Comparez les voitures en location au Maroc auprès d'agences locales : prix par jour, assurance et lieu de prise en charge, avec réservation sécurisée sur ALTUSplace.",
       h1: "Voitures disponibles à la location au Maroc",
     },
     en: {
       title: "Car rental in Morocco: clear daily prices",
       description:
-        "Compare cars for rent in Morocco from trusted local agencies: daily price, insurance and pickup location, with secure booking on ALTUSplace.",
+        "Compare cars for rent in Morocco from local agencies: daily price, insurance and pickup location, with secure booking on ALTUSplace.",
       h1: "Cars available for rent in Morocco",
     },
   },

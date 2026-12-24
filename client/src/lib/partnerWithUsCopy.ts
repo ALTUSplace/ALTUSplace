@@ -60,7 +60,7 @@ export const PARTNER_WITH_US_COPY: Record<"ar" | "fr" | "en", PartnerWithUsCopy>
     after: [
       "كل عرض فبلاصة وحدة، بشروطو مكتوبة: الضمان، الفرانشيز، الكيلومتراج، الوقود، السن والرخصة.",
       "طلب الحجز كيوصلك بالتواريخ والوثائق، ونتا اللي كتأكد — ولا خليها تأكيد فوري.",
-      "صفحة لكل وكالة فيها العروض والتقييم الحقيقي من الحجوزات المكملة.",
+      "صفحة لكل وكالة فيها العروض والشروط ديالها.",
       "الثمن كيبان كامل قبل التأكيد: الكراء، الإضافات، والضمان اللي كيتخلص عندك.",
     ],
     feeLine: "0 درهم للوكالات — بلا كوميسيون، بلا اشتراك، وما كنحتافظوش بالفلوس.",
@@ -70,13 +70,13 @@ export const PARTNER_WITH_US_COPY: Record<"ar" | "fr" | "en", PartnerWithUsCopy>
       {
         title: "وكالة كراء السيارات",
         subtitle: "اعرض أسطولك من السيارات للكراء اليومي والشهري",
-        points: ["مزامنة بسيطة لعروض سياراتك", "طلب الحجز كيوصلك بالتواريخ والوثائق", "أسعار مرنة حسب السيارة والمدة"],
+        points: ["إضافة سهلة لعروض سياراتك", "طلب الحجز كيوصلك بالتواريخ والوثائق", "أسعار مرنة حسب السيارة والمدة"],
         cta: "قدّم طلب انضمام — وكالة سيارات",
       },
       {
         title: "وكالة عقارية",
         subtitle: "اعرض الشقق والفلل والمكاتب للكراء في مدن المغرب",
-        points: ["نشر شققك وفللك ومكاتبك بسهولة", "عقود كراء إلكترونية وتوثيق", "ائتمان عبر لوحة تحكم شريكك"],
+        points: ["نشر شققك وفللك ومكاتبك بسهولة", "عقود كراء رقمية من لوحة التحكم", "ائتمان عبر لوحة تحكم شريكك"],
         cta: "قدّم طلب انضمام — وكالة عقارية",
       },
     ],
@@ -106,7 +106,7 @@ export const PARTNER_WITH_US_COPY: Record<"ar" | "fr" | "en", PartnerWithUsCopy>
     after: [
       "Chaque offre au même endroit, avec ses conditions écrites : caution, franchise, kilométrage, carburant, âge et permis.",
       "La demande de réservation vous arrive avec les dates et les documents, et c'est vous qui confirmez — ou vous activez la confirmation immédiate.",
-      "Une page par agence, avec les offres et la note réelle issue des réservations terminées.",
+      "Une page par agence, avec ses offres et ses conditions.",
       "Le prix complet s'affiche avant confirmation : la location, les options et la caution réglée chez vous.",
     ],
     feeLine: "0 dirham pour les agences — sans commission, sans abonnement, et nous ne détenons pas l'argent.",
@@ -122,7 +122,7 @@ export const PARTNER_WITH_US_COPY: Record<"ar" | "fr" | "en", PartnerWithUsCopy>
       {
         title: "Agence immobilière",
         subtitle: "Présentez appartements, villas et bureaux à la location dans les villes du Maroc",
-        points: ["Publiez vos appartements, villas et bureaux facilement", "Contrats de location électroniques et vérification", "Le suivi depuis votre tableau de bord partenaire"],
+        points: ["Publiez vos appartements, villas et bureaux facilement", "Contrats de location numériques depuis votre tableau de bord", "Le suivi depuis votre tableau de bord partenaire"],
         cta: "Envoyer une demande — agence immobilière",
       },
     ],
@@ -152,7 +152,7 @@ export const PARTNER_WITH_US_COPY: Record<"ar" | "fr" | "en", PartnerWithUsCopy>
     after: [
       "Every listing in one place, with its terms written down: deposit, excess, mileage, fuel, age and licence.",
       "The booking request reaches you with the dates and the documents, and you confirm — or you turn on instant confirmation.",
-      "One page per agency, with the offers and the real rating from completed bookings.",
+      "One page per agency, with its offers and its terms.",
       "The full price shows before confirmation: the rental, the add-ons and the deposit paid at your desk.",
     ],
     feeLine: "0 dirham for agencies — no commission, no subscription, and we never hold the money.",
@@ -168,7 +168,7 @@ export const PARTNER_WITH_US_COPY: Record<"ar" | "fr" | "en", PartnerWithUsCopy>
       {
         title: "Real estate agency",
         subtitle: "Show flats, villas and offices for rent across Moroccan cities",
-        points: ["Publish your flats, villas and offices easily", "Electronic rental contracts and verification", "Tracking from your partner dashboard"],
+        points: ["Publish your flats, villas and offices easily", "Digital rental contracts from your dashboard", "Tracking from your partner dashboard"],
         cta: "Send an application — property agency",
       },
     ],
