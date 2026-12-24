@@ -10,6 +10,7 @@ import { AGENCY_PREP_ARTICLE_PATH } from './BlogArticleAgencyPrep';
 import { FOREIGN_LICENCE_ARTICLE_PATH } from './BlogArticleForeignLicence';
 import { LONG_TERM_LEASE_ARTICLE_PATH } from "./BlogArticleLongTermLease";
 import { NO_DEPOSIT_ARTICLE_PATH } from './BlogArticleNoDeposit';
+import { PAYMENT_ARTICLE_PATH } from './BlogArticlePaymentMethod';
 
 /**
  * The articles that get their own block on this page, in order.
@@ -26,6 +27,7 @@ import { NO_DEPOSIT_ARTICLE_PATH } from './BlogArticleNoDeposit';
 export const FEATURED_ARTICLES = [
   { path: LONG_TERM_LEASE_ARTICLE_PATH, cardIndex: 4 },
   { path: NO_DEPOSIT_ARTICLE_PATH, cardIndex: 5 },
+  { path: PAYMENT_ARTICLE_PATH, cardIndex: 6 },
 ] as const;
 
 const SEO_BLOG = {
@@ -64,7 +66,8 @@ const BLOG_UI = {
       { kicker: 'دليل الوكالات', title: 'شنو خاصك تحضر قبل ما تسجل وكالتك', body: 'المعلومات ديال الوكالة، وشنو خاصك لكل سيارة (الثمن، الضمان، الكيلومترات، الوقود، السن، الإلغاء)، وشنو كتلقى فلوحة الوكالة.' },
       { kicker: 'دليل السواقة', title: 'الرخصة الأجنبية وكراء السيارة فالمغرب', body: 'المادة 2 من مدونة السير: الرخصة الأجنبية السارية كتسمح بالسواقة حتى سنة، وشنو كتزيد الوكالة فوق القانون.' },
       { kicker: 'دليل الكراء الطويل', title: 'الكراء الطويل ديال العقار: شنو كيقول القانون 67.12', body: 'العقد المكتوب وشنو خاصو يذكر، الكوسيون ما يفوقش شهرين وكيرجع فشهر، محضر الحالة، والإشعار بجوج شهور.' },
-      { kicker: 'دليل الضمانة', title: 'كراء سيارة بلا ضمانة فالمغرب', body: 'شنو كيتم حبسه بالضبط، الفرق بين الضمانة والفرانشيز، امتى كتقدر الوكالة تنقصها ولا تسقطها، وشنو خاص يكون مكتوب قبل ما تسيني.' },
+      { kicker: 'دليل الضمانة', title: 'كراء سيارة بلا ضمانة فالمغرب', body: 'شنو كيتم حبسه بالضبط، الفرق بين الضمانة والفرانشيز، امتى كتقدر الوكالة تنقصها ولا تسقطها، وشنو خاص يكون مكتوب قبل ما تسيني.' },      { kicker: 'دليل الأداء', title: 'كراء سيارة بلا كارت ديال الكريدي', body: 'الفرق بين الأداء والضمانة، شنو معنى حبس المبلغ على الكارت، وشنو تسول عليه إلا كان عندك غير كارت ديال الديبي.' },
+
     ],
     note: 'هنا كنجمعو الأدلة ديالنا. الصفحة كتكبر كل مرة كنزيدو دليل جديد، وما كاينش شي زر كيدق عليه وما كيوقع والو.',
     browse: 'تصفح السيارات والعقارات',
@@ -81,7 +84,8 @@ const BLOG_UI = {
       { kicker: 'Guide des agences', title: 'Ce qu’il faut préparer avant d’inscrire votre agence', body: "Les informations de l’agence, ce qu’il faut pour chaque voiture (prix, garantie, kilométrage, carburant, âge, annulation), et ce que vous trouverez dans l’espace agence." },
       { kicker: 'Guide conduite', title: 'Permis étranger et location de voiture au Maroc', body: "Article 2 du code de la route : un permis étranger en cours de validité permet de conduire un an au plus, et ce que l’agence ajoute." },
       { kicker: 'Guide location longue durée', title: 'Location longue durée : ce que dit la loi 67.12', body: "Le contrat écrit et ses mentions, la caution plafonnée à deux mois et rendue sous un mois, l’état des lieux, le préavis de deux mois." },
-      { kicker: 'Guide de la caution', title: 'Location de voiture sans caution au Maroc', body: "Ce qui est immobilisé exactement, la différence entre la caution et la franchise, quand une agence la réduit ou la lève, et ce qui doit être écrit avant de signer." },
+      { kicker: 'Guide de la caution', title: 'Location de voiture sans caution au Maroc', body: "Ce qui est immobilisé exactement, la différence entre la caution et la franchise, quand une agence la réduit ou la lève, et ce qui doit être écrit avant de signer." },      { kicker: 'Guide du paiement', title: 'Location de voiture sans carte de crédit', body: "La différence entre payer et laisser une caution, ce qu'est un blocage sur carte, et les questions à poser si vous n'avez qu'une carte de débit." },
+
     ],
     note: "Nous rassemblons nos guides ici. La page grandit à chaque nouveau guide, et il n’y a aucun bouton qui ne fait rien.",
     browse: 'Parcourir voitures et biens',
@@ -98,7 +102,8 @@ const BLOG_UI = {
       { kicker: 'Agency guide', title: 'What to prepare before you register your agency', body: 'The agency details, what you need for each car (price, deposit, mileage, fuel, age, cancellation), and what you will find in the agency dashboard.' },
       { kicker: 'Driving guide', title: 'Foreign licence and renting a car in Morocco', body: 'Article 2 of the road code: a valid foreign licence lets you drive for one year at most, and what the agency adds on top.' },
       { kicker: 'Long-term rental guide', title: 'Long-term rental: what law 67.12 says', body: 'The written contract and what it must contain, the deposit capped at two months and returned within one, the inventory, the two-month notice.' },
-      { kicker: 'Deposit guide', title: 'Renting a car in Morocco without a deposit', body: 'What is actually held, the difference between a deposit and an excess, when an agency lowers or waives it, and what has to be written before you sign.' },
+      { kicker: 'Deposit guide', title: 'Renting a car in Morocco without a deposit', body: 'What is actually held, the difference between a deposit and an excess, when an agency lowers or waives it, and what has to be written before you sign.' },      { kicker: 'Payment guide', title: 'Renting a car without a credit card', body: 'The difference between paying and leaving a deposit, what a card hold is, and what to ask if you only have a debit card.' },
+
     ],
     note: 'We collect our guides here. The page grows with each new guide, and there is no button that does nothing.',
     browse: 'Browse cars and properties',

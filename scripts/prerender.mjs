@@ -558,6 +558,14 @@ const STATIC_ROUTES = [
     jsonLd: articleJsonLd({ path: "/blog/location-voiture-sans-caution", origin: SITE_URL }),
   },
   {
+    path: "/blog/location-voiture-sans-carte-credit",
+    file: "blog/location-voiture-sans-carte-credit/index.html",
+    title: withBrand(BLOG.blogPostCopyFor("location-voiture-sans-carte-credit", "ar").title),
+    description: BLOG.blogPostCopyFor("location-voiture-sans-carte-credit", "ar").description,
+    bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("location-voiture-sans-carte-credit", "ar")),
+    jsonLd: articleJsonLd({ path: "/blog/location-voiture-sans-carte-credit", origin: SITE_URL }),
+  },
+  {
     path: "/blog/preparer-agence-location-altusplace",
     file: "blog/preparer-agence-location-altusplace/index.html",
     title: withBrand(BLOG.blogPostCopyFor("preparer-agence-location-altusplace", "ar").title),
