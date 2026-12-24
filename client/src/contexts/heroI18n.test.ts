@@ -34,7 +34,7 @@ const EXPECTED_AR: Record<(typeof HERO_KEYS)[number], string> = {
   heroStepSearch: "ابحث الآن",
   heroShowcaseBadge: "تصفح حسب الفئة",
   heroShowcaseTitle: "ابدأ من الفئة التي تناسبك",
-  heroHeadline: "وكالات الكراء والعقارات في المغرب: سيارات وعقارات في\u00a0منصة\u00a0واحدة",
+  heroHeadline: "وكالات الكراء والعقارات في المغرب: منصة واحدة للبحث والحجز",
   heroEdition: "المغرب — إصدار ٢٠٢٦",
   heroImageAlt: "فيلا فاخرة بمسبح في المغرب",
   heroCatLuxuryCars: "سيارات فاخرة للكراء اليومي",
@@ -63,13 +63,13 @@ describe("hero redesign i18n", () => {
     // own choice (20 December), so it is pinned exactly. A reword has to fail
     // here and be re-pinned deliberately rather than drift.
     expect(getTranslation("ar", "heroHeadline")).toBe(
-      "وكالات الكراء والعقارات في المغرب: سيارات وعقارات في\u00a0منصة\u00a0واحدة",
+      "وكالات الكراء والعقارات في المغرب: منصة واحدة للبحث والحجز",
     );
     expect(getTranslation("fr", "heroHeadline")).toBe(
-      "Les agences de location et l'immobilier au Maroc : voitures et biens sur\u00a0une\u00a0seule\u00a0plateforme",
+      "Les agences de location et l'immobilier au Maroc : une seule plateforme pour chercher et réserver",
     );
     expect(getTranslation("en", "heroHeadline")).toBe(
-      "Car rental and property agencies in Morocco: cars and properties on one platform",
+      "Car rental and property agencies in Morocco: one platform to search and book",
     );
   });
 
