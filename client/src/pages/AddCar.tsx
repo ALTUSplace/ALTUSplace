@@ -28,7 +28,10 @@ export default function AddCar() {
   const createListing = trpc.listings.create.useMutation({
     onSuccess: () => {
       setSubmitted(true);
-      toast.success('تم نشر السيارة مباشرة بعد اجتياز فحص الصور بنجاح!');
+      // It is not published: the publish gate sends a new listing to review.
+      // The old message said "published" and the agency then found nothing on
+      // the site, which reads as a lost listing.
+      toast.success('تم رفع الإعلان. هو دابا قيد المراجعة قبل النشر.');
       window.setTimeout(() => setLocation('/host'), 1500);
     },
     onError: (error) => toast.error(error.message),
@@ -39,6 +42,11 @@ export default function AddCar() {
   const [category, setCategory] = useState('SUV / سيارة رباعية');
   const [price, setPrice] = useState('800');
   const [city, setCity] = useState('مراكش');
+  // The server refuses a car without a plate (plateIsMissing), and the form had
+  // no field for it: every agency filled the whole page and got "رقم لوحة
+  // الترقيم مطلوب للسيارة" with nothing to fill in. The plate is also what the
+  // rental contract prints to identify the car.
+  const [plateNumber, setPlateNumber] = useState('');
   const [transmission, setTransmission] = useState('أوتوماتيك');
   const [seats, setSeats] = useState('5 مقاعد');
   // Rental terms. Defaults match the column defaults, so a partner who never
@@ -77,6 +85,11 @@ export default function AddCar() {
       return;
     }
 
+    if (!plateNumber.trim()) {
+      toast.error('رقم لوحة الترقيم مطلوب للسيارة');
+      return;
+    }
+
     createListing.mutate({
       title: `${brand} ${carName}`.trim(),
       city,
@@ -85,6 +98,7 @@ export default function AddCar() {
       description: `الفئة: ${category} — ناقل الحركة: ${transmission} — ${seats}.`,
       imageUrl,
       imageVerificationProof,
+      plateNumber: plateNumber.trim(),
       ...(photos.length > 0 ? { images: photos } : {}),
       depositAmount: Number(deposit) >= 0 && Number.isFinite(Number(deposit)) ? Number(deposit) : undefined,
       franchiseAmount: Number(franchise) >= 0 && Number.isFinite(Number(franchise)) ? Number(franchise) : undefined,
@@ -120,15 +134,15 @@ export default function AddCar() {
             </span>
             <h1 className="text-3xl font-black text-ink-primary">إضافة سيارة جديدة إلى إعلاناتك</h1>
             <p className="text-ink-secondary text-xs leading-relaxed">
-              أدخل تفاصيل المركبة والمواصفات والسعر. سيُنشر الإعلان مباشرة بعد اجتياز فحص الصور الأصلية والواقعية.
+              أدخل تفاصيل المركبة والمواصفات والسعر وارفع صوراً أصلية. الإعلان كيدخل للمراجعة قبل ما ينشر.
             </p>
           </div>
 
           {submitted ? (
             <div className="bg-accent-green-soft border border-accent-green p-8 rounded-2xl text-center space-y-4">
               <CheckCircle2 className="w-12 h-12 text-accent-green mx-auto animate-bounce" />
-              <h2 className="text-xl font-bold text-ink-primary">تم نشر المركبة مباشرة بنجاح!</h2>
-              <p className="text-ink-secondary text-xs">جاري تحويلك إلى لوحة تحكم المالك...</p>
+              <h2 className="text-xl font-bold text-ink-primary">تم رفع الإعلان — وهو قيد المراجعة</h2>
+              <p className="text-ink-secondary text-xs">غادي يبان فالموقع من بعد ما يراجعو الفريق. جاري تحويلك إلى لوحة الوكالة...</p>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-6">
@@ -182,6 +196,19 @@ export default function AddCar() {
                     onChange={(e) => setPrice(e.target.value)}
                     className="w-full bg-bg-surface border border-border-default rounded-xl px-4 py-3 text-xs text-ink-primary focus:outline-none focus:border-accent-amber"
                   />
+                </div>
+
+                <div className="space-y-2 text-end">
+                  <label className="text-xs font-bold text-ink-secondary">رقم لوحة الترقيم <span className="text-accent-amber">*</span></label>
+                  <input
+                    type="text"
+                    value={plateNumber}
+                    onChange={(e) => setPlateNumber(e.target.value)}
+                    placeholder="مثال: 12345-A-6"
+                    dir="ltr"
+                    className="w-full bg-bg-surface border border-border-default rounded-xl px-4 py-3 text-xs text-ink-primary focus:outline-none focus:border-accent-amber"
+                  />
+                  <p className="text-[11px] text-ink-tertiary">كيتطبع فـعقد الكراء، وكيحدد السيارة.</p>
                 </div>
 
                 <div className="space-y-2 text-end">
@@ -340,13 +367,27 @@ export default function AddCar() {
                 </label>
               </div>
 
+              {/* The photo upload is its own step («رفع الصور وحفظها» inside the
+                  photo card), and the main button said nothing about it: an
+                  agency pressed it with a photo chosen but not uploaded and got
+                  a toast, which reads as a dead button. The button now says what
+                  is missing and stays disabled until the photos are stored. */}
               <Button
                 type="submit"
-                disabled={createListing.isPending}
-                className="w-full bg-gradient-to-r from-accent-amber to-accent-amber hover:from-accent-amber hover:bg-accent-warm text-bg-page font-black py-4 rounded-xl text-xs shadow-xl shadow-accent-amber/20 transition-all"
+                disabled={createListing.isPending || !imageUrl || !imageVerificationProof}
+                className="w-full bg-gradient-to-r from-accent-amber to-accent-amber hover:from-accent-amber hover:bg-accent-warm text-bg-page font-black py-4 rounded-xl text-xs shadow-xl shadow-accent-amber/20 transition-all disabled:opacity-50"
               >
-                {createListing.isPending ? 'جاري الفحص والنشر...' : 'فحص الصور ونشر السيارة'}
+                {createListing.isPending
+                  ? 'جاري الإرسال...'
+                  : !imageUrl || !imageVerificationProof
+                    ? 'ارفع الصور أولاً — اضغط «رفع الصور وحفظها» فوق'
+                    : 'إرسال الإعلان للمراجعة'}
               </Button>
+              {(!imageUrl || !imageVerificationProof) && (
+                <p className="text-center text-[11px] text-ink-secondary">
+                  الإعلان ما كيتصيفطش حتى ترفع صورة وتضغط «رفع الصور وحفظها» فـكارت الصور.
+                </p>
+              )}
             </form>
           )}
         </div>
