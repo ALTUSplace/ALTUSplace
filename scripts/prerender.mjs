@@ -18,7 +18,7 @@
  * still passes. Only head metadata tags are swapped.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { transformSync } from "esbuild";
+import { build, transformSync } from "esbuild";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 // The route copy and its renderer, loaded straight from the shared TypeScript
@@ -36,6 +36,10 @@ import {
 // The three marketing routes' title and description, from the one module the
 // client pages and the runtime prerenderer read too. No copy of them here.
 import { SITE_ROUTE_COPY } from "../shared/siteRouteCopy.ts";
+// The property hub links to a city page per popular city; the slugs and the list
+// come from the module the client and the runtime renderer use, so a link here
+// cannot point at a city the site does not publish.
+import { POPULAR_MOROCCO_CITIES, slugForCity } from "../client/src/data/moroccoCities.ts";
 import { formatTitle } from "../shared/pageTitle.ts";
 import { articleJsonLd } from "../shared/articleJsonLd.ts";
 // The long-term rental page's words and URLs, from the module the client page
@@ -206,6 +210,57 @@ function renderContactBody() {
     `<article><h1>${escapeHtml(copy.heading)}</h1><p>${escapeHtml(copy.intro)}</p>`,
     `<h2>${escapeHtml(copy.emailLabel)}</h2><p>${escapeHtml(copy.emailCta)}</p>`,
     `<h2>${escapeHtml(copy.formLead)}</h2><p>${escapeHtml(copy.formCta)}</p>`,
+    `</article>`,
+  ].join("");
+}
+
+/**
+ * A client copy module, bundled so its `@shared/...` imports resolve.
+ *
+ * The modules under `client/src/lib` reach the route copy through the tsconfig
+ * path alias, which Node cannot resolve when this script imports the file
+ * directly. esbuild can, so the module is bundled with the alias mapped and then
+ * imported from a data: URL. The alternative - typing the strings into this
+ * script - is the drift that left these pages empty in the first place.
+ */
+async function loadClientCopyModule(relativePath) {
+  const result = await build({
+    entryPoints: [resolve(ROOT, relativePath)],
+    bundle: true,
+    write: false,
+    format: "esm",
+    platform: "neutral",
+    logLevel: "silent",
+    alias: {
+      "@shared": resolve(ROOT, "shared"),
+      "@": resolve(ROOT, "client", "src"),
+    },
+  });
+  const code = result.outputFiles[0].text;
+  return import(`data:text/javascript;base64,${Buffer.from(code, "utf8").toString("base64")}`);
+}
+
+const PROPERTIES_FOR_RENT_MODULE = await loadClientCopyModule("client/src/lib/propertiesForRentCopy.ts");
+
+/**
+ * /properties/for-rent, from the copy the page renders.
+ *
+ * The runtime renderer appends live listing cards to this; the build cannot know
+ * the inventory, so the static shell carries the hub's own words and its city
+ * links, which is what a crawler needs to see the page is about property rental
+ * in Morocco rather than an empty root.
+ */
+function renderPropertiesForRentBody() {
+  const copy = PROPERTIES_FOR_RENT_MODULE.propertiesForRentCopy("ar");
+  const types = copy.propertyTypes.map((type) => `<li>${escapeHtml(type)}</li>`).join("");
+  const cities = POPULAR_MOROCCO_CITIES.map(
+    (city) => `<li><a href="/properties/for-rent/${escapeHtml(slugForCity(city))}">${escapeHtml(city)}</a></li>`,
+  ).join("");
+  return [
+    `<article><h1>${escapeHtml(copy.h1)}</h1><p>${escapeHtml(copy.intro)}</p>`,
+    `<h2>${escapeHtml(copy.typesTitle)}</h2><ul>${types}</ul>`,
+    `<h2>${escapeHtml(copy.citiesTitle)}</h2><ul>${cities}</ul>`,
+    `<p><a href="/search">${escapeHtml(copy.browseAll)}</a></p>`,
     `</article>`,
   ].join("");
 }
@@ -439,6 +494,7 @@ const STATIC_ROUTES = [
     file: "properties/for-rent/index.html",
     title: withBrand(SITE_ROUTE_COPY.propertiesForRent.ar.title),
     description: SITE_ROUTE_COPY.propertiesForRent.ar.description,
+    bodyHtml: renderPropertiesForRentBody(),
     jsonLd: propertiesHubJsonLd(),
   },
   {
