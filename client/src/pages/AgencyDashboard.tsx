@@ -727,7 +727,7 @@ function ActivityLog({ items }: { items: ActivityItem[] }) {
         <Activity className="h-5 w-5 text-accent-green" />
         <div>
           <h3 className="font-bold">سجل نشاط الوكالة</h3>
-          <p className="text-xs text-muted-foreground">قرارات الحجوزات وتغييرات الأسعار ومراجعات الوثائق</p>
+          <p className="text-xs text-muted-foreground">قرارات الحجوزات وتغييرات الأسعار</p>
         </div>
       </div>
 
