@@ -160,18 +160,36 @@ function renderBlogBody(copy: BlogPostCopy): string {
         ? `<ul>${block.items.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`
         : "";
       const ask = block.ask ? `<p>${esc(copy.askLabel ?? "")} ${esc(block.ask)}</p>` : "";
-      return `<h2>${esc(heading)}</h2><p>${esc(block.body)}</p>${items}${ask}`;
+      // A section that points at a sibling article hands the crawler the same
+      // link the page shows.
+      const related = block.related
+        ? `<p><a href="${esc(block.related.href)}">${esc(block.related.label)}</a></p>`
+        : "";
+      return `<h2>${esc(heading)}</h2><p>${esc(block.body)}</p>${items}${related}${ask}`;
     })
     .join("");
   const list = (title: string | undefined, items: readonly string[] | undefined) =>
     items?.length
       ? `<h2>${esc(title ?? "")}</h2><ul>${items.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`
       : "";
+  // An article that quotes a law has to hand the crawler the source it quotes,
+  // and the caution the page prints under it. The client page rendered both and
+  // this renderer dropped them, so every article with a legal claim arrived
+  // without its source and without the "not legal advice" line.
+  const sources =
+    copy.sources?.length && copy.sourcesTitle
+      ? `<h2>${esc(copy.sourcesTitle)}</h2><ul>${copy.sources
+          .map((source) => `<li><a href="${esc(source.href)}">${esc(source.label)}</a></li>`)
+          .join("")}</ul>`
+      : "";
+  const disclaimer = copy.disclaimer ? `<p>${esc(copy.disclaimer)}</p>` : "";
   return [
     `<article><h1>${esc(copy.heading)}</h1><p>${esc(copy.intro)}</p>`,
     blocks,
     list(copy.checklistTitle, copy.checklist),
     list(copy.notesTitle, copy.notes),
+    sources,
+    disclaimer,
     `<h2>${esc(copy.ctaTitle)}</h2><p>${esc(copy.ctaBody)}</p></article>`,
   ].join("");
 }

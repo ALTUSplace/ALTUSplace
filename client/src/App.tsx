@@ -48,6 +48,9 @@ const BlogArticleLongTermLeasePage = lazy(() =>
 const BlogArticleNoDepositPage = lazy(() =>
   import("./pages/BlogArticleNoDeposit")
 );
+const BlogArticlePaymentMethodPage = lazy(() =>
+  import("./pages/BlogArticlePaymentMethod")
+);
 const ContactPage = lazy(() => import('./pages/Contact'));
 const AddCarPage = lazy(() => import("./pages/AddCar"));
 const MyBookingsPage = lazy(() => import("./pages/MyBookings"));
@@ -313,6 +316,9 @@ function Router({ location }: { location: string }) {
       </Route>
       <Route path={"/blog/location-voiture-sans-caution"}>
         <BlogArticleNoDepositPage />
+      </Route>
+      <Route path={"/blog/location-voiture-sans-carte-credit"}>
+        <BlogArticlePaymentMethodPage />
       </Route>
       <Route component={NotFound} />
       </Switch>

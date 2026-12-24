@@ -75,6 +75,7 @@ export const BLOG_POSTS: readonly BlogPost[] = [
   { slug: "permis-etranger-location-voiture-maroc", path: "/blog/permis-etranger-location-voiture-maroc", publishedAt: "2026-12-17" },
   { slug: "location-longue-duree-maroc", path: "/blog/location-longue-duree-maroc", publishedAt: "2026-12-22" },
   { slug: "location-voiture-sans-caution", path: "/blog/location-voiture-sans-caution", publishedAt: "2026-12-22" },
+  { slug: "location-voiture-sans-carte-credit", path: "/blog/location-voiture-sans-carte-credit", publishedAt: "2026-12-24" },
 ];
 
 const COPY = {
@@ -120,6 +121,12 @@ const COPY = {
           "title": "كراء سيارة بلا ضمانة فالمغرب",
           "body": "شنو كيتم حبسه بالضبط، الفرق بين الضمانة والفرانشيز، امتى كتقدر الوكالة تنقصها ولا تسقطها، وشنو خاص يكون مكتوب قبل ما تسيني.",
           "href": "/blog/location-voiture-sans-caution"
+        },
+        {
+          "kicker": "دليل الأداء",
+          "title": "كراء سيارة بلا كارت ديال الكريدي",
+          "body": "الفرق بين الأداء والضمانة، شنو معنى حبس المبلغ على الكارت، وشنو تسول عليه إلا كان عندك غير كارت ديال الديبي.",
+          "href": "/blog/location-voiture-sans-carte-credit"
         }
       ],
       "note": "هنا كنجمعو الأدلة ديالنا. الصفحة كتكبر كل مرة كنزيدو دليل جديد، وما كاينش شي زر كيدق عليه وما كيوقع والو."
@@ -165,6 +172,12 @@ const COPY = {
           "title": "Location de voiture sans caution au Maroc",
           "body": "Ce qui est immobilisé exactement, la différence entre la caution et la franchise, quand une agence la réduit ou la lève, et ce qui doit être écrit avant de signer.",
           "href": "/blog/location-voiture-sans-caution"
+        },
+        {
+          "kicker": "Guide du paiement",
+          "title": "Location de voiture sans carte de crédit",
+          "body": "La différence entre payer et laisser une caution, ce qu'est un blocage sur carte, et les questions à poser si vous n'avez qu'une carte de débit.",
+          "href": "/blog/location-voiture-sans-carte-credit"
         }
       ],
       "note": "Nous rassemblons nos guides ici. La page grandit à chaque nouveau guide, et il n’y a aucun bouton qui ne fait rien."
@@ -210,6 +223,12 @@ const COPY = {
           "title": "Renting a car in Morocco without a deposit",
           "body": "What is actually held, the difference between a deposit and an excess, when an agency lowers or waives it, and what has to be written before you sign.",
           "href": "/blog/location-voiture-sans-caution"
+        },
+        {
+          "kicker": "Payment guide",
+          "title": "Renting a car without a credit card",
+          "body": "The difference between paying and leaving a deposit, what a card hold is, and what to ask if you only have a debit card.",
+          "href": "/blog/location-voiture-sans-carte-credit"
         }
       ],
       "note": "We collect our guides here. The page grows with each new guide, and there is no button that does nothing."
@@ -1231,6 +1250,191 @@ const COPY = {
     "backLabel": "Back to the blog",
     "publishedLabel": "Published"
     }
+  },
+  "location-voiture-sans-carte-credit": {
+    "ar": {
+    "title": "كراء سيارة بلا كارت ديال الكريدي فالمغرب: كيفاش تخلص",
+    "description": "واش كتقدر تخلص الكراء بكارت ديال الديبي، وشنو معنى حبس المبلغ على الكارت، وشنو خاص يكون مكتوب قبل ما تسيني: شرح بلا وعود وبلا أثمنة.",
+    "kicker": "دليل الأداء",
+    "heading": "كراء سيارة بلا كارت ديال الكريدي: كيفاش تخلص",
+    "intro": "سؤال كيتسولو بزاف: بغيت نكري سيارة وعندي غير كارت ديال الديبي. الجواب كيتفرع لجوج حوايج خاصك تفرق بيناتهم: الأداء ديال الكراء، والضمانة اللي كتحبسها الوكالة. هاد الصفحة كتشرح الفرق، وشنو معنى حبس المبلغ على الكارت، وشنو تسول عليه قبل ما تحجز.",
+    "blocks": [
+        {
+            "heading": "الأداء والضمانة ماشي حاجة وحدة",
+            "body": "الأداء هو الفلوس اللي كتخلص بها الكراء. الضمانة هي مبلغ كيتحبس وكيرجع ليك من بعد ما ترجع السيارة. الكارت اللي كتخلص بيه ماشي بالضرورة هو الكارت اللي كتقدر الوكالة تحبس عليه الضمانة، وهاد الفرق هو اللي كيخلق المشكل فالتسليم."
+        },
+        {
+            "heading": "شنو معنى حبس المبلغ على الكارت",
+            "body": "حبس المبلغ ماشي أداء: البنك كيحبس مبلغ مؤقت باش يضمن الوكالة، وما كيتخصمش من الحساب إلا وقع شي حاجة. ماشي كل كارت كيقبل هاد العملية، وماشي كل وكالة كتخدم بيها. الوكالة هي اللي كتقرر واش كتقبل كارت ديال الكريدي ولا كارت ديال الديبي ولا كتطلب كاش."
+        },
+        {
+            "heading": "إلا كان عندك غير كارت ديال الديبي",
+            "body": "ما تفترضش بلي غادي تمشي. سول الوكالة قبل ما تحجز، وخليها تكتب الجواب:",
+            "items": [
+                "واش كتقبلو كارت ديال الديبي للضمانة، ولا خاص كارت ديال الكريدي؟",
+                "واش الضمانة كتحبس على الكارت، ولا كتخلص كاش فالمكتب؟",
+                "إلا ما نجحش الحبس على الكارت، شنو كيوقع؟",
+                "واش خاصني نخلص الكراء بنفس الكارت اللي غادي نحبس عليه؟"
+            ]
+        },
+        {
+            "heading": "شنو خاص يكون مكتوب قبل ما تسيني",
+            "body": "المبلغ، وواش كاش ولا حبس على الكارت، وامتى كيترجع، ونسخة من العقد كتبقى عندك. القانون 31.08 كيلزم المورد يعلمك بتعريفات الخدمة وشروطها (المادة 3)، وكيعطيك نسخة من العقد إلى كان مكتوب (المادة 8).",
+            "related": {
+                "label": "كيفاش كتخدم الضمانة بالضبط",
+                "href": "/blog/location-voiture-sans-caution"
+            }
+        },
+        {
+            "heading": "قبل ما تصيفط الطلب",
+            "body": "إلا كانت الضمانة هي اللي كتحبسك، سول على الطريقة قبل ما تحجز: الكارت اللي عندك، والطريقة اللي كتقبلها الوكالة، وامتى كيرجع ليك المبلغ. الوكالة هي اللي كتقرر، وهاد الصفحة ما كتقولش بلي شي وكالة كتقبل الديبي ولا كتسقط الضمانة."
+        }
+    ],
+    "disclaimer": "هادشي معلومات عامة على كيفاش كيتخلص الكراء وكيفاش كتتحبس الضمانة، ماشي استشارة قانونية، وماشي وعد بلي شي وكالة كتقبل كارت ديال الديبي. القرار ديال الوكالة، والنص الرسمي للقانون 31.08 هو المرجع.",
+    "sourcesTitle": "المصادر",
+    "sources": [
+        {
+          "label": "القانون 31.08 — النص الكامل، بوابة وزارة العدل",
+          "href": "https://adala.justice.gov.ma/api/uploads/2024/03/01/protection%20de%20consommateur-1709283839988.pdf"
+        },
+        {
+            "label": "القانون 31.08 لحماية المستهلك — النص الكامل (صيغة محينة، 22 ماي 2025)",
+            "href": "https://documentationjuridiquemarocaine.gov.ma/telecharger-gratuitement/48"
+        },
+        {
+            "label": "القانون 31.08 — النص الفرنسي (PDF)",
+            "href": "https://www.dgssi.gov.ma/sites/default/files/legislative/brochure/2024-07/law%2031-08%20in%20french.pdf"
+        }
+    ],
+    "ctaTitle": "شوف السيارات المتاحة",
+    "ctaBody": "كل صفحة سيارة كتبين شروط الوكالة قبل الحجز. سول على طريقة الأداء والضمانة قبل ما تأكد.",
+    "ctaLabel": "شوف السيارات",
+    "termsLabel": "دليل شروط الكراء",
+    "backLabel": "رجع للمدونة",
+    "publishedLabel": "نشر فـ"
+},
+    "fr": {
+    "title": "Location de voiture sans carte de crédit au Maroc : comment payer",
+    "description": "Payer une location avec une carte de débit, comprendre le blocage d'une caution, et ce qui doit être écrit avant de signer : une explication sans promesse et sans prix.",
+    "kicker": "Guide du paiement",
+    "heading": "Location de voiture sans carte de crédit : comment payer",
+    "intro": "C'est une question fréquente : je veux louer une voiture et je n'ai qu'une carte de débit. La réponse se sépare en deux choses qu'il faut distinguer : payer la location, et laisser une caution. Cette page explique la différence, ce qu'est un blocage sur carte, et ce qu'il faut demander avant de réserver.",
+    "blocks": [
+        {
+            "heading": "Payer et laisser une caution : deux choses différentes",
+            "body": "Payer, c'est régler la location. La caution, c'est une somme immobilisée puis rendue quand la voiture revient dans l'état convenu. La carte qui sert à payer n'est pas forcément celle sur laquelle l'agence peut bloquer la caution, et c'est là que le problème arrive, à la remise des clés."
+        },
+        {
+            "heading": "Ce qu'est un blocage sur carte",
+            "body": "Un blocage n'est pas un paiement : la banque réserve une somme pour couvrir l'agence, et rien n'est débité si tout se passe bien. Toutes les cartes ne permettent pas cette opération, et toutes les agences ne la proposent pas. C'est l'agence qui décide si elle accepte une carte de crédit, une carte de débit, ou demande des espèces."
+        },
+        {
+            "heading": "Si vous n'avez qu'une carte de débit",
+            "body": "Ne partez pas du principe que cela passera. Demandez à l'agence avant de réserver, et faites écrire la réponse :",
+            "items": [
+                "Acceptez-vous une carte de débit pour la caution, ou faut-il une carte de crédit ?",
+                "La caution est-elle bloquée sur la carte, ou réglée en espèces au comptoir ?",
+                "Si le blocage échoue, que se passe-t-il ?",
+                "Faut-il payer la location avec la même carte que celle du blocage ?"
+            ]
+        },
+        {
+            "heading": "Ce qui doit être écrit avant de signer",
+            "body": "Le montant, la forme retenue (espèces ou blocage sur carte), la date de restitution, et un exemplaire du contrat qui reste entre vos mains. La loi 31-08 oblige le fournisseur à vous informer des tarifs et des conditions du service (article 3) et à vous remettre un exemplaire du contrat lorsqu'il est écrit (article 8).",
+            "related": {
+                "label": "Comment fonctionne la caution",
+                "href": "/blog/location-voiture-sans-caution"
+            }
+        },
+        {
+            "heading": "Avant d'envoyer la demande",
+            "body": "Si c'est la caution qui vous bloque, demandez la méthode avant de réserver : la carte que vous avez, la forme que l'agence accepte, et quand la somme revient. C'est l'agence qui décide, et cette page ne dit pas qu'une agence accepte une carte de débit ou renonce à la caution."
+        }
+    ],
+    "disclaimer": "Informations générales sur le paiement d'une location et le blocage d'une caution, pas un conseil juridique, et pas la promesse qu'une agence accepte une carte de débit. C'est l'agence qui décide ; le texte officiel de la loi 31-08 fait foi.",
+    "sourcesTitle": "Sources",
+    "sources": [
+        {
+          "label": "Loi 31-08 — texte intégral, portail du ministère de la Justice",
+          "href": "https://adala.justice.gov.ma/api/uploads/2024/03/01/protection%20de%20consommateur-1709283839988.pdf"
+        },
+        {
+            "label": "Loi 31-08 sur la protection du consommateur — texte consolidé (22 mai 2025)",
+            "href": "https://documentationjuridiquemarocaine.gov.ma/telecharger-gratuitement/48"
+        },
+        {
+            "label": "Loi 31-08 — texte français (PDF)",
+            "href": "https://www.dgssi.gov.ma/sites/default/files/legislative/brochure/2024-07/law%2031-08%20in%20french.pdf"
+        }
+    ],
+    "ctaTitle": "Voir les voitures disponibles",
+    "ctaBody": "Chaque page de voiture indique les conditions de l'agence avant la réservation. Demandez la méthode de paiement et de caution avant de confirmer.",
+    "ctaLabel": "Voir les voitures",
+    "termsLabel": "Guide des conditions",
+    "backLabel": "Retour au blog",
+    "publishedLabel": "Publié le"
+},
+    "en": {
+    "title": "Renting a car in Morocco without a credit card: how to pay",
+    "description": "Paying for a rental with a debit card, what a card hold actually is, and what has to be written before you sign: an explanation with no promises and no prices.",
+    "kicker": "Payment guide",
+    "heading": "Renting a car without a credit card: how to pay",
+    "intro": "It is a common question: I want to rent a car and I only have a debit card. The answer splits into two things worth separating: paying for the rental, and leaving a deposit. This page explains the difference, what a card hold is, and what to ask before you book.",
+    "blocks": [
+        {
+            "heading": "Paying and leaving a deposit are two different things",
+            "body": "Paying is settling the rental. The deposit is a sum held and then returned when the car comes back in the agreed condition. The card you pay with is not necessarily the card an agency can hold a deposit on, and that is where the problem shows up, at the handover."
+        },
+        {
+            "heading": "What a card hold is",
+            "body": "A hold is not a payment: the bank reserves a sum to cover the agency, and nothing is taken if everything goes well. Not every card supports that operation, and not every agency offers it. The agency decides whether it accepts a credit card, a debit card, or asks for cash."
+        },
+        {
+            "heading": "If you only have a debit card",
+            "body": "Do not assume it will go through. Ask the agency before you book, and have the answer written down:",
+            "items": [
+                "Do you accept a debit card for the deposit, or is a credit card required?",
+                "Is the deposit held on the card, or paid in cash at the counter?",
+                "If the hold fails, what happens?",
+                "Does the rental have to be paid with the same card as the hold?"
+            ]
+        },
+        {
+            "heading": "What has to be written before you sign",
+            "body": "The amount, the form it takes (cash or a card hold), the date it is returned, and a copy of the contract that stays with you. Law 31-08 requires the supplier to inform you of the tariffs and conditions of the service (article 3) and to give you a copy of the contract where it is written (article 8).",
+            "related": {
+                "label": "How the deposit actually works",
+                "href": "/blog/location-voiture-sans-caution"
+            }
+        },
+        {
+            "heading": "Before you send the request",
+            "body": "If the deposit is what is stopping you, ask the method before you book: the card you hold, the form the agency accepts, and when the sum comes back. The agency decides, and this page does not say that an agency accepts a debit card or gives up the deposit."
+        }
+    ],
+    "disclaimer": "General information about paying for a rental and about card holds, not legal advice, and not a promise that an agency accepts a debit card. The agency decides; the official text of law 31-08 governs.",
+    "sourcesTitle": "Sources",
+    "sources": [
+        {
+          "label": "Law 31-08 — full text, Ministry of Justice portal",
+          "href": "https://adala.justice.gov.ma/api/uploads/2024/03/01/protection%20de%20consommateur-1709283839988.pdf"
+        },
+        {
+            "label": "Law 31-08 on consumer protection — consolidated text (22 May 2025)",
+            "href": "https://documentationjuridiquemarocaine.gov.ma/telecharger-gratuitement/48"
+        },
+        {
+            "label": "Law 31-08 — French text (PDF)",
+            "href": "https://www.dgssi.gov.ma/sites/default/files/legislative/brochure/2024-07/law%2031-08%20in%20french.pdf"
+        }
+    ],
+    "ctaTitle": "See the available cars",
+    "ctaBody": "Every car page states the agency's terms before the booking. Ask about the payment method and the deposit before you confirm.",
+    "ctaLabel": "See the cars",
+    "termsLabel": "Terms guide",
+    "backLabel": "Back to the blog",
+    "publishedLabel": "Published"
+}
   }
 } as unknown as Record<string, Record<BlogLanguage, unknown>>;
 

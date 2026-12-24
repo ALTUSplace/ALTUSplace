@@ -65,6 +65,7 @@ describe("the blog index renders its article blocks from a list", () => {
     const routers: Record<string, string> = {
       LONG_TERM_LEASE_ARTICLE_PATH: "/blog/location-longue-duree-maroc",
       NO_DEPOSIT_ARTICLE_PATH: "/blog/location-voiture-sans-caution",
+      PAYMENT_ARTICLE_PATH: "/blog/location-voiture-sans-carte-credit",
     };
     for (const name of featuredPaths()) {
       const path = routers[name];
