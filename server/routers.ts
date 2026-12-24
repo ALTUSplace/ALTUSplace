@@ -22,14 +22,9 @@ import { evaluateBecomeAgencyAccess, isElevatedRole } from "./becomeAgencyPolicy
 import { PUBLIC_LISTING_STATUSES, describeListingStatus, hoursBetween, isReviewApprovedStatus, medianHours } from "./constants/listingStatuses";
 import { logger } from "./_core/logger";
 import { claimOnce } from "./_core/idempotency";
-<<<<<<< ours
 import { submitLongTermLead } from "./longTermRentalLeads";
 import { longTermRentalLeads, listings, listingAnalyticsEvents, listingComments, bookings, reviews, users, favorites, commercialLeaseContracts, notifications, platformSettings, commissionTiers, escrowEntries, payoutRequests, disputes, disputeAttachments, supportTickets, payments, invoices, kycSubmissions, bookingVouchers, bookingMessages, auditLogs, refundRequests, transactions, partnerApplications, translations , passwordResetTokens} from "../drizzle/schema";
-import { eq, and, lte, gte, lt, gt, asc, desc, count, isNull, inArray, ne, or, not, ilike, sql, getTableColumns, type SQL } from "drizzle-orm";
-=======
-import { listings, listingAnalyticsEvents, listingComments, bookings, reviews, users, favorites, commercialLeaseContracts, notifications, platformSettings, commissionTiers, escrowEntries, payoutRequests, disputes, disputeAttachments, supportTickets, payments, invoices, kycSubmissions, bookingVouchers, bookingMessages, auditLogs, refundRequests, transactions, partnerApplications, translations } from "../drizzle/schema";
 import { eq, and, lte, gte, lt, gt, asc, desc, count, isNull, isNotNull, inArray, ne, or, not, ilike, sql, getTableColumns, type SQL } from "drizzle-orm";
->>>>>>> theirs
 import { alias } from "drizzle-orm/pg-core";
 import { fetchListingRatingBreakdown, fetchListingReviewSummary, normalizeSummary } from "./reviewStats";
 import { safeNotifyUser, safeNotifyUserDetailed, buildEmailContent, sendWhatsAppText, normalizeWhatsAppNumber, alertAdmins } from "./notificationService";
