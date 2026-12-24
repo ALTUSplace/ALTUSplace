@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useDocumentTitle, useNoIndex } from "@/lib/seo";
+import { trpc } from "@/lib/trpc";
 
 /**
  * The agency door.
@@ -71,6 +72,7 @@ export default function PartnerLogin() {
   useDocumentTitle(copy.title);
   useNoIndex();
   const [, setLocation] = useLocation();
+  const utils = trpc.useUtils();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -88,6 +90,11 @@ export default function PartnerLogin() {
       });
       const body = (await response.json().catch(() => null)) as { reason?: string; redirectTo?: string } | null;
       if (response.ok) {
+        // auth.me is cache-first (read once, refetch only on an explicit
+        // action), so the anonymous `null` this page loaded with survived the
+        // sign-in. AccessGuard then read it and bounced the freshly signed-in
+        // partner to the renter login. Drop the cached answer first.
+        await utils.auth.me.invalidate();
         setLocation(body?.redirectTo ?? "/agency-dashboard");
         return;
       }

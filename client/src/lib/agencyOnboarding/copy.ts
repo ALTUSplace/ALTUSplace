@@ -90,7 +90,7 @@ export type AgencyOnboardingCopy = {
 const ar: AgencyOnboardingCopy = {
   badge: "ALTUSplace — فضاء الشركاء",
   heroTitleLogin: "ادخل إلى فضاءك",
-  heroTitleRegister: "سجل عقارك مجاناً",
+  heroTitleRegister: "سجّل وكالتك: سيارات وعقارات",
   heroSubLogin: "لقي إعلاناتك وحجوزاتك والرسائل ديالك.",
   heroSubRegister:
     "انضم إلى ALTUSplace واعرض سياراتك وعقاراتك للكراء أمام الباحثين في المغرب — بدون رسوم إدراج.",
@@ -194,7 +194,7 @@ const ar: AgencyOnboardingCopy = {
 const fr: AgencyOnboardingCopy = {
   badge: "ALTUSplace — espace partenaires",
   heroTitleLogin: "Connectez-vous à votre espace",
-  heroTitleRegister: "Inscrivez votre bien gratuitement",
+  heroTitleRegister: "Inscrivez votre agence : voitures et biens",
   heroSubLogin: "Retrouvez vos annonces, vos réservations et vos messages.",
   heroSubRegister:
     "Rejoignez ALTUSplace et présentez vos voitures et vos biens à des visiteurs au Maroc, sans frais d'annonce.",
@@ -299,7 +299,7 @@ const fr: AgencyOnboardingCopy = {
 const en: AgencyOnboardingCopy = {
   badge: "ALTUSplace — partner space",
   heroTitleLogin: "Sign in to your space",
-  heroTitleRegister: "List your property for free",
+  heroTitleRegister: "Register your agency: cars and properties",
   heroSubLogin: "Find your listings, your bookings and your messages.",
   heroSubRegister:
     "Join ALTUSplace and show your cars and properties to visitors in Morocco, with no listing fee.",

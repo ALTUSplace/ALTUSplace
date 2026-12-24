@@ -80,15 +80,20 @@ type PartnerSession = {
   redirectTo: string;
 };
 
-export default function AgencyOnboarding({ initialMode = "register" }: { initialMode?: "register" | "login" } = {}) {
+export default function AgencyOnboarding({ initialMode = "register", locale }: { initialMode?: "register" | "login"; locale?: "ar" | "fr" | "en" } = {}) {
   const { t, language } = useLanguage();
-  const a = agencyOnboardingCopy(language);
+  // The URL names the language (/fr/become-agency), so a French agency reading
+  // a shared or indexed link gets French even when the stored preference is
+  // Arabic. Without the locale these two URLs did not exist at all.
+  const lang = locale ?? language;
+  const a = agencyOnboardingCopy(lang);
+  const path = locale && locale !== "ar" ? `/${locale}/become-agency` : "/become-agency";
   useSEO({
     title: t("partnerSeoTitle"),
     description: t("partnerSeoDescription"),
-    path: "/become-agency",
-    canonicalPath: "/become-agency",
-    language,
+    path,
+    canonicalPath: path,
+    language: lang,
   });
   const { user, loading, refresh } = useAuth();
   const [, setLocation] = useLocation();
