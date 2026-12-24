@@ -3388,6 +3388,22 @@ export const appRouter = router({
         if (!PUBLIC_LISTING_STATUSES.includes(listing[0].status)) {
           throw new TRPCError({ code: "CONFLICT", message: "الإعلان غير متاح للحجز حالياً." });
         }
+        // A demo listing is seeded catalogue data: an `Approved` one is public
+        // and bookable like any other, but there is no agency behind it, so a
+        // request would land in front of nobody. Refused here, in the language
+        // the visitor is reading, instead of accepted and silently dropped.
+        const demoOwner = await db
+          .select({ openId: users.openId })
+          .from(users)
+          .where(eq(users.id, listing[0].ownerId))
+          .limit(1);
+        if (listingOwnerFlags({ openId: demoOwner[0]?.openId }).isDemo) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message:
+              "هذا الإعلان تجريبي، وليس عرضاً حقيقياً من وكالة، ولا يمكن الحجز عليه. / Cette annonce est une démonstration, pas une offre réelle d'agence : elle ne peut pas être réservée. / This listing is a demonstration, not a real agency offer, and cannot be booked.",
+          });
+        }
         const bookingCategory = normalizeBookingCategory(listing[0].category ?? null);
 
         // Add-ons must match the listing type: car bookings get vehicle
