@@ -133,23 +133,44 @@ const TRANSMISSION_OPTIONS = ["أوتوماتيك", "يدوي (عادي)"] as co
 
 const FUEL_OPTIONS = ["ديزل", "بنزين", "بنزين وديزل", "هجين", "كهربائي"] as const;
 
-type FleetStatus = "Available" | "Booked" | "Maintenance";
+type FleetStatus = "Available" | "Booked" | "Maintenance" | "InReview" | "Rejected";
 type FleetServerStatus = "Available" | "Rented" | "Maintenance";
 
 const fleetStatusLabel: Record<FleetStatus, string> = {
   Available: "متاحة",
   Booked: "محجوزة",
   Maintenance: "في الصيانة",
+  InReview: "قيد المراجعة",
+  Rejected: "مرفوض",
 };
+
+/**
+ * The dashboard's status for a listing, from the server's.
+ *
+ * Everything that was not "Rented" or "Maintenance" used to read as «متاحة» -
+ * including a listing the team had not published yet, which the public site did
+ * not show at all. The agency was told its car was available while a visitor
+ * saw nothing, and the two screens disagreed with each other. A status that is
+ * not one of the public ones now says what it is: in review.
+ */
+const PUBLIC_FLEET_STATUSES = new Set(["Published", "Available"]);
+const REJECTED_FLEET_STATUSES = new Set(["Rejected"]);
 
 const toFleetStatus = (serverStatus: string): FleetStatus => {
   if (serverStatus === "Rented") return "Booked";
   if (serverStatus === "Maintenance") return "Maintenance";
-  return "Available";
+  if (PUBLIC_FLEET_STATUSES.has(serverStatus)) return "Available";
+  if (REJECTED_FLEET_STATUSES.has(serverStatus)) return "Rejected";
+  return "InReview";
 };
 
+/**
+ * The status the server accepts back. Only the three the agency can set: a
+ * listing in review or rejected is not something this screen can assign, so it
+ * never sends one back (the controls that would are not offered for it).
+ */
 const toServerStatus = (status: FleetStatus): FleetServerStatus =>
-  status === "Booked" ? "Rented" : status;
+  status === "Booked" ? "Rented" : status === "Available" ? "Available" : "Maintenance";
 
 type FleetCar = {
   id: number;
@@ -933,7 +954,10 @@ export default function AgencyDashboard() {
       const status = toFleetStatus(car.status);
       if (status === "Maintenance") counts.maintenance += 1;
       else if (status === "Booked") counts.booked += 1;
-      else counts.available += 1;
+      // A listing in review is not available: counting it as available is the
+      // half of the contradiction that showed a car as bookable while the
+      // public site had nothing.
+      else if (status === "Available") counts.available += 1;
     }
     return counts;
   }, [cars]);
