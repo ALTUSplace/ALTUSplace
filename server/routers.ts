@@ -2889,6 +2889,17 @@ export const appRouter = router({
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة." });
         const owned = await db.select({ id: listings.id, status: listings.status }).from(listings).where(and(eq(listings.id, input.listingId), eq(listings.ownerId, ctx.user!.id))).limit(1);
         if (!owned[0]) throw new TRPCError({ code: "NOT_FOUND", message: "الإعلان غير موجود ضمن ممتلكاتك." });
+        // Availability is not a way past review. A listing the team has not
+        // published (Pending, Rejected, Draft) could be flipped to "Available"
+        // here, and "Available" is a public status - so the agency could put a
+        // car on the site by toggling a switch, with no review at all. The
+        // switch only moves listings that are already public.
+        if (input.status === "Available" && !isPublicStatus(owned[0].status)) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "الإعلان مازال قيد المراجعة، ولا يمكن جعله متاحاً قبل أن يُنشر. / Cette annonce est encore en cours de vérification : elle ne peut pas être rendue disponible avant publication. / This listing is still under review and cannot be made available before it is published.",
+          });
+        }
         if (isPublicStatus(input.status)) {
           const [publishTarget] = await db.select({ id: listings.id, title: listings.title, category: listings.category, images: listings.images, imageUrl: listings.imageUrl }).from(listings).where(eq(listings.id, input.listingId)).limit(1);
           assertPublishable(publishTarget ?? {}, { byHuman: false, screenConfigured: isImageScreenConfigured() });
