@@ -33,6 +33,7 @@ const CAR = {
   transmission: "يدوي",
   agency: "وكالة الأنفا",
   url: "https://altusplace.vercel.app/car/30",
+  isDemo: false,
 };
 
 describe("a listing page renders its own facts", () => {
@@ -72,6 +73,24 @@ describe("a listing page renders its own facts", () => {
     const html = renderListingBody({ ...CAR, title: '<script>alert("x")</script>' });
     expect(html).not.toContain("<script>alert");
     expect(html).toContain("&lt;script&gt;");
+  });
+
+  it("says it is a demo listing when the row is sample data", () => {
+    // Measured 2026-12-24 with JS off: `/car/9`, `/car/16` and `/property/13`
+    // served a full page with no word about the catalogue being seeded data.
+    // The badge is a client component, so the body has to carry the label.
+    const html = renderListingBody({ ...CAR, isDemo: true });
+    const text = visible(html);
+    expect(text).toContain("عرض تجريبي");
+    expect(text).toContain("بيانات نموذجية");
+    // Before the description, so it is the first thing read after the title.
+    expect(html.indexOf("عرض تجريبي")).toBeLessThan(html.indexOf(CAR.description));
+  });
+
+  it("says nothing about a demo on a real agency's listing", () => {
+    const text = visible(renderListingBody(CAR));
+    expect(text).not.toContain("عرض تجريبي");
+    expect(text).not.toContain("بيانات نموذجية");
   });
 
   it("is wired into the listing branch, not beside it", () => {
