@@ -122,8 +122,15 @@ export function generateCarRentalContractPdf(input: CarRentalContractInput): Buf
       "- Le locataire s'engage à restituer le véhicule dans le même état, avec les documents remis.")),
     note(t("- تتم تسوية أية خسائر أو أضرار وفق مسطرة معاينة نزيهة قبل التسليم وبعده.",
       "- Toute perte ou dommage sera constaté contradictoirement avant et après remise.")),
-    note(t("- الهوية ورخصة السياقة للمستأجر قد تم التحقق منها لدى منصة ALTUSplace (KYC) قبل إبرام هذا العقد.",
-      "- L'identité et le permis du locataire ont été vérifiés par la plateforme ALTUSplace (KYC) avant la signature du présent contrat.")),
+    // This contract used to state, in both languages, that the platform had
+    // verified the renter's identity and driving licence before signature. It
+    // was not true: `generateCarRentalContract` runs for any Confirmed booking
+    // and passes the KYC row when there is one, so a renter with no KYC, a
+    // rejected one, or no licence on file (the KYC documents are cni/passport/
+    // national_id - a licence is never collected) still got the sentence. A
+    // false statement inside a document the renter signs is worse than a
+    // missing one, so the line is gone until the contract can only be issued
+    // after an approved identity check.
     heading(t("6. سياسة الإلغاء", "6. POLITIQUE D'ANNULATION")),
     note(input.cancelPolicyText),
     heading(t("7. التوقيعات", "7. SIGNATURES")),

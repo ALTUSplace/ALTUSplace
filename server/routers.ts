@@ -389,8 +389,8 @@ async function buildCarRentalContract(
   const totalPrice = Number(booking.totalPrice ?? (subtotal + addOnsTotal));
   const reference = `ALT-CAR-${booking.id}-${start.toISOString().slice(0, 10)}`;
   const legalNotice = options.language === "ar"
-    ? "تنبيه قانوني: هذا عقد نموذجي تم توليده بعد اعتماد الحجز والتحقق من هوية المستأجر عبر منصة ALTUSplace، ويستحسن مراجعته من طرف محامٍ أو موثق مغربي قبل الاستعمال الفعلي."
-    : "Avertissement légal : ce contrat type est généré après confirmation de la réservation et vérification de l'identité du locataire via ALTUSplace. Il convient de le faire valider par un avocat ou un notaire au Maroc avant toute utilisation réelle.";
+    ? "تنبيه قانوني: هذا عقد نموذجي تم توليده بعد اعتماد الحجز، ويستحسن مراجعته من طرف محامٍ أو موثق مغربي قبل الاستعمال الفعلي."
+    : "Avertissement légal : ce contrat type est généré après confirmation de la réservation. Il convient de le faire valider par un avocat ou un notaire au Maroc avant toute utilisation réelle.";
   const pdfBuffer = generateCarRentalContractPdf({
     reference,
     language: options.language,

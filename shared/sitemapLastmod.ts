@@ -28,8 +28,8 @@ export type SitemapPageContent = {
 };
 
 export const SITEMAP_LASTMOD: Readonly<Record<string, SitemapPageContent>> = {
-  "/": { sources: ["client/src/pages/Home.tsx"], date: "2026-12-20", hash: "76bd3e277b6b11d4" },
-  "/properties/for-rent": { sources: ["client/src/pages/PropertiesForRent.tsx", "client/src/lib/propertiesForRentCopy.ts"], date: "2026-12-21", hash: "d533462c5bd61f6c" },
+  "/": { sources: ["client/src/pages/Home.tsx"], date: "2026-12-24", hash: "0da499e21ff939a4" },
+  "/properties/for-rent": { sources: ["client/src/pages/PropertiesForRent.tsx", "client/src/lib/propertiesForRentCopy.ts"], date: "2026-12-24", hash: "f7cc5eff99652236" },
   "/long-term-rental": { sources: ["shared/longTermRental.ts", "client/src/pages/LongTermRental.tsx"], date: "2026-12-23", hash: "7361c3c1ae9c5c49" },
   "/fr/long-term-rental": { sources: ["shared/longTermRental.ts", "client/src/pages/LongTermRental.tsx"], date: "2026-12-23", hash: "7361c3c1ae9c5c49" },
   "/en/long-term-rental": { sources: ["shared/longTermRental.ts", "client/src/pages/LongTermRental.tsx"], date: "2026-12-23", hash: "7361c3c1ae9c5c49" },
@@ -57,7 +57,7 @@ export const SITEMAP_LASTMOD: Readonly<Record<string, SitemapPageContent>> = {
   "/blog/location-voiture-sans-carte-credit": { sources: ["shared/blogCopy.ts", "client/src/pages/BlogArticlePaymentMethod.tsx"], date: "2026-12-24", hash: "bfa3c4e8ee801a53" },
   "/blog/location-longue-duree-maroc": { sources: ["shared/blogCopy.ts", "client/src/pages/BlogArticleLongTermLease.tsx"], date: "2026-12-24", hash: "99c0c780ce94f7ac" },
   "/blog/permis-etranger-location-voiture-maroc": { sources: ["shared/blogCopy.ts", "client/src/pages/BlogArticleForeignLicence.tsx"], date: "2026-12-24", hash: "78fca86267b5f039" },
-  "/become-partner": { sources: ["client/src/pages/PartnerWithUs.tsx", "client/src/lib/partnerWithUsCopy.ts"], date: "2026-12-20", hash: "1ea2e22f54795b6c" },
+  "/become-partner": { sources: ["client/src/pages/PartnerWithUs.tsx", "client/src/lib/partnerWithUsCopy.ts"], date: "2026-12-24", hash: "b05e4bd9d914cc4a" },
   "/become-partner/car-rental": { sources: ["client/src/pages/PartnerApply.tsx", "client/src/lib/partnerApplyCopy.ts"], date: "2026-12-19", hash: "abd76960ecd023c6" },
   "/become-partner/real-estate": { sources: ["client/src/pages/PartnerApply.tsx", "client/src/lib/partnerApplyCopy.ts"], date: "2026-12-19", hash: "abd76960ecd023c6" },
   "/become-agency": { sources: ["client/src/pages/AgencyOnboarding.tsx"], date: "2026-12-18", hash: "b166455f06340531" },
