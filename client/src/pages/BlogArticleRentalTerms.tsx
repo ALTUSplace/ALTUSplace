@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useBreadcrumbLabel } from "@/lib/breadcrumbLabel";
 import { Link } from "wouter";
-import { ArrowRight, CheckCircle2, HelpCircle } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, ExternalLink, HelpCircle } from "lucide-react";
 import { getDirectionForLanguage, useLanguage } from "@/contexts/LanguageContext";
 import { renderJsonLd, useSEO, SITE_URL } from "@/lib/seo";
 import { articleJsonLd } from "@shared/articleJsonLd";
@@ -32,6 +32,9 @@ type ArticleCopy = {
   sections: Section[];
   checklistTitle: string;
   checklist: string[];
+  disclaimer?: string;
+  sourcesTitle?: string;
+  sources?: { label: string; href: string }[];
   askLabel: string;
   ctaTitle: string;
   ctaBody: string;
@@ -169,6 +172,41 @@ export default function BlogArticleRentalTermsPage({ locale }: { locale?: "ar" |
               ))}
             </ul>
           </section>
+
+          {copy.disclaimer ? (
+            <section className="rounded-2xl border border-accent-amber/30 bg-accent-amber-soft p-6">
+              <p className="flex items-start gap-2 text-xs leading-6 text-ink-secondary">
+                <AlertTriangle
+                  className="mt-0.5 h-4 w-4 shrink-0 text-accent-amber"
+                  aria-hidden="true"
+                />
+                <span>{copy.disclaimer}</span>
+              </p>
+            </section>
+          ) : null}
+
+          {copy.sources?.length ? (
+            <section className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-sm">
+              <h2 className="text-base font-black text-ink-primary">
+                {copy.sourcesTitle}
+              </h2>
+              <ul className="mt-3 space-y-2">
+                {copy.sources.map(source => (
+                  <li key={source.href} className="text-sm leading-6">
+                    <a
+                      href={source.href}
+                      target="_blank"
+                      rel="noopener noreferrer nofollow"
+                      className="inline-flex items-center gap-1.5 text-ink-primary underline"
+                    >
+                      {source.label}
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
           <section className="rounded-3xl border border-border-subtle bg-bg-surface p-8 text-center shadow-sm">
             <h2 className="text-xl font-black md:text-2xl">{copy.ctaTitle}</h2>

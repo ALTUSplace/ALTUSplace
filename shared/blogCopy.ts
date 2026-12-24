@@ -296,7 +296,23 @@ const COPY = {
       "ctaBody": "كل سيارة فـ ALTUSplace كتبين الضمان، الكيلومترات، الوقود، السن وسياسة الإلغاء قبل ما تحجز.",
       "ctaLabel": "شوف السيارات المتاحة",
       "backLabel": "رجع للمدونة",
-      "publishedLabel": "نشر فـ"
+      "publishedLabel": "نشر فـ",
+      "disclaimer": "هادشي معلومات عامة على الشروط اللي كتحطها الوكالة، ماشي استشارة قانونية. اللي كيحبسك هو العقد ديال الوكالة، والنص الرسمي للقانون 31.08 هو المرجع.",
+      "sourcesTitle": "المصادر",
+      "sources": [
+            {
+                  "label": "القانون 31.08 — المواد 3 و8 و9 (الإعلام، العقد المكتوب، الشروط الواضحة)، النص الكامل، بوابة وزارة العدل",
+                  "href": "https://adala.justice.gov.ma/api/uploads/2024/03/01/protection%20de%20consommateur-1709283839988.pdf"
+            },
+            {
+                  "label": "القانون 31.08 — النص الكامل، صيغة محينة (الأمانة العامة للحكومة)",
+                  "href": "https://documentationjuridiquemarocaine.gov.ma/telecharger-gratuitement/48"
+            },
+            {
+                  "label": "القانون 31.08 — النص الفرنسي (PDF)",
+                  "href": "https://www.dgssi.gov.ma/sites/default/files/legislative/brochure/2024-07/law%2031-08%20in%20french.pdf"
+            }
+      ]
     },
     "fr": {
       "title": "Conditions de location d'une voiture au Maroc : ce qu'il faut lire",
@@ -359,7 +375,23 @@ const COPY = {
       "ctaBody": "Chaque voiture sur ALTUSplace affiche la caution, le kilométrage, le carburant, l'âge minimum et l'annulation avant la réservation.",
       "ctaLabel": "Voir les voitures disponibles",
       "backLabel": "Retour au blog",
-      "publishedLabel": "Publié le"
+      "publishedLabel": "Publié le",
+      "disclaimer": "Informations générales sur les conditions fixées par l'agence, pas un conseil juridique. Ce qui vous engage, c'est le contrat de l'agence, et le texte officiel de la loi 31-08 fait foi.",
+      "sourcesTitle": "Sources",
+      "sources": [
+            {
+                  "label": "Loi 31-08 — articles 3, 8 et 9 (information, contrat écrit, clauses claires), texte intégral, portail du ministère de la Justice",
+                  "href": "https://adala.justice.gov.ma/api/uploads/2024/03/01/protection%20de%20consommateur-1709283839988.pdf"
+            },
+            {
+                  "label": "Loi 31-08 — texte consolidé (Secrétariat général du gouvernement)",
+                  "href": "https://documentationjuridiquemarocaine.gov.ma/telecharger-gratuitement/48"
+            },
+            {
+                  "label": "Loi 31-08 — texte français (PDF)",
+                  "href": "https://www.dgssi.gov.ma/sites/default/files/legislative/brochure/2024-07/law%2031-08%20in%20french.pdf"
+            }
+      ]
     },
     "en": {
       "title": "Car rental terms in Morocco: what to read before you book",
@@ -422,7 +454,23 @@ const COPY = {
       "ctaBody": "Every car on ALTUSplace shows the deposit, mileage, fuel, minimum age and cancellation policy before you book.",
       "ctaLabel": "See available cars",
       "backLabel": "Back to the blog",
-      "publishedLabel": "Published"
+      "publishedLabel": "Published",
+      "disclaimer": "General information about the terms an agency sets, not legal advice. What binds you is the agency's contract, and the official text of law 31-08 governs.",
+      "sourcesTitle": "Sources",
+      "sources": [
+            {
+                  "label": "Law 31-08 — articles 3, 8 and 9 (information, written contract, clear clauses), full text, Ministry of Justice portal",
+                  "href": "https://adala.justice.gov.ma/api/uploads/2024/03/01/protection%20de%20consommateur-1709283839988.pdf"
+            },
+            {
+                  "label": "Law 31-08 — consolidated text (Secrétariat général du gouvernement)",
+                  "href": "https://documentationjuridiquemarocaine.gov.ma/telecharger-gratuitement/48"
+            },
+            {
+                  "label": "Law 31-08 — French text (PDF)",
+                  "href": "https://www.dgssi.gov.ma/sites/default/files/legislative/brochure/2024-07/law%2031-08%20in%20french.pdf"
+            }
+      ]
     }
   },
   "reserver-voiture-en-ligne-maroc": {
