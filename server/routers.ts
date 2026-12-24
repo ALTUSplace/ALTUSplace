@@ -474,6 +474,10 @@ export const appRouter = router({
         agencyEmail: user.agencyEmail,
         agencyAddress: user.agencyAddress,
         agencyWebsite: user.agencyWebsite,
+        // The agency's own city. The add-car form used to open on Marrakech for
+        // every agency, so a Casablanca agency had to notice and change it on
+        // every listing or publish a car in the wrong city.
+        agencyCity: user.agencyCity,
         loginMethod: user.loginMethod,
         role: user.role,
         accountStatus: user.accountStatus,
