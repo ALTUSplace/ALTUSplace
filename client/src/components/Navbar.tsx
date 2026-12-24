@@ -78,6 +78,14 @@ function isActiveLink(currentLocation: string, href: string) {
   );
 }
 
+/**
+ * Routes where the seasonal strip is not shown.
+ *
+ * The agency signup page exists for one action, and the strip sat between the
+ * nav and the form, pushing it down. Everything else keeps the strip.
+ */
+const SIGNUP_PATHS = new Set(["/become-agency", "/fr/become-agency", "/en/become-agency"]);
+
 export default function Navbar() {
   const [location, navigate] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -578,7 +586,11 @@ export default function Navbar() {
         </div>
       </header>
 
-      <RegionalHighlights />
+      {/* The seasonal destinations strip is a browse affordance for a visitor
+          choosing where to go. On the agency signup page it pushed the form -
+          the only thing that page exists for - about 200px down, and it has no
+          meaning there. Hidden on the signup routes only. */}
+      {!SIGNUP_PATHS.has(location.split("?")[0].replace(/\/+$/, "")) && <RegionalHighlights />}
 
       <Suspense fallback={null}>
         <WhatsAppNotificationModal
