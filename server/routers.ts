@@ -52,7 +52,6 @@ import { getKycStatusPayload } from "./verification/eligibility";
 import { maskDocumentNumber, normalizeBookingCategory } from "./verification/requirements";
 import { listingOwnerFlags } from "./listingOwnerFlags";
 import { PUBLIC_AGENCY_ROLES } from "./agency-profile-roles";
-import { PLATE_REQUIRED_MESSAGE, plateIsMissing } from "./listingPlate";
 import { attachListingTranslations } from "./listingTranslations";
 import { ADDONS_CATALOG, calculateAddOnsTotal, CAR_ADDON_IDS, isAddOnId, PROPERTY_ADDON_IDS } from "./addons";
 import { createEscrowEntry, freezeEscrowEntry, getGlobalCommission, getTierCommission, mediateEscrowEntry, releaseEscrowEntry, resolveEffectiveCommission, upsertGlobalCommission, upsertTierCommission, VENDOR_TIERS } from "./escrow";
@@ -1792,9 +1791,6 @@ export const appRouter = router({
         const targetStatus = status ?? 'Published';
         // An admin creating a listing must not publish one without a photo either.
         if (isPublicStatus(targetStatus)) assertPublishable({ category: rest.category, images: (rest as { images?: string[] }).images, imageUrl: rest.imageUrl }, { byHuman: true, screenConfigured: isImageScreenConfigured() });
-        if (plateIsMissing(input.category, input.plateNumber)) {
-          throw new TRPCError({ code: "BAD_REQUEST", message: PLATE_REQUIRED_MESSAGE });
-        }
         const [inserted] = await db.insert(listings).values({
           ...rest,
           ownerId: ownerId ?? ctx.user.id,
@@ -3020,9 +3016,6 @@ export const appRouter = router({
             }
           }
         }
-        if (plateIsMissing(input.category, input.plateNumber)) {
-          throw new TRPCError({ code: "BAD_REQUEST", message: PLATE_REQUIRED_MESSAGE });
-        }
         const [inserted] = await db.insert(listings).values({
           ownerId: ctx.user!.id,
           title: input.title,
@@ -3127,12 +3120,10 @@ export const appRouter = router({
         const owned = await db.select({ id: listings.id, imageUrl: listings.imageUrl, images: listings.images, status: listings.status, pricePerDay: listings.pricePerDay, category: listings.category, plateNumber: listings.plateNumber }).from(listings)
           .where(and(eq(listings.id, id), eq(listings.ownerId, ctx.user!.id))).limit(1);
         if (!owned[0]) throw new Error('الإعلان غير موجود ضمن ممتلكاتك.');
-        // The plate is required for a car on save. A listing that predates the
-        // rule is asked for it here rather than blocked out of its own edit, and
-        // a listing that already has one keeps it when the form omits the field.
-        if (plateIsMissing(owned[0].category, fields.plateNumber ?? owned[0].plateNumber)) {
-          throw new TRPCError({ code: "BAD_REQUEST", message: PLATE_REQUIRED_MESSAGE });
-        }
+        // The plate is optional and stays that way: it is the contract's way of
+        // naming the car, not a condition for listing one. A form that omits the
+        // field keeps whatever the row already has, so editing a car never wipes
+        // a plate the agency did enter.
         if (fields.imageUrl !== undefined && (!imageVerificationProof || !verifyImageVerificationProof({ proof: imageVerificationProof, ownerId: ctx.user!.id, url: fields.imageUrl }))) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "يجب إعادة رفع الصورة عبر أداة الفحص الآمن قبل تعديلها." });
         }
