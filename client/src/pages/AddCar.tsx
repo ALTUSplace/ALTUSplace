@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { CheckCircle2, ArrowRight, Car } from 'lucide-react';
@@ -41,7 +41,17 @@ export default function AddCar() {
   const [brand, setBrand] = useState('');
   const [category, setCategory] = useState('SUV / سيارة رباعية');
   const [price, setPrice] = useState('800');
+  // Opens on the agency's own city, not Marrakech for everyone: a Casablanca
+  // agency published cars in Marrakech whenever it did not notice the field.
+  // `cityTouched` keeps a later profile load from overwriting a choice the
+  // agency already made on this form.
+  const me = trpc.auth.me.useQuery(undefined, { staleTime: 60_000 });
   const [city, setCity] = useState('مراكش');
+  const [cityTouched, setCityTouched] = useState(false);
+  useEffect(() => {
+    const ownCity = me.data?.agencyCity?.trim();
+    if (!cityTouched && ownCity) setCity(ownCity);
+  }, [me.data?.agencyCity, cityTouched]);
   // Optional, like everywhere else: a car can be listed without a plate. When
   // the agency does enter one, the rental contract prints it to identify the
   // car; when it does not, the contract is generated without that line.
@@ -209,7 +219,10 @@ export default function AddCar() {
                   <label className="text-xs font-bold text-ink-secondary">المدينة</label>
                   <CitySelect
                     value={city}
-                    onChange={setCity}
+                    onChange={(value) => {
+                      setCityTouched(true);
+                      setCity(value);
+                    }}
                     className="w-full bg-bg-surface border-border-default rounded-xl px-4 py-3 text-xs text-ink-primary focus:outline-none focus:border-accent-amber"
                   />
                 </div>
