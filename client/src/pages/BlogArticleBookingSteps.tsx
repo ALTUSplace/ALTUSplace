@@ -2,11 +2,11 @@ import { useEffect } from "react";
 import { useBreadcrumbLabel } from "@/lib/breadcrumbLabel";
 import { Link } from "wouter";
 import { ArrowRight, CheckCircle2, Info } from "lucide-react";
-import { useLanguage } from "@/contexts/LanguageContext";
+import { getDirectionForLanguage, useLanguage } from "@/contexts/LanguageContext";
 import { renderJsonLd, useSEO, SITE_URL } from "@/lib/seo";
 import { articleJsonLd } from "@shared/articleJsonLd";
 import { RENTAL_TERMS_ARTICLE_PATH } from "./BlogArticleRentalTerms";
-import { blogPostCopyFor } from "@shared/blogCopy";
+import { blogPostAlternates, blogPostCopyFor, blogPostPath } from "@shared/blogCopy";
 
 /**
  * Second article: the booking flow end to end.
@@ -57,10 +57,11 @@ const SLUG = "reserver-voiture-en-ligne-maroc";
 const copyFor = (language: "ar" | "fr" | "en"): ArticleCopy =>
   (blogPostCopyFor(SLUG, language) ?? blogPostCopyFor(SLUG, "ar")) as ArticleCopy;
 
-export default function BlogArticleBookingStepsPage() {
-  const { direction, language } = useLanguage();
-  const lang: "ar" | "fr" | "en" =
-    language === "fr" || language === "en" ? language : "ar";
+export default function BlogArticleBookingStepsPage({ locale }: { locale?: "ar" | "fr" | "en" } = {}) {
+  const { language } = useLanguage();
+  // The URL names the language, so a French reader landing on /fr/blog/<slug>
+  // gets French even when the stored preference says Arabic.
+  const lang: "ar" | "fr" | "en" = locale ?? (language === "fr" || language === "en" ? language : "ar");
   const copy = copyFor(lang);
   // The trail ends with the article's own title.
   useBreadcrumbLabel(copy.title);
@@ -68,21 +69,22 @@ export default function BlogArticleBookingStepsPage() {
   useSEO({
     title: copy.title,
     description: copy.description,
-    path: BOOKING_STEPS_ARTICLE_PATH,
+    path: blogPostPath(SLUG, lang),
+    alternates: blogPostAlternates(SLUG),
     language: lang,
     type: "article",
   });
 
   useEffect(() => {
     // One builder for all three renderers: shared/articleJsonLd.ts.
-    const payload = articleJsonLd({ path: BOOKING_STEPS_ARTICLE_PATH, origin: SITE_URL });
+    const payload = articleJsonLd({ path: blogPostPath(SLUG, lang), origin: SITE_URL, language: lang });
     if (payload) renderJsonLd("blog-article-jsonld", payload);
   }, [lang]);
 
   return (
     <div
       className="min-h-screen bg-bg-muted px-4 py-12 text-ink-primary"
-      dir={direction}
+      dir={getDirectionForLanguage(lang)}
     >
       <div className="container mx-auto max-w-3xl space-y-8">
         <article className="space-y-8">

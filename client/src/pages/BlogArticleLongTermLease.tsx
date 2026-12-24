@@ -1,11 +1,11 @@
 import { useEffect } from "react";
 import { Link } from "wouter";
 import { ArrowRight, AlertTriangle, ExternalLink } from "lucide-react";
-import { useLanguage } from "@/contexts/LanguageContext";
+import { getDirectionForLanguage, useLanguage } from "@/contexts/LanguageContext";
 import { renderJsonLd, useSEO, SITE_URL } from "@/lib/seo";
 import { articleJsonLd } from "@shared/articleJsonLd";
 import { useBreadcrumbLabel } from "@/lib/breadcrumbLabel";
-import { blogPostCopyFor, type BlogPostCopy } from "@shared/blogCopy";
+import { blogPostAlternates, blogPostCopyFor, blogPostPath, type BlogPostCopy } from "@shared/blogCopy";
 import { longTermRentalPath } from "@shared/longTermRental";
 
 /**
@@ -47,10 +47,11 @@ const copyFor = (language: "ar" | "fr" | "en"): BlogPostCopy =>
   blogPostCopyFor(SLUG, language) ?? (blogPostCopyFor(SLUG, "ar") as BlogPostCopy);
 
 
-export default function BlogArticleLongTermLeasePage() {
-  const { direction, language } = useLanguage();
-  const lang: "ar" | "fr" | "en" =
-    language === "fr" || language === "en" ? language : "ar";
+export default function BlogArticleLongTermLeasePage({ locale }: { locale?: "ar" | "fr" | "en" } = {}) {
+  const { language } = useLanguage();
+  // The URL names the language, so a French reader landing on /fr/blog/<slug>
+  // gets French even when the stored preference says Arabic.
+  const lang: "ar" | "fr" | "en" = locale ?? (language === "fr" || language === "en" ? language : "ar");
   const copy = copyFor(lang);
   // The trail ends with the article's own title, in the page's language. Without
   // this the shell falls back to the slug, so the Arabic and English pages both
@@ -60,21 +61,22 @@ export default function BlogArticleLongTermLeasePage() {
   useSEO({
     title: copy.title,
     description: copy.description,
-    path: LONG_TERM_LEASE_ARTICLE_PATH,
+    path: blogPostPath(SLUG, lang),
+    alternates: blogPostAlternates(SLUG),
     language: lang,
     type: "article",
   });
 
   useEffect(() => {
     // One builder for all three renderers: shared/articleJsonLd.ts.
-    const payload = articleJsonLd({ path: LONG_TERM_LEASE_ARTICLE_PATH, origin: SITE_URL });
+    const payload = articleJsonLd({ path: blogPostPath(SLUG, lang), origin: SITE_URL, language: lang });
     if (payload) renderJsonLd("blog-article-jsonld", payload);
   }, [lang]);
 
   return (
     <div
       className="min-h-screen bg-bg-muted px-4 py-12 text-ink-primary"
-      dir={direction}
+      dir={getDirectionForLanguage(lang)}
     >
       <div className="container mx-auto max-w-3xl space-y-8">
         <article className="space-y-8">

@@ -1,11 +1,11 @@
 import { useEffect } from "react";
 import { Link } from "wouter";
 import { ArrowRight, AlertTriangle, ExternalLink } from "lucide-react";
-import { useLanguage } from "@/contexts/LanguageContext";
+import { getDirectionForLanguage, useLanguage } from "@/contexts/LanguageContext";
 import { renderJsonLd, useSEO, SITE_URL } from "@/lib/seo";
 import { useBreadcrumbLabel } from "@/lib/breadcrumbLabel";
 import { RENTAL_TERMS_ARTICLE_PATH } from "./BlogArticleRentalTerms";
-import { blogPostCopyFor, type BlogPostCopy } from "@shared/blogCopy";
+import { blogPostAlternates, blogPostCopyFor, blogPostPath, type BlogPostCopy } from "@shared/blogCopy";
 
 /**
  * Sixth article: paying for a rental without a credit card — what a card hold
@@ -48,10 +48,11 @@ const copyFor = (language: "ar" | "fr" | "en"): BlogPostCopy =>
   blogPostCopyFor(SLUG, language) ?? (blogPostCopyFor(SLUG, "ar") as BlogPostCopy);
 
 
-export default function BlogArticlePaymentMethodPage() {
-  const { direction, language } = useLanguage();
-  const lang: "ar" | "fr" | "en" =
-    language === "fr" || language === "en" ? language : "ar";
+export default function BlogArticlePaymentMethodPage({ locale }: { locale?: "ar" | "fr" | "en" } = {}) {
+  const { language } = useLanguage();
+  // The URL names the language, so a French reader landing on /fr/blog/<slug>
+  // gets French even when the stored preference says Arabic.
+  const lang: "ar" | "fr" | "en" = locale ?? (language === "fr" || language === "en" ? language : "ar");
   const copy = copyFor(lang);
   // The trail ends with the article's own title, in the page's language.
   useBreadcrumbLabel(copy.title);
@@ -59,13 +60,14 @@ export default function BlogArticlePaymentMethodPage() {
   useSEO({
     title: copy.title,
     description: copy.description,
-    path: PAYMENT_ARTICLE_PATH,
+    path: blogPostPath(SLUG, lang),
+    alternates: blogPostAlternates(SLUG),
     language: lang,
     type: "article",
   });
 
   useEffect(() => {
-    const url = `${SITE_URL}${PAYMENT_ARTICLE_PATH}`;
+    const url = `${SITE_URL}${blogPostPath(SLUG, lang)}`;
     renderJsonLd("blog-payment-jsonld", {
       "@context": "https://schema.org",
       "@type": "Article",
@@ -102,7 +104,7 @@ export default function BlogArticlePaymentMethodPage() {
   return (
     <div
       className="min-h-screen bg-bg-muted px-4 py-12 text-ink-primary"
-      dir={direction}
+      dir={getDirectionForLanguage(lang)}
     >
       <div className="container mx-auto max-w-3xl space-y-8">
         <article className="space-y-8">
