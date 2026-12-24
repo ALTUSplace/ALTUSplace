@@ -299,26 +299,71 @@ function Router({ location }: { location: string }) {
       <Route path={"/blog"}>
         <BlogPage />
       </Route>
+      {/* One URL per language, like the route pages and /long-term-rental. The
+          translations existed in shared/blogCopy.ts and had no URL, so a French
+          reader could not find an article in a search result. */}
       <Route path={"/blog/conditions-location-voiture-maroc"}>
-        <BlogArticleRentalTermsPage />
+        <BlogArticleRentalTermsPage locale="ar" />
+      </Route>
+      <Route path={"/fr/blog/conditions-location-voiture-maroc"}>
+        <BlogArticleRentalTermsPage locale="fr" />
+      </Route>
+      <Route path={"/en/blog/conditions-location-voiture-maroc"}>
+        <BlogArticleRentalTermsPage locale="en" />
       </Route>
       <Route path={"/blog/reserver-voiture-en-ligne-maroc"}>
-        <BlogArticleBookingStepsPage />
+        <BlogArticleBookingStepsPage locale="ar" />
+      </Route>
+      <Route path={"/fr/blog/reserver-voiture-en-ligne-maroc"}>
+        <BlogArticleBookingStepsPage locale="fr" />
+      </Route>
+      <Route path={"/en/blog/reserver-voiture-en-ligne-maroc"}>
+        <BlogArticleBookingStepsPage locale="en" />
       </Route>
       <Route path={"/blog/preparer-agence-location-altusplace"}>
-        <BlogArticleAgencyPrepPage />
+        <BlogArticleAgencyPrepPage locale="ar" />
+      </Route>
+      <Route path={"/fr/blog/preparer-agence-location-altusplace"}>
+        <BlogArticleAgencyPrepPage locale="fr" />
+      </Route>
+      <Route path={"/en/blog/preparer-agence-location-altusplace"}>
+        <BlogArticleAgencyPrepPage locale="en" />
       </Route>
       <Route path={"/blog/permis-etranger-location-voiture-maroc"}>
-        <BlogArticleForeignLicencePage />
+        <BlogArticleForeignLicencePage locale="ar" />
+      </Route>
+      <Route path={"/fr/blog/permis-etranger-location-voiture-maroc"}>
+        <BlogArticleForeignLicencePage locale="fr" />
+      </Route>
+      <Route path={"/en/blog/permis-etranger-location-voiture-maroc"}>
+        <BlogArticleForeignLicencePage locale="en" />
       </Route>
       <Route path={"/blog/location-longue-duree-maroc"}>
-        <BlogArticleLongTermLeasePage />
+        <BlogArticleLongTermLeasePage locale="ar" />
+      </Route>
+      <Route path={"/fr/blog/location-longue-duree-maroc"}>
+        <BlogArticleLongTermLeasePage locale="fr" />
+      </Route>
+      <Route path={"/en/blog/location-longue-duree-maroc"}>
+        <BlogArticleLongTermLeasePage locale="en" />
       </Route>
       <Route path={"/blog/location-voiture-sans-caution"}>
-        <BlogArticleNoDepositPage />
+        <BlogArticleNoDepositPage locale="ar" />
+      </Route>
+      <Route path={"/fr/blog/location-voiture-sans-caution"}>
+        <BlogArticleNoDepositPage locale="fr" />
+      </Route>
+      <Route path={"/en/blog/location-voiture-sans-caution"}>
+        <BlogArticleNoDepositPage locale="en" />
       </Route>
       <Route path={"/blog/location-voiture-sans-carte-credit"}>
-        <BlogArticlePaymentMethodPage />
+        <BlogArticlePaymentMethodPage locale="ar" />
+      </Route>
+      <Route path={"/fr/blog/location-voiture-sans-carte-credit"}>
+        <BlogArticlePaymentMethodPage locale="fr" />
+      </Route>
+      <Route path={"/en/blog/location-voiture-sans-carte-credit"}>
+        <BlogArticlePaymentMethodPage locale="en" />
       </Route>
       <Route component={NotFound} />
       </Switch>

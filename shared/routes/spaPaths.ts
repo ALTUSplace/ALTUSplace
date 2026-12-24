@@ -85,6 +85,20 @@ export const SPA_STATIC_ROUTES: readonly string[] = [
   "/blog/location-longue-duree-maroc",
   "/blog/location-voiture-sans-caution",
   "/blog/location-voiture-sans-carte-credit",
+  "/fr/blog/conditions-location-voiture-maroc",
+  "/en/blog/conditions-location-voiture-maroc",
+  "/fr/blog/reserver-voiture-en-ligne-maroc",
+  "/en/blog/reserver-voiture-en-ligne-maroc",
+  "/fr/blog/preparer-agence-location-altusplace",
+  "/en/blog/preparer-agence-location-altusplace",
+  "/fr/blog/permis-etranger-location-voiture-maroc",
+  "/en/blog/permis-etranger-location-voiture-maroc",
+  "/fr/blog/location-longue-duree-maroc",
+  "/en/blog/location-longue-duree-maroc",
+  "/fr/blog/location-voiture-sans-caution",
+  "/en/blog/location-voiture-sans-caution",
+  "/fr/blog/location-voiture-sans-carte-credit",
+  "/en/blog/location-voiture-sans-carte-credit",
 ];
 
 /**

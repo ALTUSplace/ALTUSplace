@@ -473,6 +473,35 @@ function propertiesHubJsonLd() {
 
 
 
+/**
+ * Every article in its three languages, one static file each.
+ *
+ * The French and English copy existed in `shared/blogCopy.ts` and was reachable
+ * only through the app's language switch, so no French reader could find an
+ * article in a search result: every article was one Arabic URL with
+ * `<html lang="ar">`. One URL per language, the same shape as the route pages
+ * and /long-term-rental, and each page names its three siblings in `hreflang`.
+ */
+const BLOG_LOCALIZED_ROUTES = BLOG.BLOG_POSTS.flatMap((post) =>
+  BLOG.BLOG_LOCALES.map((language) => {
+    const copy = BLOG.blogPostCopyFor(post.slug, language);
+    const path = BLOG.blogPostPath(post.slug, language);
+    const alternates = BLOG.blogPostAlternates(post.slug);
+    return {
+      path,
+      file: `${path.replace(/^\//, "")}/index.html`,
+      title: withBrand(copy.title),
+      description: copy.description,
+      bodyHtml: renderBlogBody(copy),
+      alternates,
+      xDefault: alternates.find((alternate) => alternate.hreflang === "x-default")?.path,
+      lang: language,
+      dir: language === "ar" ? "rtl" : "ltr",
+      jsonLd: articleJsonLd({ path, origin: SITE_URL, language }),
+    };
+  }),
+);
+
 /** Static + city routes in a stable order. `file` is relative to dist/public. */
 const STATIC_ROUTES = [
   {
@@ -573,62 +602,7 @@ const STATIC_ROUTES = [
     description: BLOG.blogIndexCopyFor("ar").description,
     bodyHtml: renderBlogIndexBody(BLOG.blogIndexCopyFor("ar")),
   },
-  {
-    path: "/blog/conditions-location-voiture-maroc",
-    file: "blog/conditions-location-voiture-maroc/index.html",
-    title: withBrand(BLOG.blogPostCopyFor("conditions-location-voiture-maroc", "ar").title),
-    description: BLOG.blogPostCopyFor("conditions-location-voiture-maroc", "ar").description,
-    bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("conditions-location-voiture-maroc", "ar")),
-    jsonLd: articleJsonLd({ path: "/blog/conditions-location-voiture-maroc", origin: SITE_URL }),
-  },
-  {
-    path: "/blog/reserver-voiture-en-ligne-maroc",
-    file: "blog/reserver-voiture-en-ligne-maroc/index.html",
-    title: withBrand(BLOG.blogPostCopyFor("reserver-voiture-en-ligne-maroc", "ar").title),
-    description: BLOG.blogPostCopyFor("reserver-voiture-en-ligne-maroc", "ar").description,
-    bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("reserver-voiture-en-ligne-maroc", "ar")),
-    jsonLd: articleJsonLd({ path: "/blog/reserver-voiture-en-ligne-maroc", origin: SITE_URL }),
-  },
-  {
-    path: "/blog/permis-etranger-location-voiture-maroc",
-    file: "blog/permis-etranger-location-voiture-maroc/index.html",
-    title: withBrand(BLOG.blogPostCopyFor("permis-etranger-location-voiture-maroc", "ar").title),
-    description: BLOG.blogPostCopyFor("permis-etranger-location-voiture-maroc", "ar").description,
-    bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("permis-etranger-location-voiture-maroc", "ar")),
-    jsonLd: articleJsonLd({ path: "/blog/permis-etranger-location-voiture-maroc", origin: SITE_URL }),
-  },
-  {
-    path: "/blog/location-longue-duree-maroc",
-    file: "blog/location-longue-duree-maroc/index.html",
-    title: withBrand(BLOG.blogPostCopyFor("location-longue-duree-maroc", "ar").title),
-    description: BLOG.blogPostCopyFor("location-longue-duree-maroc", "ar").description,
-    bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("location-longue-duree-maroc", "ar")),
-    jsonLd: articleJsonLd({ path: "/blog/location-longue-duree-maroc", origin: SITE_URL }),
-  },
-  {
-    path: "/blog/location-voiture-sans-caution",
-    file: "blog/location-voiture-sans-caution/index.html",
-    title: withBrand(BLOG.blogPostCopyFor("location-voiture-sans-caution", "ar").title),
-    description: BLOG.blogPostCopyFor("location-voiture-sans-caution", "ar").description,
-    bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("location-voiture-sans-caution", "ar")),
-    jsonLd: articleJsonLd({ path: "/blog/location-voiture-sans-caution", origin: SITE_URL }),
-  },
-  {
-    path: "/blog/location-voiture-sans-carte-credit",
-    file: "blog/location-voiture-sans-carte-credit/index.html",
-    title: withBrand(BLOG.blogPostCopyFor("location-voiture-sans-carte-credit", "ar").title),
-    description: BLOG.blogPostCopyFor("location-voiture-sans-carte-credit", "ar").description,
-    bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("location-voiture-sans-carte-credit", "ar")),
-    jsonLd: articleJsonLd({ path: "/blog/location-voiture-sans-carte-credit", origin: SITE_URL }),
-  },
-  {
-    path: "/blog/preparer-agence-location-altusplace",
-    file: "blog/preparer-agence-location-altusplace/index.html",
-    title: withBrand(BLOG.blogPostCopyFor("preparer-agence-location-altusplace", "ar").title),
-    description: BLOG.blogPostCopyFor("preparer-agence-location-altusplace", "ar").description,
-    bodyHtml: renderBlogBody(BLOG.blogPostCopyFor("preparer-agence-location-altusplace", "ar")),
-    jsonLd: articleJsonLd({ path: "/blog/preparer-agence-location-altusplace", origin: SITE_URL }),
-  },
+  ...BLOG_LOCALIZED_ROUTES,
   {
     // A browser used to get the homepage title on /about because no shell
     // existed for it; the crawler path already served this page's own title and
