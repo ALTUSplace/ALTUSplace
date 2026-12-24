@@ -38,6 +38,7 @@ import { useCurrency, Currency } from "@/contexts/CurrencyContext";
 import { NavbarCitySelect } from "@/components/NavbarCitySelect";
 import { NavbarMobileCitySelect } from "@/components/NavbarMobileCitySelect";
 import { RegionalHighlights } from "@/components/RegionalHighlights";
+import { isStripHiddenPath } from "@/lib/stripHiddenPaths";
 import { BrandMark } from "@/components/BrandMark";
 const WhatsAppNotificationModal = lazy(() => import("./WhatsAppNotificationModal").then((module) => ({ default: module.WhatsAppNotificationModal })));
 import { toast } from "sonner";
@@ -76,39 +77,6 @@ function isActiveLink(currentLocation: string, href: string) {
   return Array.from(targetParams.entries()).every(
     ([key, value]) => currentParams.get(key) === value,
   );
-}
-
-/**
- * Partner routes where the seasonal strip is not shown.
- *
- * The strip is a browse affordance: it invites a visitor to pick a destination
- * and go look at listings. On a partner page there is nothing to browse - the
- * page exists for one action (sign up, sign in, publish a listing, manage the
- * fleet) and the strip only pushes that action down. Measured 2026-12-24: on
- * `/become-agency` it cost about 200px between the nav and the form; the same
- * strip was still sitting on `/add-car` and `/partner-login`.
- *
- * Matched by prefix so a locale variant (`/fr/become-agency`) or a child route
- * (`/host/settings`) needs no second entry.
- */
-const PARTNER_PATH_PREFIXES = [
-  "/become-agency",
-  "/become-partner",
-  "/partner-login",
-  "/add-car",
-  "/agency/register",
-  "/agency/login",
-  "/agency-dashboard",
-  "/host",
-  "/host-dashboard",
-  "/partner-dashboard",
-  "/dashboard",
-  "/partner",
-];
-
-function isPartnerPath(location: string): boolean {
-  const path = location.split("?")[0].split("#")[0].replace(/\/+$/, "");
-  return PARTNER_PATH_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }
 
 export default function Navbar() {
@@ -612,9 +580,10 @@ export default function Navbar() {
       </header>
 
       {/* The seasonal destinations strip is a browse affordance for a visitor
-          choosing where to go. Every partner page is built around a single
-          action, so the strip is hidden there (see PARTNER_PATH_PREFIXES). */}
-      {!isPartnerPath(location) && <RegionalHighlights />}
+          choosing where to go. Every partner and account page is built around a
+          single action, so the strip is hidden there (see
+          client/src/lib/stripHiddenPaths.ts). */}
+      {!isStripHiddenPath(location) && <RegionalHighlights />}
 
       <Suspense fallback={null}>
         <WhatsAppNotificationModal
