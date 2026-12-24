@@ -12,6 +12,10 @@ import {
   longTermRentalAlternates,
   longTermRentalPath,
 } from "./longTermRental.ts";
+// The articles, one URL per language, from the module the pages and both
+// prerenderers read. Same reason as the long-term rental block above: the map
+// cannot advertise a sibling URL the site does not publish.
+import { BLOG_LOCALES, BLOG_POSTS, blogPostAlternates, blogPostPath } from "./blogCopy.ts";
 // One real content date per URL. Pure data, no `fs`, so the serverless bundle can
 // import it: the runtime sitemap route emits the same dates the build does.
 import { pageLastmod } from "./sitemapLastmod.ts";
@@ -111,6 +115,26 @@ function buildLongTermRentalStaticPages(): StaticPage[] {
   }));
 }
 
+/**
+ * Every article in its three languages.
+ *
+ * Until 2026-12-24 the blog had one Arabic URL per post and the French and
+ * English versions existed only inside the app, so a French search had nothing
+ * to rank. Each localized URL carries its three siblings as alternates and the
+ * Arabic page as `x-default`.
+ */
+function buildBlogStaticPages(): StaticPage[] {
+  return BLOG_POSTS.flatMap((post) => {
+    const alternates = blogPostAlternates(post.slug);
+    return BLOG_LOCALES.map((locale) => ({
+      path: blogPostPath(post.slug, locale),
+      changefreq: "monthly",
+      priority: "0.6",
+      alternates,
+    }));
+  });
+}
+
 /** Public, canonical, 200-status pages that are not city/entity pages. */
 export const STATIC_PAGES: ReadonlyArray<StaticPage> = [
   { path: "/", changefreq: "daily", priority: "1.0" },
@@ -122,41 +146,7 @@ export const STATIC_PAGES: ReadonlyArray<StaticPage> = [
   { path: "/locations", changefreq: "weekly", priority: "0.8" },
   ...buildRouteStaticPages(),
   { path: "/blog", changefreq: "weekly", priority: "0.6" },
-  {
-    path: "/blog/conditions-location-voiture-maroc",
-    changefreq: "monthly",
-    priority: "0.6",
-  },
-  {
-    path: "/blog/reserver-voiture-en-ligne-maroc",
-    changefreq: "monthly",
-    priority: "0.6",
-  },
-  {
-    path: "/blog/preparer-agence-location-altusplace",
-    changefreq: "monthly",
-    priority: "0.6",
-  },
-  {
-    path: "/blog/permis-etranger-location-voiture-maroc",
-    changefreq: "monthly",
-    priority: "0.6",
-  },
-  {
-    path: "/blog/location-longue-duree-maroc",
-    changefreq: "monthly",
-    priority: "0.6",
-  },
-  {
-    path: "/blog/location-voiture-sans-caution",
-    changefreq: "monthly",
-    priority: "0.6",
-  },
-  {
-    path: "/blog/location-voiture-sans-carte-credit",
-    changefreq: "monthly",
-    priority: "0.6",
-  },
+  ...buildBlogStaticPages(),
   { path: "/become-partner", changefreq: "monthly", priority: "0.6" },
   { path: "/become-partner/car-rental", changefreq: "monthly", priority: "0.6" },
   { path: "/become-partner/real-estate", changefreq: "monthly", priority: "0.6" },

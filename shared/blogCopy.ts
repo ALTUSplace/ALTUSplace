@@ -1451,3 +1451,37 @@ export function blogPostCopyFor(slug: string, language: BlogLanguage = "ar"): Bl
 export function blogBlocks(copy: BlogPostCopy): readonly BlogBlock[] {
   return copy.sections ?? copy.steps ?? copy.blocks ?? [];
 }
+
+/**
+ * The URL each language of an article lives at.
+ *
+ * The blog kept its translations inside the app and nowhere else: every article
+ * was one Arabic URL, `<html lang="ar">`, and the French and English copy was
+ * reachable only through the language switch - so no French reader could ever
+ * find it in a search result. One URL per language, the same shape the route
+ * pages and `/long-term-rental` already use: Arabic at `/blog/<slug>`, French at
+ * `/fr/blog/<slug>`, English at `/en/blog/<slug>`.
+ */
+export const BLOG_LOCALES = ["ar", "fr", "en"] as const;
+
+export function blogPostPath(slug: string, language: BlogLanguage = "ar"): string {
+  return language === "ar" ? `/blog/${slug}` : `/${language}/blog/${slug}`;
+}
+
+/** The three siblings plus `x-default`, which is the Arabic page. */
+export function blogPostAlternates(slug: string): { hreflang: string; path: string }[] {
+  return [
+    ...BLOG_LOCALES.map((locale) => ({ hreflang: locale as string, path: blogPostPath(slug, locale) })),
+    { hreflang: "x-default", path: blogPostPath(slug, "ar") },
+  ];
+}
+
+/** The article and language a blog URL names, or null when it names another page. */
+export function blogPostFromPath(pathname: string): { slug: string; language: BlogLanguage } | null {
+  const path = (pathname || "/").split(/[?#]/)[0].replace(/\/+$/, "");
+  const match = path.match(/^\/(?:(fr|en)\/)?blog\/([a-z0-9-]+)$/);
+  if (!match) return null;
+  const slug = match[2];
+  if (!BLOG_POSTS.some((post) => post.slug === slug)) return null;
+  return { slug, language: (match[1] as BlogLanguage | undefined) ?? "ar" };
+}

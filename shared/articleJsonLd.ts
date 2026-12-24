@@ -14,7 +14,7 @@
  * So the node is built here, from the same copy and the same `BLOG_POSTS` dates
  * the pages and the sitemap use, and every renderer calls this.
  */
-import { BLOG_POSTS, blogPostCopyFor, type BlogLanguage } from "./blogCopy.ts";
+import { BLOG_POSTS, blogPostCopyFor, blogPostFromPath, blogPostPath, type BlogLanguage } from "./blogCopy.ts";
 
 export type ArticleJsonLdInput = {
   /** The article's path, e.g. `/blog/conditions-location-voiture-maroc`. */
@@ -28,12 +28,17 @@ const LANGUAGE_TAG: Record<BlogLanguage, string> = { ar: "ar-MA", fr: "fr", en: 
 
 /** The `Article` node, or `null` when the path is not a published article. */
 export function articleNode(input: ArticleJsonLdInput): Record<string, unknown> | null {
-  const language = input.language ?? "ar";
-  const post = BLOG_POSTS.find((entry) => entry.path === input.path);
+  // The path names the article and, on /fr/blog/... and /en/blog/..., its
+  // language. Reading only the Arabic path shape is why the French and English
+  // pages shipped with no Article node at all.
+  const resolved = blogPostFromPath(input.path);
+  if (!resolved) return null;
+  const post = BLOG_POSTS.find((entry) => entry.slug === resolved.slug);
   if (!post) return null;
-  const copy = blogPostCopyFor(post.slug, language);
+  const language = input.language ?? resolved.language;
+  const copy = blogPostCopyFor(resolved.slug, language);
   if (!copy) return null;
-  const url = `${input.origin}${post.path}`;
+  const url = `${input.origin}${blogPostPath(resolved.slug, language)}`;
   return {
     "@type": "Article",
     headline: copy.heading,
@@ -50,16 +55,16 @@ export function articleNode(input: ArticleJsonLdInput): Record<string, unknown> 
 
 /** The article's place in the site: home, blog index, then the article itself. */
 export function articleBreadcrumbNode(input: ArticleJsonLdInput): Record<string, unknown> | null {
-  const language = input.language ?? "ar";
-  const post = BLOG_POSTS.find((entry) => entry.path === input.path);
-  const copy = post ? blogPostCopyFor(post.slug, language) : undefined;
-  if (!post || !copy) return null;
+  const resolved = blogPostFromPath(input.path);
+  const language = input.language ?? resolved?.language ?? "ar";
+  const copy = resolved ? blogPostCopyFor(resolved.slug, language) : undefined;
+  if (!resolved || !copy) return null;
   return {
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "ALTUSplace", item: `${input.origin}/` },
       { "@type": "ListItem", position: 2, name: "Blog", item: `${input.origin}/blog` },
-      { "@type": "ListItem", position: 3, name: copy.heading, item: `${input.origin}${post.path}` },
+      { "@type": "ListItem", position: 3, name: copy.heading, item: `${input.origin}${blogPostPath(resolved.slug, language)}` },
     ],
   };
 }
