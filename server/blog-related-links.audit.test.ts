@@ -37,7 +37,10 @@ describe("the deposit section links to the no-deposit article", () => {
     expect(linked[0].heading).toMatch(/ضمان|caution|deposit/i);
   });
 
-  it("is the only article that carries one, so a link cannot appear by accident", () => {
+  it("only the two articles written to carry one do, so a link cannot appear by accident", () => {
+    // The deposit section points at the no-deposit article, and the payment
+    // article points at the deposit one. Both are deliberate; a third would be
+    // an accident, which is what this list is here to catch.
     const carriers: string[] = [];
     for (const post of BLOG_POSTS) {
       for (const language of LANGUAGES) {
@@ -46,7 +49,8 @@ describe("the deposit section links to the no-deposit article", () => {
         if (blogBlocks(copy).some((block) => block.related)) carriers.push(`${post.slug}/${language}`);
       }
     }
-    expect(carriers.sort()).toEqual(LANGUAGES.map((language) => `${TERMS}/${language}`).sort());
+    const expected = [...LANGUAGES.map((language) => `${TERMS}/${language}`), ...LANGUAGES.map((language) => `location-voiture-sans-carte-credit/${language}`)];
+    expect(carriers.sort()).toEqual(expected.sort());
   });
 
   it("points only at a published article", () => {

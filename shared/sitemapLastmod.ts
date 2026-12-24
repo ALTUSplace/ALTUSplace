@@ -54,6 +54,7 @@ export const SITEMAP_LASTMOD: Readonly<Record<string, SitemapPageContent>> = {
   "/blog/reserver-voiture-en-ligne-maroc": { sources: ["shared/blogCopy.ts", "client/src/pages/BlogArticleBookingSteps.tsx"], date: "2026-12-24", hash: "6cab2ef92371fd06" },
   "/blog/preparer-agence-location-altusplace": { sources: ["shared/blogCopy.ts", "client/src/pages/BlogArticleAgencyPrep.tsx"], date: "2026-12-24", hash: "6c17ca29a44e52b1" },
   "/blog/location-voiture-sans-caution": { sources: ["shared/blogCopy.ts", "client/src/pages/BlogArticleNoDeposit.tsx"], date: "2026-12-24", hash: "d18d91604f156e46" },
+  "/blog/location-voiture-sans-carte-credit": { sources: ["shared/blogCopy.ts", "client/src/pages/BlogArticlePaymentMethod.tsx"], date: "2026-12-24", hash: "bfa3c4e8ee801a53" },
   "/blog/location-longue-duree-maroc": { sources: ["shared/blogCopy.ts", "client/src/pages/BlogArticleLongTermLease.tsx"], date: "2026-12-24", hash: "99c0c780ce94f7ac" },
   "/blog/permis-etranger-location-voiture-maroc": { sources: ["shared/blogCopy.ts", "client/src/pages/BlogArticleForeignLicence.tsx"], date: "2026-12-24", hash: "78fca86267b5f039" },
   "/become-partner": { sources: ["client/src/pages/PartnerWithUs.tsx", "client/src/lib/partnerWithUsCopy.ts"], date: "2026-12-20", hash: "1ea2e22f54795b6c" },
