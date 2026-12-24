@@ -130,15 +130,15 @@ const ar: AgencyOnboardingCopy = {
   signInLink: "تسجيل الدخول",
   whyTitle: "لماذا تصبح شريكاً مع ALTUSplace؟",
   whySub:
-    "بيئة متكاملة تحمي عروضك، تنظّم أموالك، وتُظهرك أمام أكبر عدد من الباحثين عن الكراء في المغرب.",
+    "بيئة متكاملة تحمي عروضك، تنظّم أموالك، وتُظهرك أمام الباحثين عن الكراء في المغرب.",
   benefits: [
     {
       label: "Safety & Protection",
       title: "حفظ على حمايتك",
-      description: "فحص يدوي لكل وكالة، وتوثيق السائق قبل كل تسليم.",
+      description: "فحص يدوي لكل وكالة، والوكالة كتتحقق من الرخصة والهوية قبل التسليم.",
       points: [
         "فحص يدوي لكل وكالة قبل الموافقة",
-        "توثيق رخصة السياقة والهوية قبل التسليم",
+        "الوكالة كتتحقق من رخصة السياقة والهوية قبل التسليم",
         "عقد كراء رقمي تولّده أنت لكل حجز مؤكد",
       ],
     },
@@ -155,10 +155,10 @@ const ar: AgencyOnboardingCopy = {
     {
       label: "Market Visibility",
       title: "تميز في السوق",
-      description: "أكبر انتشار ممكن للعروض مدعوم بالثقة والتميز.",
+      description: "انتشار أوسع للعروض فالبحث وفصفحات المدن.",
       points: [
-        "تقييمات موثقة من زبناء حجزو فعلاً عبر المنصة",
-        "شارة «جديد» لتمييز إعلاناتك الأولى",
+        "صفحة وكالة بالعروض والشروط",
+        "ظهور عروضك فالبحث وفصفحات المدن",
         "إعلانات بالعربية موجهة لكل مدن المغرب",
       ],
     },
@@ -240,10 +240,10 @@ const fr: AgencyOnboardingCopy = {
     {
       label: "Safety & Protection",
       title: "Votre protection avant tout",
-      description: "Vérification manuelle de chaque agence, et du conducteur avant chaque remise.",
+      description: "Vérification manuelle de chaque agence ; l'agence vérifie le permis et la pièce d'identité avant la remise.",
       points: [
         "Vérification manuelle de chaque agence avant approbation",
-        "Permis de conduire et pièce d'identité vérifiés avant la remise",
+        "L'agence vérifie le permis et la pièce d'identité avant la remise",
         "Un contrat de location numérique que vous générez pour chaque réservation confirmée",
       ],
     },
@@ -260,10 +260,10 @@ const fr: AgencyOnboardingCopy = {
     {
       label: "Market Visibility",
       title: "Une place visible sur le marché",
-      description: "La plus large diffusion possible de vos offres, appuyée sur la confiance.",
+      description: "Une diffusion plus large de vos offres dans la recherche et les pages villes.",
       points: [
-        "Avis vérifiés de clients ayant réellement réservé sur la plateforme",
-        "Badge « nouveau » pour distinguer vos premières annonces",
+        "Une page agence avec vos offres et vos conditions",
+        "Vos offres visibles dans la recherche et les pages villes",
         "Annonces en arabe, visibles dans toutes les villes du Maroc",
       ],
     },
@@ -344,10 +344,10 @@ const en: AgencyOnboardingCopy = {
     {
       label: "Safety & Protection",
       title: "Your protection first",
-      description: "Every agency is checked by hand, and so is the driver before each handover.",
+      description: "Every agency is checked by hand; the agency checks the licence and ID before the handover.",
       points: [
         "Hand check of every agency before approval",
-        "Driving licence and ID verified before the handover",
+        "The agency checks the licence and ID before the handover",
         "A digital rental contract you generate for every confirmed booking",
       ],
     },
@@ -364,10 +364,10 @@ const en: AgencyOnboardingCopy = {
     {
       label: "Market Visibility",
       title: "Stand out in the market",
-      description: "The widest reach for your offers, backed by trust.",
+      description: "Wider reach for your offers in search and on city pages.",
       points: [
-        "Verified reviews from customers who really booked on the platform",
-        "A \"new\" badge to set your first listings apart",
+        "An agency page with your offers and your terms",
+        "Your offers shown in search and on city pages",
         "Arabic listings shown across every city in Morocco",
       ],
     },
