@@ -12,6 +12,7 @@ import { Link } from 'wouter';
 import { useLanguage } from "@/contexts/LanguageContext";
 import { CitySelect } from '@/components/CitySelect';
 import { useDocumentTitle } from "@/lib/seo";
+import { AUTH_ME_QUERY_OPTIONS } from '@/lib/authMeQueryOptions';
 
 export default function AddCar() {
   useDocumentTitle("أضف إعلانك | ALTUSplace");
@@ -45,7 +46,7 @@ export default function AddCar() {
   // agency published cars in Marrakech whenever it did not notice the field.
   // `cityTouched` keeps a later profile load from overwriting a choice the
   // agency already made on this form.
-  const me = trpc.auth.me.useQuery(undefined, { staleTime: 60_000 });
+  const me = trpc.auth.me.useQuery(undefined, AUTH_ME_QUERY_OPTIONS);
   const [city, setCity] = useState('مراكش');
   const [cityTouched, setCityTouched] = useState(false);
   useEffect(() => {
