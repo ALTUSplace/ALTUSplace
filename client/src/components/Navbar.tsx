@@ -79,12 +79,37 @@ function isActiveLink(currentLocation: string, href: string) {
 }
 
 /**
- * Routes where the seasonal strip is not shown.
+ * Partner routes where the seasonal strip is not shown.
  *
- * The agency signup page exists for one action, and the strip sat between the
- * nav and the form, pushing it down. Everything else keeps the strip.
+ * The strip is a browse affordance: it invites a visitor to pick a destination
+ * and go look at listings. On a partner page there is nothing to browse - the
+ * page exists for one action (sign up, sign in, publish a listing, manage the
+ * fleet) and the strip only pushes that action down. Measured 2026-12-24: on
+ * `/become-agency` it cost about 200px between the nav and the form; the same
+ * strip was still sitting on `/add-car` and `/partner-login`.
+ *
+ * Matched by prefix so a locale variant (`/fr/become-agency`) or a child route
+ * (`/host/settings`) needs no second entry.
  */
-const SIGNUP_PATHS = new Set(["/become-agency", "/fr/become-agency", "/en/become-agency"]);
+const PARTNER_PATH_PREFIXES = [
+  "/become-agency",
+  "/become-partner",
+  "/partner-login",
+  "/add-car",
+  "/agency/register",
+  "/agency/login",
+  "/agency-dashboard",
+  "/host",
+  "/host-dashboard",
+  "/partner-dashboard",
+  "/dashboard",
+  "/partner",
+];
+
+function isPartnerPath(location: string): boolean {
+  const path = location.split("?")[0].split("#")[0].replace(/\/+$/, "");
+  return PARTNER_PATH_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+}
 
 export default function Navbar() {
   const [location, navigate] = useLocation();
@@ -587,10 +612,9 @@ export default function Navbar() {
       </header>
 
       {/* The seasonal destinations strip is a browse affordance for a visitor
-          choosing where to go. On the agency signup page it pushed the form -
-          the only thing that page exists for - about 200px down, and it has no
-          meaning there. Hidden on the signup routes only. */}
-      {!SIGNUP_PATHS.has(location.split("?")[0].replace(/\/+$/, "")) && <RegionalHighlights />}
+          choosing where to go. Every partner page is built around a single
+          action, so the strip is hidden there (see PARTNER_PATH_PREFIXES). */}
+      {!isPartnerPath(location) && <RegionalHighlights />}
 
       <Suspense fallback={null}>
         <WhatsAppNotificationModal

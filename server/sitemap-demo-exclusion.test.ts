@@ -46,6 +46,11 @@ describe("demo listings stay out of the sitemap", () => {
 
   it("a demo listing page is served noindex by the prerender", () => {
     const source = readFileSync(join(process.cwd(), "server/_core/prerender.ts"), "utf8");
-    expect(source).toContain("robots: listingOwnerFlags({ openId: listing.ownerOpenId }).isDemo");
+    // One flag, computed once from the owner's openId, then used by both the
+    // robots rule and the body the crawler reads. Splitting it into two
+    // expressions is how a page ends up noindexed but unlabelled.
+    expect(source).toContain("const isDemo = listingOwnerFlags({ openId: listing.ownerOpenId }).isDemo;");
+    expect(source).toContain('robots: isDemo ? "noindex, follow"');
+    expect(source).toContain("isDemo,");
   });
 });

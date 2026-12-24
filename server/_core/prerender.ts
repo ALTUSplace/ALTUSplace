@@ -686,6 +686,16 @@ function cityFaqJsonLd(block: PageCopyBlock): Record<string, unknown> | null {
   };
 }
 
+/**
+ * What a demo listing says about itself in the server-rendered body.
+ *
+ * One sentence, in the page's own language (the SSR body is Arabic, like the
+ * rest of it), stating the two facts a visitor needs: the row is sample data,
+ * and the agency behind it cannot be reached.
+ */
+const DEMO_BODY_NOTICE =
+  "هذا الإعلان بيانات نموذجية وليس عرضاً حقيقياً من وكالة، والتواصل مع الوكالة غير مفعّل فيه.";
+
 export function renderListingBody(facts: {
   id: number;
   title: string;
@@ -702,6 +712,12 @@ export function renderListingBody(facts: {
   transmission: string | null;
   agency: string | null;
   url: string;
+  /**
+   * Seeded demo catalogue row. Decided by the caller from the owner's openId
+   * (`server/listingOwnerFlags.ts`) so the head's robots rule and the body a
+   * crawler reads cannot disagree about what this page is.
+   */
+  isDemo: boolean;
 }): string {
   const esc = escapeHtml;
   const t = (key: string) => getTranslation("ar", key);
@@ -718,7 +734,15 @@ export function renderListingBody(facts: {
   ]
     .filter(Boolean)
     .join("");
-  return `<article><h1>${esc(facts.title)}</h1><p>${esc(facts.description)}</p><ul>${rows}</ul><p><a href="${esc(facts.url)}">${esc(facts.title)}</a></p></article>`;
+  // The visible demo chip is a client component, so a crawler (and anyone with
+  // JS off) saw an unlabelled page: measured 2026-12-24, `/car/9` and
+  // `/property/13` served a full body with no word about the catalogue being
+  // sample data. The notice lives in the body itself, before the description,
+  // so the first thing read is what the page is.
+  const demoNotice = facts.isDemo
+    ? `<p><strong>${esc(t("demoListing"))}</strong>: ${esc(DEMO_BODY_NOTICE)}</p>`
+    : "";
+  return `<article><h1>${esc(facts.title)}</h1>${demoNotice}<p>${esc(facts.description)}</p><ul>${rows}</ul><p><a href="${esc(facts.url)}">${esc(facts.title)}</a></p></article>`;
 }
 
 export async function listingMetadata(id: number, origin: string): Promise<RouteMetadata | null> {
@@ -757,6 +781,10 @@ export async function listingMetadata(id: number, origin: string): Promise<Route
     if (!listing) return null;
 
     const isCar = isCarCategory(listing.category ?? "");
+    // The owner's openId is how the demo flag is derived everywhere else
+    // (server/listingOwnerFlags.ts); the sitemap, the robots rule and the body
+    // must all read the same answer.
+    const isDemo = listingOwnerFlags({ openId: listing.ownerOpenId }).isDemo;
     const url = canonicalFor(`/${isCar ? "car" : "property"}/${id}`, origin);
     // Properties are priced per month and cars per day. Emitting the daily
     // price in a RealEstateListing Offer put the wrong number in the money
@@ -860,12 +888,11 @@ export async function listingMetadata(id: number, origin: string): Promise<Route
         transmission: listing.transmission,
         agency: listing.ownerName ?? null,
         url,
+        isDemo,
       }),
       // Demo inventory is seeded so the marketplace is not empty: it is not a
       // real offer and must not be indexed. Same flag the demo chip uses.
-      robots: listingOwnerFlags({ openId: listing.ownerOpenId }).isDemo
-        ? "noindex, follow"
-        : "index, follow, max-image-preview:large",
+      robots: isDemo ? "noindex, follow" : "index, follow, max-image-preview:large",
       canonical: url,
       jsonLd: {
         "@context": "https://schema.org",
