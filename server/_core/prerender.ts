@@ -1352,13 +1352,17 @@ async function resolveRouteMetadataForPath(
     return { ...base, ...legalPage, ...(document ? { bodyHtml: renderLegalBody(document) } : {}) };
   }
 
-  // /become-agency: the page an agency lands on from the nav.
-  if (path === "/become-agency") {
+  // /become-agency: the page an agency lands on from the nav. The French and
+  // English URLs are the same page under the language prefix, so an agency that
+  // shares or finds one of them gets that language rather than a 404.
+  const agencyLocale = path.match(/^\/(fr|en)\/become-agency$/);
+  if (path === "/become-agency" || agencyLocale) {
+    const lang = (agencyLocale ? agencyLocale[1] : "ar") as "ar" | "fr" | "en";
     return {
       ...base,
-      title: formatTitle(getTranslation("ar", "partnerSeoTitle")),
-      description: getTranslation("ar", "partnerSeoDescription"),
-      bodyHtml: renderAgencyBody(),
+      title: formatTitle(getTranslation(lang, "partnerSeoTitle")),
+      description: getTranslation(lang, "partnerSeoDescription"),
+      bodyHtml: renderAgencyBody(lang),
     };
   }
 
@@ -1540,9 +1544,9 @@ export function renderRefundsBody(): string {
 /**
  * /become-agency, from the copy the page itself renders.
  */
-export function renderAgencyBody(): string {
+export function renderAgencyBody(lang: "ar" | "fr" | "en" = "ar"): string {
   const esc = escapeHtml;
-  const copy = agencyOnboardingCopy("ar");
+  const copy = agencyOnboardingCopy(lang);
   const bullets = `<ul>${copy.heroBullets.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`;
   const benefits = copy.benefits
     .map(
