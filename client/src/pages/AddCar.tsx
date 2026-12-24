@@ -367,13 +367,27 @@ export default function AddCar() {
                 </label>
               </div>
 
+              {/* The photo upload is its own step («رفع الصور وحفظها» inside the
+                  photo card), and the main button said nothing about it: an
+                  agency pressed it with a photo chosen but not uploaded and got
+                  a toast, which reads as a dead button. The button now says what
+                  is missing and stays disabled until the photos are stored. */}
               <Button
                 type="submit"
-                disabled={createListing.isPending}
-                className="w-full bg-gradient-to-r from-accent-amber to-accent-amber hover:from-accent-amber hover:bg-accent-warm text-bg-page font-black py-4 rounded-xl text-xs shadow-xl shadow-accent-amber/20 transition-all"
+                disabled={createListing.isPending || !imageUrl || !imageVerificationProof}
+                className="w-full bg-gradient-to-r from-accent-amber to-accent-amber hover:from-accent-amber hover:bg-accent-warm text-bg-page font-black py-4 rounded-xl text-xs shadow-xl shadow-accent-amber/20 transition-all disabled:opacity-50"
               >
-                {createListing.isPending ? 'جاري الفحص والنشر...' : 'فحص الصور ونشر السيارة'}
+                {createListing.isPending
+                  ? 'جاري الإرسال...'
+                  : !imageUrl || !imageVerificationProof
+                    ? 'ارفع الصور أولاً — اضغط «رفع الصور وحفظها» فوق'
+                    : 'إرسال الإعلان للمراجعة'}
               </Button>
+              {(!imageUrl || !imageVerificationProof) && (
+                <p className="text-center text-[11px] text-ink-secondary">
+                  الإعلان ما كيتصيفطش حتى ترفع صورة وتضغط «رفع الصور وحفظها» فـكارت الصور.
+                </p>
+              )}
             </form>
           )}
         </div>
