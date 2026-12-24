@@ -4,7 +4,7 @@ import { trpc } from '@/lib/trpc';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
 import { OptimizedImage } from '@/components/OptimizedImage';
-import { Search, Car, Building2, ShieldCheck, ArrowRight, CheckCircle2, Award, Clock, Lock, MapPin, Phone, Star } from 'lucide-react';
+import { Search, Car, Building2, ShieldCheck, ArrowRight, CheckCircle2, Award, Clock, Lock, MapPin, Phone, Star, HelpCircle } from 'lucide-react';
 import { SmartRecommendations } from '@/components/SmartRecommendations';
 import { FAQSection } from '@/components/FAQSection';
 import { ListingCard } from '@/components/ui/ListingCard';
@@ -269,13 +269,17 @@ export default function Home() {
                   <Search aria-hidden="true" />
                   <span>{t('heroSearchCta')}</span>
                 </Button>
+                {/* This button was labelled "Customer Reviews" and opened /search.
+                    There is no reviews page and no review on the site yet, so it
+                    promised something it could not show. It explains the service
+                    instead, and the label follows what it does. */}
                 <Button
                   size="lg"
                   variant="outline"
-                  onClick={() => setLocation('/search')}
+                  onClick={() => setLocation('/about')}
                   className="b2-press border-border-strong text-ink-primary hover:border-accent-warm hover:text-ink-primary"
                 >
-                  <Award aria-hidden="true" />
+                  <HelpCircle aria-hidden="true" />
                   <span>{t('heroReviewButton')}</span>
                 </Button>
               </div>
