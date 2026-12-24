@@ -22,7 +22,7 @@ import { cityPageCopyFor } from "../../client/src/data/cityPageCopy";
 import { ORGANIZATION_SOCIAL_PROFILES } from "../../shared/organization";
 import { cityCopySlugFor } from "../../shared/citySlugs";
 import { aboutCopy } from "../../shared/aboutCopy";
-import { BLOG_POSTS, blogIndexCopyFor, blogPostCopyFor, blogBlocks, type BlogPostCopy, type BlogIndexCopy } from "../../shared/blogCopy";
+import { BLOG_POSTS, blogIndexCopyFor, blogPostCopyFor, blogPostAlternates, blogBlocks, type BlogPostCopy, type BlogIndexCopy } from "../../shared/blogCopy";
 import { articleJsonLd } from "../../shared/articleJsonLd";
 import { getTranslation } from "../../shared/translations";
 import { legalDocFor } from "../../shared/legalDocs";
@@ -1383,6 +1383,32 @@ async function resolveRouteMetadataForPath(
     };
   }
 
+  // The French and English articles, at their own URLs. Before this they had no
+  // URL at all: the copy was in the module and a crawler only ever saw the
+  // Arabic page, so the translations could not be found in a search.
+  const localizedBlogMatch = path.match(/^\/(fr|en)\/blog\/([^/]+)$/);
+  if (localizedBlogMatch) {
+    const language = localizedBlogMatch[1] as "fr" | "en";
+    const slug = localizedBlogMatch[2];
+    const copy = blogPostCopyFor(slug, language);
+    if (!copy) {
+      return { ...base, canonical: `${origin}/`, robots: "noindex, follow", notFound: true };
+    }
+    return {
+      ...base,
+      title: formatTitle(copy.title),
+      description: copy.description,
+      lang: language,
+      dir: "ltr",
+      bodyHtml: renderBlogBody(copy),
+      alternates: blogPostAlternates(slug).map((alternate) => ({
+        hreflang: alternate.hreflang,
+        href: `${origin}${alternate.path}`,
+      })),
+      jsonLd: articleJsonLd({ path, origin, language }) ?? undefined,
+    };
+  }
+
   const blogPostMatch = path.match(/^\/blog\/([^/]+)$/);
   if (blogPostMatch) {
     const copy = blogPostCopyFor(blogPostMatch[1], "ar");
@@ -1394,6 +1420,12 @@ async function resolveRouteMetadataForPath(
       title: formatTitle(copy.title),
       description: copy.description,
       bodyHtml: renderBlogBody(copy),
+      // The article's siblings: without them the Arabic page was the only URL a
+      // crawler knew about and the French and English pages could not be found.
+      alternates: blogPostAlternates(blogPostMatch[1]).map((alternate) => ({
+        hreflang: alternate.hreflang,
+        href: `${origin}${alternate.path}`,
+      })),
       // The article's own structured data. Without it a crawler got the site's
       // WebSite and Organization nodes and nothing that says this URL is an
       // article, with a headline, a date and a publisher.
