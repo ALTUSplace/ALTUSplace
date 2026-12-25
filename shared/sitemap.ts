@@ -155,6 +155,10 @@ export const STATIC_PAGES: ReadonlyArray<StaticPage> = [
   { path: "/become-agency", changefreq: "monthly", priority: "0.6" },
   { path: "/about", changefreq: "monthly", priority: "0.5" },
   { path: "/dispute-resolution", changefreq: "monthly", priority: "0.4" },
+  // 2026-12-25: a real 200 page with its own canonical since the 2026-12-15
+  // legal-page split (it stopped being a redirect to the terms text then), so
+  // it belongs in the map like the other legal pages.
+  { path: "/refunds-cancellations", changefreq: "yearly", priority: "0.3" },
   { path: "/conditions-utilisation", changefreq: "yearly", priority: "0.3" },
   { path: "/politique-confidentialite", changefreq: "yearly", priority: "0.3" },
   { path: "/mentions-legales", changefreq: "yearly", priority: "0.3" },

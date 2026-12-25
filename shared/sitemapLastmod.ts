@@ -79,6 +79,7 @@ export const SITEMAP_LASTMOD: Readonly<Record<string, SitemapPageContent>> = {
   "/become-agency": { sources: ["client/src/pages/AgencyOnboarding.tsx"], date: "2026-12-24", hash: "9691d5294c4ea2a1" },
   "/about": { sources: ["client/src/pages/About.tsx", "shared/aboutCopy.ts"], date: "2026-12-21", hash: "ad80e2f69d627cf2" },
   "/dispute-resolution": { sources: ["client/src/pages/DisputeResolution.tsx", "client/src/lib/disputeCopy.ts"], date: "2026-12-21", hash: "aead8e6fa2048ddc" },
+  "/refunds-cancellations": { sources: ["client/src/pages/RefundsCancellations.tsx", "client/src/lib/legalDisclosure.ts"], date: "2026-12-17", hash: "9c777d3dffac5766" },
   "/conditions-utilisation": { sources: ["client/src/pages/ConditionsUtilisation.tsx", "shared/legalDocs.ts"], date: "2026-12-20", hash: "274af5890c682a5f" },
   "/politique-confidentialite": { sources: ["client/src/pages/PolitiqueConfidentialite.tsx", "shared/legalDocs.ts"], date: "2026-12-20", hash: "510eb363411e5434" },
   "/mentions-legales": { sources: ["client/src/pages/MentionsLegales.tsx", "shared/legalDocs.ts"], date: "2026-12-20", hash: "c1829024374fbc9b" },
