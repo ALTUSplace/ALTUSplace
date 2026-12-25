@@ -127,7 +127,7 @@ export default function BlogArticleRentalTermsPage({ locale }: { locale?: "ar" |
                 {section.related ? (
                   <p className="mt-3 text-sm leading-6">
                     <Link
-                      href={section.related.href}
+                      href={localizedBlogPath(section.related.href, lang)}
                       className="inline-flex items-center gap-1.5 font-bold text-ink-primary underline"
                     >
                       {section.related.label}

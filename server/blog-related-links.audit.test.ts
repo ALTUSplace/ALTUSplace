@@ -71,16 +71,18 @@ describe("the deposit section links to the no-deposit article", () => {
 });
 
 describe("the link is rendered on both paths", () => {
-  it("the page renders it under the section", () => {
+  it("the page renders it under the section, in the page's language", () => {
     const page = read("client/src/pages/BlogArticleRentalTerms.tsx");
     expect(page).toContain("section.related");
-    expect(page).toMatch(/href=\{section\.related\.href\}/);
+    // A French section used to link the Arabic sibling, so one link on every
+    // localised article left the language (measured 2026-12-25).
+    expect(page).toMatch(/href=\{localizedBlogPath\(section\.related\.href, lang\)\}/);
   });
 
   it("the prerendered shell renders it too, so a crawler sees the link", () => {
     const prerender = read("scripts/prerender.mjs");
     expect(prerender, "the static shell does not render a related link").toContain("block.related");
-    expect(prerender).toMatch(/<a href="\$\{escapeHtml\(block\.related\.href\)\}"/);
+    expect(prerender).toMatch(/<a href="\$\{escapeHtml\(BLOG\.localizedBlogPath\(block\.related\.href, language\)\)\}"/);
   });
 
   it("the copy type allows it, so a new article can carry one", () => {

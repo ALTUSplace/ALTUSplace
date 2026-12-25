@@ -160,7 +160,7 @@ export default function BlogArticlePaymentMethodPage({ locale }: { locale?: "ar"
                 {block.related ? (
                   <p className="mt-3 text-sm leading-6">
                     <Link
-                      href={block.related.href}
+                      href={localizedBlogPath(block.related.href, lang)}
                       className="inline-flex items-center gap-1.5 font-bold text-ink-primary underline"
                     >
                       {block.related.label}
