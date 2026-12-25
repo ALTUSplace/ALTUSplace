@@ -564,6 +564,12 @@ type VisibleListingRow = {
   pricePerMonth: number | string | null;
   imageUrl: string | null;
   images: string[] | null;
+  /**
+   * The owner's openId, which is how the demo flag is derived everywhere else
+   * (`server/listingOwnerFlags.ts`). Without it the card a crawler reads could
+   * not say what the browser says.
+   */
+  ownerOpenId?: string | null;
 };
 
 /**
@@ -632,8 +638,15 @@ export function renderListingCards(
       const price = listingPrice(row, kind);
       const unit = kind === "car" ? "درهم / يوم" : "درهم / شهر";
       const priceLabel = price === Number.MAX_SAFE_INTEGER ? "" : `${price.toLocaleString("fr-MA")} ${unit}`;
+      // The same warning the browser shows. The demo chip is a client
+      // component, so a card in the server-rendered list carried none: a
+      // crawler read a seeded sample listing exactly like a real agency's.
+      const demo = listingOwnerFlags({ openId: row.ownerOpenId }).isDemo
+        ? `<p><strong>${escapeHtml(getTranslation("ar", "demoListing"))}</strong>: ${escapeHtml(DEMO_CARD_NOTICE)}</p>`
+        : "";
       return (
         `<article><h3><a href="${escapeHtml(path)}">${escapeHtml(row.title)}</a></h3>` +
+        demo +
         `<p>${escapeHtml(row.city ?? "")}${priceLabel ? ` — ${escapeHtml(priceLabel)}` : ""}</p></article>`
       );
     })
@@ -702,6 +715,9 @@ function cityFaqJsonLd(block: PageCopyBlock): Record<string, unknown> | null {
  * rest of it), stating the two facts a visitor needs: the row is sample data,
  * and the agency behind it cannot be reached.
  */
+/** The same fact, short enough to sit inside a card. */
+const DEMO_CARD_NOTICE = "بيانات نموذجية وليست عرضاً حقيقياً من وكالة.";
+
 const DEMO_BODY_NOTICE =
   "هذا الإعلان بيانات نموذجية وليس عرضاً حقيقياً من وكالة، والتواصل مع الوكالة غير مفعّل فيه.";
 
@@ -863,6 +879,9 @@ export async function listingMetadata(id: number, origin: string): Promise<Route
         // offer is attributed to the site entity rather than a bare string.
         seller: { "@id": `${origin}/#organization` },
       },
+      // Machine-readable too: a crawler that reads the structured data and not
+      // the body still learns this row is sample data.
+      ...(isDemo ? { disambiguatingDescription: DEMO_BODY_NOTICE } : {}),
       ...(ratings
         ? {
             aggregateRating: {
