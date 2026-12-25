@@ -25,6 +25,7 @@ import { SITE_ROUTE_COPY } from '@shared/siteRouteCopy';
 import { filterMarketplaceListings } from '@/lib/listingFilters';
 import { toListingItem } from '@/lib/listingMappers';
 import { hasValidPrice } from '@/lib/pricing';
+import { blogIndexPath, type BlogLanguage } from "@shared/blogCopy";
 
 /**
  * Hero surface.
@@ -572,7 +573,7 @@ export default function Home() {
               <span className="section-index">{t('blogBadge')}</span>
               <h2 className="mt-3 text-xl sm:text-2xl md:text-3xl font-bold text-ink-primary">{t('blogTitle')}</h2>
             </div>
-            <Link href="/blog">
+            <Link href={blogIndexPath(language as BlogLanguage)}>
               <Button variant="outline" className="b2-press corner-cut-sm rounded-sm border border-border-default bg-bg-surface text-ink-primary hover:border-accent-clay hover:text-accent-clay text-xs font-bold gap-2 shadow-xs">
                 <span>{t('browseAllArticles')}</span>
                 <ArrowRight className="w-4 h-4 rtl:-scale-x-100" />
@@ -597,7 +598,7 @@ export default function Home() {
                 desc: t('blogCard3Description'),
               },
             ].map((post) => (
-              <Link href="/blog" key={post.title} className={`bg-bg-surface rounded-lg overflow-hidden shadow-xs border border-border-subtle hover:-translate-y-1.5 hover:shadow-lg hover:border-border-default transition-all duration-300 flex flex-col group`}>
+              <Link href={blogIndexPath(language as BlogLanguage)} key={post.title} className={`bg-bg-surface rounded-lg overflow-hidden shadow-xs border border-border-subtle hover:-translate-y-1.5 hover:shadow-lg hover:border-border-default transition-all duration-300 flex flex-col group`}>
                 <div className="h-40 sm:h-48 overflow-hidden relative">
                   <OptimizedImage src={post.img} alt={post.alt} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
                   <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-ink-primary/25 to-transparent" aria-hidden="true" />
