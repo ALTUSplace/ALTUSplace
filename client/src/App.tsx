@@ -406,7 +406,14 @@ export default function App() {
                     nav left every page reading the default context, where the
                     registration is a no-op. */}
                 <BreadcrumbLabelProvider>
-                <div className="min-h-screen flex flex-col bg-animated-gradient bg-background text-foreground font-sans">
+                {/* The fixed bottom navigation (and, on a detail page, the
+                    booking bar) floats over the document, so the page has to
+                    reserve its height at the bottom or the last row scrolls
+                    under it. `pb-16` reserved 64px; the nav is about 4.25rem
+                    plus the safe-area inset, so on a phone with an inset the
+                    last field's label was clipped by the bar (measured at 390px,
+                    `/add-car`). */}
+                <div className="min-h-screen flex flex-col bg-animated-gradient bg-background text-foreground font-sans pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0">
                   {/* First focusable element in the document: a keyboard user
                       tabs here before ever reaching the nav. Must stay above
                       <Navbar> to be useful. */}
@@ -423,7 +430,7 @@ export default function App() {
                   <main
                     id={MAIN_CONTENT_ID}
                     tabIndex={-1}
-                    className="b2-main-content flex-1 pb-16 md:pb-0"
+                    className="b2-main-content flex-1"
                   >
                     <RoutedContent />
                   </main>
