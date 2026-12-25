@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 
 import { blogIndexAlternates, blogIndexCopyFor, blogIndexPath, localizedBlogPath } from "../shared/blogCopy";
 import { SPA_STATIC_ROUTES } from "../shared/routes/spaPaths";
-import { resolveRouteMetadata } from "./_core/prerender";
+import { applyPrerenderMetadata, renderSiteLinks, resolveRouteMetadata } from "./_core/prerender";
 
 /**
  * The blog index exists in three languages, at three URLs.
@@ -49,6 +49,33 @@ describe("the blog index has a URL per language", () => {
       const alternates = metadata!.alternates ?? [];
       expect(alternates.map((a) => a.hreflang), path).toEqual(["ar", "fr", "en", "x-default"]);
     }
+  });
+
+  it("writes the blog links of the raw HTML in the page's own language", () => {
+    // The site-links block is appended to every prerendered page. It carried the
+    // Arabic index and the Arabic article paths on every language, so the HTML a
+    // crawler read for `/fr/blog` pointed at the Arabic blog.
+    const french = renderSiteLinks("fr");
+    expect(french).toContain('href="/fr/blog"');
+    expect(french).toContain('href="/fr/blog/conditions-location-voiture-maroc"');
+    expect(french).not.toContain('href="/blog/conditions-location-voiture-maroc"');
+    const english = renderSiteLinks("en");
+    expect(english).toContain('href="/en/blog"');
+    expect(english).not.toContain('href="/blog"');
+    // Arabic keeps the bare paths.
+    expect(renderSiteLinks()).toContain('href="/blog"');
+
+    // And the block a French page actually ships is the French one.
+    const template = `<!doctype html><html lang="ar" dir="rtl"><head><title>shell</title><meta name="description" content="shell"><meta name="robots" content="index, follow"><link rel="canonical" href="https://altusplace.vercel.app/fr/blog"></head><body><div id="root"></div></body></html>`;
+    const html = applyPrerenderMetadata(template, {
+      title: "Blog",
+      description: "d",
+      lang: "fr",
+      dir: "ltr",
+      image: "https://altusplace.vercel.app/images/og-default.png",
+      bodyHtml: "<article>x</article>",
+    } as never);
+    expect(html).toContain('href="/fr/blog/conditions-location-voiture-maroc"');
   });
 
   it("keeps a reader in their language inside the index and the articles", () => {

@@ -22,7 +22,7 @@ import { cityPageCopyFor } from "../../client/src/data/cityPageCopy";
 import { ORGANIZATION_SOCIAL_PROFILES } from "../../shared/organization";
 import { cityCopySlugFor } from "../../shared/citySlugs";
 import { aboutCopy } from "../../shared/aboutCopy";
-import { BLOG_POSTS, blogIndexCopyFor, blogIndexAlternates, blogPostCopyFor, blogPostAlternates, blogBlocks, type BlogPostCopy, type BlogIndexCopy } from "../../shared/blogCopy";
+import { BLOG_POSTS, blogIndexCopyFor, blogIndexAlternates, blogIndexPath, localizedBlogPath, blogPostCopyFor, blogPostAlternates, blogBlocks, type BlogPostCopy, type BlogIndexCopy } from "../../shared/blogCopy";
 import { articleJsonLd } from "../../shared/articleJsonLd";
 import { getTranslation } from "../../shared/translations";
 import { legalDocFor } from "../../shared/legalDocs";
@@ -1698,7 +1698,7 @@ export function renderSocialLinks(): string {
   return `<nav aria-label="ALTUSplace on social platforms"><h2>ALTUSplace على الشبكات الاجتماعية</h2><ul>${items}</ul></nav>`;
 }
 
-export function renderSiteLinks(): string {
+export function renderSiteLinks(language: "ar" | "fr" | "en" = "ar"): string {
   const esc = escapeHtml;
   const cityLinks = CITY_SITEMAP_SLUGS.map((slug) => {
     const label = cityFromSlug(slug) ?? slug;
@@ -1714,16 +1714,20 @@ export function renderSiteLinks(): string {
       return `<li><a href="${esc(path)}">${esc(`${origin} — ${destination}`)}</a></li>`;
     }),
   ).join("");
+  // The blog links follow the page's language. Every page used to carry the
+  // Arabic index and the Arabic article paths, so the raw HTML of `/fr/blog`
+  // sent a crawler to the Arabic site even after the page itself was French.
   const postLinks = BLOG_POSTS.map((post) => {
-    const title = blogPostCopyFor(post.slug, "ar")?.title ?? post.slug;
-    return `<li><a href="${esc(post.path)}">${esc(title)}</a></li>`;
+    const title = blogPostCopyFor(post.slug, language)?.title ?? post.slug;
+    return `<li><a href="${esc(localizedBlogPath(post.path, language))}">${esc(title)}</a></li>`;
   }).join("");
+  const blogHeading = language === "ar" ? "المدونة" : "Blog";
 
   return [
     `<nav aria-label="خريطة الموقع">`,
     `<section><h2>المدن</h2><ul>${cityLinks}</ul></section>`,
     `<section><h2>الطرق بين المدن</h2><ul>${routeLinks}</ul></section>`,
-    `<section><h2>المدونة</h2><ul><li><a href="/blog">المدونة</a></li>${postLinks}</ul></section>`,
+    `<section><h2>${esc(blogHeading)}</h2><ul><li><a href="${esc(blogIndexPath(language))}">${esc(blogHeading)}</a></li>${postLinks}</ul></section>`,
     `<section><h2>صفحات أخرى</h2><ul>`,
     `<li><a href="/search?type=car">كراء السيارات</a></li>`,
     `<li><a href="/properties/for-rent">شقق وفلل للكراء</a></li>`,
@@ -1850,7 +1854,9 @@ export function applyPrerenderMetadata(template: string, metadata: RouteMetadata
   const withHead = withLang.replace("</head>", `${tags}</head>`);
   // The site's own links, in the raw HTML, on every page that is a real document.
   // A 404 has nothing to navigate to and must not gain a sitemap-shaped block.
-  const siteLinks = metadata.notFound ? "" : `${renderSiteLinks()}${renderSocialLinks()}`;
+  const siteLinks = metadata.notFound
+    ? ""
+    : `${renderSiteLinks((metadata.lang as "ar" | "fr" | "en" | undefined) ?? "ar")}${renderSocialLinks()}`;
   return setRootContent(withHead, `${metadata.bodyHtml ?? ""}${siteLinks}`);
 }
 
