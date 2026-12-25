@@ -56,27 +56,75 @@ const escapeHtml = (value: string) =>
 const isValidEmail = (value: string) =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
-export async function sendTransactionalEmail(input: EmailInput): Promise<EmailDeliveryResult> {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL;
+const RESEND_ENDPOINT = "https://api.resend.com/emails";
+const GMAIL_SMTP_HOST = "smtp.gmail.com";
+const GMAIL_SMTP_DEFAULT_PORT = 465;
 
-  if (!apiKey || !from) {
-    return { status: "skipped", reason: "email_provider_not_configured" };
-  }
-  if (!isValidEmail(input.to) || !isValidEmail(from)) {
-    return { status: "failed", reason: "invalid_email_configuration" };
-  }
+type ResendSender = { provider: "resend"; apiKey: string; from: string };
+type SmtpSender = {
+  provider: "smtp";
+  host: string;
+  port: number;
+  user: string;
+  password: string;
+  from: string;
+};
+type EmailSender = ResendSender | SmtpSender | { provider: null; reason: string };
 
+function gmailSender(user: string, password: string): SmtpSender {
+  const configured = Number(process.env.GMAIL_SMTP_PORT?.trim());
+  const port = Number.isInteger(configured) && configured > 0 ? configured : GMAIL_SMTP_DEFAULT_PORT;
+  return { provider: "smtp", host: GMAIL_SMTP_HOST, port, user, password, from: user };
+}
+
+/**
+ * Which account sends this message.
+ *
+ * Resend is the real sender and stays first. The project's own Gmail account is
+ * the interim sender over SMTP with an app password, used only while Resend has
+ * no key or no from-address: same templates, same result shape, and the same
+ * audit row when it fails. `EMAIL_PROVIDER` pins one of them when the automatic
+ * order is not what is wanted.
+ *
+ * Gmail's SMTP host and port are fixed here rather than read from four more
+ * variables: the account is the only sender this fallback serves, and the port
+ * is the one thing that has to change when a platform blocks 465.
+ */
+function resolveEmailSender(): EmailSender {
+  const apiKey = process.env.RESEND_API_KEY?.trim() ?? "";
+  const resendFrom = process.env.RESEND_FROM_EMAIL?.trim() ?? "";
+  const gmailUser = process.env.GMAIL_SMTP_USER?.trim() ?? "";
+  const gmailPassword = process.env.GMAIL_SMTP_APP_PASSWORD?.trim() ?? "";
+  const resendReady = Boolean(apiKey && resendFrom);
+  const gmailReady = Boolean(gmailUser && gmailPassword);
+  const pinned = process.env.EMAIL_PROVIDER?.trim().toLowerCase();
+
+  if (pinned === "resend") {
+    return resendReady
+      ? { provider: "resend", apiKey, from: resendFrom }
+      : { provider: null, reason: "email_provider_not_configured" };
+  }
+  if (pinned === "smtp") {
+    return gmailReady
+      ? gmailSender(gmailUser, gmailPassword)
+      : { provider: null, reason: "email_provider_not_configured" };
+  }
+  if (resendReady) return { provider: "resend", apiKey, from: resendFrom };
+  if (gmailReady) return gmailSender(gmailUser, gmailPassword);
+  return { provider: null, reason: "email_provider_not_configured" };
+}
+
+async function sendViaResend(sender: ResendSender, input: EmailInput): Promise<EmailDeliveryResult> {
   try {
-    const response = await fetch("https://api.resend.com/emails", {
+    const response = await fetch(RESEND_ENDPOINT, {
       method: "POST",
       headers: {
         accept: "application/json",
-        authorization: `Bearer ${apiKey}`,
+        authorization: `Bearer ${sender.apiKey}`,
         "content-type": "application/json",
       },
       body: JSON.stringify({
-        from,
+        from: sender.from,
         to: [input.to],
         subject: input.subject,
         html: input.html,
@@ -99,6 +147,71 @@ export async function sendTransactionalEmail(input: EmailInput): Promise<EmailDe
     console.warn("[Email] Provider request failed:", error instanceof Error ? error.message : String(error));
     return { status: "failed", reason: "provider_network_error" };
   }
+}
+
+async function sendViaSmtp(sender: SmtpSender, input: EmailInput): Promise<EmailDeliveryResult> {
+  // Imported here rather than at the top of the file on purpose. The server
+  // bundle keeps node_modules external, so a top-level import of a package that
+  // failed to install would throw at cold start and take every route with it,
+  // not just this one.
+  let createTransport: typeof import("nodemailer").createTransport | undefined;
+  try {
+    const imported = (await import("nodemailer")) as unknown as {
+      default?: { createTransport: typeof import("nodemailer").createTransport };
+      createTransport?: typeof import("nodemailer").createTransport;
+    };
+    createTransport = imported.default?.createTransport ?? imported.createTransport;
+  } catch (error) {
+    console.warn("[Email] SMTP transport is not installed:", error instanceof Error ? error.message : String(error));
+    return { status: "failed", reason: "smtp_transport_unavailable" };
+  }
+  if (!createTransport) return { status: "failed", reason: "smtp_transport_unavailable" };
+
+  try {
+    const transporter = createTransport({
+      host: sender.host,
+      port: sender.port,
+      secure: sender.port === 465,
+      auth: { user: sender.user, pass: sender.password },
+      // One message per request: a pooled connection would outlive the invocation
+      // that opened it and be closed by the platform anyway.
+      pool: false,
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
+    });
+
+    await transporter.sendMail({
+      from: sender.from,
+      to: input.to,
+      subject: input.subject,
+      html: input.html,
+      text: input.text,
+      ...(input.replyTo && isValidEmail(input.replyTo) ? { replyTo: input.replyTo.trim() } : {}),
+    });
+
+    return { status: "sent" };
+  } catch (error) {
+    // Gmail's own words are the only thing that says why (a revoked app password,
+    // a daily limit, a blocked port). Keep them, like the Resend path does.
+    const code = typeof (error as { code?: unknown }).code === "string" ? (error as { code: string }).code : "";
+    const response = typeof (error as { response?: unknown }).response === "string" ? (error as { response: string }).response : "";
+    const detail = [code, response].filter(Boolean).join(": ");
+    console.warn(`[Email] Gmail SMTP refused the message${detail ? `: ${detail.slice(0, 300)}` : ""}`);
+    return { status: "failed", reason: `smtp_${detail ? detail.slice(0, 240) : "send_error"}` };
+  }
+}
+
+export async function sendTransactionalEmail(input: EmailInput): Promise<EmailDeliveryResult> {
+  const sender = resolveEmailSender();
+  if (!sender.provider) {
+    return { status: "skipped", reason: sender.reason };
+  }
+  if (!isValidEmail(input.to) || !isValidEmail(sender.from)) {
+    return { status: "failed", reason: "invalid_email_configuration" };
+  }
+
+  return sender.provider === "resend" ? sendViaResend(sender, input) : sendViaSmtp(sender, input);
 }
 
 export type NotificationDelivery = {
