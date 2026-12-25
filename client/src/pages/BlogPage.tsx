@@ -4,6 +4,7 @@ import { ArrowRight, BookOpen, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from "@/contexts/LanguageContext";
 import { renderJsonLd, useSEO, SITE_URL } from '@/lib/seo';
+import { blogIndexPath, localizedBlogPath, type BlogLanguage } from '@shared/blogCopy';
 import { RENTAL_TERMS_ARTICLE_PATH } from './BlogArticleRentalTerms';
 import { BOOKING_STEPS_ARTICLE_PATH } from './BlogArticleBookingSteps';
 import { AGENCY_PREP_ARTICLE_PATH } from './BlogArticleAgencyPrep';
@@ -121,24 +122,29 @@ const BLOG_UI = {
  * stays a `Blog` rather than a list of `BlogPosting` entries until each article
  * has a date and a body.
  */
-export default function BlogPage() {
-  const { language, direction } = useLanguage();
-  const ui = BLOG_UI[language];
-  const lang = language && language in SEO_BLOG ? language : 'ar';
-  useSEO({ ...SEO_BLOG[lang], path: '/blog', language: lang });
+export default function BlogPage({ locale }: { locale?: BlogLanguage } = {}) {
+  const { language } = useLanguage();
+  // The route decides the language when it names one (`/fr/blog`), the same way
+  // the article pages do. Without a route of its own the index only existed in
+  // Arabic: `/fr/blog` and `/en/blog` fell through to the 404 page.
+  const lang: BlogLanguage = locale ?? (language && language in SEO_BLOG ? (language as BlogLanguage) : 'ar');
+  const ui = BLOG_UI[lang];
+  const direction = lang === 'ar' ? 'rtl' : 'ltr';
+  const path = blogIndexPath(lang);
+  useSEO({ ...SEO_BLOG[lang], path, language: lang });
 
   useEffect(() => {
     renderJsonLd('blog-jsonld', {
       "@context": "https://schema.org",
       "@type": "Blog",
-      "@id": `${SITE_URL}/blog`,
+      "@id": `${SITE_URL}${path}`,
       "name": "ALTUSplace Blog",
       "description": SEO_BLOG[lang].description,
       "inLanguage": lang === "ar" ? "ar-MA" : lang === "fr" ? "fr" : "en",
-      "mainEntityOfPage": { "@type": "WebPage", "@id": `${SITE_URL}/blog` },
-      "url": `${SITE_URL}/blog`,
+      "mainEntityOfPage": { "@type": "WebPage", "@id": `${SITE_URL}${path}` },
+      "url": `${SITE_URL}${path}`,
     });
-  }, [lang]);
+  }, [lang, path]);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 py-12 px-4" dir={direction}>
@@ -163,7 +169,7 @@ export default function BlogPage() {
 
         <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm md:p-10">
           <Link
-            href={RENTAL_TERMS_ARTICLE_PATH}
+            href={localizedBlogPath(RENTAL_TERMS_ARTICLE_PATH, lang)}
             className="group block space-y-3"
           >
             <span className="text-xs font-bold uppercase tracking-widest text-ink-secondary">
@@ -184,7 +190,7 @@ export default function BlogPage() {
 
         <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm md:p-10">
           <Link
-            href={BOOKING_STEPS_ARTICLE_PATH}
+            href={localizedBlogPath(BOOKING_STEPS_ARTICLE_PATH, lang)}
             className="group block space-y-3"
           >
             <span className="text-xs font-bold uppercase tracking-widest text-ink-secondary">
@@ -205,7 +211,7 @@ export default function BlogPage() {
 
         <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm md:p-10">
           <Link
-            href={AGENCY_PREP_ARTICLE_PATH}
+            href={localizedBlogPath(AGENCY_PREP_ARTICLE_PATH, lang)}
             className="group block space-y-3"
           >
             <span className="text-xs font-bold uppercase tracking-widest text-ink-secondary">
@@ -226,7 +232,7 @@ export default function BlogPage() {
 
         <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm md:p-10">
           <Link
-            href={FOREIGN_LICENCE_ARTICLE_PATH}
+            href={localizedBlogPath(FOREIGN_LICENCE_ARTICLE_PATH, lang)}
             className="group block space-y-3"
           >
             <span className="text-xs font-bold uppercase tracking-widest text-ink-secondary">
@@ -250,7 +256,7 @@ export default function BlogPage() {
           if (!card) return null;
           return (
             <div key={path} className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm md:p-10">
-              <Link href={path} className="group block space-y-3">
+              <Link href={localizedBlogPath(path, lang)} className="group block space-y-3">
                 <span className="text-xs font-bold uppercase tracking-widest text-ink-secondary">
                   {card.kicker}
                 </span>

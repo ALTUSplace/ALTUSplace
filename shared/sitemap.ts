@@ -146,6 +146,8 @@ export const STATIC_PAGES: ReadonlyArray<StaticPage> = [
   { path: "/locations", changefreq: "weekly", priority: "0.8" },
   ...buildRouteStaticPages(),
   { path: "/blog", changefreq: "weekly", priority: "0.6" },
+  { path: "/fr/blog", changefreq: "weekly", priority: "0.6" },
+  { path: "/en/blog", changefreq: "weekly", priority: "0.6" },
   ...buildBlogStaticPages(),
   { path: "/become-partner", changefreq: "monthly", priority: "0.6" },
   { path: "/become-partner/car-rental", changefreq: "monthly", priority: "0.6" },

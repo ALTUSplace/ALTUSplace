@@ -302,7 +302,16 @@ function Router({ location }: { location: string }) {
         <AboutPage />
       </Route>
       <Route path={"/blog"}>
-        <BlogPage />
+        <BlogPage locale="ar" />
+      </Route>
+      {/* One index per language, like the articles. `/fr/blog` and `/en/blog`
+          had no route at all, so a French reader arriving from a search result
+          landed on the 404 page even though every article existed in French. */}
+      <Route path={"/fr/blog"}>
+        <BlogPage locale="fr" />
+      </Route>
+      <Route path={"/en/blog"}>
+        <BlogPage locale="en" />
       </Route>
       {/* One URL per language, like the route pages and /long-term-rental. The
           translations existed in shared/blogCopy.ts and had no URL, so a French

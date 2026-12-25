@@ -5,7 +5,7 @@ import { ArrowRight, CheckCircle2, Info } from "lucide-react";
 import { getDirectionForLanguage, useLanguage } from "@/contexts/LanguageContext";
 import { renderJsonLd, useSEO, SITE_URL } from "@/lib/seo";
 import { articleJsonLd } from "@shared/articleJsonLd";
-import { blogPostAlternates, blogPostCopyFor, blogPostPath } from "@shared/blogCopy";
+import { blogPostAlternates, blogPostCopyFor, blogPostPath, localizedBlogPath } from "@shared/blogCopy";
 
 /**
  * Third article, aimed at the rental agency rather than the renter.
@@ -175,17 +175,17 @@ export default function BlogArticleAgencyPrepPage({ locale }: { locale?: "ar" | 
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
-                href="/blog"
+                href={localizedBlogPath("/blog", lang)}
                 className="inline-flex items-center gap-2 rounded-xl border border-border-subtle px-5 py-3 font-bold text-ink-primary hover:bg-bg-muted"
               >
                 {copy.backLabel}
               </Link>
             </div>
             <nav className="mt-6 flex flex-wrap items-center justify-center gap-3 text-sm">
-              <Link href="/blog/conditions-location-voiture-maroc" className="text-ink-primary underline">
+              <Link href={localizedBlogPath("/blog/conditions-location-voiture-maroc", lang)} className="text-ink-primary underline">
                 {lang === "ar" ? "دليل الشروط" : lang === "fr" ? "Guide des conditions" : "Terms guide"}
               </Link>
-              <Link href="/blog/reserver-voiture-en-ligne-maroc" className="text-ink-primary underline">
+              <Link href={localizedBlogPath("/blog/reserver-voiture-en-ligne-maroc", lang)} className="text-ink-primary underline">
                 {lang === "ar" ? "دليل الحجز" : lang === "fr" ? "Guide réservation" : "Booking guide"}
               </Link>
             </nav>

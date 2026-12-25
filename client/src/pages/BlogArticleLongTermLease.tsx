@@ -5,7 +5,7 @@ import { getDirectionForLanguage, useLanguage } from "@/contexts/LanguageContext
 import { renderJsonLd, useSEO, SITE_URL } from "@/lib/seo";
 import { articleJsonLd } from "@shared/articleJsonLd";
 import { useBreadcrumbLabel } from "@/lib/breadcrumbLabel";
-import { blogPostAlternates, blogPostCopyFor, blogPostPath, type BlogPostCopy } from "@shared/blogCopy";
+import { blogPostAlternates, blogPostCopyFor, blogPostPath, type BlogPostCopy, localizedBlogPath } from "@shared/blogCopy";
 import { longTermRentalPath } from "@shared/longTermRental";
 
 /**
@@ -178,14 +178,14 @@ export default function BlogArticleLongTermLeasePage({ locale }: { locale?: "ar"
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
-                href="/blog/conditions-location-voiture-maroc"
+                href={localizedBlogPath("/blog/conditions-location-voiture-maroc", lang)}
                 className="inline-flex items-center gap-2 rounded-xl border border-border-subtle px-5 py-3 font-bold text-ink-primary hover:bg-bg-muted"
               >
                 {copy.termsLabel}
               </Link>
             </div>
             <nav className="mt-6 flex flex-wrap items-center justify-center gap-3 text-sm">
-              <Link href="/blog" className="text-ink-primary underline">
+              <Link href={localizedBlogPath("/blog", lang)} className="text-ink-primary underline">
                 {copy.backLabel}
               </Link>
               <Link

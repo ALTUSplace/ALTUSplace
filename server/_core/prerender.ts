@@ -22,7 +22,7 @@ import { cityPageCopyFor } from "../../client/src/data/cityPageCopy";
 import { ORGANIZATION_SOCIAL_PROFILES } from "../../shared/organization";
 import { cityCopySlugFor } from "../../shared/citySlugs";
 import { aboutCopy } from "../../shared/aboutCopy";
-import { BLOG_POSTS, blogIndexCopyFor, blogPostCopyFor, blogPostAlternates, blogBlocks, type BlogPostCopy, type BlogIndexCopy } from "../../shared/blogCopy";
+import { BLOG_POSTS, blogIndexCopyFor, blogIndexAlternates, blogPostCopyFor, blogPostAlternates, blogBlocks, type BlogPostCopy, type BlogIndexCopy } from "../../shared/blogCopy";
 import { articleJsonLd } from "../../shared/articleJsonLd";
 import { getTranslation } from "../../shared/translations";
 import { legalDocFor } from "../../shared/legalDocs";
@@ -1404,13 +1404,19 @@ async function resolveRouteMetadataForPath(
     return { ...base, bodyHtml: renderHomeBody() };
   }
 
-  if (path === "/blog") {
-    const index = blogIndexCopyFor("ar");
+  if (path === "/blog" || path === "/fr/blog" || path === "/en/blog") {
+    const language = path === "/blog" ? "ar" : (path === "/fr/blog" ? "fr" : "en");
+    const index = blogIndexCopyFor(language);
     return {
       ...base,
       title: formatTitle(index.title),
       description: index.description,
+      ...(language === "ar" ? {} : { lang: language, dir: "ltr" }),
       bodyHtml: renderBlogIndexBody(index),
+      alternates: blogIndexAlternates().map((alternate) => ({
+        hreflang: alternate.hreflang,
+        href: `${origin}${alternate.path}`,
+      })),
     };
   }
 
