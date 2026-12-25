@@ -94,7 +94,11 @@ function resolveEmailSender(): EmailSender {
   const apiKey = process.env.RESEND_API_KEY?.trim() ?? "";
   const resendFrom = process.env.RESEND_FROM_EMAIL?.trim() ?? "";
   const gmailUser = process.env.GMAIL_SMTP_USER?.trim() ?? "";
-  const gmailPassword = process.env.GMAIL_SMTP_APP_PASSWORD?.trim() ?? "";
+  // Google shows the app password in four groups of four, and the copy that
+  // comes off that page keeps the spaces. SMTP AUTH with them is refused as a
+  // bad password (535), which looks exactly like a wrong secret. The spaces are
+  // display, not part of the value.
+  const gmailPassword = (process.env.GMAIL_SMTP_APP_PASSWORD ?? "").replace(/\s+/g, "");
   const resendReady = Boolean(apiKey && resendFrom);
   const gmailReady = Boolean(gmailUser && gmailPassword);
   const pinned = process.env.EMAIL_PROVIDER?.trim().toLowerCase();

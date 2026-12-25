@@ -175,6 +175,21 @@ describe("email sender selection", () => {
     }
   });
 
+  it("strips the spaces Google puts between the groups of an app password", async () => {
+    vi.stubEnv("RESEND_API_KEY", "");
+    vi.stubEnv("RESEND_FROM_EMAIL", "");
+    vi.stubEnv("GMAIL_SMTP_USER", "contact.altusplace@gmail.com");
+    vi.stubEnv("GMAIL_SMTP_APP_PASSWORD", "abcd efgh ijkl mnop");
+    smtp.createTransport.mockReturnValue({ sendMail: vi.fn().mockResolvedValue({}) });
+
+    const result = await sendTransactionalEmail(message);
+
+    expect(result).toEqual({ status: "sent" });
+    expect(smtp.createTransport).toHaveBeenCalledWith(
+      expect.objectContaining({ auth: { user: "contact.altusplace@gmail.com", pass: "abcdefghijklmnop" } }),
+    );
+  });
+
   it("stays skipped when Gmail has only half a credential", async () => {
     vi.stubEnv("RESEND_API_KEY", "");
     vi.stubEnv("RESEND_FROM_EMAIL", "");
