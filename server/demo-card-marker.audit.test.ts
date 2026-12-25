@@ -57,7 +57,12 @@ describe("the server-rendered listing card marks a demo row", () => {
   it("keys the marker on the owner's openId, the same flag as everywhere else", () => {
     const source = read("server/_core/prerender.ts");
     expect(source).toContain("listingOwnerFlags({ openId: row.ownerOpenId }).isDemo");
-    expect(source).toContain("ownerOpenId: users.openId");
+    // The column has to be in the card list's own query, not only in the detail
+    // page's: the first version of this fix added it to the wrong select and the
+    // marker never reached the page (caught live, 2026-12-25).
+    const listStart = source.indexOf("async function visibleListings(");
+    const listBlock = source.slice(listStart, source.indexOf("function listingPrice(", listStart));
+    expect(listBlock).toContain("ownerOpenId: users.openId");
   });
 
   it("marks the listing's structured data as well", () => {

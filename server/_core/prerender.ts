@@ -525,6 +525,9 @@ async function countVisibleCarsInCity(city: string): Promise<number | null> {
         city: listings.city,
         ownerId: listings.ownerId,
         ownerName: users.name,
+        // The demo flag is derived from the owner's openId everywhere else; the
+        // card list needs it too or it cannot mark a seeded row.
+        ownerOpenId: users.openId,
       })
       .from(listings)
       .leftJoin(users, eq(listings.ownerId, users.id))
@@ -597,6 +600,9 @@ async function visibleListings(kind: CategoryKind, city?: string | null): Promis
         images: listings.images,
         ownerId: listings.ownerId,
         ownerName: users.name,
+        // The demo flag is derived from the owner's openId everywhere else; the
+        // card list needs it too or it cannot mark a seeded row.
+        ownerOpenId: users.openId,
       })
       .from(listings)
       .leftJoin(users, eq(listings.ownerId, users.id))
