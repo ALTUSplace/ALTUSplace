@@ -37,12 +37,15 @@ describe("sitemap + robots audit", () => {
     const staticXml = buildTestStaticSitemap();
     expect(staticXml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"');
     expect(staticXml).toContain(`${TEST_SITE_URL}/`);
-    // /privacy and /refunds-cancellations are 308 redirects to the single legal
-    // pages below, so the sitemap lists the targets and never the redirects.
+    // /privacy and /terms are 308 redirects to the single legal pages below, so
+    // the sitemap lists the targets and never the redirects. /refunds-cancellations
+    // stopped being one of them on 2026-12-15: it opens a real page again (200,
+    // own canonical, linked from the footer), so it is listed in its own right.
     expect(staticXml).toContain(`${TEST_SITE_URL}/politique-confidentialite`);
     expect(staticXml).toContain(`${TEST_SITE_URL}/conditions-utilisation`);
     expect(staticXml).not.toContain(`${TEST_SITE_URL}/privacy`);
-    expect(staticXml).not.toContain(`${TEST_SITE_URL}/refunds-cancellations`);
+    expect(staticXml).not.toContain(`${TEST_SITE_URL}/terms`);
+    expect(staticXml).toContain(`${TEST_SITE_URL}/refunds-cancellations`);
     expect(staticXml).toContain(`${TEST_SITE_URL}/blog`);
     // Listings are dynamic (served at /api/sitemap-listings.xml), never baked in.
     expect(staticXml).not.toMatch(/<loc>https:\/\/[^<]*\/(?:car|property)\/\d+<\/loc>/);
