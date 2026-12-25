@@ -6,7 +6,7 @@ import { getDirectionForLanguage, useLanguage } from "@/contexts/LanguageContext
 import { renderJsonLd, useSEO, SITE_URL } from "@/lib/seo";
 import { articleJsonLd } from "@shared/articleJsonLd";
 import { RENTAL_TERMS_ARTICLE_PATH } from "./BlogArticleRentalTerms";
-import { blogPostAlternates, blogPostCopyFor, blogPostPath } from "@shared/blogCopy";
+import { blogPostAlternates, blogPostCopyFor, blogPostPath, localizedBlogPath } from "@shared/blogCopy";
 
 /**
  * Second article: the booking flow end to end.
@@ -166,7 +166,7 @@ export default function BlogArticleBookingStepsPage({ locale }: { locale?: "ar" 
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
-                href={RENTAL_TERMS_ARTICLE_PATH}
+                href={localizedBlogPath(RENTAL_TERMS_ARTICLE_PATH, lang)}
                 className="inline-flex items-center gap-2 rounded-xl border border-border-subtle px-5 py-3 font-bold text-ink-primary hover:bg-bg-muted"
               >
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
@@ -174,7 +174,7 @@ export default function BlogArticleBookingStepsPage({ locale }: { locale?: "ar" 
               </Link>
             </div>
             <nav className="mt-6 flex flex-wrap items-center justify-center gap-3 text-sm">
-              <Link href="/blog" className="text-ink-primary underline">
+              <Link href={localizedBlogPath("/blog", lang)} className="text-ink-primary underline">
                 {copy.backLabel}
               </Link>
               <Link href="/city/casablanca" className="text-ink-primary underline">

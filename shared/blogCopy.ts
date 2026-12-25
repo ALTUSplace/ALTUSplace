@@ -1516,6 +1516,30 @@ export function blogPostPath(slug: string, language: BlogLanguage = "ar"): strin
   return language === "ar" ? `/blog/${slug}` : `/${language}/blog/${slug}`;
 }
 
+/** The blog index in one language: `/blog`, `/fr/blog`, `/en/blog`. */
+export function blogIndexPath(language: BlogLanguage = "ar"): string {
+  return language === "ar" ? "/blog" : `/${language}/blog`;
+}
+
+/**
+ * An Arabic blog URL in another language.
+ *
+ * The article pages linked back to `/blog` and to their siblings by the Arabic
+ * path from every language, so a French reader who followed a card left the
+ * French article for the Arabic one. Measured 2026-12-24 (auditor item 33).
+ */
+export function localizedBlogPath(path: string, language: BlogLanguage = "ar"): string {
+  return language === "ar" ? path : `/${language}${path}`;
+}
+
+/** The index's three URLs plus `x-default`, which is the Arabic page. */
+export function blogIndexAlternates(): { hreflang: string; path: string }[] {
+  return [
+    ...BLOG_LOCALES.map((locale) => ({ hreflang: locale as string, path: blogIndexPath(locale) })),
+    { hreflang: "x-default", path: blogIndexPath("ar") },
+  ];
+}
+
 /** The three siblings plus `x-default`, which is the Arabic page. */
 export function blogPostAlternates(slug: string): { hreflang: string; path: string }[] {
   return [

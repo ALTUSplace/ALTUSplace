@@ -80,6 +80,8 @@ export const SPA_STATIC_ROUTES: readonly string[] = [
   "/favorites",
   "/about",
   "/blog",
+  "/fr/blog",
+  "/en/blog",
   "/blog/conditions-location-voiture-maroc",
   "/blog/reserver-voiture-en-ligne-maroc",
   "/blog/preparer-agence-location-altusplace",

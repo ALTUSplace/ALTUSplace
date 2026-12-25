@@ -5,7 +5,7 @@ import { getDirectionForLanguage, useLanguage } from "@/contexts/LanguageContext
 import { renderJsonLd, useSEO, SITE_URL } from "@/lib/seo";
 import { useBreadcrumbLabel } from "@/lib/breadcrumbLabel";
 import { RENTAL_TERMS_ARTICLE_PATH } from "./BlogArticleRentalTerms";
-import { blogPostAlternates, blogPostCopyFor, blogPostPath, type BlogPostCopy } from "@shared/blogCopy";
+import { blogPostAlternates, blogPostCopyFor, blogPostPath, type BlogPostCopy, localizedBlogPath } from "@shared/blogCopy";
 
 /**
  * Sixth article: paying for a rental without a credit card — what a card hold
@@ -217,14 +217,14 @@ export default function BlogArticlePaymentMethodPage({ locale }: { locale?: "ar"
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
-                href={RENTAL_TERMS_ARTICLE_PATH}
+                href={localizedBlogPath(RENTAL_TERMS_ARTICLE_PATH, lang)}
                 className="inline-flex items-center gap-2 rounded-xl border border-border-subtle px-5 py-3 font-bold text-ink-primary hover:bg-bg-muted"
               >
                 {copy.termsLabel}
               </Link>
             </div>
             <nav className="mt-6 flex flex-wrap items-center justify-center gap-3 text-sm">
-              <Link href="/blog" className="text-ink-primary underline">
+              <Link href={localizedBlogPath("/blog", lang)} className="text-ink-primary underline">
                 {copy.backLabel}
               </Link>
               <Link href="/city/marrakech" className="text-ink-primary underline">

@@ -5,7 +5,7 @@ import { AlertTriangle, ArrowRight, CheckCircle2, ExternalLink, HelpCircle } fro
 import { getDirectionForLanguage, useLanguage } from "@/contexts/LanguageContext";
 import { renderJsonLd, useSEO, SITE_URL } from "@/lib/seo";
 import { articleJsonLd } from "@shared/articleJsonLd";
-import { blogPostAlternates, blogPostCopyFor, blogPostPath } from "@shared/blogCopy";
+import { blogPostAlternates, blogPostCopyFor, blogPostPath, localizedBlogPath } from "@shared/blogCopy";
 
 /**
  * The first real article behind the blog index.
@@ -222,7 +222,7 @@ export default function BlogArticleRentalTermsPage({ locale }: { locale?: "ar" |
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
-                href="/blog"
+                href={localizedBlogPath("/blog", lang)}
                 className="inline-flex items-center gap-2 rounded-xl border border-border-subtle px-5 py-3 font-bold text-ink-primary hover:bg-bg-muted"
               >
                 {copy.backLabel}
