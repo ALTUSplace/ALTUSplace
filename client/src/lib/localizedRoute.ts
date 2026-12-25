@@ -21,6 +21,7 @@ import {
   type LongTermRentalLocale,
 } from "@shared/longTermRental";
 import { routePageFromSlug, routePathFor, type RouteLocale } from "@shared/routes/routePages";
+import { BLOG_POSTS, blogIndexPath, blogPostPath, type BlogLanguage } from "@shared/blogCopy";
 
 export type SwitchLanguage = "ar" | "fr" | "en";
 
@@ -42,6 +43,18 @@ export function localizedPathForSwitch(pathname: string, next: SwitchLanguage): 
     const slug = decodeURIComponent(routeMatch[1]);
     if (!routePageFromSlug(slug)) return null;
     const target = routePathFor(slug, locale as RouteLocale);
+    return target === path ? null : target;
+  }
+
+  // The blog: the index and every article exist once per language. Switching on
+  // `/blog` used to leave the visitor on the Arabic page reading French chrome,
+  // and the Arabic URL is the canonical one, so a redirect would be wrong: the
+  // switch navigates instead (auditor item 34).
+  const blogMatch = path.match(/^\/(?:(fr|en)\/)?blog(?:\/([a-z0-9-]+))?$/);
+  if (blogMatch) {
+    const slug = blogMatch[2];
+    if (slug && !BLOG_POSTS.some((post) => post.slug === slug)) return null;
+    const target = slug ? blogPostPath(slug, locale as BlogLanguage) : blogIndexPath(locale as BlogLanguage);
     return target === path ? null : target;
   }
 

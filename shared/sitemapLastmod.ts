@@ -28,7 +28,7 @@ export type SitemapPageContent = {
 };
 
 export const SITEMAP_LASTMOD: Readonly<Record<string, SitemapPageContent>> = {
-  "/": { sources: ["client/src/pages/Home.tsx"], date: "2026-12-24", hash: "0da499e21ff939a4" },
+  "/": { sources: ["client/src/pages/Home.tsx"], date: "2026-12-25", hash: "0e768fc9e45519ed" },
   "/properties/for-rent": { sources: ["client/src/pages/PropertiesForRent.tsx", "client/src/lib/propertiesForRentCopy.ts"], date: "2026-12-24", hash: "f7cc5eff99652236" },
   "/long-term-rental": { sources: ["shared/longTermRental.ts", "client/src/pages/LongTermRental.tsx"], date: "2026-12-23", hash: "7361c3c1ae9c5c49" },
   "/fr/long-term-rental": { sources: ["shared/longTermRental.ts", "client/src/pages/LongTermRental.tsx"], date: "2026-12-23", hash: "7361c3c1ae9c5c49" },

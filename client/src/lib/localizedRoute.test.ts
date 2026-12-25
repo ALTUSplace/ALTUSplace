@@ -24,8 +24,27 @@ describe("a language switch keeps the visitor on the same page", () => {
     expect(localizedPathForSwitch(`/en/route/${SLUG}`, "en")).toBeNull();
   });
 
+  it("moves the blog, index and article, to the URL of the new language", () => {
+    // Item 34: the blog exists once per language, and the unprefixed URL is the
+    // Arabic canonical one, so the switch navigates rather than redirects.
+    expect(localizedPathForSwitch("/blog", "fr")).toBe("/fr/blog");
+    expect(localizedPathForSwitch("/blog", "en")).toBe("/en/blog");
+    expect(localizedPathForSwitch("/fr/blog", "ar")).toBe("/blog");
+    expect(localizedPathForSwitch("/fr/blog", "en")).toBe("/en/blog");
+    expect(localizedPathForSwitch("/blog/conditions-location-voiture-maroc", "fr")).toBe(
+      "/fr/blog/conditions-location-voiture-maroc",
+    );
+    expect(localizedPathForSwitch("/en/blog/conditions-location-voiture-maroc", "ar")).toBe(
+      "/blog/conditions-location-voiture-maroc",
+    );
+    expect(localizedPathForSwitch("/blog", "ar")).toBeNull();
+    expect(localizedPathForSwitch("/fr/blog", "fr")).toBeNull();
+    // An unknown slug is not a blog article, so nothing is invented for it.
+    expect(localizedPathForSwitch("/blog/not-a-real-post", "fr")).toBeNull();
+  });
+
   it("leaves pages whose URL carries no language alone", () => {
-    for (const path of ["/", "/search", "/blog", "/blog/conditions-location-voiture-maroc", "/city/marrakech", "/car/22", "/profile"]) {
+    for (const path of ["/", "/search", "/city/marrakech", "/car/22", "/profile", "/refunds-cancellations"]) {
       expect(localizedPathForSwitch(path, "fr")).toBeNull();
     }
   });
