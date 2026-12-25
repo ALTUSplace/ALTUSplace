@@ -1,5 +1,6 @@
 import { useLanguage } from "@/contexts/LanguageContext";
 import { longTermRentalPath } from "@shared/longTermRental";
+import { blogIndexPath, type BlogLanguage } from "@shared/blogCopy";
 import { Link } from "wouter";
 import { Mail, MapPin, ShieldCheck } from "lucide-react";
 import { cityLabel } from "@/data/moroccoCities";
@@ -110,6 +111,15 @@ export default function Footer() {
             <Link href="/mentions-legales" className="text-ink-secondary hover:text-accent-clay transition-colors font-semibold">{t("mentionsLegales")}</Link>
             <Link href="/refunds-cancellations" className="text-ink-secondary hover:text-accent-clay transition-colors font-semibold">{t("refundsCancellations")}</Link>
             <Link href="/about" className="text-ink-secondary hover:text-accent-clay transition-colors font-semibold">{language === "ar" ? "من نحن" : language === "fr" ? "À propos" : "About"}</Link>
+            {/* The blog in the footer, in the page's own language: a French or
+                English visitor had no way into the blog except a direct URL
+                (auditor item 34). */}
+            <Link
+              href={blogIndexPath(language as BlogLanguage)}
+              className="text-ink-secondary hover:text-accent-clay transition-colors font-semibold"
+            >
+              {language === "ar" ? "المدونة" : "Blog"}
+            </Link>
           </nav>
         </div>
       </div>
