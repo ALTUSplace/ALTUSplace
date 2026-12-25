@@ -492,7 +492,7 @@ const BLOG_LOCALIZED_ROUTES = BLOG.BLOG_POSTS.flatMap((post) =>
       file: `${path.replace(/^\//, "")}/index.html`,
       title: withBrand(copy.title),
       description: copy.description,
-      bodyHtml: renderBlogBody(copy),
+      bodyHtml: renderBlogBody(copy, language),
       alternates,
       xDefault: alternates.find((alternate) => alternate.hreflang === "x-default")?.path,
       lang: language,
@@ -501,6 +501,30 @@ const BLOG_LOCALIZED_ROUTES = BLOG.BLOG_POSTS.flatMap((post) =>
     };
   }),
 );
+
+/**
+ * The blog index in its three languages.
+ *
+ * Only the Arabic one had a shell: `/fr/blog` and `/en/blog` answered 404 until
+ * the routes were added, and a crawler reading the static build had no French
+ * or English index at all (auditor item 33, 2026-12-24).
+ */
+const BLOG_INDEX_ROUTES = BLOG.BLOG_LOCALES.map((language) => {
+  const copy = BLOG.blogIndexCopyFor(language);
+  const path = BLOG.blogIndexPath(language);
+  const alternates = BLOG.blogIndexAlternates();
+  return {
+    path,
+    file: `${path.replace(/^\//, "")}/index.html`,
+    title: withBrand(copy.title),
+    description: copy.description,
+    bodyHtml: renderBlogIndexBody(copy, language),
+    alternates,
+    xDefault: alternates.find((alternate) => alternate.hreflang === "x-default")?.path,
+    lang: language,
+    dir: language === "ar" ? "rtl" : "ltr",
+  };
+});
 
 /** Static + city routes in a stable order. `file` is relative to dist/public. */
 const STATIC_ROUTES = [
@@ -595,13 +619,7 @@ const STATIC_ROUTES = [
     title: "سياسة الإلغاء والاسترداد | ALTUSplace",
     description: "يظهر مبلغ تأكيد الحجز باعتباره رسوماً للخدمة التقنية والربط. قبل الدفع، يجب على الزبون مراجعة شروط الإلغاء الخاصة بالحجز.",
   },
-  {
-    path: "/blog",
-    file: "blog/index.html",
-    title: withBrand(BLOG.blogIndexCopyFor("ar").title),
-    description: BLOG.blogIndexCopyFor("ar").description,
-    bodyHtml: renderBlogIndexBody(BLOG.blogIndexCopyFor("ar")),
-  },
+  ...BLOG_INDEX_ROUTES,
   ...BLOG_LOCALIZED_ROUTES,
   {
     // A browser used to get the homepage title on /about because no shell
@@ -775,7 +793,7 @@ function withBrand(title) {
   return stripped ? `${stripped} | ALTUSplace` : base;
 }
 
-function renderBlogBody(copy) {
+function renderBlogBody(copy, language = "ar") {
   const blocks = (copy.sections ?? copy.steps ?? copy.blocks ?? [])
     .map((block) => {
       const heading = block.heading ?? block.title ?? "";
@@ -785,8 +803,11 @@ function renderBlogBody(copy) {
       const ask = block.ask ? `<p>${escapeHtml(copy.askLabel ?? "")} ${escapeHtml(block.ask)}</p>` : "";
       // A section that points at a sibling article has to hand the crawler the
       // same link the page shows, or the link only exists after JavaScript.
+      // In the page's own language: the French and English articles pointed
+      // their sibling link at the Arabic article, so one link on every
+      // localised page left the language (measured 2026-12-25).
       const related = block.related
-        ? `<p><a href="${escapeHtml(block.related.href)}">${escapeHtml(block.related.label)}</a></p>`
+        ? `<p><a href="${escapeHtml(BLOG.localizedBlogPath(block.related.href, language))}">${escapeHtml(block.related.label)}</a></p>`
         : "";
       return `<h2>${escapeHtml(heading)}</h2><p>${escapeHtml(block.body)}</p>${items}${related}${ask}`;
     })
@@ -904,14 +925,16 @@ function renderHomeBody() {
   ].join("");
 }
 
-function renderBlogIndexBody(copy) {
+function renderBlogIndexBody(copy, language = "ar") {
   // Each card carries its article's URL: without the anchor the index handed a
-  // crawler four headings and no way to reach a single post.
+  // crawler four headings and no way to reach a single post. The URL follows the
+  // index's own language - a French index used to link the Arabic articles.
   const cards = copy.cards
-    .map(
-      (card) =>
-        `<h2><a href="${escapeHtml(card.href)}">${escapeHtml(card.title)}</a></h2><p>${escapeHtml(card.body)}</p>`,
-    )
+    .map((card) => {
+      const href = card.href ? BLOG.localizedBlogPath(card.href, language) : null;
+      const title = href ? `<a href="${escapeHtml(href)}">${escapeHtml(card.title)}</a>` : escapeHtml(card.title);
+      return `<h2>${title}</h2><p>${escapeHtml(card.body)}</p>`;
+    })
     .join("");
   return `<article><h1>${escapeHtml(copy.h1)}</h1><p>${escapeHtml(copy.intro)}</p>${cards}<p>${escapeHtml(copy.note)}</p></article>`;
 }

@@ -151,7 +151,7 @@ function renderLongTermRentalBody(copy: LongTermRentalCopy, locale: LongTermRent
   ].join("");
 }
 
-function renderBlogBody(copy: BlogPostCopy): string {
+function renderBlogBody(copy: BlogPostCopy, language: "ar" | "fr" | "en" = "ar"): string {
   const esc = escapeHtml;
   const blocks = blogBlocks(copy)
     .map((block) => {
@@ -162,8 +162,10 @@ function renderBlogBody(copy: BlogPostCopy): string {
       const ask = block.ask ? `<p>${esc(copy.askLabel ?? "")} ${esc(block.ask)}</p>` : "";
       // A section that points at a sibling article hands the crawler the same
       // link the page shows.
+      // In the page's own language: a French section pointed at the Arabic
+      // sibling, so one link on every localised article left the language.
       const related = block.related
-        ? `<p><a href="${esc(block.related.href)}">${esc(block.related.label)}</a></p>`
+        ? `<p><a href="${esc(localizedBlogPath(block.related.href, language))}">${esc(block.related.label)}</a></p>`
         : "";
       return `<h2>${esc(heading)}</h2><p>${esc(block.body)}</p>${items}${related}${ask}`;
     })
@@ -194,10 +196,17 @@ function renderBlogBody(copy: BlogPostCopy): string {
   ].join("");
 }
 
-function renderBlogIndexBody(copy: BlogIndexCopy): string {
+function renderBlogIndexBody(copy: BlogIndexCopy, language: "ar" | "fr" | "en" = "ar"): string {
   const esc = escapeHtml;
+  // Each card links its article, in the index's own language.
   const cards = copy.cards
-    .map((card) => `<h2>${esc(card.title)}</h2><p>${esc(card.body)}</p>`)
+    .map((card) => {
+      const href = (card as { href?: string }).href;
+      const title = href
+        ? `<a href="${esc(localizedBlogPath(href, language))}">${esc(card.title)}</a>`
+        : esc(card.title);
+      return `<h2>${title}</h2><p>${esc(card.body)}</p>`;
+    })
     .join("");
   return `<article><h1>${esc(copy.h1)}</h1><p>${esc(copy.intro)}</p>${cards}<p>${esc(copy.note)}</p></article>`;
 }
@@ -1412,7 +1421,7 @@ async function resolveRouteMetadataForPath(
       title: formatTitle(index.title),
       description: index.description,
       ...(language === "ar" ? {} : { lang: language, dir: "ltr" }),
-      bodyHtml: renderBlogIndexBody(index),
+      bodyHtml: renderBlogIndexBody(index, language),
       alternates: blogIndexAlternates().map((alternate) => ({
         hreflang: alternate.hreflang,
         href: `${origin}${alternate.path}`,
@@ -1437,7 +1446,7 @@ async function resolveRouteMetadataForPath(
       description: copy.description,
       lang: language,
       dir: "ltr",
-      bodyHtml: renderBlogBody(copy),
+      bodyHtml: renderBlogBody(copy, language),
       alternates: blogPostAlternates(slug).map((alternate) => ({
         hreflang: alternate.hreflang,
         href: `${origin}${alternate.path}`,
@@ -1456,7 +1465,7 @@ async function resolveRouteMetadataForPath(
       ...base,
       title: formatTitle(copy.title),
       description: copy.description,
-      bodyHtml: renderBlogBody(copy),
+      bodyHtml: renderBlogBody(copy, "ar"),
       // The article's siblings: without them the Arabic page was the only URL a
       // crawler knew about and the French and English pages could not be found.
       alternates: blogPostAlternates(blogPostMatch[1]).map((alternate) => ({
